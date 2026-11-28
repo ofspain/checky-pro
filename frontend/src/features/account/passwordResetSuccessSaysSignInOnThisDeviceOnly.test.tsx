@@ -320,12 +320,22 @@ describe('passwordResetSuccessSaysSignInOnThisDeviceOnly', () => {
 
     // The TOKEN legitimately arrives in the query - that is the contract's shape - so what is asserted is
     // that the screen ADDS nothing, and that the PASSWORD never appears at all.
+    // EVERY URL IS DECODED BEFORE IT IS SEARCHED, and this was a real hole rather than a precaution.
+    // `NEW_PASSWORD` contains spaces, so a screen that put it in a query would produce `a%20new%20password...`
+    // and a raw `toContain(NEW_PASSWORD)` would MISS IT - the case would pass over an actual credential leak.
+    // Found by designing phase 10's mutant for this very case: writing the attack is what showed the
+    // assertion could not see it.
+    const decode = (url: string) => decodeURIComponent(url).replaceAll('+', ' ');
+
     expect(router!.state.location.search, 'the screen rewrote the query').toBe(`?token=${TOKEN}`);
     expect(router!.state.location.hash, 'something reached the router\'s hash').toBe('');
-    expect(window.location.search, 'a credential reached the real query string').not.toContain(NEW_PASSWORD);
-    expect(window.location.hash, 'a credential reached the real hash fragment').not.toContain(NEW_PASSWORD);
-    expect(window.location.href, 'the new password reached the real browser URL').not.toContain(NEW_PASSWORD);
-    expect(window.location.href, 'the reset token reached the real browser URL, where history keeps it')
+    expect(decode(window.location.search), 'a credential reached the real query string')
+      .not.toContain(NEW_PASSWORD);
+    expect(decode(window.location.hash), 'a credential reached the real hash fragment')
+      .not.toContain(NEW_PASSWORD);
+    expect(decode(window.location.href), 'the new password reached the real browser URL')
+      .not.toContain(NEW_PASSWORD);
+    expect(decode(window.location.href), 'the reset token reached the real browser URL, where history keeps it')
       .not.toContain(TOKEN);
   });
 
