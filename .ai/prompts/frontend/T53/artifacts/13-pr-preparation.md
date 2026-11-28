@@ -79,7 +79,7 @@ waved through as preferences, nothing in 2193 tests would have noticed either.
 
 ## Commits
 
-15 on `spec/service-specs-and-ai-framework`. **No PR is opened** — this branch accumulates the frontend
+16 on `spec/service-specs-and-ai-framework`. **No PR is opened** — this branch accumulates the frontend
 pipeline and the owner merges it.
 
 ---
