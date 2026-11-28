@@ -451,6 +451,54 @@ describe('passwordResetRequestAcknowledgementIsUniform', () => {
     expect(window.location.href, 'part of the email reached the real browser URL').not.toContain('visitor');
   });
 
+  it('CONTROL: window.location CAN move in this suite, so the assertions above are not reading a constant', () => {
+    // THE WINDOW HALF OF THE CASE ABOVE READS '' ON EVERY PASSING RUN, which is the exact shape T175 caught
+    // when a probe's column held the same value on every row and therefore carried no information. It is NOT
+    // redundant with the router half - the two see different leaks:
+    //
+    //   a screen calling navigate() with the email   -> router.state.location moves; window.location does not
+    //   a screen calling history.replaceState(...)   -> window.location moves; a memory router is BLIND (T51)
+    //
+    // So each half is the only witness to one channel, and this control proves the window half can witness
+    // anything at all.
+    const before = window.location.href;
+    try {
+      window.history.replaceState({}, '', '?probe=moved#fragment');
+      expect(window.location.search, 'window.location.search cannot move, so asserting it is \'\' proves nothing')
+        .toBe('?probe=moved');
+      expect(window.location.hash, 'window.location.hash cannot move, so asserting it is \'\' proves nothing')
+        .toBe('#fragment');
+      expect(window.location.href).toContain('probe=moved');
+    } finally {
+      window.history.replaceState({}, '', before);
+    }
+    expect(window.location.search, 'the control leaked into the suite').toBe('');
+  });
+
+  it('takes every word it renders from the catalogue, and holds NO English of its own (L11, AC3)', async () => {
+    // PROVENANCE HAS TWO ENDS AND THE DOM SEES NEITHER (T45). Every behavioural assertion in this file
+    // compares the rendering to `en.passwordResetRequest.*`, so a screen that abandoned `t()` and hardcoded
+    // the SAME English satisfied all nineteen of them - measured, as TR47, which survived the whole suite.
+    //
+    // Both ends are held here because closing one leaves the other open:
+    //   END ONE  - every key is reached through `t()`, so a key cannot be quietly stopped being looked up.
+    //   END TWO  - no catalogue sentence appears as a literal, so a screen that looks a key up AND keeps a
+    //              hardcoded fallback beside it still fails. TR49 and TR50 isolate one end each.
+    const source = withoutComments(await read('features/account/PasswordResetRequestScreen.tsx'));
+    const entries = Object.entries(en.passwordResetRequest);
+
+    expect(entries.length, 'the catalogue section is empty or gone, so both loops below would be vacuous')
+      .toBe(7);
+
+    for (const [key] of entries)
+      expect(source, `${key} is not looked up through t(), so its words come from somewhere else`)
+        .toContain(`t('passwordResetRequest.${key}')`);
+
+    for (const [key, value] of entries)
+      expect(source, `the English for ${key} is written into the screen, so a second locale would not see it`)
+        .not.toContain(value);
+  });
+
   it('writes the email to neither storage, and the spy is PROVEN to intercept (AC6, L16)', async () => {
     // THE SPY IS ON `Storage.prototype`. An instance spy on jsdom storage does not intercept at all, which
     // made a task 42 claim vacuous from birth - and it survived because the assertion was NEGATIVE, so the
