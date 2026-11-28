@@ -84,7 +84,7 @@ router is blind to it. Each half is the only witness to one channel.
 
 ## Commits
 
-Fourteen on `spec/service-specs-and-ai-framework`, one per phase plus the implementation and the Phase 10
+Sixteen on `spec/service-specs-and-ai-framework`, one per phase plus the implementation and the Phase 10
 cases. **No PR is opened** — this branch accumulates the frontend pipeline and the owner merges it.
 
 ---
