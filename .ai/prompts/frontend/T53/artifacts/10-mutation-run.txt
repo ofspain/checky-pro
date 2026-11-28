@@ -1,0 +1,97 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2193, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR52 parseAs removed, so an edge answering 200 with HTML turns a real reset into a failure  (3 failed of 2193, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
+            └ holds the invariant itself, so a new non-reading call fails even if the table above is edited
+            └ asks the generated client not to parse a body it never reads (AC10, T175)
+  KILLED    own            TR53 the ok test is inverted, so a rejected token reports success and a real reset reports failure  (2 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ tells the visitor to sign in again ON THIS DEVICE (AC4, R15)
+            └ shows the uniform failure when the server rejects, and names no reason (R4)
+  KILLED    own            TR54 the catalogue sentence itself grows a cross-device claim  (3 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ tells the visitor to sign in again ON THIS DEVICE (AC4, R15)
+            └ makes NO cross-device claim, in any of the words that would make one (AC5, R15)
+            └ CONTROL: the forbidden vocabulary CATCHES a real cross-device claim (AC5)
+  KILLED    own            TR55 the screen renders a SECOND sentence that claims other devices are signed out  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ makes NO cross-device claim, in any of the words that would make one (AC5, R15)
+  KILLED    own            TR56 D-T53-1 undone: the arrival latches, so a token arriving LATER is ignored  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ still submits a token that arrives AFTER a tokenless one
+  KILLED    own            TR57 D-T53-2 undone: focus moves unconditionally, so it is stolen mid-flight  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ does NOT steal focus while the request is in flight (AC12, D-T53-2)
+  KILLED    own            TR58 a tokenless arrival offers the form instead of the uniform failure  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ shows the uniform failure for a tokenless arrival, and sends nothing (R15, T49)
+  KILLED    own            TR59 a hardcoded English fallback sits beside the correct lookup (provenance, end two)  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ takes every word it renders from the catalogue, and holds NO English of its own (AC6, L11)
+  KILLED    own            TR61 the reset token is written to sessionStorage, which L16's allow-list does not permit  (5 failed of 2193, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ writes neither the token nor the password to either storage, and the spy is PROVEN to intercept (AC7, L16)
+  KILLED    own            TR62 the new password is pushed into the real browser URL, where history keeps it  (3 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ puts neither the token nor the password in any URL the router or the browser can see (AC8)
+            └ CONTROL: window.location CAN move in this suite, so the assertions above are not reading a constant
+  KILLED    own            TR63 CANARY the screen renders NOTHING AT ALL  (19 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ resolves through the real route table and stays in the public set (AC1)
+            └ posts the token and the new password once to the declared path (AC3)
+            └ sends no Authorization header EVEN WITH A SESSION SEEDED (AC2)
+            └ sends exactly one request for one click, under StrictMode (AC3)
+            └ tells the visitor to sign in again ON THIS DEVICE (AC4, R15)
+            └ makes NO cross-device claim, in any of the words that would make one (AC5, R15)
+            └ writes neither the token nor the password to either storage, and the spy is PROVEN to intercept (AC7, L16)
+            └ puts neither the token nor the password in any URL the router or the browser can see (AC8)
+            └ never renders the token, in ANY state (AC9)
+            └ focuses the heading on arrival (AC12)
+            └ moves focus to the heading on success (AC12)
+            └ moves focus to the heading on failure (AC12)
+            └ does NOT steal focus while the request is in flight (AC12, D-T53-2)
+            └ announces the in-flight state in the live region, and shows no success yet (AC12)
+            └ holds exactly one h1 in every state (AC12)
+            └ shows the uniform failure for a tokenless arrival, and sends nothing (R15, T49)
+            └ still submits a token that arrives AFTER a tokenless one
+            └ shows the uniform failure when the server rejects, and names no reason (R4)
+            └ shows the uniform failure when the connection drops
+  KILLED    own            TR64 a bearer is attached to a call the contract declares with security: []  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ sends no Authorization header EVEN WITH A SESSION SEEDED (AC2)
+  KILLED    own            TR65 one click sends two resets  (4 failed of 2193, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
+            └ posts the token and the new password once to the declared path (AC3)
+            └ sends exactly one request for one click, under StrictMode (AC3)
+            └ still submits a token that arrives AFTER a tokenless one
+  KILLED    own            TR66 the failure state prints the token, where a shoulder or a screenshot keeps it  (1 failed of 2193, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ never renders the token, in ANY state (AC9)
+
+regressions: 13/13 killed
+canaries:    ['TR63'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR52   expected own           got KILLED/own       as expected
+  TR53   expected own           got KILLED/own       as expected
+  TR54   expected own           got KILLED/own       as expected
+  TR55   expected own           got KILLED/own       as expected
+  TR56   expected own           got KILLED/own       as expected
+  TR57   expected own           got KILLED/own       as expected
+  TR58   expected own           got KILLED/own       as expected
+  TR59   expected own           got KILLED/own       as expected
+  TR61   expected own           got KILLED/own       as expected
+  TR62   expected own           got KILLED/own       as expected
+  TR63   expected own           got KILLED/own       as expected
+  TR64   expected own           got KILLED/own       as expected
+  TR65   expected own           got KILLED/own       as expected
+  TR66   expected own           got KILLED/own       as expected
+
+disagreements: none
