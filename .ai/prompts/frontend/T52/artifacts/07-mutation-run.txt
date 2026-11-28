@@ -1,0 +1,58 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2167, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR41 parseAs removed, so an unparseable 200 takes the failure arm  (3 failed of 2167, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
+            └ holds the invariant itself, so a new non-reading call fails even if the table above is edited
+            └ renders the IDENTICAL acknowledgement for all fifteen outcomes (AC4, R14)
+  KILLED    own            TR42 response.ok is consulted, so the acknowledgement varies by what the server answered  (2 failed of 2167, exit 1)
+            └ in: ['src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ renders the IDENTICAL acknowledgement for all fifteen outcomes (AC4, R14)
+            └ never reads the response, and says so in its source (AC5, AC7)
+  KILLED    own            TR43 the reject arm acknowledges, so a request that never left is called sent  (2 failed of 2167, exit 1)
+            └ in: ['src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ shows a neutral retry line on a dropped connection, and keeps the form
+            └ clears a stale retry line when a fresh attempt starts
+  KILLED    own            TR44 submit no longer clears a previous failure, so a stale retry line sits under a live attempt  (2 failed of 2167, exit 1)
+            └ in: ['src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ announces the in-flight state in the live region, and shows no acknowledgement yet (AC9)
+            └ clears a stale retry line when a fresh attempt starts
+  KILLED    own            TR45 the email is interpolated into the acknowledged heading  (4 failed of 2167, exit 1)
+            └ in: ['src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ renders and submits with nothing signed in at all (AC2)
+            └ replaces the form with a non-empty acknowledgement from the catalogue (AC3)
+            └ moves focus to the heading, and the screen holds exactly one h1 (AC9)
+            └ renders the IDENTICAL acknowledgement for all fifteen outcomes (AC4, R14)
+  KILLED    own            TR46 a delay is added to the acknowledged path only, so rendering time varies by outcome  (6 failed of 2167, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ renders and submits with nothing signed in at all (AC2)
+            └ replaces the form with a non-empty acknowledgement from the catalogue (AC3)
+            └ moves focus to the heading, and the screen holds exactly one h1 (AC9)
+            └ renders the IDENTICAL acknowledgement for all fifteen outcomes (AC4, R14)
+  SURVIVED  -              TR47 the acknowledgement is hardcoded English instead of a catalogue lookup (expected SURVIVOR)  (0 failed of 2167, exit 0)
+  KILLED    own            TR48 CANARY the screen renders neither state  (4 failed of 2167, exit 1)
+            └ in: ['src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ renders and submits with nothing signed in at all (AC2)
+            └ replaces the form with a non-empty acknowledgement from the catalogue (AC3)
+            └ moves focus to the heading, and the screen holds exactly one h1 (AC9)
+            └ renders the IDENTICAL acknowledgement for all fifteen outcomes (AC4, R14)
+
+regressions: 6/7 killed
+canaries:    ['TR48'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR47']
+broken:      none
+
+--- expectation vs outcome ---
+  TR41   expected own           got KILLED/own       as expected
+  TR42   expected own           got KILLED/own       as expected
+  TR43   expected own           got KILLED/own       as expected
+  TR44   expected own           got KILLED/own       as expected
+  TR45   expected own           got KILLED/own       as expected
+  TR46   expected own           got KILLED/own       as expected
+  TR47   expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR48   expected own           got KILLED/own       as expected
+
+disagreements: ['TR47']
