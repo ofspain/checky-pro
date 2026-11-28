@@ -297,6 +297,20 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'file in the bundle spells it. R1: the registration form submits a password to `POST /accounts`.',
   },
   {
+    file: 'features/account/PasswordResetScreen.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 53. The FOURTH `<Form>` render site, and the row task 52 predicted in its own `why` one '
+      + 'task early: it said the new password is collected on `/app/reset` against a possession token. '
+      + 'ONE row, not two. The phase 2 brief and the phase 3 design both predicted a second row for the '
+      + '`<PasswordField>`, and the precedent said otherwise - `RegisterScreen` renders one and carries a '
+      + 'single row, because THIS SCAN READS SOURCE: a screen names `<PasswordField>`, while the string '
+      + '`type="password"` lives in `app/ui/PasswordField.tsx`, which has its own row. The third pattern '
+      + 'wants a HYPHENATED `new-password` and the contract body key is camelCase `newPassword`, so it '
+      + 'matches nothing either. L2 is untouched: this is a possession-token reset, not a login step - it '
+      + 'creates no session, presents no bearer, and runs no second factor.',
+  },
+  {
     file: 'features/account/RegisterScreen.tsx',
     what: 'a form element',
     count: 1,
@@ -910,7 +924,7 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // FOUR SINCE TASK 50. The `stale` check above is what makes the new row worth having: it asserts the
     // row describes a tree that REALLY HAS one form element in that file, so a row added to silence this
     // scan without the screen existing - or with the wrong count - fails here rather than excusing something.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(5);
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(6);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

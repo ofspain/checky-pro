@@ -240,6 +240,10 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // the invariant. That asymmetry is the scan working: a new non-reading call that STREAMS changes the
       // census and nothing else, while one that does not would fail both.
       { file: 'features/account/PasswordResetRequestScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 53. A non-reader although it DOES consult `response.ok` - the classifier asks whether the
+      // BODY is read, and `{ response }` is neither an awaited binding nor a `data` destructure. R15
+      // needs success told apart from failure, which is the exact opposite of task 52's screen.
+      { file: 'features/account/PasswordResetScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/RegisterScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/ResendVerificationScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/VerifyScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },

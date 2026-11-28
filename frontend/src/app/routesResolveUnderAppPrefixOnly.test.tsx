@@ -46,6 +46,10 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // about the spelling pin at line 242 and blind to THIS list in the same file - which is D-T49-3 exactly,
   // one task after T52's phase 4 wrote that lesson down and claimed to have applied it.
   'reset/request',
+  // TASK 53 - the reset CONFIRMATION screen, eighth because `reset` is the eighth entry in
+  // `PUBLIC_ROUTE_PATHS` and this list is in ROUTE order. With it, every one of design.md 4c's nine
+  // public paths renders something, so the omissions this list existed to make visible are gone.
+  'reset',
   'signed-out', // TASK 37 - the signed-out landing. Additive; every case below is task 16's, unchanged.
   // TASK 174 - the home screen, and the FIRST entry here that is not a public route. It goes last because
   // this list is in ROUTE ORDER and the authenticated paths sit after the public ones in the table, under

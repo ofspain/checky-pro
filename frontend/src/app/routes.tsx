@@ -15,6 +15,7 @@ import { RequireSession } from '../auth/RequireSession';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
+import { PasswordResetScreen } from '../features/account/PasswordResetScreen';
 import { ResendVerificationScreen } from '../features/account/ResendVerificationScreen';
 import { VerifyScreen } from '../features/account/VerifyScreen';
 import { AuthenticatedLayout } from './AuthenticatedLayout';
@@ -77,6 +78,16 @@ export const RESEND_VERIFICATION_PATH = 'resend-verification';
  * token-bearing confirmation screen, stays a literal: it is task 53's. */
 export const PASSWORD_RESET_REQUEST_PATH = 'reset/request';
 
+/** TASK 53 - the password-reset CONFIRMATION screen (R15), `/app/reset?token=...` as `design.md:145-146` fixes
+ * it, the same shape as `/app/verify`. Promoted from the literal task 52 deliberately left behind, naming this
+ * task as its owner, for the same three-way-agreement reason: `PUBLIC_ROUTE_PATHS`, the element attachment
+ * below, and `routesResolveUnderAppPrefixOnly`'s hard-coded spelling.
+ *
+ * UNLIKE TASK 52's SCREEN, THIS ONE HAS A WAY IN. OQ-T52-3 is about a screen nothing links to; this path is
+ * the target of the reset EMAIL, so it is reached from outside the bundle by design and needs no in-app link.
+ * The two holes look alike and are not. */
+export const PASSWORD_RESET_PATH = 'reset';
+
 /** Where SAS returns the browser after the end-session call (R19, task 36). Published in task 37, which is why
  * `endSession.ts` no longer declares it privately: one spelling, and `post_logout_redirect_uri` is built from it. */
 export const SIGNED_OUT_PATH = 'signed-out';
@@ -91,7 +102,7 @@ export const PUBLIC_ROUTE_PATHS = [
   VERIFY_PATH,
   RESEND_VERIFICATION_PATH,
   PASSWORD_RESET_REQUEST_PATH,
-  'reset',
+  PASSWORD_RESET_PATH,
   SIGNED_OUT_PATH,
 ] as const;
 
@@ -155,6 +166,12 @@ export const appRoutes: RouteObject[] = [
         // only. That is OQ-T52-3, accepted at the phase 4 gate as a known hole in the demo path.
         if (path === PASSWORD_RESET_REQUEST_PATH)
           return { path, element: <PasswordResetRequestScreen /> };
+        // TASK 53 - the password-reset confirmation screen (R15), the NINTH public screen, which completes
+        // the public set: every one of §4c's nine paths now renders something. It is also the first screen
+        // whose visitor arrives from an EMAIL carrying a one-time token since task 48's `verify`, and the
+        // only one that then asks for input - so it is both of its parents at once.
+        if (path === PASSWORD_RESET_PATH)
+          return { path, element: <PasswordResetScreen /> };
         return { path };
       }),
       // TASK 40 - the auth gate (R28's first clause). ONE pathless layout route decides for all eleven, so

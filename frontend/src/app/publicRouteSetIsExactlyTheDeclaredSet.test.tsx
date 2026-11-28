@@ -37,6 +37,7 @@ import {
   APP_BASENAME,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
+  PASSWORD_RESET_PATH,
   PASSWORD_RESET_REQUEST_PATH,
   PUBLIC_ROUTE_PATHS,
   REGISTER_PATH,
@@ -719,8 +720,8 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
     });
   });
 
-  describe('AC9 exactly nine screens are attached', () => {
-    it('attaches an element to sign-in, callback, register, register/sent, verify, resend-verification, reset/request, signed-out and home, and to nothing else', () => {
+  describe('AC9 exactly ten screens are attached', () => {
+    it('attaches an element to sign-in, callback, register, register/sent, verify, resend-verification, reset/request, reset, signed-out and home, and to nothing else', () => {
       // A deliberate COUNT PIN, and it will fail the day the next screen is attached - which is the handoff
       // working, exactly as task 16's did for this task. Whoever attaches the next one extends this list and
       // task 16's SCREENS_ATTACHED_SO_FAR together.
@@ -772,6 +773,9 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // sharper case of it than task 49's: that path at least had R4's resend link pointing at its blank
         // document, while NOTHING in the bundle links here even now (OQ-T52-3).
         PASSWORD_RESET_REQUEST_PATH,
+        // TASK 53 - the reset confirmation screen, and the entry that COMPLETES the public set: this
+        // list no longer names a declared public path with no element, which is what it was built for.
+        PASSWORD_RESET_PATH,
         SIGNED_OUT_PATH, HOME_PATH, '*',
       ]);
 

@@ -221,6 +221,36 @@ export const en = {
     acknowledgedText: 'If your email is registered, a reset link has been sent.',
     unsent: 'We could not send that just now. Try again.',
   },
+  // TASK 53 - the password-reset CONFIRMATION screen, `/app/reset?token=...`. Flat, like every group here,
+  // and for the reason D-T49-4 measured rather than assumed: a nested `failure` object would be the first
+  // second-level group in this file and CRASHES the copy scan in
+  // `screensRenderThroughDesignSystemPrimitivesOnly`, which flattens exactly one level and assumes every
+  // value is a string.
+  //
+  // **`success` IS THE REQUIREMENT, WORD FOR WORD.** R15 says the SPA tells the visitor to sign in again on
+  // THIS DEVICE and "SHALL NOT claim that other devices are signed out" - and that prohibition is a
+  // statement of FACT, not a matter of tone. Backend R14 revokes refresh-token families only, and for a
+  // `checky-spa` login no family is ever created at all, so a cross-device claim here would simply be
+  // false. `auth-decisions.md:386` (D-032) records the decision to make it true as DECIDED AND NOT BUILT,
+  // which phase 0 confirmed by measurement: Spring Session is not a dependency of `services/auth`. So the
+  // sentence below is bounded to this device because that is the only true thing to say, and the suite
+  // holds it with a forbidden-word VOCABULARY rather than by asserting one sentence is absent - a claim
+  // about other devices can be made in a hundred phrasings.
+  //
+  // `failureMessage` NAMES NO REASON, which is the whole of L4 here, and it is deliberately the parallel of
+  // `verify.failureMessage` - whose own comment records that 'This verification link is not valid' states
+  // the outcome without diagnosing it. Task 54 owns proving this failure is uniform; task 53 only has to
+  // avoid contradicting it. See OQ-T53-5: R17 wants a breach rejection shown AS RETURNED, R4 wants one
+  // uniform failure, and the contract declares only 204, so nothing here can tell those two apart yet.
+  passwordReset: {
+    heading: 'Reset your password',
+    passwordLabel: 'New password',
+    submit: 'Reset password',
+    submitting: 'Resetting…',
+    success: 'Your password has been reset. Sign in again on this device.',
+    successAction: 'Sign in',
+    failureMessage: 'This reset link is not valid.',
+  },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
     // journey are spelled the same way. Not 'Log out' - nothing in this catalogue says 'log'.

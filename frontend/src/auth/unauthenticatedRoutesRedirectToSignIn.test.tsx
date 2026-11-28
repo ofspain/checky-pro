@@ -966,9 +966,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // was found by a red suite after all. The lesson the primitives file has been recording since task 45
       // survives one more refinement - enumerating a file's own pins is not enough, because a number can be
       // mirrored somewhere that names no list of its own.
-      expect(only, 'the render-site count no longer says twelve').toMatch(/toHaveLength\(12\)/);
+      expect(only, 'the render-site count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
       expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-      expect(only, 'the union pin no longer says twenty-five').toMatch(/\.toBe\(25\)/);
+      expect(only, 'the union pin no longer says twenty-six').toMatch(/\.toBe\(26\)/);
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {
