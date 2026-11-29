@@ -511,15 +511,23 @@ describe('passwordResetSuccessSaysSignInOnThisDeviceOnly', () => {
     expect(JSON.parse(sent[0]!.body).token).toBe(TOKEN);
   });
 
-  it('shows the uniform failure when the server rejects, and names no reason (R4)', async () => {
-    installTypedTransport(400, null, null);
-    const container = await send();
+  it('leaves the uniformity proof to the case that owns it, and fails if that case is renamed away',
+    async () => {
+      // REWRITTEN, NOT DELETED. This case used to assert the uniform failure at 400 with a five-word reason
+      // list - which task 54's nine-status loop and twelve-word vocabulary now cover, so leaving it would be
+      // the duplicate instrument T173 forbids. Deleting it outright would lose the only record that this
+      // screen's failure behaviour is proven SOMEWHERE.
+      //
+      // It is not rewritten into T48's cross-origin equality claim, which is what task 49 did to its
+      // predecessor's case, because task 54's AC4 IS that claim, held with the non-emptiness assertions
+      // T48's own comment says it needed. So this becomes the attribution pin instead (T175's pattern): an
+      // executable statement of WHERE the proof lives, which fails if the proof is renamed away.
+      const owner = await read('features/account/passwordResetFailureUsesSameUniformMessage.test.tsx');
 
-    expect(container.textContent).toContain(en.passwordReset.failureMessage);
-    for (const reason of ['expired', 'already used', 'not found', 'invalid password', 'too short'])
-      expect(container.textContent!.toLowerCase(), `the failure names "${reason}", which L4 forbids`)
-        .not.toContain(reason);
-  });
+      expect(owner, "the case that owns this screen's uniform-failure proof was renamed or removed, so the "
+        + 'failure behaviour this suite stopped asserting is now unproven')
+        .toContain('renders the uniform failure for every status');
+    });
 
   it('shows the uniform failure when the connection drops', async () => {
     installTransportFailure();
