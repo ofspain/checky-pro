@@ -1,0 +1,96 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2213, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR67 the failure copy is hardcoded in the screen, so L11's catalogue-only rule is broken silently  (4 failed of 2213, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ takes the failure copy from the catalogue, and keeps no English literal in the source
+            └ takes every word it renders from the catalogue, and holds NO English of its own (AC6, L11)
+  KILLED    own            TR68 the catalogue sentence names a cause, which only the vocabulary can see  (3 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ shows none of the server problem document, however much of it there is
+            └ names no reason for the failure, whatever the status (L4)
+            └ CONTROL - every reason word catches a real violation, and none is part of the screens own copy
+  KILLED    own            TR69 a 429 renders the form instead of the failure - exactly ONE row of the loop, or the loop is one assertion written nine times  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ renders the uniform failure for every status - 429
+  KILLED    own            TR70 focus skips the tokenless origin, so two origins hold focus on the heading and one does not  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ renders byte-identical markup for all three failure origins, and none of them is empty
+  KILLED    own            TR71 the failure renders the token, so a one-time credential is on screen and in the DOM  (15 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ renders the uniform failure when the server rejects the token (R15, R4)
+            └ renders the uniform failure when the connection drops
+            └ renders the uniform failure for every status - 400
+            └ renders the uniform failure for every status - 401
+            └ renders the uniform failure for every status - 403
+            └ renders the uniform failure for every status - 404
+            └ renders the uniform failure for every status - 409
+            └ renders the uniform failure for every status - 410
+            └ renders the uniform failure for every status - 429
+            └ renders the uniform failure for every status - 500
+            └ renders the uniform failure for every status - 503
+            └ shows none of the server problem document, however much of it there is
+            └ renders byte-identical markup for all three failure origins, and none of them is empty
+            └ renders the token nowhere in the failure state
+            └ never renders the token, in ANY state (AC9)
+  KILLED    own            TR72 the failure offers a link, which is the half of R4 the owner decided does NOT transfer  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ offers NO action on the failure, on every origin (OQ-T54-1)
+  KILLED    own            TR73 the owning case is renamed, so the attribution pin the rewrite left in T53's suite must fire  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ leaves the uniformity proof to the case that owns it, and fails if that case is renamed away
+  KILLED    own            TR75 a failure origin is DELAYED, so the uniform failure arrives late on one path and not the others  (5 failed of 2213, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ renders the uniform failure when the connection drops
+            └ renders byte-identical markup for all three failure origins, and none of them is empty
+            └ shows the uniform failure when the connection drops
+  KILLED    own            TR76 an EMPTY token counts as present, so `?token=` offers the form instead of the uniform failure  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ renders the uniform failure for an EMPTY token, and sends NOTHING
+  KILLED    own            TR77 the failure offers a BUTTON with identical text - AC9's other half, and the text comparisons cannot see it  (1 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ offers NO action on the failure, on every origin (OQ-T54-1)
+  KILLED    own            TR74 CANARY the failure branch renders the FORM instead of the uniform failure  (20 failed of 2213, exit 1)
+            └ in: ['src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ renders the uniform failure when the server rejects the token (R15, R4)
+            └ renders the uniform failure for a tokenless arrival, and sends NOTHING
+            └ renders the uniform failure for an EMPTY token, and sends NOTHING
+            └ renders the uniform failure when the connection drops
+            └ renders the uniform failure for every status - 400
+            └ renders the uniform failure for every status - 401
+            └ renders the uniform failure for every status - 403
+            └ renders the uniform failure for every status - 404
+            └ renders the uniform failure for every status - 409
+            └ renders the uniform failure for every status - 410
+            └ renders the uniform failure for every status - 429
+            └ renders the uniform failure for every status - 500
+            └ renders the uniform failure for every status - 503
+            └ shows none of the server problem document, however much of it there is
+            └ renders byte-identical markup for all three failure origins, and none of them is empty
+            └ names no reason for the failure, whatever the status (L4)
+            └ offers NO action on the failure, on every origin (OQ-T54-1)
+            └ renders the token nowhere in the failure state
+            └ shows the uniform failure for a tokenless arrival, and sends nothing (R15, T49)
+            └ shows the uniform failure when the connection drops
+
+regressions: 10/10 killed
+canaries:    ['TR74'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR67   expected own           got KILLED/own       as expected
+  TR68   expected own           got KILLED/own       as expected
+  TR69   expected own           got KILLED/own       as expected
+  TR70   expected own           got KILLED/own       as expected
+  TR71   expected own           got KILLED/own       as expected
+  TR72   expected own           got KILLED/own       as expected
+  TR73   expected own           got KILLED/own       as expected
+  TR74   expected own           got KILLED/own       as expected
+  TR75   expected own           got KILLED/own       as expected
+  TR76   expected own           got KILLED/own       as expected
+  TR77   expected own           got KILLED/own       as expected
+
+disagreements: none
