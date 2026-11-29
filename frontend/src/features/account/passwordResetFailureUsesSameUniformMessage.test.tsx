@@ -313,6 +313,13 @@ describe('passwordResetFailureUsesSameUniformMessage', () => {
     const container = await send();
     const shown = container.textContent!.toLowerCase();
 
+    // THE POSITIVE ANCHOR COMES FIRST, and it is here because the canary left this case standing: TR74
+    // replaces the failure state with the FORM, and a form contains no reason words either, so every
+    // assertion below passed on a screen that was never in the failure state at all. An absence with no
+    // anchor beside it is T42's vacuous storage claim in a new place.
+    expect(shown, 'this case is not looking at the failure state, so the absences below mean nothing')
+      .toContain(en.passwordReset.failureMessage.toLowerCase());
+
     for (const reason of REASON_WORDS)
       expect(shown, `the failure names "${reason}", which L4 forbids`).not.toContain(reason);
   });
@@ -382,6 +389,11 @@ describe('passwordResetFailureUsesSameUniformMessage', () => {
   it('renders the token nowhere in the failure state', async () => {
     installTypedTransport(400, null, null);
     const container = await send();
+
+    // Anchored for the same reason as the vocabulary case above: a form has no token in it either, so
+    // without this line TR74 leaves this case green while the failure state does not exist.
+    expect(container.textContent, 'this case is not looking at the failure state, so the absences below '
+      + 'mean nothing').toContain(en.passwordReset.failureMessage);
 
     expect(container.textContent, 'the token is shown as text').not.toContain(TOKEN);
     expect(container.innerHTML, 'the token is in an attribute').not.toContain(TOKEN);
