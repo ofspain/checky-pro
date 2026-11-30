@@ -709,10 +709,17 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
     });
 
     it('AC8 renders exactly one h1, and takes no focus where there is no screen at all', async () => {
-      // The second half is the one worth having: on the ten paths with no screen there is nothing to hold
+      // The second half is the one worth having: on the paths with no screen there is nothing to hold
       // focus, so if the layout ever grabbed it this is where it would show. `<body>` is correct here.
+      //
+      // MOVED OFF `/app/account` BY TASK 55, which attached a screen to it. The probe has to be a path
+      // with no screen or the case measures the opposite of what its title says, and this is the second
+      // time that has mattered: task 174 attached `home` and this case moved to `account`, task 55
+      // attached `account` and it moves to `account/sessions`. Nine paths still have no screen, and the
+      // day the last one is attached this case has no probe left and has to be rewritten rather than
+      // repointed - which is the handoff, written down now while the reason is visible.
       retainAccessToken('a-token-this-tab-holds');
-      const { container } = await arrive(`${APP_BASENAME}/account`);
+      const { container } = await arrive(`${APP_BASENAME}/account/sessions`);
 
       expect(banner(container), 'nothing rendered, so this measures nothing').not.toBeNull();
       expect(container.querySelectorAll('h1'), 'the chrome rendered a heading of its own').toHaveLength(0);
@@ -909,7 +916,10 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
     it('AC6, AC10 says one word, takes it from the catalogue, and says nothing about who is reading', async () => {
       const code = await srcFile('app/AuthenticatedLayout.tsx');
       retainAccessToken('a-token-this-tab-holds');
-      const { container } = await arrive(`${APP_BASENAME}/account`);
+      // `account/sessions`, not `account`: task 55 attached a screen to the latter, and this case needs a
+      // path where THE CHROME IS THE WHOLE PAGE or clause (a) below compares the layout's text against a
+      // screen's. Same move, same reason, as the AC8 probe above.
+      const { container } = await arrive(`${APP_BASENAME}/account/sessions`);
 
       // (a) no copy in the component, and the one string it renders is the catalogue's.
       for (const sentence of Object.values(en).flatMap((group) => Object.values(group))) {
@@ -966,9 +976,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // was found by a red suite after all. The lesson the primitives file has been recording since task 45
       // survives one more refinement - enumerating a file's own pins is not enough, because a number can be
       // mirrored somewhere that names no list of its own.
-      expect(only, 'the render-site count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
+      expect(only, 'the render-site count no longer says fourteen').toMatch(/toHaveLength\(14\)/);
       expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-      expect(only, 'the union pin no longer says twenty-six').toMatch(/\.toBe\(26\)/);
+      expect(only, 'the union pin no longer says twenty-seven').toMatch(/\.toBe\(27\)/);
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

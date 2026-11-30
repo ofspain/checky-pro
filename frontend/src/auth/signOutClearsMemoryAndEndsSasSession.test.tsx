@@ -114,6 +114,17 @@ async function production(): Promise<Array<{ path: string; code: string }>> {
  * the imported constants - never a literal - so a rename breaks these cases rather than passing them.
  */
 const INVENTORY = [
+  // TASK 55, and the entry this file's own header had been waiting for. `signOut.ts` used to say the
+  // boundary's pending renewal "lives in a factory closure a zero-argument function cannot reach" and
+  // "belongs with whoever wires the boundary up". Task 55 is that wiring, and putting the boundary at module
+  // scope is what made it reachable - so sign-out drops it, and the scan below now finds it cleared rather
+  // than unexplained. No key: a boundary is a closure over an in-flight renewal, never anything in a store.
+  {
+    what: "the tab's renewal boundary, and any renewal in flight on it",
+    owner: 'auth/tabSession.ts',
+    clearedBy: 'resetTabSessionBoundary',
+    key: null,
+  },
   {
     what: 'the held access token',
     owner: 'auth/accessToken.ts',
@@ -188,6 +199,11 @@ const PERMITTED_CALLERS: Readonly<Record<string, readonly string[]>> = {
   // `endSession()` reaches them all through `signOut()`. A second module setting it would be a second
   // sign-out assembling itself, which is the failure mode this whole table exists to catch.
   markSignedOut: ['auth/signOut.ts'],
+  // TASK 55. ONE production caller, for the same reason `markSignedOut` has one: a second module dropping
+  // the tab's boundary would be a second sign-out assembling itself. Test files call it too, from their
+  // `afterEach`, and this allowlist reads production only - which is the right asymmetry, because a test
+  // resetting its own singleton is hygiene and a production module doing it is a second sign-out path.
+  resetTabSessionBoundary: ['auth/signOut.ts'],
   // TASK 39, ADDED IN PHASE 10 (Kimi phase 8 I9), and it is the more dangerous direction of the two. An
   // unauthorized `markSignedOut()` would sign a tab out too eagerly; an unauthorized `markSignedIn()`
   // RELEASES the latch, which re-opens OQ-T35-3 - a signed-out tab taking a live token from a sibling.
@@ -205,6 +221,11 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
   // TASK 39. `export function markSignedOut(` matches a call-shaped needle, so without this the module that
   // DEFINES the primitive is reported as a module that calls it - the same false positive task 36's AC14 hit.
   'api/crossTabSignOut.ts',
+  // TASK 55, and the THIRD time this same false positive has been recorded here. `export function
+  // resetTabSessionBoundary(` matches a call-shaped needle, so the module that DEFINES the primitive is
+  // reported as one that calls it. Task 36 wrote that down, task 39 wrote it down again, and the scan is
+  // still a regex over source rather than an AST - which is the documented trade (phase 8 I6 above).
+  'auth/tabSession.ts',
 ];
 
 /**
@@ -682,7 +703,9 @@ describe('signOutClearsMemoryAndEndsSasSession', () => {
 
   describe('AC8 the inventory is derived, and no key escapes it', () => {
     it('names an owner and a clearing primitive for every piece of state', () => {
-      expect(INVENTORY).toHaveLength(7); // 6 in task 35; the ID token is task 36's.
+      // 6 in task 35; the ID token is task 36's; the tab's renewal boundary is task 55's, the first
+      // piece of state here that exists because something finally WIRED the boundary up.
+      expect(INVENTORY).toHaveLength(8);
       expect(inventoryKeys()).toHaveLength(4);
       expect(new Set(inventoryKeys()).size, 'four distinct keys, not one counted twice').toBe(4);
       for (const row of INVENTORY) {
@@ -1144,11 +1167,16 @@ describe('signOutClearsMemoryAndEndsSasSession', () => {
       const self = (await production()).find((file) => file.path === 'auth/signOut.ts');
       const SIGN_OUT_SET = Object.keys(PERMITTED_CALLERS)
         .filter((primitive) => new RegExp(`\\b${primitive}\\s*\\(`).test(self!.code));
-      // TASK 39 grew this from five to six: `markSignedOut()` joined, FIRST, ahead of the clear. The count
-      // is derived from source rather than written down, so this is the only line that had to change - and it
-      // changed because the instrument FAILED first, which is the instrument working as task 36 built it.
+      // TASK 39 grew this from five to six: `markSignedOut()` joined, FIRST, ahead of the clear. TASK 55
+      // grew it to seven: `resetTabSessionBoundary()` joined, LAST, after every clear. The count is derived
+      // from source rather than written down, so this is the only line that had to change - and it changed
+      // because the instrument FAILED first, which is the instrument working as task 36 built it.
+      //
+      // Both ends of signOut() are now occupied for the same reason, stated in its header: the latch goes
+      // first so no step below can strand a half-cleared tab, and the boundary goes last so nothing below
+      // IT can throw before the clears are done.
       expect(SIGN_OUT_SET.length, 'the derivation found no primitives in signOut.ts, so this case is vacuous')
-        .toBe(6);
+        .toBe(7);
       const held = new Map<string, string[]>();
       for (const primitive of SIGN_OUT_SET) {
         for (const path of PERMITTED_CALLERS[primitive]) {

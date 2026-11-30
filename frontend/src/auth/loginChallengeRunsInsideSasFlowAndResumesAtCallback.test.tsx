@@ -297,6 +297,19 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'file in the bundle spells it. R1: the registration form submits a password to `POST /accounts`.',
   },
   {
+    file: 'features/account/ChangePasswordScreen.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 55. The FIFTH `<Form>` render site, and the first behind the session gate - which is why it '
+      + 'belongs here rather than being waved through: this scan exists to prove no screen collects '
+      + 'credentials outside the SAS flow, and an authenticated screen collecting a password is exactly '
+      + 'the shape it is watching for. It is permitted because R16 REQUIRES the current password, and the '
+      + 'request goes to `/accounts/me/password` with a bearer, not to any authorization endpoint. ONE '
+      + 'row, not two, on task 53\'s measured precedent: the scan matches the literal `type="password"`, '
+      + 'which lives in `app/ui/PasswordField.tsx` and is already excused - a screen that renders TWO '
+      + '`<PasswordField>`s still spells that literal zero times.',
+  },
+  {
     file: 'features/account/PasswordResetScreen.tsx',
     what: 'a form element',
     count: 1,
@@ -924,7 +937,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // FOUR SINCE TASK 50. The `stale` check above is what makes the new row worth having: it asserts the
     // row describes a tree that REALLY HAS one form element in that file, so a row added to silence this
     // scan without the screen existing - or with the wrong count - fails here rather than excusing something.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(6);
+    // SEVEN at task 55, which added the first row behind the session gate.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(7);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

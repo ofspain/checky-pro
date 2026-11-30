@@ -9,7 +9,7 @@ import { createI18n } from '../i18n/i18n';
 import { createAuthApi } from '../api/client';
 import { SiblingRenewalFailedError } from '../api/crossTabRenewal';
 import { createSessionBoundary, type SessionTokens } from '../api/sessionBoundary';
-import { APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
+import { ACCOUNT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
 import { en } from '../i18n/catalogue';
 import { accessToken, clearAccessToken, retainAccessToken } from './accessToken';
 import { createRenewalFailureHandler, inAppPath } from './cleanReauth';
@@ -550,9 +550,32 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
         withElements,
         'The set of authenticated routes carrying a screen changed. R22 is no longer held by an empty route '
           + 'table, so whoever attached this one must show the guard still covers it (T40 owns the guard).',
-      ).toEqual([HOME_PATH]);
+      ).toEqual([HOME_PATH, ACCOUNT_PATH]);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
+
+      // GROWN AGAIN BY TASK 55, and this time the message's demand is DISCHARGED rather than restated.
+      // The pin says "whoever attached this one must show the guard still covers it". Extending the list
+      // above is not that showing - it only records that a screen appeared. So: find the one pathless
+      // route that carries children, and assert BOTH elements are its descendants. A screen attached
+      // outside the guard would satisfy the list and fail here, which is the whole difference between
+      // noticing a change and proving the property survived it.
+      // MEASURED, not assumed: there are TWO pathless routes with children - the root layout and the gate.
+      // The gate is the one that OWNS the authenticated paths, so that is what identifies it, rather than
+      // pathlessness, which would have matched the root and made the `toHaveLength(1)` below a false alarm.
+      const guards = (appRoutes as Node[]).flatMap(function find(route): Node[] {
+        const owns = (route.children ?? []).some((child) => child.path === HOME_PATH);
+        return [...(route.path === undefined && owns ? [route] : []), ...(route.children ?? []).flatMap(find)];
+      });
+      expect(guards, 'the pathless guard route is gone, so nothing below is behind anything').toHaveLength(1);
+      const behindGuard = walk(guards[0]?.children ?? []).map((route) => route.path);
+      for (const path of [HOME_PATH, ACCOUNT_PATH]) {
+        expect(behindGuard, `${path} carries a screen and is NOT behind the guard - R22 is broken`)
+          .toContain(path);
+      }
+      // CONTROL: the descendant check can fail. A public path is in the table and must NOT be behind it.
+      expect(behindGuard, 'the guard swallowed the public routes, so the check above proves nothing')
+        .not.toContain(SIGN_IN_PATH);
     });
   });
 
@@ -728,15 +751,22 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
   // AC6 — no failure information anywhere, and exactly one permitted write.
   // -------------------------------------------------------------------------------------------------------
 
-  describe('AC12 the dormancy is pinned, so wiring cannot happen without reading this', () => {
-    it('records that NO production module constructs the boundary or this handler', async () => {
+  describe('AC12 exactly one module wires the boundary, and it passes the failure handler', () => {
+    it('names the ONE production module that constructs the boundary, and how', async () => {
       /*
-       * Kimi phase 11 F1 asked for a test asserting that `mountShell` constructs the boundary with this
-       * handler. That test cannot pass today - nothing constructs it - so it would have to be added broken.
-       * This is the same claim from the other side: it pins the CURRENT state, and it fails on the day
-       * somebody wires the SPA up, which is precisely the day they should be reading this file.
+       * TASK 55 TURNED THIS CASE OVER, on the instruction the old one carried in its own failure message:
+       * "pass `createRenewalFailureHandler(navigate)` as the boundary's `onRenewalFailed`, give it a
+       * navigate backed by the router, and delete this case."
        *
-       * It is a canary, like AC11's. Its message is the handover note.
+       * It is not deleted, because deleting it would drop the claim instead of advancing it. Kimi's phase
+       * 11 F1 (recorded at T33) asked for a test asserting that production constructs the boundary WITH
+       * this handler, and the answer then was that such a test "cannot pass today - nothing constructs it
+       * - so it would have to be added broken". It can pass today. This is that test, and the dormancy
+       * canary it replaces is gone because the thing it was watching for has happened.
+       *
+       * What it still holds is the part that was never about dormancy: exactly ONE module may construct a
+       * boundary. A second construction is a second renewal queue, which is the half-session R22 forbids
+       * and L18's one-per-tab rule exists to prevent.
        */
       const root = dirname(expect.getState().testPath as string);
       const srcRoot = dirname(root);
@@ -767,11 +797,18 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       }
       expect(
         callers.map(relative),
-        'Something now constructs the session boundary or this handler. That is the wiring T33 was written '
-          + 'for and could not reach: pass `createRenewalFailureHandler(navigate)` as the boundary\'s '
-          + '`onRenewalFailed`, give it a navigate backed by the router, and delete this case. Until then '
-          + 'every behavioural case in this file is a statement about how the hook WILL be called.',
-      ).toEqual([]);
+        'A SECOND module constructs the session boundary or this handler. One per tab is L18/R21: a second '
+          + 'construction is a second renewal queue, and two queues renewing the same session is the '
+          + 'half-session R22 forbids. Wire the new caller through `tabSessionBoundary()` instead.',
+      ).toEqual(['auth/tabSession.ts']);
+
+      // HOW, not just WHERE. The single caller must pass the handler as the boundary's `onRenewalFailed`,
+      // or the boundary is constructed and a failed renewal still goes nowhere - which is the exact state
+      // this case spent eleven tasks waiting to see the end of. Reading the source is the only instrument
+      // available: `createSessionBoundary` keeps the callback in a closure and exposes nothing.
+      const wiring = strip(await readFile(join(srcRoot, 'auth/tabSession.ts'), 'utf8'));
+      expect(wiring, 'the boundary is built without the failure handler, so a failed renewal goes nowhere')
+        .toMatch(/createSessionBoundary\s*\([\s\S]*createRenewalFailureHandler\s*\(/);
     });
   });
 

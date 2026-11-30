@@ -123,6 +123,7 @@ const RENDER_SITES = [
   // predicted that for the step that attaches the route element, and it was wrong about WHEN: that scan
   // reads production source, so it fired the moment this file existed, with no route attached at all.
   'features/account/PasswordResetRequestScreen.tsx',
+  'features/account/ChangePasswordScreen.tsx', // TASK 55 - the first AUTHENTICATED render site.
   'features/account/PasswordResetScreen.tsx',   // TASK 53 - the reset confirmation screen.
 ] as const;
 
@@ -292,7 +293,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // it fires the moment a key exists, rendered or not - two steps earlier than the plan expected.
     // TASK 50 moved it to eleven, and the four lines above went on being right: the catalogue step alone
     // fired the key-set pin two steps before this task's plan expected a red suite, exactly as task 48 said.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(13);
+    // FOURTEEN at task 55, which attached the first authenticated screen.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(14);
     expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(13);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
@@ -338,7 +340,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // counts declarations. A task that bumped both numbers together would have broken the distinction the
     // comment above exists to protect.
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
-      'the union of the two pinned lists is no longer twenty-six').toBe(26);
+      'the union of the two pinned lists is no longer twenty-seven').toBe(27);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1039,6 +1041,14 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       // about seven keys that were not yet rendered anywhere.
       // TASK 53 - the reset confirmation screen. `passwordReset.` sorts BEFORE `passwordResetRequest.`
       // because '.' is below 'R', which is why these sit here rather than after the group they read like.
+      // TASK 55 - the change-password screen. `account.` sorts BEFORE `passwordReset.`
+      'account.currentPasswordLabel',
+      'account.failureMessage',
+      'account.heading',
+      'account.newPasswordLabel',
+      'account.submit',
+      'account.submitting',
+      'account.success',
       'passwordReset.failureAction',
       'passwordReset.failureMessage',
       'passwordReset.heading',

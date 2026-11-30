@@ -260,6 +260,22 @@ export const en = {
     // it must stay reason-free, because L4's uniformity covers the action as much as the message.
     failureAction: 'Request a new link',
   },
+  // TASK 55 - the change-password form, and the ONLY failure copy in this catalogue that is generic for a
+  // reason other than L4. Every other uniform failure here protects an anonymous visitor from learning
+  // whether an account exists; this caller already holds the account's token, and the backend's own comment
+  // says CURRENT_PASSWORD_MISMATCH is "not enumeration-sensitive (R11)". A specific message would be
+  // CORRECT. It is generic because `auth.yaml` declares only 204 for this operation, so the client cannot
+  // SEE which failure it was - and a 400 alone cannot say, since a policy violation is also a 400. Tasks 56
+  // and 57 own the specific copy once the contract declares it (OQ-T53-5, now on its third endpoint).
+  account: {
+    heading: 'Change your password',
+    currentPasswordLabel: 'Current password',
+    newPasswordLabel: 'New password',
+    submit: 'Change password',
+    submitting: 'Changing…',
+    success: 'Your password has been changed.',
+    failureMessage: 'Your password could not be changed.',
+  },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
     // journey are spelled the same way. Not 'Log out' - nothing in this catalogue says 'log'.

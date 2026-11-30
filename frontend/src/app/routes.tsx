@@ -12,6 +12,7 @@ import { SignedOutScreen } from '../auth/SignedOutScreen';
 import { SignInScreen } from '../auth/SignInScreen';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { RequireSession } from '../auth/RequireSession';
+import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
@@ -106,10 +107,15 @@ export const PUBLIC_ROUTE_PATHS = [
   SIGNED_OUT_PATH,
 ] as const;
 
+/** Where a signed-in user changes their password (R16, task 55). Promoted from the literal this list has
+ *  carried since task 40, for the reason the public constants above were: a screen that links or navigates
+ *  here must not spell the path a second time. */
+export const ACCOUNT_PATH = 'account';
+
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
   HOME_PATH,
-  'account',
+  ACCOUNT_PATH,
   'account/sessions',
   'account/mfa',
   'api-keys',
@@ -194,6 +200,8 @@ export const appRoutes: RouteObject[] = [
             element: <AuthenticatedLayout />,
             children: AUTHENTICATED_ROUTE_PATHS.map((path) => {
               if (path === HOME_PATH) return { path, element: <HomeScreen /> };
+              // TASK 55 - the SECOND authenticated element, and the first that calls the backend.
+              if (path === ACCOUNT_PATH) return { path, element: <ChangePasswordScreen /> };
               return { path };
             }),
           },

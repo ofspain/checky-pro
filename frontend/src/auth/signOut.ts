@@ -3,6 +3,7 @@ import { clearAccessToken } from './accessToken';
 import { consumeAuthorizeState } from './authorizeRequest';
 import { takeIdToken } from './idToken';
 import { clearReturnTarget } from './returnTarget';
+import { resetTabSessionBoundary } from './tabSession';
 import { takeSignInNotice } from './signInNotice';
 
 /**
@@ -59,14 +60,20 @@ import { takeSignInNotice } from './signInNotice';
  * Kept because the pipeline keeps being right about this: a comment that confidently forecloses a fix is read
  * as a reason not to try. This one was found by its own task's self-review (T39 F1), not by a reader.
  *
- * **TWO MORE THINGS THIS FUNCTION DOES NOT DO, named so nobody has to wonder.** It does not abort requests
+ * **ONE MORE THING THIS FUNCTION DOES NOT DO, named so nobody has to wonder.** It does not abort requests
  * already in flight: `sessionBoundary.ts` reads `current()` as each request is built and never caches it, so
  * every request built after this call carries no token, but one already on the wire outlives the sign-out by
- * its own round trip. And it does not clear the boundary's own pending-renewal map, which lives in a factory
- * closure a zero-argument function cannot reach - so a tab that signs out mid-renewal clears its token while
- * the boundary may still settle calls that were waiting. Both belong with whoever wires the boundary up;
- * neither is reachable from here, and neither is a thing a parameter would fix, because the parameter would
- * have to be the boundary itself.
+ * its own round trip.
+ *
+ * **THE SECOND THING IT USED TO NOT DO, IT NOW DOES (task 55).** This comment said the boundary's pending
+ * renewal "lives in a factory closure a zero-argument function cannot reach", that it "belongs with whoever
+ * wires the boundary up", and that "neither is reachable from here". **Task 55 is whoever wires the boundary
+ * up, and that made the claim false**: the boundary is no longer in a caller's closure but in `tabSession.ts`
+ * at module scope, so `resetTabSessionBoundary()` is exactly the zero-argument call the old comment said
+ * could not exist. A tab that signs out mid-renewal now drops the boundary with the token, instead of
+ * clearing its token while the boundary settles calls that were waiting - which is the half-session R22
+ * forbids. It is LAST, after every clear, for the same reason the clear is first: nothing below it can throw
+ * and strand a half-cleared tab.
  */
 export function signOut(): void {
   // TASK 39, AND IT GOES AHEAD OF THE CLEAR - the one step whose position matters more than the clear's.
@@ -121,4 +128,8 @@ export function signOut(): void {
   // behind, this would send the NEXT sign-in - possibly a different person on a shared machine - to wherever
   // this visitor happened to be.
   clearReturnTarget();
+
+  // TASK 55, and LAST on purpose - see the header. Dropping the tab's boundary ends any renewal still in
+  // flight, so no call that was waiting on it can settle against a session this function has just ended.
+  resetTabSessionBoundary();
 }

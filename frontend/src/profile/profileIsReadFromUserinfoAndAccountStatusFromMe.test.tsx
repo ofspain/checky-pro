@@ -1574,9 +1574,25 @@ describe('T31: account status from GET /accounts/me', () => {
        * Both bounds, as T31 does elsewhere: `readAccount.ts` must be in the answer (or the scan has stopped
        * seeing the real caller) and nothing else may be.
        */
+      // TASK 55 NARROWED THE NEEDLE, and the narrowing is the finding. `/\/accounts\/me/` is a PREFIX, not
+      // an endpoint: it matched the day a second file called `/accounts/me/password`, which is a different
+      // endpoint that merely starts with the same characters. The old needle would have reported the
+      // change-password screen as a second caller of `GET /accounts/me` - a true-looking failure about a
+      // claim nothing had broken. The boundary is now explicit, so the case says what its title says.
       const targets = await productionSources();
-      const callers = hitsOf(targets, /\/accounts\/me/g).map((hit) => hit.file);
+      const callers = hitsOf(targets, /\/accounts\/me(?![\w/-])/g).map((hit) => hit.file);
       expect(callers).toEqual(['profile/readAccount.ts']);
+
+      // And the sibling endpoint gets the same both-bounds treatment rather than being left unscanned,
+      // because the reason this case exists applies to it identically: one caller, naming it as a literal.
+      const changers = hitsOf(targets, /\/accounts\/me\/password/g).map((hit) => hit.file);
+      expect(changers, 'a second file calls the change-password endpoint, or the one that did has stopped')
+        .toEqual(['features/account/ChangePasswordScreen.tsx']);
+
+      // CONTROL: the narrowed needle must still SEE the prefix it no longer matches, or the case above
+      // passes because the scan went blind rather than because the claim holds.
+      expect(hitsOf(targets, /\/accounts\/me/g).map((hit) => hit.file).sort())
+        .toEqual(['features/account/ChangePasswordScreen.tsx', 'profile/readAccount.ts']);
 
       // And in that one file it is an ARGUMENT, never built. A template literal or a concatenation anywhere
       // in the tree would reach the same URL while escaping every behavioural case.

@@ -35,6 +35,7 @@ import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { RequireSession } from '../auth/RequireSession';
 import {
   APP_BASENAME,
+  ACCOUNT_PATH,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
   PASSWORD_RESET_PATH,
@@ -720,8 +721,8 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
     });
   });
 
-  describe('AC9 exactly ten screens are attached', () => {
-    it('attaches an element to sign-in, callback, register, register/sent, verify, resend-verification, reset/request, reset, signed-out and home, and to nothing else', () => {
+  describe('AC9 exactly eleven screens are attached', () => {
+    it('attaches an element to sign-in, callback, register, register/sent, verify, resend-verification, reset/request, reset, signed-out, home and account, and to nothing else', () => {
       // A deliberate COUNT PIN, and it will fail the day the next screen is attached - which is the handoff
       // working, exactly as task 16's did for this task. Whoever attaches the next one extends this list and
       // task 16's SCREENS_ATTACHED_SO_FAR together.
@@ -776,7 +777,12 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // TASK 53 - the reset confirmation screen, and the entry that COMPLETES the public set: this
         // list no longer names a declared public path with no element, which is what it was built for.
         PASSWORD_RESET_PATH,
-        SIGNED_OUT_PATH, HOME_PATH, '*',
+        // GROWN BY TASK 55, the day this pin's own message came true: "R22 is no longer held by an empty
+        // route table, so whoever attached this one must show the guard still covers it". `ACCOUNT_PATH`
+        // sits after `HOME_PATH` and before the catch-all because `walk` reads the gate's children in
+        // `AUTHENTICATED_ROUTE_PATHS` order, where `account` is second. It is the SECOND element behind the
+        // gate, and the first that calls the backend.
+        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

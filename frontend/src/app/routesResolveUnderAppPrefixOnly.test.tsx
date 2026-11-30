@@ -59,6 +59,11 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // introduced it; that is false, and the correction is recorded here because a comment is where the next
   // reader will look. T173 touched neither this list nor this file.
   'home',
+  // TASK 55 - the change-password form, and the SECOND authenticated screen ever attached. It follows
+  // `home` because this list is in ROUTE order and `account` is the second entry in
+  // `AUTHENTICATED_ROUTE_PATHS`; the path itself has been declared there since task 40, with no element on
+  // it, which is why this is the only line that had to move.
+  'account',
 ] as const;
 
 /**
