@@ -12,7 +12,7 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR83 parseAs: 'stream' is removed, so openapi-fetch parses a body a 204 cannot have (T175)  (3 failed of 2238, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
             └ asks for a stream, so nothing tries to read a 204 that cannot have a body
-  KILLED    own            TR84 response.ok is inverted, so a 204 fails and every rejection succeeds  (8 failed of 2238, exit 1)
+  KILLED    own            TR84 response.ok is inverted, so a 204 fails and every rejection succeeds  (9 failed of 2238, exit 1)
             └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
             └ shows the success copy and takes it from the catalogue
             └ renders the same generic failure for a 400, which is a current-password mismatch the client cannot see
@@ -21,6 +21,7 @@ baseline failing cases (excluded from every attribution below): []
             └ renders BYTE-IDENTICAL markup across all four origins, and none of them is empty
             └ names NO reason for the failure, whatever the origin
             └ puts neither password in the URL, DECODED, and neither in the DOM
+            └ moves focus to the heading on success, where the form the visitor was in has gone
             └ LEAVES focus where it was on failure, because the visitor is still in the form
   KILLED    own            TR85 the boundary is built PER CALL instead of once per tab - AC11's identity case and ONLY that  (1 failed of 2238, exit 1)
             └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
@@ -55,7 +56,24 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR95 focus is taken ONLY on success, so an arriving visitor is left on the body - AC10's arrival half  (1 failed of 2238, exit 1)
             └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
             └ renders exactly one h1 and focuses it on arrival
-  SURVIVED  -              TR96 focus is taken ONLY on arrival, so success unmounts the form and drops focus to the body - AC10's success half, and the mirror image of TR95  (0 failed of 2238, exit 0)
+  KILLED    own            TR96 focus is taken ONLY on arrival, so success unmounts the form and drops focus to the body - AC10's success half, and the mirror image of TR95  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+  KILLED    own            TR97 the two passwords are sent in each other's places, so the new password is offered as the current one - AC3's body, which a path-and-method assertion cannot see  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ sends ONE POST to /accounts/me/password carrying both passwords
+  KILLED    own            TR98 the empty-password guard fires for EVERY password, so nothing ever reaches the server - AC5's CONTROL, and it kills broadly by construction because the control's claim IS the happy path  (6 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ sends ONE POST to /accounts/me/password carrying both passwords
+            └ puts the tab's token on the request as a bearer (AC4)
+            └ CONTROL: the same journey with a current password DOES send
+            └ shows the success copy and takes it from the catalogue
+            └ puts neither password in the URL, DECODED, and neither in the DOM
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+  KILLED    own            TR99 a dropped connection leaves the screen SUBMITTING instead of failing, so the one origin that arrives by rejection stops matching the three that arrive by status - AC7's reject arm  (2 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders the same generic failure for a dropped connection
+            └ renders BYTE-IDENTICAL markup across all four origins, and none of them is empty
   KILLED    own            TR89 CANARY the screen renders nothing at all  (19 failed of 2238, exit 1)
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
             └ renders the form through the real route table when the tab holds a token
@@ -77,9 +95,9 @@ baseline failing cases (excluded from every attribution below): []
             └ moves focus to the heading on success, where the form the visitor was in has gone
             └ LEAVES focus where it was on failure, because the visitor is still in the form
 
-regressions: 14/15 killed
+regressions: 18/18 killed
 canaries:    ['TR89'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
-survivors:   ['TR96']
+survivors:   none
 broken:      none
 
 --- expectation vs outcome ---
@@ -98,6 +116,9 @@ broken:      none
   TR93   expected own           got KILLED/own       as expected
   TR94   expected own           got KILLED/own       as expected
   TR95   expected own           got KILLED/own       as expected
-  TR96   expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR96   expected own           got KILLED/own       as expected
+  TR97   expected own           got KILLED/own       as expected
+  TR98   expected own           got KILLED/own       as expected
+  TR99   expected own           got KILLED/own       as expected
 
-disagreements: ['TR86', 'TR96']
+disagreements: ['TR86']

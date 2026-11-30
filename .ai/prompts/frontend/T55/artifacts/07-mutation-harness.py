@@ -170,6 +170,24 @@ MUTANTS = [
      "AC10's success half, and the mirror image of TR95",
      SCREEN, FOCUS_LINE, "    if (status === 'form') headingRef.current?.focus();", "own"),
 
+    # TR97-TR99 EXIST BECAUSE REPAIRING TR81 UNMASKED THEM. While TR81 threw a ReferenceError it killed
+    # eleven cases, and three of those had no other targeted row - so the broken mutant was not merely
+    # measuring nothing, it was HIDING which cases were unmeasured. A broken row inflates the coverage of
+    # every case it touches. That is the part worth remembering: fixing a bad instrument makes the picture
+    # look WORSE before it is better, and a repair that does not re-audit coverage leaves new holes open.
+    ("TR97 the two passwords are sent in each other's places, so the new password is offered as the current "
+     "one - AC3's body, which a path-and-method assertion cannot see",
+     SCREEN, "body: { currentPassword, newPassword }",
+     "body: { currentPassword: newPassword, newPassword: currentPassword }", "own"),
+
+    ("TR98 the empty-password guard fires for EVERY password, so nothing ever reaches the server - AC5's "
+     "CONTROL, and it kills broadly by construction because the control's claim IS the happy path",
+     SCREEN, "    if (currentPassword === '') {", "    if (currentPassword !== undefined) {", "own"),
+
+    ("TR99 a dropped connection leaves the screen SUBMITTING instead of failing, so the one origin that "
+     "arrives by rejection stops matching the three that arrive by status - AC7's reject arm",
+     SCREEN, "        () => setStatus('failure'));", "        () => setStatus('submitting'));", "own"),
+
     ("TR89 CANARY the screen renders nothing at all",
      SCREEN, "  return (", "  return null;\n  // eslint-disable-next-line no-unreachable\n  return (", "own"),
 ]
