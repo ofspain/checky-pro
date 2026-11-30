@@ -90,8 +90,19 @@ FAILURE_LINE = "          {status === 'failure' ? <Text>{t('account.failureMessa
 SCAN = SUITE  # the machinery's copy self-check wants the name; this task mutates its own suite
 
 MUTANTS = [
+    # REPAIRED IN PHASE 10. Its first version swapped the call and NOT the import, so
+    # `createPublicAuthApi` was an identifier that did not exist. Vitest does not typecheck, so instead of
+    # failing to build it threw a ReferenceError the moment anything submitted, and ELEVEN cases died of
+    # that rather than of a missing header - with the build gate in the kill list as the tell. AC4, the
+    # bearer on the first authenticated request this SPA has ever made, was measured by NOTHING, and both
+    # the self-review and the independent review stated the opposite. A mutant must be able to COMPILE, or
+    # it measures the language rather than the claim.
     ("TR81 the screen uses the PUBLIC client, so the request goes out with no bearer - AC4 alone",
-     SCREEN, SUBMIT_CALL, "    void createPublicAuthApi()", "own"),
+     SCREEN,
+     ("import { createAuthApi } from '../../api/client';", SUBMIT_CALL),
+     ("import { createAuthApi, createPublicAuthApi } from '../../api/client';",
+      "    void createPublicAuthApi()"),
+     "own"),
 
     ("TR82 the empty-current-password guard is deleted, so R16's requirement reaches the server as a blank",
      SCREEN, GUARD, "", "own"),
@@ -135,6 +146,29 @@ MUTANTS = [
      "able to settle against an ended session (R22)",
      TABSESSION, "  boundary = undefined;\n  latestNavigate = undefined;", "  latestNavigate = undefined;",
      "own"),
+
+    # TR92-TR96 CLOSE THE FIVE CASES THAT ONLY THE CANARY KILLED (phase 9 §6). Phase 7 asked whether ANY
+    # row kills a case and counted the canary; a canary that blanks the screen kills every rendering case
+    # whatever each one claims, so it proves the suite is alive and nothing about a specific claim.
+    ("TR92 the heading renders the SUCCESS copy, so the screen is reachable but is not this screen - AC1's "
+     "signed-in half, which only the canary was holding",
+     SCREEN, "{t('account.heading')}", "{t('account.success')}", "own"),
+
+    ("TR93 both fields carry the SAME label, which a count of two cannot see - AC2's distinctness half",
+     SCREEN, "{t('account.newPasswordLabel')}", "{t('account.currentPasswordLabel')}", "own"),
+
+    ("TR94 the current password is written to sessionStorage - AC8's storage half, and the row that makes "
+     "the prototype spy load-bearing rather than merely correct",
+     SCREEN, "    setStatus('submitting');",
+     "    globalThis.sessionStorage.setItem('checky.draft', currentPassword);\n    setStatus('submitting');",
+     "own"),
+
+    ("TR95 focus is taken ONLY on success, so an arriving visitor is left on the body - AC10's arrival half",
+     SCREEN, FOCUS_LINE, "    if (status === 'success') headingRef.current?.focus();", "own"),
+
+    ("TR96 focus is taken ONLY on arrival, so success unmounts the form and drops focus to the body - "
+     "AC10's success half, and the mirror image of TR95",
+     SCREEN, FOCUS_LINE, "    if (status === 'form') headingRef.current?.focus();", "own"),
 
     ("TR89 CANARY the screen renders nothing at all",
      SCREEN, "  return (", "  return null;\n  // eslint-disable-next-line no-unreachable\n  return (", "own"),

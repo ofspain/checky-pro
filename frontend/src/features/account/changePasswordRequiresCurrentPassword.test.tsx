@@ -420,8 +420,28 @@ describe('changePasswordRequiresCurrentPassword', () => {
 
     it('moves focus to the heading on success, where the form the visitor was in has gone', async () => {
       installTypedTransport(204);
-      const container = await change();
+      const container = await arrive(ACCOUNT_PATH);
+      const [current, next] = fields(container);
+      await type(current!, CURRENT);
+      await type(next!, NEXT);
 
+      // THIS CASE WAS VACUOUS UNTIL TR96 SURVIVED, and it is the SAME hole the failure case had: arrival
+      // already puts focus on the heading, so asserting it is there after a success says nothing about
+      // whether success MOVED it. A screen that focused only on arrival passed this case, because
+      // unmounting the form the visitor was never in leaves focus exactly where it was.
+      //
+      // The failure case was written correctly after the first run caught it there. This one was not,
+      // and the reason is worth keeping: I fixed the case that FAILED and did not re-examine its mirror,
+      // which passed. A green case is not evidence - only a mutant aimed at it is.
+      current!.focus();
+      expect(document.activeElement, 'the field would not take focus, so this measures nothing')
+        .toBe(current);
+
+      await act(async () => { submitControl(container).click(); });
+      await settle();
+
+      expect(container.textContent, 'no success, so there is nothing to move focus for')
+        .toContain(en.account.success);
       expect(document.activeElement, 'success unmounted the form and dropped focus to the body')
         .toBe(heading(container));
     });
