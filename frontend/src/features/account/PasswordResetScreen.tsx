@@ -5,7 +5,7 @@ import { createPublicAuthApi } from '../../api/client';
 import {
   Form, Heading, PasswordField, Screen, StatusRegion, SubmitButton, Text, TextLink,
 } from '../../app/ui';
-import { SIGN_IN_PATH } from '../../app/routes';
+import { PASSWORD_RESET_REQUEST_PATH, SIGN_IN_PATH } from '../../app/routes';
 
 /**
  * T53 - the password-reset CONFIRMATION screen, `/app/reset?token=...` (R15).
@@ -90,7 +90,10 @@ export function PasswordResetScreen() {
           <TextLink to={`/${SIGN_IN_PATH}`}>{t('passwordReset.successAction')}</TextLink>
         </>
       ) : status === 'failure' ? (
-        <Text>{t('passwordReset.failureMessage')}</Text>
+        <>
+          <Text>{t('passwordReset.failureMessage')}</Text>
+          <TextLink to={`/${PASSWORD_RESET_REQUEST_PATH}`}>{t('passwordReset.failureAction')}</TextLink>
+        </>
       ) : (
         <Form onSubmit={submit}>
           <PasswordField label={t('passwordReset.passwordLabel')} value={password} onChange={setPassword} />

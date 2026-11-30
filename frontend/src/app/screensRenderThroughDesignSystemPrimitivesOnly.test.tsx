@@ -1039,6 +1039,7 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       // about seven keys that were not yet rendered anywhere.
       // TASK 53 - the reset confirmation screen. `passwordReset.` sorts BEFORE `passwordResetRequest.`
       // because '.' is below 'R', which is why these sit here rather than after the group they read like.
+      'passwordReset.failureAction',
       'passwordReset.failureMessage',
       'passwordReset.heading',
       'passwordReset.passwordLabel',

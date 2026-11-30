@@ -5,7 +5,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APP_BASENAME, appRoutes, PASSWORD_RESET_PATH } from '../../app/routes';
+import {
+  APP_BASENAME, appRoutes, PASSWORD_RESET_PATH, PASSWORD_RESET_REQUEST_PATH,
+} from '../../app/routes';
 import { en } from '../../i18n/catalogue';
 import { createI18n } from '../../i18n/i18n';
 
@@ -45,8 +47,14 @@ const SCREEN = 'features/account/PasswordResetScreen.tsx';
 const TOKEN = 'reset-token-abc123';
 const NEW_PASSWORD = 'a new password nobody has used';
 
-/** What the whole screen reads in the failure state: the heading, the message, and an EMPTY live region. */
-const FAILURE_TEXT = `${en.passwordReset.heading}${en.passwordReset.failureMessage}`;
+/**
+ * What the whole screen reads in the failure state: the heading, the message, the action, and an EMPTY
+ * live region. The action is part of this string because of OQ-T54-4 - the owner decided R15 imports BOTH
+ * halves of R4's uniform failure, so a missing action is a uniformity failure like any other and every
+ * comparison below must see it.
+ */
+const FAILURE_TEXT =
+  `${en.passwordReset.heading}${en.passwordReset.failureMessage}${en.passwordReset.failureAction}`;
 
 let mounted: { root: Root; container: HTMLElement } | undefined;
 let router: ReturnType<typeof createMemoryRouter> | undefined;
@@ -324,6 +332,18 @@ describe('passwordResetFailureUsesSameUniformMessage', () => {
       expect(shown, `the failure names "${reason}", which L4 forbids`).not.toContain(reason);
   });
 
+  it('keeps the ACTION reason-free too, not just the message (OQ-T54-4, L4)', async () => {
+    // The action arrived after the vocabulary existed, so it needs saying: L4's uniformity covers the
+    // control as much as the sentence. 'Request a new link because that one expired' would pass every
+    // assertion in the case above, which reads the whole screen - but only because the needle would then
+    // be in `shown` for a reason the guard permits. This case puts the action's own copy under the list.
+    const action = en.passwordReset.failureAction.toLowerCase();
+
+    expect(action, 'the action is empty, so the absences below mean nothing').not.toBe('');
+    for (const reason of REASON_WORDS)
+      expect(action, `the action names "${reason}", which L4 forbids`).not.toContain(reason);
+  });
+
   it('CONTROL - every reason word catches a real violation, and none is part of the screens own copy',
     async () => {
       // Two halves, and T52 needed both. The first proves the vocabulary has teeth. The second is the guard
@@ -350,20 +370,38 @@ describe('passwordResetFailureUsesSameUniformMessage', () => {
   // AC9 — the failure offers no action (OQ-T54-1)
   // ==========================================================================================================
 
-  it('offers NO action on the failure, on every origin (OQ-T54-1)', async () => {
-    // R4's uniform failure has two parts - a message and a neutral resend action - and R15 imports "the
-    // uniform failure of R4". The frozen decision is that the ACTION does not transfer: R4's is a resend
-    // affordance for a verification email, which a dead reset link has no use for. This case is what makes
-    // that decision load-bearing rather than a sentence in an artifact; TR72 adds a link and kills it.
+  it('offers EXACTLY ONE action, the reset-request form, on every origin (OQ-T54-4)', async () => {
+    // REVERSED BY THE OWNER, and the reversal is the point of the case rather than a note beside it.
+    //
+    // T54 shipped with no action and a case asserting the absence, because R4's neutral action is a
+    // resend-VERIFICATION affordance a dead reset link has no use for. The owner decided OQ-T54-4 the other
+    // way: R4's uniform failure has two halves, R15 imports "the uniform failure of R4", so it imports
+    // both. Which also closes OQ-T52-3 - nothing else in the bundle linked to /app/reset/request.
+    //
+    // What survives from the first version is its SHAPE. The claim is still exact - one anchor, no button,
+    // the same target on every origin - because "offers an action" would be satisfied by a link to
+    // anywhere, and L4's uniformity covers the action as much as the message.
+    const expectOneAction = (container: HTMLElement, origin: string) => {
+      const links = container.querySelectorAll('a');
+      expect(links, `the ${origin} failure does not offer exactly one action`).toHaveLength(1);
+      expect(links[0]!.getAttribute('href'),
+        `the ${origin} failure's action does not lead to the reset-request form`)
+        .toBe(`${APP_BASENAME}/${PASSWORD_RESET_REQUEST_PATH}`);
+      expect(links[0]!.textContent, `the ${origin} action is not the catalogue's copy`)
+        .toBe(en.passwordReset.failureAction);
+      expect(container.querySelectorAll('button'),
+        `the ${origin} failure offers a button as well`).toHaveLength(0);
+    };
+
     installTypedTransport(400, null, null);
-    const rejected = await send();
-    expect(rejected.querySelectorAll('a'), 'the failure offers a link').toHaveLength(0);
-    expect(rejected.querySelectorAll('button'), 'the failure offers a button').toHaveLength(0);
+    expectOneAction(await send(), 'rejected-token');
     await teardownCurrent();
 
-    const tokenless = await arrive(PASSWORD_RESET_PATH);
-    expect(tokenless.querySelectorAll('a'), 'the tokenless failure offers a link').toHaveLength(0);
-    expect(tokenless.querySelectorAll('button'), 'the tokenless failure offers a button').toHaveLength(0);
+    expectOneAction(await arrive(PASSWORD_RESET_PATH), 'tokenless');
+    await teardownCurrent();
+
+    installTransportFailure();
+    expectOneAction(await send(), 'dropped-connection');
   });
 
   // ==========================================================================================================

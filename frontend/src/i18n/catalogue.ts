@@ -172,8 +172,10 @@ export const en = {
   // reuse path open, and leave the instrument working (D-T49-4).
   //
   // `failureMessage` is the half task 54 reuses: R15's own text says a failed reset "SHALL show the uniform
-  // failure of R4". `failureAction` is this screen's, because a reset failure does not offer to resend a
-  // verification email.
+  // failure of R4". `failureAction` IS STILL THIS SCREEN'S, but the reason has been narrowed by OQ-T54-4:
+  // a reset failure does not offer to resend a VERIFICATION EMAIL, which is not the same as offering
+  // nothing. R4's uniform failure has two halves and the owner decided R15 imports both, so the reset
+  // screen has its own `passwordReset.failureAction` pointing at the reset-request form.
   verify: {
     heading: 'Verify email',
     success: 'Your email has been verified.',
@@ -240,8 +242,11 @@ export const en = {
   // `failureMessage` NAMES NO REASON, which is the whole of L4 here, and it is deliberately the parallel of
   // `verify.failureMessage` - whose own comment records that 'This verification link is not valid' states
   // the outcome without diagnosing it. Task 54 owns proving this failure is uniform; task 53 only has to
-  // avoid contradicting it. See OQ-T53-5: R17 wants a breach rejection shown AS RETURNED, R4 wants one
-  // uniform failure, and the contract declares only 204, so nothing here can tell those two apart yet.
+  // avoid contradicting it. OQ-T53-5 USED TO BE RECORDED HERE AS A COLLISION, and T54's phase 0 measured
+  // that premise false: the contract declares only 204, but the SERVER distinguishes the two - a token
+  // rejection is `INVALID_TOKEN` with no detail, a policy rejection is `VALIDATION_ERROR` with one - and
+  // `AccountService.resetPassword` runs every token check BEFORE `passwordPolicy.validate`, so they cannot
+  // co-occur. What is left is a CONTRACT GAP, not an ambiguity, and task 56 owns it.
   passwordReset: {
     heading: 'Reset your password',
     passwordLabel: 'New password',
@@ -250,6 +255,10 @@ export const en = {
     success: 'Your password has been reset. Sign in again on this device.',
     successAction: 'Sign in',
     failureMessage: 'This reset link is not valid.',
+    // OQ-T54-4: R4 requires a uniform message WITH A NEUTRAL ACTION and the owner decided R15 imports both
+    // halves. 'Request a new link' names what the control does without diagnosing why the old one failed -
+    // it must stay reason-free, because L4's uniformity covers the action as much as the message.
+    failureAction: 'Request a new link',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

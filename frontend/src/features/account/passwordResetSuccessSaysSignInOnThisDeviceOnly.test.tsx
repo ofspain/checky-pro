@@ -282,7 +282,11 @@ describe('passwordResetSuccessSaysSignInOnThisDeviceOnly', () => {
     const source = withoutComments(await read(SCREEN));
     const entries = Object.entries(en.passwordReset);
 
-    expect(entries.length, 'the catalogue section is empty or gone, so both loops below are vacuous').toBe(7);
+    // SEVEN UNTIL OQ-T54-4, which added `failureAction` when the owner decided R15 imports BOTH halves of
+    // R4's uniform failure. This pin is the only instrument in the tree that noticed - the key-set pin in
+    // `screensRenderThroughDesignSystemPrimitivesOnly` lists keys and was updated by hand, while this one
+    // counts them, which is why the amendment's file list was wrong by one until the suite said so.
+    expect(entries.length, 'the catalogue section is empty or gone, so both loops below are vacuous').toBe(8);
 
     for (const [key] of entries)
       expect(source, `${key} is not looked up through t(), so its words come from somewhere else`)
