@@ -92,6 +92,25 @@ const settle = () => act(async () => {
   await Promise.resolve();
 });
 
+/**
+ * Settles until `ready()` holds, up to a cap.
+ *
+ * **WHY A FIXED `settle()` IS NOT ENOUGH FOR THE FOCUS CASES**, found by Kimi's phase 11 and reproduced
+ * as a mechanism rather than dismissed as a flake. `useEffect` is a PASSIVE effect: React commits the DOM
+ * first and runs it after. On success the form unmounts, which drops focus to `<body>` because the visitor
+ * was in a field, and only then does the effect move focus to the heading. So there is a real window in
+ * which `document.activeElement` is `<body>` while the success copy is already on screen - exactly what
+ * Kimi saw. Two microtasks happen to cover it on an idle machine and need not under load (FU-T42-1).
+ *
+ * This is NOT a weaker assertion. If focus never arrives, `ready()` never holds, the loop exits on its cap
+ * and the assertion fails as before - which is why TR95 and TR96 must still kill their cases after this
+ * change. The shared fixed `settle()` is left alone: every other suite in the bundle has that helper's
+ * shape, and this window is specific to asserting focus across an unmount.
+ */
+async function settleUntil(ready: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 50 && !ready(); attempt += 1) await settle();
+}
+
 /** Mounts the REAL route table at an `/app` location, so no case can pass on an unreachable screen. */
 async function arrive(path: string): Promise<HTMLElement> {
   const container = document.createElement('div');
@@ -414,6 +433,8 @@ describe('changePasswordRequiresCurrentPassword', () => {
       installTypedTransport();
       const container = await arrive(ACCOUNT_PATH);
 
+      await settleUntil(() => document.activeElement === heading(container));
+
       expect(container.querySelectorAll('h1')).toHaveLength(1);
       expect(document.activeElement, 'arrival left focus on the body').toBe(heading(container));
     });
@@ -438,7 +459,7 @@ describe('changePasswordRequiresCurrentPassword', () => {
         .toBe(current);
 
       await act(async () => { submitControl(container).click(); });
-      await settle();
+      await settleUntil(() => document.activeElement === heading(container));
 
       expect(container.textContent, 'no success, so there is nothing to move focus for')
         .toContain(en.account.success);
@@ -463,7 +484,9 @@ describe('changePasswordRequiresCurrentPassword', () => {
         .toBe(current);
 
       await act(async () => { submitControl(container).click(); });
-      await settle();
+      // The failure copy, NOT a focus target: this case claims focus does not MOVE, so waiting for focus
+      // to arrive somewhere would be waiting for the thing it denies. It waits for the state instead.
+      await settleUntil(() => (container.textContent ?? '').includes(en.account.failureMessage));
 
       // The asymmetry is the decision: success replaces the form, so focus must be rescued; failure
       // keeps it, so taking focus would throw the visitor out of the field they are fixing.
