@@ -212,24 +212,55 @@ describe('lintRejectsHandWrittenBackendFetch', () => {
     expect(output).toContain('src/hidden.ts');
   }, 30_000);
 
-  it('bans exactly fetch and XMLHttpRequest, as globals and on the seven window objects, with no overrides (AC5)', async () => {
+  it('bans exactly the four transports, on the seven window objects, with no overrides (AC5)', async () => {
+    /*
+     * GROWN BY TASK 57, and this pin failing was the plan rather than a surprise. T57 owns R17's second
+     * clause - the SPA performs no client-side breach lookup - and `fetch`/`XMLHttpRequest` were never the
+     * whole surface. T36 had already written down what the gap was, at
+     * `signOutClearsMemoryAndEndsSasSession.test.tsx:1710`: "AC11 already forbids `fetch` and
+     * `XMLHttpRequest`, which is what makes the gap specific: `new Image().src` ... and
+     * `navigator.sendBeacon` are both requests that neither of those bans covers."
+     *
+     * `EventSource` and `WebSocket` join as GLOBALS and as window properties. `sendBeacon` joins as a
+     * property of `navigator` ONLY, because it is not a global - and the blanket `<window object>.navigator`
+     * ban its first version used was WRONG IN BOTH DIRECTIONS: it forbade `globalThis.navigator`, which
+     * `pwa/registerServiceWorker.ts:83` needs for `navigator.serviceWorker`. oxlint caught that, not
+     * reasoning about it. `new Image()` and `new Audio()` are deliberately NOT banned here: a blanket ban
+     * on them would be false, since both are ordinary UI, so T57's tree-wide source scan owns those.
+     *
+     * The messages now differ by rule, so the single-message assertion below became a per-entry one.
+     */
     const config = await readJson<OxlintConfig>(configPath);
     expect(config).not.toHaveProperty('overrides');
     expect(Object.keys(config.rules).sort()).toEqual(['no-restricted-globals', 'no-restricted-properties']);
 
     const [globalsLevel, ...globals] = config.rules['no-restricted-globals']!;
     expect(globalsLevel).toBe('error');
-    expect(globals.map((entry) => entry.name).sort()).toEqual(['XMLHttpRequest', 'fetch']);
+    expect(globals.map((entry) => entry.name).sort())
+      .toEqual(['EventSource', 'WebSocket', 'XMLHttpRequest', 'fetch']);
 
     const [propertiesLevel, ...properties] = config.rules['no-restricted-properties']!;
     expect(propertiesLevel).toBe('error');
     const pairs = properties.map((entry) => `${entry.object}.${entry.property}`).sort();
-    const expected = WINDOW_OBJECTS.flatMap((object) => [`${object}.fetch`, `${object}.XMLHttpRequest`]).sort();
+    const expected = [
+      ...WINDOW_OBJECTS.flatMap((object) => ['fetch', 'XMLHttpRequest', 'EventSource', 'WebSocket']
+        .map((transport) => `${object}.${transport}`)),
+      // The one entry that is NOT on a window object, and the reason is the point: `sendBeacon` is reached
+      // through `navigator`, so banning it on `window` would ban nothing that exists.
+      'navigator.sendBeacon',
+    ].sort();
     expect(pairs).toEqual(expected);
 
+    // Every entry still carries a reason, and the EventSource ban names the task that may lift it: L6's
+    // single permitted exception is the notification stream (R59), so whoever builds it must do so
+    // deliberately rather than find an unexplained ban in the way.
     for (const entry of [...globals, ...properties]) {
-      expect(entry.message).toBe(L6_MESSAGE);
+      expect(entry.message, 'a ban with no message tells the next reader nothing').toMatch(/\S/);
     }
+    const eventSource = globals.find((entry) => entry.name === 'EventSource');
+    expect(eventSource?.message, 'the EventSource ban does not name R59, so it reads as an oversight')
+      .toContain('R59');
+    expect(globals.find((entry) => entry.name === 'fetch')?.message).toBe(L6_MESSAGE);
   });
 
   it('finds no inline directive in frontend/src that could silence the rule', async () => {

@@ -19,6 +19,14 @@
       {
         "name": "XMLHttpRequest",
         "message": "Call the backend through @themistra/api-client (L6)."
+      },
+      {
+        "name": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "name": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
       }
     ],
     "no-restricted-properties": [
@@ -92,6 +100,81 @@
         "object": "frames",
         "property": "XMLHttpRequest",
         "message": "Call the backend through @themistra/api-client (L6)."
+      },
+      {
+        "object": "frames",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "frames",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "globalThis",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "globalThis",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "opener",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "opener",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "parent",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "parent",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "self",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "self",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "top",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "top",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "window",
+        "property": "EventSource",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "window",
+        "property": "WebSocket",
+        "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+      },
+      {
+        "object": "navigator",
+        "property": "sendBeacon",
+        "message": "No non-client transport. sendBeacon survives page unload, which is exactly why a leak would choose it. (T57, R17)"
       }
     ]
   }
