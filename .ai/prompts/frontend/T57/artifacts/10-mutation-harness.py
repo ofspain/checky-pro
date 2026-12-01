@@ -201,6 +201,16 @@ MUTANTS = [
      # Only the live list entry is followed by a comma.
      SUITE, "['a socket', /\\bWebSocket\\b/],", "['a websocket', /\\bWebSocket\\b/],", "own"),
 
+    # PHASE 13. The last open question about coverage: AC5c pins the LABELS and the length, not the
+    # REGEXES - so could a channel's pattern be broken while its label and the count stayed? The control
+    # "each needle catches a real lookup written that way" asserts every pattern matches at least one
+    # sample violation, which should catch exactly that. TR119 proves it does, and so proves the seven
+    # channel rows with no mutant of their own are held by a CHAIN rather than left vacuous.
+    ("TR119 one channel's PATTERN is broken while its label and the list length stay intact - the gap "
+     "AC5c cannot see, and the control that should",
+     SUITE, "['a server-sent-events stream', /\\bEventSource\\b/]",
+     "['a server-sent-events stream', /\\bEventSourceZZZ\\b/]", "own"),
+
     ("TR114 CANARY the recorder records nothing, so AC6/AC7 become negatives over an empty list",
      SUITE, "    sent.push({ url: request.url, body: await request.clone().text() });",
      "    void request;", "own"),

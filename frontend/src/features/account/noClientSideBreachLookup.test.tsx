@@ -253,7 +253,7 @@ describe('noClientSideBreachLookup', () => {
     it('the SPA has exactly one HTML entry and it loads one script (AC5b)', async () => {
       // `index.html` is the one shipped file AC5's `<script` needle cannot judge, because the module entry
       // IS a script tag. So the claim here is COUNT, not absence: a breach lookup added as a second inline
-      // script is the channel this closes. Recorded as OQ-T57-6 rather than silently left out.
+      // script is the channel this closes. Recorded as OQ-T57-4 rather than silently left out.
       const html = await readFile(join(dirname(srcDir), 'index.html'), 'utf8');
       const scripts = [...html.matchAll(/<script\b/g)];
       expect(scripts, 'index.html gained or lost a script tag').toHaveLength(1);
