@@ -1,0 +1,124 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2238, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR81 the screen uses the PUBLIC client, so the request goes out with no bearer - AC4 alone  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ puts the tab's token on the request as a bearer (AC4)
+  KILLED    own            TR82 the empty-current-password guard is deleted, so R16's requirement reaches the server as a blank  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ sends NOTHING, and says so, when the current password is blank (R16)
+  KILLED    own            TR83 parseAs: 'stream' is removed, so openapi-fetch parses a body a 204 cannot have (T175)  (3 failed of 2238, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ asks for a stream, so nothing tries to read a 204 that cannot have a body
+  KILLED    own            TR84 response.ok is inverted, so a 204 fails and every rejection succeeds  (9 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ shows the success copy and takes it from the catalogue
+            └ renders the same generic failure for a 400, which is a current-password mismatch the client cannot see
+            └ renders the same generic failure for a 409
+            └ renders the same generic failure for a 500
+            └ renders BYTE-IDENTICAL markup across all four origins, and none of them is empty
+            └ names NO reason for the failure, whatever the origin
+            └ puts neither password in the URL, DECODED, and neither in the DOM
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+            └ LEAVES focus where it was on failure, because the visitor is still in the form
+  KILLED    own            TR85 the boundary is built PER CALL instead of once per tab - AC11's identity case and ONLY that  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ hands the same boundary object to two separate mounts
+  KILLED    own            TR86 the failure NAMES A REASON - declared a SURVIVOR before running, because the contract declares only a 204 and no case can see the difference (OQ-T53-5)  (2 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ names NO reason for the failure, whatever the origin
+            └ CONTROL: the reason vocabulary catches a real violation, and none of it is the screen's own copy
+  KILLED    own            TR87 focus moves while the request is in flight, which no text assertion can see  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ LEAVES focus where it was on failure, because the visitor is still in the form
+  KILLED    own            TR88 the failure copy is hardcoded in the screen, so L11's catalogue-only rule breaks silently  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ holds no English of its own (L11)
+  KILLED    own            TR90 the session gate lets a tokenless visitor through, so the new screen is reachable with no session  (19 failed of 2238, exit 1)
+            └ in: ['src/app/homeRouteRendersLandingScreenAndManagesFocus.test.tsx', 'src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ redirects to sign-in when the tab holds NO token, so the gate is real
+  KILLED    own            TR91 resetTabSessionBoundary drops the navigate but KEEPS the boundary, so sign-out leaves a renewal able to settle against an ended session (R22)  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ builds a NEW one after sign-out dropped the old, so the identity is not just a frozen module
+  KILLED    own            TR92 the heading renders the SUCCESS copy, so the screen is reachable but is not this screen - AC1's signed-in half, which only the canary was holding  (2 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders the form through the real route table when the tab holds a token
+            └ holds no English of its own (L11)
+  KILLED    own            TR93 both fields carry the SAME label, which a count of two cannot see - AC2's distinctness half  (2 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders exactly two, and the labels name which is which
+            └ holds no English of its own (L11)
+  KILLED    own            TR94 the current password is written to sessionStorage - AC8's storage half, and the row that makes the prototype spy load-bearing rather than merely correct  (5 failed of 2238, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ writes neither password to storage, and the spy proves it can see one
+  KILLED    own            TR95 focus is taken ONLY on success, so an arriving visitor is left on the body - AC10's arrival half  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders exactly one h1 and focuses it on arrival
+  KILLED    own            TR96 focus is taken ONLY on arrival, so success unmounts the form and drops focus to the body - AC10's success half, and the mirror image of TR95  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+  KILLED    own            TR97 the two passwords are sent in each other's places, so the new password is offered as the current one - AC3's body, which a path-and-method assertion cannot see  (1 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ sends ONE POST to /accounts/me/password carrying both passwords
+  KILLED    own            TR98 the empty-password guard fires for EVERY password, so nothing ever reaches the server - AC5's CONTROL, and it kills broadly by construction because the control's claim IS the happy path  (6 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ sends ONE POST to /accounts/me/password carrying both passwords
+            └ puts the tab's token on the request as a bearer (AC4)
+            └ CONTROL: the same journey with a current password DOES send
+            └ shows the success copy and takes it from the catalogue
+            └ puts neither password in the URL, DECODED, and neither in the DOM
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+  KILLED    own            TR99 a dropped connection leaves the screen SUBMITTING instead of failing, so the one origin that arrives by rejection stops matching the three that arrive by status - AC7's reject arm  (2 failed of 2238, exit 1)
+            └ in: ['src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders the same generic failure for a dropped connection
+            └ renders BYTE-IDENTICAL markup across all four origins, and none of them is empty
+  KILLED    own            TR89 CANARY the screen renders nothing at all  (19 failed of 2238, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders the form through the real route table when the tab holds a token
+            └ renders exactly two, and the labels name which is which
+            └ sends ONE POST to /accounts/me/password carrying both passwords
+            └ puts the tab's token on the request as a bearer (AC4)
+            └ sends NOTHING, and says so, when the current password is blank (R16)
+            └ CONTROL: the same journey with a current password DOES send
+            └ shows the success copy and takes it from the catalogue
+            └ renders the same generic failure for a 400, which is a current-password mismatch the client cannot see
+            └ renders the same generic failure for a 409
+            └ renders the same generic failure for a 500
+            └ renders the same generic failure for a dropped connection
+            └ renders BYTE-IDENTICAL markup across all four origins, and none of them is empty
+            └ names NO reason for the failure, whatever the origin
+            └ writes neither password to storage, and the spy proves it can see one
+            └ puts neither password in the URL, DECODED, and neither in the DOM
+            └ renders exactly one h1 and focuses it on arrival
+            └ moves focus to the heading on success, where the form the visitor was in has gone
+            └ LEAVES focus where it was on failure, because the visitor is still in the form
+
+regressions: 18/18 killed
+canaries:    ['TR89'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR81   expected own           got KILLED/own       as expected
+  TR82   expected own           got KILLED/own       as expected
+  TR83   expected own           got KILLED/own       as expected
+  TR84   expected own           got KILLED/own       as expected
+  TR85   expected own           got KILLED/own       as expected
+  TR86   expected survivor      got KILLED/own       DISAGREES - predicted survivor, got KILLED/own
+  TR87   expected own           got KILLED/own       as expected
+  TR88   expected own           got KILLED/own       as expected
+  TR89   expected own           got KILLED/own       as expected
+  TR90   expected own           got KILLED/own       as expected
+  TR91   expected own           got KILLED/own       as expected
+  TR92   expected own           got KILLED/own       as expected
+  TR93   expected own           got KILLED/own       as expected
+  TR94   expected own           got KILLED/own       as expected
+  TR95   expected own           got KILLED/own       as expected
+  TR96   expected own           got KILLED/own       as expected
+  TR97   expected own           got KILLED/own       as expected
+  TR98   expected own           got KILLED/own       as expected
+  TR99   expected own           got KILLED/own       as expected
+
+disagreements: ['TR86']
