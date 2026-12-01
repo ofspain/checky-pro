@@ -45,6 +45,7 @@ import { deriveCodeChallenge } from '../../auth/pkce';
  * breaks this suite.
  */
 const srcDir = dirname(dirname(dirname(expect.getState().testPath as string)));
+const repoRoot = dirname(dirname(srcDir));
 
 /** The source scans read CODE, not prose - see the header. */
 const withoutComments = (code: string) =>
@@ -52,19 +53,46 @@ const withoutComments = (code: string) =>
 
 type Source = { path: string; code: string };
 
-/** Every production file under `src/`, comments stripped. Tests are excluded; so is this file. */
+/**
+ * EVERY ROOT THE SPA SHIPS FROM, and the second one is the point.
+ *
+ * This suite's first version walked `frontend/src` alone and called itself tree-wide. **It was not.** The
+ * SPA imports `@themistra/api-client`, which is three TypeScript files in `libs/ts/api-client/src` that
+ * no scan here could see - so a breach lookup placed in the shared client would have been invisible to
+ * the whole task, and AC1's "exactly one production caller of `subtle.digest`" was a claim about one
+ * directory wearing the words "the SPA".
+ *
+ * **That is the lesson this task was built on, turned on the task itself.** T57's whole contribution was
+ * widening T36's two-file scan to a tree; "tree" then quietly meant `src/`. T37 is the precedent and its
+ * wording is exact: a scoped query cannot measure an unscoped claim.
+ *
+ * Found by the phase 9 self-review. Kimi's phase 8 returned sixteen findings, every one Positive, and
+ * did not ask what `production()` could not reach - which is the reason a review that raises nothing is
+ * not a review that found nothing.
+ *
+ * The `api-client/` prefix is deliberate: paths stay distinguishable, so a failure names which root.
+ */
+const SCAN_ROOTS: readonly [string, string][] = [
+  [srcDir, ''],
+  [join(repoRoot, 'libs/ts/api-client/src'), 'api-client/'],
+];
+
+/** Every production file the SPA ships, from every root, comments stripped. Tests and this file excluded. */
 async function production(): Promise<Source[]> {
   const found: Source[] = [];
-  async function walk(dir: string): Promise<void> {
+  async function walk(dir: string, root: string, prefix: string): Promise<void> {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
+      if (entry.isDirectory()) await walk(full, root, prefix);
       else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
-        found.push({ path: full.slice(srcDir.length + 1), code: withoutComments(await readFile(full, 'utf8')) });
+        found.push({
+          path: prefix + full.slice(root.length + 1),
+          code: withoutComments(await readFile(full, 'utf8')),
+        });
       }
     }
   }
-  await walk(srcDir);
+  for (const [root, prefix] of SCAN_ROOTS) await walk(root, root, prefix);
   return found;
 }
 
@@ -200,6 +228,36 @@ describe('noClientSideBreachLookup', () => {
       // Lower bound on the SCAN, not the claim: a walk that read nothing would satisfy the line above
       // only by accident of ordering, and would satisfy every other scan below outright.
       expect(files.length, 'the walk read no production files').toBeGreaterThan(30);
+    });
+  });
+
+  describe('AC1b the scan covers every root the SPA ships from', () => {
+    it('reaches BOTH frontend/src and the shared api-client, by name', async () => {
+      // THE INSTRUMENT'S OWN SCOPE IS AN INSTRUMENT. Every scan in this suite is a negative over whatever
+      // `production()` returns, so narrowing that set weakens all of them at once and no existing case
+      // would notice - the T42 failure mode one level up. This case fails if a root is dropped.
+      const paths = (await production()).map((file) => file.path);
+
+      expect(paths, 'the frontend root is not being scanned').toContain('auth/pkce.ts');
+      expect(paths, 'the shared api-client is not being scanned - the SPA imports it')
+        .toContain('api-client/index.ts');
+      expect(paths, 'the generated client is not being scanned')
+        .toContain('api-client/generated/auth.ts');
+
+      // And the SPA really does depend on it, or the pin above guards something the bundle never loads.
+      const callers = (await production()).filter((file) => /@themistra\/api-client/.test(file.code));
+      expect(callers.length, 'nothing imports @themistra/api-client, so this root is not shipped')
+        .toBeGreaterThan(0);
+    });
+
+    it('the SPA has exactly one HTML entry and it loads one script (AC5b)', async () => {
+      // `index.html` is the one shipped file AC5's `<script` needle cannot judge, because the module entry
+      // IS a script tag. So the claim here is COUNT, not absence: a breach lookup added as a second inline
+      // script is the channel this closes. Recorded as OQ-T57-6 rather than silently left out.
+      const html = await readFile(join(dirname(srcDir), 'index.html'), 'utf8');
+      const scripts = [...html.matchAll(/<script\b/g)];
+      expect(scripts, 'index.html gained or lost a script tag').toHaveLength(1);
+      expect(html, 'the one script is no longer the module entry').toMatch(/<script type="module" src="/);
     });
   });
 
