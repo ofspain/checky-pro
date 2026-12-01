@@ -1,0 +1,104 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2268, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR100 a SECOND production file hashes something, so the SPA has two hashing primitives - AC1's upper bound  (1 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ finds one production caller of subtle.digest, and it is auth/pkce.ts
+  KILLED    own            TR101 pkce.ts STOPS calling subtle.digest, so the scan reports ZERO callers - AC1's LOWER bound, which an upper bound alone cannot hold because zero is not more than one  (4 failed of 2268, exit 1)
+            └ in: ['src/auth/pkceVerifierMeetsRfc7636.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ finds one production caller of subtle.digest, and it is auth/pkce.ts
+            └ hashes with SHA-256 and names no SHA-1 in any casing
+  KILLED    own            TR102 the one digest switches to SHA-1, the algorithm only a breach-range lookup needs - AC2  (3 failed of 2268, exit 1)
+            └ in: ['src/auth/pkceVerifierMeetsRfc7636.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ hashes with SHA-256 and names no SHA-1 in any casing
+  KILLED    own            TR103 the isValidCodeVerifier guard is deleted, so the only hashing primitive accepts a password - AC3  (2 failed of 2268, exit 1)
+            └ in: ['src/auth/pkceVerifierMeetsRfc7636.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ throws for a password-shaped string and resolves for a real verifier
+  KILLED    own            TR104 a real range lookup via navigator.sendBeacon in the change-password screen - AC5 AND AC6  (23 failed of 2268, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ names no breach host and no range endpoint
+            └ reaches no production file through a beacon
+            └ sends change password only to paths the generated client declares
+            └ never puts the password in a URL during change password, DECODED
+  KILLED    own            TR105 the same lookup via new Image().src - the channel the lint ban deliberately does NOT cover  (7 failed of 2268, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ names no breach host and no range endpoint
+            └ reaches no production file through an image GET
+  KILLED    own            TR106 the password is appended to the request PATH, percent-encoded - AC7, and it dies only if the check DECODES (T53's miss)  (2 failed of 2268, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ never puts the password in a URL during change password, DECODED
+  KILLED    own            TR107 the cited case is RENAMED, so AC8's citation of the transport ban must fire  (1 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ names the case that owns it, so a rename breaks this suite
+  KILLED    own            TR108 the generated-client path extraction matches single quotes and returns EMPTY - AC6's lower bound, and the bug that actually happened in phase 6  (3 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ sends registration only to paths the generated client declares
+            └ sends reset confirmation only to paths the generated client declares
+            └ sends change password only to paths the generated client declares
+  SURVIVED  -              TR109 a forbidden needle is planted in a COMMENT - DECLARED SURVIVOR, because the scan strips comments and a needle in prose is not a violation  (0 failed of 2268, exit 0)
+  KILLED    own            TR110 the same needle planted in CODE in the same file - TR109's other half, and it must kill  (1 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ reaches no production file through document.write
+  KILLED    own            TR112 the password is appended to the REGISTRATION path, percent-encoded - AC7's first arm, which the canary alone had been holding  (3 failed of 2268, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx']
+            └ never puts the password in a URL during registration, DECODED
+  KILLED    own            TR113 the password is appended to the RESET path, percent-encoded - AC7's second arm, same  (2 failed of 2268, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ never puts the password in a URL during reset confirmation, DECODED
+  KILLED    own            TR115 a real range lookup via sendBeacon in the SHARED api-client, which the suite could not see before phase 9 - the whole point of the widening  (293 failed of 2268, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/api/parallel401sTriggerExactlyOneRenewal.test.ts', 'src/api/rateLimitedResponseShowsGenericCopyWithoutReplay.test.tsx', 'src/api/siblingTabsShareOneRenewal.test.ts', 'src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/auth/callbackValidatesNonceAndKeepsAccessTokenInMemory.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx', 'src/features/account/noClientSideBreachLookup.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/registrationAcknowledgementIsIdenticalForExistingAndNewEmails.test.tsx', 'src/features/account/registrationRejectsPasswordsOutsideTwelveToOneTwentyEightCodePoints.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ names no breach host and no range endpoint
+            └ reaches no production file through a beacon
+            └ sends registration only to paths the generated client declares
+            └ sends reset confirmation only to paths the generated client declares
+            └ sends change password only to paths the generated client declares
+            └ never puts the password in a URL during registration, DECODED
+            └ never puts the password in a URL during reset confirmation, DECODED
+            └ never puts the password in a URL during change password, DECODED
+  KILLED    own            TR116 SCAN_ROOTS narrows back to frontend/src alone - the regression phase 9 fixed, and the row that stops it returning silently  (1 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ reaches BOTH frontend/src and the shared api-client, by name
+  KILLED    own            TR117 a second inline script in index.html - the channel AC5's `<script` needle cannot judge, because the module entry is itself a script tag  (2 failed of 2268, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/features/account/noClientSideBreachLookup.test.tsx']
+            └ the SPA has exactly one HTML entry and it loads one script (AC5b)
+  KILLED    own            TR118 one channel is RENAMED in the FORBIDDEN list - the list AC5c pins, where before the audit a row and its own control vanished together  (1 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ pins the channel list itself, so deleting one is a failure (AC5c)
+  KILLED    own            TR114 CANARY the recorder records nothing, so AC6/AC7 become negatives over an empty list  (7 failed of 2268, exit 1)
+            └ in: ['src/features/account/noClientSideBreachLookup.test.tsx']
+            └ sends registration only to paths the generated client declares
+            └ sends reset confirmation only to paths the generated client declares
+            └ sends change password only to paths the generated client declares
+            └ never puts the password in a URL during registration, DECODED
+            └ never puts the password in a URL during reset confirmation, DECODED
+            └ never puts the password in a URL during change password, DECODED
+            └ CONTROL: the recorder sees a request to a third party, so the checks above can fail
+
+regressions: 16/17 killed
+canaries:    ['TR114'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR109']
+broken:      none
+
+--- expectation vs outcome ---
+  TR100  expected own           got KILLED/own       as expected
+  TR101  expected own           got KILLED/own       as expected
+  TR102  expected own           got KILLED/own       as expected
+  TR103  expected own           got KILLED/own       as expected
+  TR104  expected own           got KILLED/own       as expected
+  TR105  expected own           got KILLED/own       as expected
+  TR106  expected own           got KILLED/own       as expected
+  TR107  expected own           got KILLED/own       as expected
+  TR108  expected own           got KILLED/own       as expected
+  TR109  expected survivor      got SURVIVED         as expected
+  TR110  expected own           got KILLED/own       as expected
+  TR112  expected own           got KILLED/own       as expected
+  TR113  expected own           got KILLED/own       as expected
+  TR114  expected own           got KILLED/own       as expected
+  TR115  expected own           got KILLED/own       as expected
+  TR116  expected own           got KILLED/own       as expected
+  TR117  expected own           got KILLED/own       as expected
+  TR118  expected own           got KILLED/own       as expected
+
+disagreements: none

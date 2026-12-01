@@ -187,6 +187,20 @@ MUTANTS = [
      '    <script type="module" src="/src/main.tsx"></script>\n'
      '    <script>navigator.sendBeacon("https://api.pwnedpasswords.com/range/ABCDE");</script>', "own"),
 
+    # PHASE 12. AC5c exists because deleting a channel left the suite green at 28 passed; TR118 is what
+    # turns that fix into a measurement.
+    #
+    # ITS FIRST VERSION DELETED THE ENTRY and scored BROKEN at "2267 of 2268 ran" - because the list feeds
+    # `it.each`, so removing an element removes a TEST ROW and the run is no longer comparable. That is
+    # T42's lesson in its own words: a mutant on a list feeding it.each must RENAME, not delete. Renaming
+    # keeps the row count at ten and still falsifies the pinned labels, which is the claim under test.
+    ("TR118 one channel is RENAMED in the FORBIDDEN list - the list AC5c pins, where before the audit a "
+     "row and its own control vanished together",
+     # The trailing comma is load-bearing: AC5c's own comment QUOTES this entry to explain what the audit
+     # deleted, so the bare text appears twice and the harness refused the row for an ambiguous anchor.
+     # Only the live list entry is followed by a comma.
+     SUITE, "['a socket', /\\bWebSocket\\b/],", "['a websocket', /\\bWebSocket\\b/],", "own"),
+
     ("TR114 CANARY the recorder records nothing, so AC6/AC7 become negatives over an empty list",
      SUITE, "    sent.push({ url: request.url, body: await request.clone().text() });",
      "    void request;", "own"),
