@@ -343,6 +343,37 @@ describe('noClientSideBreachLookup', () => {
       ['a dynamic import of a non-literal', /import\s*\(\s*[^'")\s]/],
     ];
 
+    it('pins the channel list itself, so deleting one is a failure (AC5c)', () => {
+      /*
+       * FOUND BY THE PHASE 12 AUDIT, and it is the hole with the widest blast radius in this suite.
+       *
+       * Every row below is a NEGATIVE over whatever `FORBIDDEN` happens to contain, and the control that
+       * proves the needles work iterates the SAME list - so deleting an entry deletes its check AND its
+       * control together. Measured rather than reasoned: removing `['a socket', /\bWebSocket\b/]` left
+       * the suite GREEN at 28 passed. A channel could be dropped and nothing would say so.
+       *
+       * This is T42's failure mode on a list instead of a spy, and T173's lesson in its own words: pin
+       * what the instrument OWNS, not just that it runs. The count alone is not enough either - swapping
+       * one needle for another keeps the length - so the LABELS are pinned too, and TR118 is the row that
+       * proves this case carries information.
+       */
+      expect(FORBIDDEN.map(([label]) => label).sort()).toEqual([
+        'a beacon',
+        'a dynamic import of a non-literal',
+        'a performance entry',
+        'a script tag',
+        'a server-sent-events stream',
+        'a socket',
+        'an audio GET',
+        'an image GET',
+        'document.write',
+        'markup injection',
+      ]);
+      // D-T57-1's union is ten channels. If a task legitimately adds one, this number moves WITH a reason
+      // in its commit - which is the point of a pin rather than a comment.
+      expect(FORBIDDEN, 'the channel list changed size').toHaveLength(10);
+    });
+
     it.each(FORBIDDEN)('reaches no production file through %s', async (_label, pattern) => {
       const files = await production();
       for (const file of files) {
