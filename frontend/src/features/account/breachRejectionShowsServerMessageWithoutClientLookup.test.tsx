@@ -294,9 +294,22 @@ describe('breachRejectionShowsServerMessageWithoutClientLookup', () => {
 
   describe('AC8 `parseAs: stream` is retained, so nothing parses on the success path', () => {
     it('both calls still pass it, which is T175 and must not be undone', async () => {
+      /*
+       * COMMENTS STRIPPED, AND THE HARNESS IS WHY. The first version read RAW source, and TR126 - which
+       * deletes `parseAs: 'stream'` from the change-password call - scored `KILLED/inherited`: it killed
+       * T175's pin and left THIS CASE STANDING, because `ChangePasswordScreen.tsx:96` is a COMMENT that
+       * names `parseAs: 'stream'` to explain why it stays. The prose satisfied the regex after the code
+       * was gone.
+       *
+       * Third time in this task that a needle matched an explanation instead of an instruction - the
+       * `dangerouslySetInnerHTML` scan and the AC10 header case were the other two - and this one was
+       * written AFTER both were fixed. The rule has no exceptions: a scan about what the code does must
+       * not be able to read what the comments say.
+       */
       for (const file of ['features/account/ChangePasswordScreen.tsx',
         'features/account/RegisterScreen.tsx']) {
-        const code = await readFile(join(srcDir, file), 'utf8');
+        const code = (await readFile(join(srcDir, file), 'utf8'))
+          .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
         expect(code, `${file} dropped parseAs, so a non-JSON success body makes the client reject`)
           .toMatch(/parseAs:\s*'stream'/);
       }

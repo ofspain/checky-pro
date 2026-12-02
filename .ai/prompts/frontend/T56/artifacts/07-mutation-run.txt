@@ -1,0 +1,79 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2291, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR120 the breach sentence is HARDCODED instead of the server's - AC6's crude half  (3 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ shows whatever the server said, not a breach-specific string
+            └ renders a sentence that exists nowhere in the source (provenance)
+            └ renders through Text, so React escapes it and no raw HTML path exists (OQ-T56-6)
+  KILLED    own            TR121 a hardcoded sentence BESIDE the correct read - T52's TR50 shape, and the only row that proves the case READS rather than matches  (2 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ neither screen spells any breach vocabulary of its own
+  KILLED    own            TR122 registration navigates on ANY resolved response - the bug that actually shipped, restored  (3 failed of 2291, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ keeps the visitor on the register form and shows the server sentence
+            └ leaves the password field filled so it can be edited (OQ-T56-7)
+  KILLED    own            TR123 registration branches on response.ok - the OBVIOUS repair, which breaks T47's uniformity for 409 and 500  (26 failed of 2291, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/registrationAcknowledgementIsIdenticalForExistingAndNewEmails.test.tsx']
+            └ still navigates on 202, the acknowledgement path (AC4)
+            └ still navigates on 409, which R2 requires to look identical (AC5)
+            └ still navigates on 500 (AC5)
+            └ still navigates on a 400 whose type is not one we know
+            └ still navigates on a 400 validation-error with NO detail, so there is no message to show
+  KILLED    own            TR124 the mismatch arm renders `detail`, which that problem does not carry - so it shows an EMPTY message - AC2  (2 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ renders the mismatch line and never an empty message
+  KILLED    own            TR125 `detail` is taken without checking the shape, so a malformed body (a STRING) is rendered raw instead of falling back - AC7  (12 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx']
+            └ still navigates on 409, which R2 requires to look identical (AC5)
+            └ still navigates on 500 (AC5)
+            └ falls back to the generic line on a malformed body, where the library hands back a STRING
+            └ falls back to the generic line on an empty body, where it hands back undefined
+            └ falls back to the generic line on a body that is valid JSON but not an object
+            └ CONTROL: the classifier is exhaustive over those shapes, without a render
+  KILLED    inherited      TR126 parseAs: 'stream' is dropped from the change-password call - AC8, and T175's pin should fire too  (3 failed of 2291, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ asks for a stream, so nothing tries to read a 204 that cannot have a body
+            └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
+            └ holds the invariant itself, so a new non-reading call fails even if the table above is edited
+  KILLED    own            TR127 the screen MATCHES `detail` for the word breach and substitutes its own line - OQ-T56-8, where the client becomes the author of a distinction the server already made  (3 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ renders the breach sentence exactly as the server returned it (change password)
+            └ keeps the visitor on the register form and shows the server sentence
+            └ CONTROL: the classifier is exhaustive over those shapes, without a render
+  KILLED    own            TR128 T57's cited case is renamed, so AC9's citation of the shared clause must fire  (1 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ names T57's owning case by its exact assertion
+  KILLED    own            TR129 CANARY every reply is a 204, so no failure state is ever reached  (10 failed of 2291, exit 1)
+            └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ renders the breach sentence exactly as the server returned it (change password)
+            └ shows whatever the server said, not a breach-specific string
+            └ renders the mismatch line and never an empty message
+            └ keeps the visitor on the register form and shows the server sentence
+            └ leaves the password field filled so it can be edited (OQ-T56-7)
+            └ renders a sentence that exists nowhere in the source (provenance)
+            └ renders through Text, so React escapes it and no raw HTML path exists (OQ-T56-6)
+            └ falls back to the generic line on a malformed body, where the library hands back a STRING
+            └ falls back to the generic line on an empty body, where it hands back undefined
+            └ falls back to the generic line on a body that is valid JSON but not an object
+
+regressions: 9/9 killed
+canaries:    ['TR129'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR120  expected own           got KILLED/own       as expected
+  TR121  expected own           got KILLED/own       as expected
+  TR122  expected own           got KILLED/own       as expected
+  TR123  expected own           got KILLED/own       as expected
+  TR124  expected own           got KILLED/own       as expected
+  TR125  expected own           got KILLED/own       as expected
+  TR126  expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR127  expected own           got KILLED/own       as expected
+  TR128  expected own           got KILLED/own       as expected
+  TR129  expected own           got KILLED/own       as expected
+
+disagreements: ['TR126']
