@@ -111,6 +111,13 @@ MUTANTS = [
     ("TR128 T57's cited case is renamed, so AC9's citation of the shared clause must fire",
      T57SUITE, "pins the channel list itself", "pins the channel list", "own"),
 
+    # ADDED IN PHASE 7 BY THE COVERAGE AUDIT. TR126 mutates the change-password call, so nothing measured
+    # the REGISTRATION call's flag - and that is the call T175's defect was on, because a 202 can carry a
+    # body and a 204 cannot.
+    ("TR130 parseAs: 'stream' is dropped from the REGISTRATION call, where T175's bug actually was",
+     REGISTER, "{ body: { email, password }, parseAs: 'stream' }",
+     "{ body: { email, password } }", "own"),
+
     ("TR129 CANARY every reply is a 204, so no failure state is ever reached",
      SUITE, "    return new Response(body, {\n      status,",
      "    return new Response(null, {\n      status: 204,", "own"),

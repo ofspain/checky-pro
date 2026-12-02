@@ -15,13 +15,14 @@ baseline failing cases (excluded from every attribution below): []
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
             └ keeps the visitor on the register form and shows the server sentence
             └ leaves the password field filled so it can be edited (OQ-T56-7)
-  KILLED    own            TR123 registration branches on response.ok - the OBVIOUS repair, which breaks T47's uniformity for 409 and 500  (26 failed of 2291, exit 1)
+  KILLED    own            TR123 registration branches on response.ok - the OBVIOUS repair, which breaks T47's uniformity for 409 and 500  (27 failed of 2291, exit 1)
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/registrationAcknowledgementIsIdenticalForExistingAndNewEmails.test.tsx']
             └ still navigates on 202, the acknowledgement path (AC4)
             └ still navigates on 409, which R2 requires to look identical (AC5)
             └ still navigates on 500 (AC5)
             └ still navigates on a 400 whose type is not one we know
             └ still navigates on a 400 validation-error with NO detail, so there is no message to show
+            └ a success whose body is NOT JSON still succeeds, which is what the flag protects
   KILLED    own            TR124 the mismatch arm renders `detail`, which that problem does not carry - so it shows an EMPTY message - AC2  (2 failed of 2291, exit 1)
             └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
             └ renders the mismatch line and never an empty message
@@ -33,11 +34,9 @@ baseline failing cases (excluded from every attribution below): []
             └ falls back to the generic line on an empty body, where it hands back undefined
             └ falls back to the generic line on a body that is valid JSON but not an object
             └ CONTROL: the classifier is exhaustive over those shapes, without a render
-  KILLED    inherited      TR126 parseAs: 'stream' is dropped from the change-password call - AC8, and T175's pin should fire too  (3 failed of 2291, exit 1)
-            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
-            └ asks for a stream, so nothing tries to read a 204 that cannot have a body
-            └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
-            └ holds the invariant itself, so a new non-reading call fails even if the table above is edited
+  KILLED    own            TR126 parseAs: 'stream' is dropped from the change-password call - AC8, and T175's pin should fire too  (4 failed of 2291, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx']
+            └ both calls still pass it, which is T175 and must not be undone
   KILLED    own            TR127 the screen MATCHES `detail` for the word breach and substitutes its own line - OQ-T56-8, where the client becomes the author of a distinction the server already made  (3 failed of 2291, exit 1)
             └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
             └ renders the breach sentence exactly as the server returned it (change password)
@@ -46,6 +45,10 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR128 T57's cited case is renamed, so AC9's citation of the shared clause must fire  (1 failed of 2291, exit 1)
             └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
             └ names T57's owning case by its exact assertion
+  KILLED    own            TR130 parseAs: 'stream' is dropped from the REGISTRATION call, where T175's bug actually was  (7 failed of 2291, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx', 'src/features/account/registrationAcknowledgementIsIdenticalForExistingAndNewEmails.test.tsx']
+            └ both calls still pass it, which is T175 and must not be undone
+            └ a success whose body is NOT JSON still succeeds, which is what the flag protects
   KILLED    own            TR129 CANARY every reply is a 204, so no failure state is ever reached  (10 failed of 2291, exit 1)
             └ in: ['src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
             └ renders the breach sentence exactly as the server returned it (change password)
@@ -59,7 +62,7 @@ baseline failing cases (excluded from every attribution below): []
             └ falls back to the generic line on an empty body, where it hands back undefined
             └ falls back to the generic line on a body that is valid JSON but not an object
 
-regressions: 9/9 killed
+regressions: 10/10 killed
 canaries:    ['TR129'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
 survivors:   none
 broken:      none
@@ -71,9 +74,10 @@ broken:      none
   TR123  expected own           got KILLED/own       as expected
   TR124  expected own           got KILLED/own       as expected
   TR125  expected own           got KILLED/own       as expected
-  TR126  expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR126  expected own           got KILLED/own       as expected
   TR127  expected own           got KILLED/own       as expected
   TR128  expected own           got KILLED/own       as expected
   TR129  expected own           got KILLED/own       as expected
+  TR130  expected own           got KILLED/own       as expected
 
-disagreements: ['TR126']
+disagreements: none
