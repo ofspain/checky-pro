@@ -56,13 +56,24 @@ import { ADVISORY_MAXIMUM_CODE_POINTS, ADVISORY_MINIMUM_CODE_POINTS, countCodePo
  * thing this screen still announces, and the live region is the only thing that can announce it, because a
  * visitor who cannot see the control needs to know the press was heard.
  *
- * **NOTHING BRANCHES ON THE RESPONSE** (R2, L4), and that is still exactly true after the navigation landed.
- * The handler awaits the call and leaves; it does not read the body, does not look at the status, does not
- * retry and adds no delay. **A navigation taken on SETTLE is not a branch on the RESPONSE** - the same single
- * destination is reached for a 202, a 409 and a 500, which is what the three rows of task 43's AC11 assert and
- * why those rows were re-aimed at the destination rather than retired. Registration is enumeration-safe at the
- * server by design - the same 202 whether or not the address was already registered - and a client that
- * distinguished outcomes would reintroduce exactly the difference R2 removes.
+ * **THE HANDLER NOW READS THE RESPONSE, AND TASK 56 IS WHY.** This paragraph used to say "NOTHING BRANCHES ON
+ * THE RESPONSE", and that sentence was true for forty-two tasks: the handler awaited the call and left,
+ * reading neither body nor status, so a 202, a 409 and a 500 all reached one destination and R2's uniformity
+ * was a property of the handler doing nothing. **It also meant a 400 reached that destination**, and the
+ * visitor was told to check their email for an account the server had refused to create. That was measured
+ * through the real route table, not inferred.
+ *
+ * **R2 IS STILL HELD, BUT BY AN ENUMERATION RATHER THAN BY IGNORANCE.** Exactly one outcome keeps the visitor
+ * here: a `400` whose problem `type` is `validation-error` and which carries a `detail` to show. **Every other
+ * answer - 202, 409, 500, an unrecognised `type`, an absent or malformed body - still reaches the same single
+ * destination**, which is what the three rows of task 43's AC11 assert and why those rows were re-aimed at the
+ * destination rather than retired. Registration remains enumeration-safe: the server answers 202 whether or
+ * not the address was already registered, and nothing the client does distinguishes those two.
+ *
+ * **`response.ok` WOULD HAVE BROKEN THAT**, which is the trap this screen is shaped around. It reads as the
+ * obvious repair and it would have put 409 and 500 on the form, reintroducing exactly the difference R2
+ * removes - and a conflict is precisely where that difference would leak that the email exists. Task 56's
+ * TR123 applies that repair and must die; if it ever stops dying, this screen has lost the distinction.
  *
  * It holds `email`, `password` and a status in local `useState` (D9). L13's TanStack Query and Zustand are
  * still uninstalled after 42 tasks, and a one-shot public mutation has no cache to invalidate and no state to

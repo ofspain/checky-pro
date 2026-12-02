@@ -356,7 +356,22 @@ describe('breachRejectionShowsServerMessageWithoutClientLookup', () => {
   });
 
   describe('AC10, AC11 the records this task had to correct', () => {
-    it('ChangePasswordScreen no longer tells the next reader not to read the body', async () => {
+    it('NEITHER screen tells the next reader that nothing branches on the response', async () => {
+      /*
+       * BOTH SCREENS, AND KIMI'S PHASE 8 IS WHY. AC10 was written for `ChangePasswordScreen`'s header and
+       * this case checked only that file - while `RegisterScreen.tsx:58` carried a FLATTER falsehood:
+       * "NOTHING BRANCHES ON THE RESPONSE ... does not read the body, does not look at the status." T56
+       * made that untrue and the review caught it, because the case asserting AC10 was scoped to one file
+       * while the acceptance criterion was about this task's effect on the codebase's records.
+       *
+       * The same mistake T57 made with `SCAN_ROOTS`: an instrument that reads one location while its claim
+       * is about every place the claim could be false.
+       */
+      const register = await readFile(join(srcDir, 'features/account/RegisterScreen.tsx'), 'utf8');
+      expect(register, 'RegisterScreen still claims nothing branches on the response, which T56 ended')
+        .not.toMatch(/\*\*NOTHING BRANCHES ON THE RESPONSE\*\*\s*\(R2, L4\), and that is still/);
+      expect(register, 'RegisterScreen does not say which task changed it').toContain('TASK 56 IS WHY');
+
       const code = await readFile(join(srcDir, 'features/account/ChangePasswordScreen.tsx'), 'utf8');
       /*
        * THE NEEDLE CANNOT BE THE OLD INSTRUCTION, because the new header QUOTES it on purpose - recording
