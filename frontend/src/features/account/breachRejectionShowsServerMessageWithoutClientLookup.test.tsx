@@ -315,10 +315,30 @@ describe('breachRejectionShowsServerMessageWithoutClientLookup', () => {
       }
     });
 
-    it('a 204 with no body still succeeds, which is what the flag protects', async () => {
-      installTransport(204, null, null);
-      const container = await drive(ACCOUNT_PATH);
-      expect(container.textContent).toContain(en.account.success);
+    it('a success whose body is NOT JSON still succeeds, which is what the flag protects', async () => {
+      /*
+       * STRENGTHENED AFTER THE COVERAGE AUDIT. The first version replied `204` with a NULL body, and
+       * nothing could falsify it: `openapi-fetch` skips parsing a body with `content-length: 0` whatever
+       * `parseAs` says, so dropping the flag left this case passing - and the canary, which answers every
+       * request with a 204, passed it too. A case the canary cannot kill and no row can kill is measuring
+       * nothing.
+       *
+       * This is T175's ACTUAL bug condition: a 2xx carrying a body that is not valid JSON. Without
+       * `parseAs: 'stream'` the client rejects, the screen takes its failure arm, and the visitor is told
+       * the change failed for a change the server made. Now TR126 kills this case as well as the scan.
+       */
+      // ON REGISTRATION, NOT CHANGE-PASSWORD, and the first attempt here got that wrong. **A 204 cannot
+      // carry a body** - the fetch spec forbids it - so no conforming fixture can reproduce the bug on an
+      // endpoint that answers 204. That is T175's own finding, and it is why T175's defect was on the
+      // REGISTRATION call, whose success is a `202`. Driving change-password made the case unfalsifiable
+      // twice over: first by a null body, then by a status that cannot have one.
+      installTransport(202, 'not json at all', 'text/plain');
+      await drive(REGISTER_PATH);
+
+      expect(router!.state.location.pathname,
+        'a non-JSON success body was treated as a failure - T175 regressed, and the visitor sees the form '
+        + 'again for a registration the server accepted')
+        .toBe(`${APP_BASENAME}/${REGISTER_SENT_PATH}`);
     });
   });
 
