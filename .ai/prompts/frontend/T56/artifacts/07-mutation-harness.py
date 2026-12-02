@@ -118,6 +118,13 @@ MUTANTS = [
      REGISTER, "{ body: { email, password }, parseAs: 'stream' }",
      "{ body: { email, password } }", "own"),
 
+    # ADDED IN PHASE 9 FROM KIMI'S I15. The widened AC10 case is a RECORD case, and a record case with no
+    # row is exactly how the stale header survived in the first place. This row restores the falsehood.
+    ("TR131 RegisterScreen's header goes back to claiming nothing branches on the response - the stale "
+     "sentence Kimi's I15 found, which T56 made false",
+     REGISTER, "**THE HANDLER NOW READS THE RESPONSE, AND TASK 56 IS WHY.** This paragraph used to say",
+     "**NOTHING BRANCHES ON THE RESPONSE** (R2, L4), and that is still exactly true. Formerly:", "own"),
+
     ("TR129 CANARY every reply is a 204, so no failure state is ever reached",
      SUITE, "    return new Response(body, {\n      status,",
      "    return new Response(null, {\n      status: 204,", "own"),
