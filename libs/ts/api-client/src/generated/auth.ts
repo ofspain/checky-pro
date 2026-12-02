@@ -485,6 +485,22 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        /** @description RFC 9457 problem detail, as Spring's ProblemDetail serialises it. ADDED BY T56 - before this, no path in this contract declared any error response at all, so the generated client had no type for a body the server has always been able to send. */
+        ProblemDetail: {
+            /**
+             * Format: uri
+             * @description The stable discriminator. Prefer this over title or detail.
+             */
+            type?: string;
+            /** @description A short, server-authored summary. Not specific to the reason. */
+            title?: string;
+            /** Format: int32 */
+            status?: number;
+            /** @description The server-authored, user-facing reason. PRESENT for a policy violation and ABSENT for a current-password mismatch, so its absence is information. */
+            detail?: string;
+            /** Format: uri */
+            instance?: string;
+        };
         AccountResponse: {
             /** Format: uuid */
             accountUuid: string;
@@ -653,6 +669,15 @@ export interface operations {
                     "application/json": components["schemas"]["RegistrationAcknowledgement"];
                 };
             };
+            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `about:blank#validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     getOwnAccount: {
@@ -765,6 +790,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `about:blank#validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     changeOwnPassword: {
@@ -786,6 +820,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description TWO distinct failures share this status and are told apart by `type`, not by status: `about:blank#current-password-mismatch` (title "Current password is incorrect", NO `detail`) and `about:blank#validation-error` (title "Password does not meet policy requirements", `detail` carrying the server-authored reason - breach, length or blank). A client that reads only the status cannot distinguish them, and one that reads only `detail` sees nothing for a mismatch. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
             };
         };
     };
