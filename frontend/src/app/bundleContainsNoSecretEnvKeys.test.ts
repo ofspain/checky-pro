@@ -62,6 +62,15 @@ const KNOWN_ABSOLUTE_URLS = [
   'http://www.w3.org/XML/1998/namespace',
   // Documentation links inside library warning and error messages.
   'https://bit.ly/wb-precache',
+  // Added 2026-12-02 by T56, justified as this list's own comment requires. RFC 9457 problem-type
+  // discriminators, declared as an enum in contracts/api/auth.yaml and mirrored as runtime values in
+  // @themistra/api-client so a screen can compare against them at run time - openapi-typescript emits
+  // types only. NEVER a fetch target: an opaque identifier, the same category as the four W3C namespaces
+  // above, and the note there applies word for word - names, not addresses. They reach the bundle only
+  // because the api-client package is bundled; they appear NOWHERE in frontend/src, which is why the two
+  // blanket app-source scans needed no exception carved into them.
+  'https://checky.pro/problems/current-password-mismatch',
+  'https://checky.pro/problems/validation-error',
   // Added 2026-10-26 by T17, justified as this list's comment requires. react-router names this polyfill in the
   // error it throws when the runtime has no URLSearchParams. T17's callback screen reads the query through
   // useSearchParams, which is what made that code path reachable. A documentation link in a thrown message.

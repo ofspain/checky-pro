@@ -274,7 +274,15 @@ export const en = {
     submit: 'Change password',
     submitting: 'Changing…',
     success: 'Your password has been changed.',
+    // KEPT, AND ITS ROLE NARROWED BY T56 (D-T55-2 discharged). It was an explicit stand-in for the copy
+    // this task now shows; it survives as the UNKNOWN-rejection fallback, for a 400 whose `type` the
+    // client does not recognise and for the empty-current-password guard, which never reaches the server.
     failureMessage: 'Your password could not be changed.',
+    // OQ-T56-5: its OWN string rather than a reuse of the line above. The whole point of reading `type`
+    // is that the two 400s read differently; one string for both would throw that away. The server's own
+    // title is "Current password is incorrect" and AccountExceptionHandler notes a mismatch is "not
+    // enumeration-sensitive (R11) - the caller is already authenticated as this account".
+    mismatchMessage: 'Your current password is incorrect.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

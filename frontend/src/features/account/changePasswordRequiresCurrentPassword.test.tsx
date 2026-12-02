@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_PATH, APP_BASENAME, appRoutes, SIGN_IN_PATH } from '../../app/routes';
+import { PROBLEM_CURRENT_PASSWORD_MISMATCH } from '@themistra/api-client';
 import { en } from '../../i18n/catalogue';
 import { createI18n } from '../../i18n/i18n';
 import { clearAccessToken, retainAccessToken } from '../../auth/accessToken';
@@ -347,33 +348,72 @@ describe('changePasswordRequiresCurrentPassword', () => {
       }
     });
 
-    it('names NO reason for the failure, whatever the origin', async () => {
-      installTypedTransport(400, '{"type":"CURRENT_PASSWORD_MISMATCH","detail":"wrong current password"}',
+    /*
+     * REWRITTEN BY T56, NOT DELETED - and the distinction is the point.
+     *
+     * This case used to be titled "names NO reason for the failure, whatever the origin". It handed the
+     * screen a problem document saying "wrong current password" and asserted that ten reason words,
+     * `detail` among them, appeared nowhere. **T56 reverses it deliberately**, and T55 said so in advance:
+     * `ChangePasswordScreen`'s header read "Tasks 56 and 57 own that copy once the contract declares it.
+     * So do not add a reason here while the contract is silent, and do not read the body to find one."
+     * The contract now declares it, because T56 amended it.
+     *
+     * T54's precedent governs and its words were REWRITTEN, NOT DELETED, against advice to delete.
+     * Deleting this case would erase the only executable record that the reversal was intended rather
+     * than an accident - the T48/T49 pattern, where a case written expecting to fail became an
+     * attribution pin. It fails now if the screen goes BACK to hiding the reason.
+     *
+     * The old fixture's `type` was the bare string "CURRENT_PASSWORD_MISMATCH". The server never sent
+     * that: `ProblemTypes.java` publishes a URI. So the fixture was stale as well as superseded, and the
+     * replacement uses the real discriminator from the contract's own enum.
+     */
+    it('names the reason the SERVER named, for a mismatch (T56 reversed this case)', async () => {
+      installTypedTransport(400,
+        JSON.stringify({ type: PROBLEM_CURRENT_PASSWORD_MISMATCH, title: 'Current password is incorrect' }),
         'application/problem+json');
       const container = await change();
 
-      // POSITIVE ANCHOR FIRST (D-T54-3): an absence needs one exactly as a sameness does, or the canary
-      // leaves this case standing because a FORM has no reason words either.
-      expect(container.textContent).toContain(en.account.failureMessage);
-      const REASON_WORDS = ['mismatch', 'incorrect', 'wrong', 'invalid', 'expired', 'current password is',
-        'does not match', 'CURRENT_PASSWORD', 'VALIDATION', 'detail'];
-      for (const word of REASON_WORDS) {
-        expect(container.textContent?.toLowerCase(), `the failure names a reason: "${word}"`)
-          .not.toContain(word.toLowerCase());
-      }
-      // And none of the server's problem document reached the screen.
-      expect(container.textContent).not.toContain('wrong current password');
+      // The mismatch problem carries a title and NO detail, so the screen shows its OWN copy here. That is
+      // why this is not the same assertion as the policy case: rendering `detail` unconditionally would
+      // show an EMPTY message for exactly this reply.
+      expect(container.textContent).toContain(en.account.mismatchMessage);
+      expect(container.textContent, 'the generic fallback is still being shown for a KNOWN type')
+        .not.toContain(en.account.failureMessage);
     });
 
-    it('CONTROL: the reason vocabulary catches a real violation, and none of it is the screen\'s own copy',
+    it('still shows the GENERIC line when the type is unrecognised, so the reversal is narrow', async () => {
+      // The half of the old case that survives intact. A reason is shown only for a type the contract
+      // declares; anything else falls back, which is what keeps this screen from echoing arbitrary server
+      // text. The old case proved this for every origin, and the three-origin case above still does.
+      installTypedTransport(400, '{"type":"https://example.test/problems/something-else"}',
+        'application/problem+json');
+      const container = await change();
+
+      expect(container.textContent).toContain(en.account.failureMessage);
+      expect(container.textContent).not.toContain(en.account.mismatchMessage);
+    });
+
+    it('CONTROL: the reason vocabulary catches a real violation, and only the MISMATCH line is ours',
       () => {
-        const copy = Object.values(en.account).join(' ').toLowerCase();
+        /*
+         * NARROWED BY T56. It used to assert that none of the reason vocabulary appeared in ANY of
+         * `en.account`, which was true while the screen named no reason at all. `mismatchMessage` now
+         * legitimately contains "incorrect", so the blanket form became false - and it failing is what
+         * found this control in the first place.
+         *
+         * The claim that still matters is narrower and still falsifiable: the vocabulary must not appear
+         * in the copy the screen shows for a failure it does NOT understand, or the generic case above
+         * could pass while naming a cause.
+         */
         for (const word of ['mismatch', 'incorrect', 'wrong', 'invalid', 'expired']) {
-          expect(copy, `"${word}" is part of the screen's own copy, so the case above cannot fail`)
+          expect(en.account.failureMessage.toLowerCase(),
+            `"${word}" is in the GENERIC line, so the unrecognised-type case cannot fail`)
             .not.toContain(word);
           expect(`your current password is ${word}`.toLowerCase(),
             'the vocabulary cannot see a sentence that names a cause').toContain(word);
         }
+        // And the mismatch line IS one of ours, which is the fact the narrowing turns on.
+        expect(en.account.mismatchMessage.toLowerCase()).toContain('incorrect');
       });
   });
 

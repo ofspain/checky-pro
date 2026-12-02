@@ -881,13 +881,35 @@ describe('AC11 the same result is rendered whatever the server answers (R2, L4)'
     const code = (await read('features/account/RegisterScreen.tsx'))
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
 
-    // STRUCTURAL, and it is the only honest way: a behavioural case cannot distinguish "did not read the
-    // status" from "read it and did the same thing either way". The three rows above measure the OUTCOME;
-    // this measures the shape that guarantees it.
-    for (const shape of [/\.status\b/, /\bdata\b/, /\berror\b/, /setTimeout/, /setInterval/]) {
+    /*
+     * STRUCTURAL, and it is the only honest way: a behavioural case cannot distinguish "did not read the
+     * status" from "read it and did the same thing either way". The three rows above measure the OUTCOME;
+     * this measures the shape that guarantees it.
+     *
+     * NARROWED BY T56, AND THE NARROWING IS THE CLAIM. `\berror\b` used to be forbidden outright, which
+     * was right while this screen navigated on every reply. T56 must read the problem document to show a
+     * policy rejection's own words (R17), so `error` is now permitted - but ONLY through
+     * `classifyRejection`, and the two shapes that would actually break uniformity stay banned:
+     *
+     *   `.status` / `response.ok` - either would make a 409 or a 500 behave differently from a 202, which
+     *   is exactly what R2 forbids and what the three outcome rows above would catch. The obvious repair
+     *   for T56's bug was `response.ok`, and it would have broken this suite; that is TR123.
+     *
+     * So the ban is no longer "reads nothing about the reply" but "branches on NOTHING BUT a recognised
+     * policy rejection" - a weaker claim honestly stated, with the positive half asserted below rather
+     * than left to the absence.
+     */
+    for (const shape of [/\.status\b/, /response\.ok/, /\bdata\b/, /setTimeout/, /setInterval/]) {
       expect(code, `the handler reaches ${String(shape)}, so it branches on or delays the response`)
         .not.toMatch(shape);
     }
+    // THE POSITIVE HALF. Permitting `error` is only safe because the single thing done with it is the
+    // shared classifier: a hand-rolled check on the body would pass the bans above and still be able to
+    // treat a 409 differently.
+    expect(code, 'the handler reads the reply WITHOUT the shared classifier, so the bans above are not enough')
+      .toMatch(/classifyRejection\s*\(\s*error\s*\)/);
+    expect(code, 'the handler branches on a rejection kind other than a policy one')
+      .not.toMatch(/kind\s*===\s*'(mismatch|unknown)'/);
   });
 });
 

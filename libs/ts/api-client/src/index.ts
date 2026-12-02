@@ -23,3 +23,30 @@ export function createAuthClient() {
 export function createOidcClient() {
   return createClient<oidcPaths>({ baseUrl: '' });
 }
+
+/**
+ * THE PROBLEM-TYPE REGISTRY (T56). RFC 9457 discriminators, declared as an `enum` on
+ * `ProblemDetail.type` in `contracts/api/auth.yaml` and mirrored here as runtime values, because
+ * `openapi-typescript` emits types only and a screen has to compare against something at run time.
+ *
+ * **THEY LIVE HERE RATHER THAN IN `frontend/src` FOR A REASON.** Two scans forbid an absolute URL
+ * anywhere in app source - `shellBuildsAndMounts`'s is a blanket `not.toMatch(/https?:\/\//)` with no
+ * excusal - and narrowing a blanket security scan is more dangerous than the hole it would close. These
+ * are contract vocabulary, not addresses: a problem type is an opaque identifier that is NEVER fetched,
+ * the same category as the four W3C namespace URIs that `bundleContainsNoSecretEnvKeys`'s allowlist
+ * already carries under the note "Names, not addresses". So they sit beside the generated types whose
+ * contract they belong to, and the app-source rule stays absolute.
+ *
+ * The declared type is the generated literal union, so a value that drifts from the contract is a
+ * compile error. The first draft of T56's amendment wrote these as `about:blank#…`; the server emits
+ * neither, and a wrong discriminator fails QUIETLY because an unmatched type falls through to a generic
+ * arm. `ProblemTypes.java` says never to change a published value.
+ */
+type ProblemTypeUri = NonNullable<
+  import('./generated/auth').components['schemas']['ProblemDetail']['type']
+>;
+
+export const PROBLEM_VALIDATION_ERROR: ProblemTypeUri =
+  'https://checky.pro/problems/validation-error';
+export const PROBLEM_CURRENT_PASSWORD_MISMATCH: ProblemTypeUri =
+  'https://checky.pro/problems/current-password-mismatch';

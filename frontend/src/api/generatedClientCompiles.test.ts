@@ -229,10 +229,32 @@ describe('generatedClientCompiles', () => {
     expect(await sent.json()).toEqual(body);
   });
 
-  it('reads no environment key and names no absolute URL in the hand-written entry (L9, L10)', async () => {
+  it('reads no environment key, and the only absolute URLs are the problem-type registry (L9, L10)', async () => {
+    /*
+     * CHANGED FROM A BLANKET BAN TO SET EQUALITY BY T56, which is STRONGER rather than weaker.
+     *
+     * The old form was `expect(entry).not.toMatch(/https?:\/\//)`. T56 adds the RFC 9457 problem-type
+     * discriminators here - `https://checky.pro/problems/{validation-error,current-password-mismatch}` -
+     * because they are contract vocabulary, declared as an enum in `contracts/api/auth.yaml`, and
+     * `openapi-typescript` emits types only, so a screen needs runtime values to compare against. They
+     * are opaque IDENTIFIERS that are never fetched.
+     *
+     * Three blanket scans forbid an absolute URL in TypeScript source, and this is the one whose file the
+     * registry belongs in. Enumerating beats exempting: a blanket ban that gets a carve-out tells you
+     * nothing about what is inside the carve-out, whereas set equality fails the moment a THIRD URL
+     * appears - including the hardcoded backend base this rule exists to stop.
+     *
+     * What actually guarantees L9 is not this regex at all: the behavioural case above asserts the
+     * request URL is `${window.location.origin}/accounts`, so a base URL in this file would be caught by
+     * a measurement rather than by a spelling. The bundle scan's PLATFORM_HOSTS check is the third guard.
+     */
     const entry = await readFile(join(clientDir, 'src/index.ts'), 'utf8');
     expect(entry).not.toContain('import.meta' + '.env');
-    expect(entry).not.toMatch(/https?:\/\//);
+    expect([...entry.matchAll(/https?:\/\/[^\s'"`)]+/g)].map((match) => match[0]).sort())
+      .toEqual([
+        'https://checky.pro/problems/current-password-mismatch',
+        'https://checky.pro/problems/validation-error',
+      ]);
     expect(entry).toContain("export type { components, operations, paths } from './generated/auth';");
   });
 });

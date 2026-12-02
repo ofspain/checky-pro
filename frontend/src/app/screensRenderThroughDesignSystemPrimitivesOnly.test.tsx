@@ -1044,6 +1044,10 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       // TASK 55 - the change-password screen. `account.` sorts BEFORE `passwordReset.`
       'account.currentPasswordLabel',
       'account.failureMessage',
+      // T56: the mismatch line, which is the screen's OWN copy for the one 400 whose problem
+      // document carries a title and no detail. The policy line is NOT a key - it is the
+      // server's sentence, shown verbatim, which is why R17 needs no catalogue entry.
+      'account.mismatchMessage',
       'account.heading',
       'account.newPasswordLabel',
       'account.submit',

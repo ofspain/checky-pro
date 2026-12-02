@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createPublicAuthApi } from '../../api/client';
+import { classifyRejection } from '../../api/problemDetail';
 import { REGISTER_SENT_PATH } from '../../app/routes';
 import { EmailField, Form, Heading, PasswordField, Screen, StatusRegion, SubmitButton, Text } from '../../app/ui';
 import { ADVISORY_MAXIMUM_CODE_POINTS, ADVISORY_MINIMUM_CODE_POINTS, countCodePoints } from './passwordLength';
@@ -83,7 +84,17 @@ export function RegisterScreen(): ReactElement {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'rejected'>('idle');
+  /*
+   * THE FIRST FAILURE STATE THIS SCREEN HAS EVER HAD, and the reason it had none is worth keeping: R2
+   * requires the acknowledgement to be identical whether or not the email exists, so T47 built the screen
+   * with nothing that could differ. `OQ-T56-4` asked whether adding one reopens that, and the answer from
+   * the server is no: `AccountService.register` runs the password policy BEFORE `existsByEmail`
+   * specifically "required for enumeration safety (L5)", and `DuplicateEmailException` is caught in
+   * `AccountController` and never surfaced. So the only 400 reachable here is about THE PASSWORD THE
+   * CALLER JUST TYPED, which they already know.
+   */
+  const [rejectionMessage, setRejectionMessage] = useState('');
   const [advisory, setAdvisory] = useState<'unchecked' | 'in-range' | 'out-of-range'>('unchecked');
 
   function submit(): void {
@@ -98,7 +109,33 @@ export function RegisterScreen(): ReactElement {
     // 'check your email' screen ... with identical copy and layout", and showing no screen is not showing
     // it. This screen reads nothing from the reply, so there is nothing the parse was for.
     void createPublicAuthApi().POST('/accounts', { body: { email, password }, parseAs: 'stream' })
-      .then(() => navigate(`/${REGISTER_SENT_PATH}`, { replace: true }), () => setStatus('idle'));
+      .then(({ error }) => {
+        /*
+         * NOT `response.ok`, AND THAT IS THE WHOLE DESIGN OF THIS BRANCH.
+         *
+         * Before T56 this arm navigated on ANY resolved response, because `openapi-fetch` resolves for
+         * every HTTP answer and only rejects on a parse failure - which `parseAs: 'stream'` prevents. So a
+         * 400 sent the visitor to "Check your email to finish creating your account" for an account that
+         * was never created. MEASURED with a probe through the real route table, not inferred.
+         *
+         * The obvious repair is `response.ok`, and it is WRONG. Two existing suites send **409 and 500**
+         * and require this screen to navigate anyway - `registrationAcknowledgementIsIdenticalForExisting
+         * AndNewEmails` and `registrationAcceptsTwelveAndOneTwentyEightCodePoints` - because R2's
+         * acknowledgement must be identical and a conflict is exactly the case where a difference would
+         * leak that the email exists. Branching on `response.ok` would have broken both and weakened the
+         * enumeration protection T47 secured. TR123 is the row for that mistake.
+         *
+         * So only a recognised POLICY rejection stays on the form. Everything else - 202, 409, 500, an
+         * unrecognised `type`, an absent body - navigates, exactly as it did before.
+         */
+        const rejection = classifyRejection(error);
+        if (rejection.kind === 'policy') {
+          setRejectionMessage(rejection.message);
+          setStatus('rejected');
+          return;
+        }
+        navigate(`/${REGISTER_SENT_PATH}`, { replace: true });
+      }, () => setStatus('idle'));
   }
 
   // THE BOUNDS COME FROM THE MODULE THAT ENFORCES THEM, never from the sentence. A catalogue string with
@@ -112,6 +149,16 @@ export function RegisterScreen(): ReactElement {
   return (
     <Screen>
       <Heading>{t('register.heading')}</Heading>
+      {/* ABOVE THE FORM, AND THE SERVER'S WORDS VERBATIM (R17 clause 1, AC3). Placed before the fields
+          rather than beside the password one because the visitor has to find it after a submit, and the
+          form is long enough that a message under the control is below the fold on a phone.
+
+          The password field is DELIBERATELY LEFT FILLED (OQ-T56-7): the visitor must edit it, it is
+          `type="password"` so nothing is exposed, and clearing it would discard a long passphrase over
+          one policy word. Rendered through `<Text>`, so React escapes it (OQ-T56-6) - this is the first
+          string in this SPA shown from a RESPONSE BODY rather than the catalogue, and a case forbids
+          `dangerouslySetInnerHTML` anywhere in either screen. */}
+      {status === 'rejected' ? <Text>{rejectionMessage}</Text> : null}
       <Form onSubmit={submit}>
         <EmailField label={t('register.emailLabel')} value={email} onChange={setEmail} />
         <PasswordField
