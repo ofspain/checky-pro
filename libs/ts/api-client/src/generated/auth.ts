@@ -489,9 +489,10 @@ export interface components {
         ProblemDetail: {
             /**
              * Format: uri
-             * @description The stable discriminator. Prefer this over title or detail.
+             * @description The stable discriminator. Prefer this over title or detail. The values are declared in ProblemTypes.java, whose header calls them "part of the public API contract (contracts/api/auth.yaml)" and says never to change a published value - so the ones these three paths can return are named here rather than left to that file alone.
+             * @enum {string}
              */
-            type?: string;
+            type?: "https://checky.pro/problems/validation-error" | "https://checky.pro/problems/current-password-mismatch";
             /** @description A short, server-authored summary. Not specific to the reason. */
             title?: string;
             /** Format: int32 */
@@ -669,7 +670,7 @@ export interface operations {
                     "application/json": components["schemas"]["RegistrationAcknowledgement"];
                 };
             };
-            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `about:blank#validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
+            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `https://checky.pro/problems/validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -790,7 +791,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `about:blank#validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
+            /** @description The password was rejected by the NIST 800-63B policy (R8-R10): blank, outside the configured length bounds, or present in a known breach corpus. `type` is `https://checky.pro/problems/validation-error` and `detail` carries the server-authored reason, which is the copy R17 requires the client to show rather than compose. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -821,7 +822,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description TWO distinct failures share this status and are told apart by `type`, not by status: `about:blank#current-password-mismatch` (title "Current password is incorrect", NO `detail`) and `about:blank#validation-error` (title "Password does not meet policy requirements", `detail` carrying the server-authored reason - breach, length or blank). A client that reads only the status cannot distinguish them, and one that reads only `detail` sees nothing for a mismatch. */
+            /** @description TWO distinct failures share this status and are told apart by `type`, not by status: `https://checky.pro/problems/current-password-mismatch` (title "Current password is incorrect", NO `detail`) and `https://checky.pro/problems/validation-error` (title "Password does not meet policy requirements", `detail` carrying the server-authored reason - breach, length or blank). A client that reads only the status cannot distinguish them, and one that reads only `detail` sees nothing for a mismatch. */
             400: {
                 headers: {
                     [name: string]: unknown;
