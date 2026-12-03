@@ -14,6 +14,12 @@
  * R11-R13, is the likely first) should install it with a real consumer, and should start by reading this
  * paragraph.
  *
+ * **TASK 66 WAS THAT SCREEN, AND THE PREDICTION HELD** - though not for an item on the list of seven. MFA
+ * enrollment needed a QR symbol, so `QrSymbol` is here rather than in `features/mfa/`, installed with a
+ * real consumer exactly as the paragraph above asks. T66's first draft put the `<svg>` in the feature
+ * folder and `screensRenderThroughDesignSystemPrimitivesOnly` rejected it by name, which is the half of
+ * this layer's contract that a type cannot hold. Still none of the seven is rendered anywhere.
+ *
  * THREE RULES HOLD THE LAYER TOGETHER, and each is enforced by a type rather than by a convention:
  *
  *   1. **No primitive accepts `className` or `style`.** Not optional, not ignored - absent from the type. A
@@ -40,6 +46,7 @@ export { FocusHolder } from './FocusHolder';
 export { Form } from './Form';
 export { Heading } from './Heading';
 export { PasswordField } from './PasswordField';
+export { QrSymbol, QUIET_ZONE_MODULES } from './QrSymbol';
 export { Screen } from './Screen';
 export { StatusRegion } from './StatusRegion';
 export { SubmitButton } from './SubmitButton';

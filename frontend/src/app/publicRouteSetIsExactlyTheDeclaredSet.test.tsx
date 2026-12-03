@@ -36,6 +36,7 @@ import { RequireSession } from '../auth/RequireSession';
 import {
   APP_BASENAME,
   ACCOUNT_PATH,
+  MFA_PATH,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
   PASSWORD_RESET_PATH,
@@ -782,7 +783,11 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // sits after `HOME_PATH` and before the catch-all because `walk` reads the gate's children in
         // `AUTHENTICATED_ROUTE_PATHS` order, where `account` is second. It is the SECOND element behind the
         // gate, and the first that calls the backend.
-        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, '*',
+        // GROWN BY TASK 66, which did for `account/mfa` what task 55 did for `account`: the path had sat
+        // in `AUTHENTICATED_ROUTE_PATHS` since task 40 with no element, so this list named a declared
+        // session-gated route that rendered a blank document. `MFA_PATH` follows `ACCOUNT_PATH` because
+        // `walk` reads the gate's children in `AUTHENTICATED_ROUTE_PATHS` order, where it is third.
+        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

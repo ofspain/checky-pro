@@ -45,6 +45,7 @@ import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { encodeQr } from '../features/mfa/qr/encodeQr';
 import { build } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTHORIZE_STORAGE_KEYS } from '../auth/authorizeRequest';
@@ -57,7 +58,7 @@ import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
   ActionButton, Banner, EmailField, FocusHolder, Form, Heading, PasswordField, Screen, StatusRegion,
-  SubmitButton, Surface, Text, TextLink,
+  QrSymbol, SubmitButton, Surface, Text, TextLink,
 } from './ui';
 
 // The exchange is stubbed to a promise that never settles, so `CallbackScreen` STAYS on its working state and
@@ -106,6 +107,9 @@ const RENDER_SITES = [
   // TASK 48 - the verification screen, the tenth render site. The first whose visitor arrives from an EMAIL
   // rather than from a link inside the application, which is why it is the first to read a query parameter.
   'features/account/VerifyScreen.tsx',
+  // TASK 66 - the MFA enrollment screen, and the first render site under a `features/` folder other than
+  // `account/`. It is also the first to render a primitive built from COMPUTED geometry rather than copy.
+  'features/mfa/MfaEnrollmentScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
   // declared, for a whole task before anything rendered on it. It is also the second file in the bundle to
   // mount a `<Form>`, which is why task 50 had to widen a pin outside this suite entirely: the credential
@@ -153,6 +157,11 @@ const PRIMITIVES = [
   'Form',
   'Heading',
   'PasswordField',
+  // TASK 66 - the first primitive added since T173 installed this layer, and `index.ts` predicted the
+  // occasion: "the first screen that needs one (MFA enrollment, R11-R13, is the likely first) should
+  // install it with a real consumer". T66's first draft rendered the <svg> inside features/mfa/ and THIS
+  // suite rejected it by name, which is the half of the layer's contract no type can hold.
+  'QrSymbol',
   'Screen',
   'StatusRegion',
   'SubmitButton',
@@ -183,6 +192,10 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   [DELEGATES_ITS_ELEMENT]: 0,
   'app/ui/EmailField.tsx': 2,
   'app/ui/PasswordField.tsx': 2,
+  // TASK 66 - the FOURTH row, and the deliberate edit this table's size pin exists to force. A QR symbol
+  // is an <svg> plus the <path> that draws it, for the same structural reason the field pair is two: an SVG
+  // canvas cannot draw without a child shape, just as a control's label is part of the control.
+  'app/ui/QrSymbol.tsx': 2,
 };
 
 /**
@@ -294,8 +307,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 50 moved it to eleven, and the four lines above went on being right: the catalogue step alone
     // fired the key-set pin two steps before this task's plan expected a red suite, exactly as task 48 said.
     // FOURTEEN at task 55, which attached the first authenticated screen.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(14);
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(13);
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(15);
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(14);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -313,8 +326,11 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // (a) the derived set is the primitive list MINUS the one that delegates to react-router. A ninth
     // primitive, or a helper anywhere under app/ or auth/ that renders a bare element, fails here.
     const expectedBearers = PRIMITIVE_FILES.filter((file) => file !== DELEGATES_ITS_ELEMENT);
+    // TASK 66 raises this to 13: QrSymbol is the thirteenth primitive and the twelfth that bears its own
+    // element. The count is pinned rather than derived so that a primitive quietly delegating its element -
+    // the way TextLink does, legitimately - cannot pass unnoticed.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(12);
+      .toHaveLength(13);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -340,7 +356,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // counts declarations. A task that bumped both numbers together would have broken the distinction the
     // comment above exists to protect.
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
-      'the union of the two pinned lists is no longer twenty-seven').toBe(27);
+      'the union of the two pinned lists is no longer twenty-nine').toBe(29);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -454,7 +470,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // nothing while reading as though it excused something.
     expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS).sort(), 'the exception table names a file that is not a primitive')
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(3);
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(4);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     for (const field of ['app/ui/EmailField.tsx', 'app/ui/PasswordField.tsx']) {
@@ -631,6 +647,11 @@ describe('T173 AC4: no primitive accepts a class or a style', () => {
  */
 const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]> = {
   Surface: ['min-h-dvh', 'bg-surface', 'text-text'],
+  // TASK 66. The one primitive whose colours are NOT tokens, deliberately: a QR has to be dark-on-light to
+  // scan, so `bg-white text-black` is pinned against the theme rather than following it. The first draft
+  // paired `bg-white` with `fill="currentColor"` and would have drawn LIGHT modules on white under the dark
+  // theme - a code that renders perfectly and scans nowhere, which no colour-token rule would have caught.
+  QrSymbol: ['bg-white', 'text-black', 'mx-auto'],
   Screen: ['mx-auto', 'max-w-prose'],
   // TASK 42. The banner owns no colour token and no type step - it holds a control that carries its own -
   // so what it owes is the one visual claim its own header makes: the chrome and the screen below it share
@@ -842,11 +863,19 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
           />
           <SubmitButton ref={refs.SubmitButton as React.Ref<HTMLButtonElement>}>submit</SubmitButton>
         </Form>
+        {/* TASK 66. A real 1-byte matrix, because QrSymbol takes computed geometry rather than children -
+            the first primitive whose prop is neither copy nor a callback. */}
+        <QrSymbol ref={refs.QrSymbol as React.Ref<SVGSVGElement>} matrix={encodeQr('x')} label="qr" />
+        <Form onSubmit={() => undefined}>
+          <SubmitButton>submit</SubmitButton>
+        </Form>
       </>,
     );
 
     const expected: Record<(typeof PRIMITIVES)[number], string> = {
       ActionButton: 'BUTTON',
+      // TASK 66. Lowercase because SVG elements keep their case in `nodeName`, unlike every HTML tag above.
+      QrSymbol: 'svg',
       // TASK 42. `HEADER` is the whole point of the ninth primitive: a `<div>` would have been one fewer
       // file and no landmark at all.
       Banner: 'HEADER',
@@ -1053,6 +1082,14 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'account.submit',
       'account.submitting',
       'account.success',
+      // TASK 66 - six keys for the enrollment step. The provisioning URI itself is NOT a key: it is
+      // server-issued secret material shown verbatim, which is why only its LABEL appears here.
+      'mfa.beginFailureMessage',
+      'mfa.heading',
+      'mfa.manualEntryHint',
+      'mfa.provisioningUriLabel',
+      'mfa.qrAccessibleName',
+      'mfa.submitting',
       'passwordReset.failureAction',
       'passwordReset.failureMessage',
       'passwordReset.heading',

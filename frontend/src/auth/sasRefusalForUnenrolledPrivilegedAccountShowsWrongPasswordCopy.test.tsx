@@ -220,7 +220,24 @@ const SIGN_IN_SCOPED_PREFIXES = ['signIn.', 'callback.'] as const;
  * Copy permitted despite matching, with the reason. EMPTY TODAY - measured, zero hits across all ten values.
  * A future "Postal code" on a sign-in screen belongs here with a reason rather than in a narrowed pattern.
  */
-const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [];
+const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
+  /*
+   * TASK 66, and `ALWAYS_FORBIDDEN_COPY`'s own note called this shot: "R11's voluntary enrollment wizard
+   * ... when it does its copy will need a row in PERMITTED_COPY below with a reason - which is the friction
+   * that table is for." (That note says the wizard is "tasks 56-60's"; it is tasks 66-72. Tasks 60-65 were
+   * removed in full, which is why the range drifted - recorded, not corrected, since it is prose.)
+   *
+   * Every row below is copy on a screen reachable ONLY behind the session gate. The narrower claim - that a
+   * FAILED SIGN-IN mentions none of this - is held by the scoped scan over `SIGN_IN_SCOPED_PREFIXES`, and
+   * these keys are in the `mfa.` group, so that claim is untouched.
+   */
+  { key: 'mfa.heading', why: 'task 66: "Set up an authenticator app" is the enrollment screen name.' },
+  { key: 'mfa.manualEntryHint', why: 'task 66: names the authenticator app and the manual alternative.' },
+  { key: 'mfa.provisioningUriLabel', why: 'task 66: the key is in the mfa. group; its VALUE is neutral.' },
+  { key: 'mfa.qrAccessibleName', why: 'task 66: the accessible name a screen reader reads for the QR.' },
+  { key: 'mfa.submitting', why: 'task 66: the key is in the mfa. group; its VALUE names no factor.' },
+  { key: 'mfa.beginFailureMessage', why: 'task 66: the key is in the mfa. group; its VALUE is generic.' },
+];
 
 function forbiddenCopy(scoped: boolean): RegExp {
   const source = scoped ? `${ALWAYS_FORBIDDEN_COPY}|${SIGN_IN_FORBIDDEN_COPY}` : ALWAYS_FORBIDDEN_COPY;
@@ -1094,7 +1111,35 @@ describe('AC5: no production module names enrollment', () => {
    * rather than an unfilled table: zero hits across all 24 production files, comment-stripped. A future
    * permitted hit belongs here with its reason, which is the friction this table exists to create.
    */
-  const PERMITTED_HITS: readonly PermittedHit[] = [];
+  const PERMITTED_HITS: readonly PermittedHit[] = [
+    /*
+     * TASK 66 FILLED THIS TABLE, and the comment above predicted the occasion almost exactly: "a future
+     * permitted hit belongs here with its reason, which is the friction this table exists to create."
+     *
+     * **WHAT THIS SUITE PROTECTS IS UNCHANGED.** Its subject is that a SAS refusal for an unenrolled
+     * privileged account is indistinguishable from a wrong password - so the claim that matters is about
+     * the sign-in surfaces, which AC8's scoped scan still holds absolutely. These three rows are the
+     * enrollment screen's own identifier, reached only behind the session gate, and the route entry that
+     * attaches it. L5 is explicit that this wizard exists: "the normal USER-level enrollment flow is the
+     * bootstrap path."
+     */
+    {
+      file: 'app/routes.tsx',
+      hit: 'enroll',
+      count: 3,
+      why: "task 66 attaches MfaEnrollmentScreen to 'account/mfa'. Three hits, not one: the import name, "
+        + 'the import path and the element. A route table that could not name the screen it routes could '
+        + 'not route it.',
+    },
+    {
+      file: 'features/mfa/MfaEnrollmentScreen.tsx',
+      hit: 'enroll',
+      count: 1,
+      why: 'task 66, the screen itself - its exported identifier. Its COPY is accounted for separately in '
+        + "PERMITTED_COPY, and none of it is reachable from a failed sign-in: this screen is behind the "
+        + 'session gate.',
+    },
+  ];
 
   it('finds no enrollment vocabulary outside the permitted table', async () => {
     const targets = await productionSources();
@@ -1189,10 +1234,53 @@ describe('AC5: no production module names enrollment', () => {
 // ---------------------------------------------------------------------------------------------------------
 
 describe('AC6: no production file or directory is named for enrollment', () => {
-  it('finds no enrollment-shaped path in the production tree', async () => {
+  /*
+   * TASK 66 ADDED THIS TABLE, and unlike AC5's and AC8's it did not exist to be filled - this scan was
+   * written as an absolute. The amendment is deliberate and is the narrowest one available.
+   *
+   * **WHY THE ABSOLUTE CLAIM COULD NOT SURVIVE.** L5 settles that the SPA owns a voluntary enrollment
+   * wizard and that it is also the privileged bootstrap path: "there is no separate 'privileged bootstrap'
+   * UI; the normal USER-level enrollment flow is the bootstrap path." A wizard whose files may not be named
+   * for what they do would have to be named for something else, which is worse than the scan it satisfied.
+   *
+   * **WHAT IS KEPT, AND IT IS THE PART THAT MATTERS.** This suite's subject is that a SAS refusal for an
+   * unenrolled privileged account is indistinguishable from a wrong password. That claim lives on the
+   * sign-in surfaces, and nothing here relaxes it: `auth/` remains absolutely forbidden from naming
+   * enrollment, and the two permitted paths are both under `features/mfa/`, behind the session gate. A new
+   * `auth/EnrollMfaScreen.tsx` still fails this case, which the control below proves.
+   */
+  const PERMITTED_PATHS: ReadonlyArray<{ path: string; why: string }> = [
+    {
+      path: 'features/mfa/MfaEnrollmentScreen.tsx',
+      why: 'task 66: R11 clause 1, the enrollment screen itself, behind the session gate.',
+    },
+    {
+      path: 'features/mfa/qr/encodeQr.ts',
+      why: "task 66: the local QR encoder. Its NAME does not name enrollment; the path does, via the "
+        + 'feature folder. L9 forbids a hosted QR service, so this file has to exist somewhere.',
+    },
+  ];
+
+  it('finds no enrollment-shaped path in the production tree outside the permitted table', async () => {
     const paths = await productionPaths();
     expect(paths.length).toBeGreaterThan(0);
-    expect(paths.filter((path) => enrollmentShapedPath().test(path))).toEqual([]);
+    const permitted = new Set(PERMITTED_PATHS.map((row) => row.path));
+    const offenders = paths.filter((path) => enrollmentShapedPath().test(path) && !permitted.has(path));
+    expect(offenders).toEqual([]);
+    // The table may not rot: every row must still name a file that exists and still match the pattern.
+    for (const row of PERMITTED_PATHS) {
+      expect(paths, `${row.path} is permitted but no longer in the tree`).toContain(row.path);
+      expect(enrollmentShapedPath().test(row.path), `${row.path} no longer matches`).toBe(true);
+    }
+  });
+
+  it('KEEPS THE CLAIM ABSOLUTE UNDER auth/, which is what this suite is about', async () => {
+    const paths = await productionPaths();
+    const underAuth = paths.filter((path) => path.startsWith('auth/'));
+    expect(underAuth.length).toBeGreaterThan(5);
+    expect(underAuth.filter((path) => enrollmentShapedPath().test(path))).toEqual([]);
+    // and the permitted table may never be used to excuse one
+    expect(PERMITTED_PATHS.filter((row) => row.path.startsWith('auth/'))).toEqual([]);
   });
 
   it('CONTROL: the scan flags a file whose NAME incriminates it and whose body does not', () => {

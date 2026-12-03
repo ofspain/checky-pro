@@ -13,6 +13,7 @@ import { SignInScreen } from '../auth/SignInScreen';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { RequireSession } from '../auth/RequireSession';
 import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
+import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
@@ -112,12 +113,17 @@ export const PUBLIC_ROUTE_PATHS = [
  *  here must not spell the path a second time. */
 export const ACCOUNT_PATH = 'account';
 
+/** Where a signed-in user sets up an authenticator app (R11, task 66). Promoted from the literal this list
+ *  has carried since task 40, for the reason ACCOUNT_PATH was: the screen is now routed, so the path has a
+ *  second reader and must not be spelled twice. */
+export const MFA_PATH = 'account/mfa';
+
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
   HOME_PATH,
   ACCOUNT_PATH,
   'account/sessions',
-  'account/mfa',
+  MFA_PATH,
   'api-keys',
   'admin',
   'invoices',
@@ -202,6 +208,10 @@ export const appRoutes: RouteObject[] = [
               if (path === HOME_PATH) return { path, element: <HomeScreen /> };
               // TASK 55 - the SECOND authenticated element, and the first that calls the backend.
               if (path === ACCOUNT_PATH) return { path, element: <ChangePasswordScreen /> };
+              // TASK 66 - the THIRD authenticated element. This path has been listed here since task 40
+              // and inert ever since; T66 is what makes it real. It stays a child of AuthenticatedLayout,
+              // so the gate is unchanged and the eleven paths keep their spelling and order.
+              if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };
               return { path };
             }),
           },

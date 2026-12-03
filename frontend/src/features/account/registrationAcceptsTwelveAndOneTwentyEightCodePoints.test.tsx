@@ -614,7 +614,7 @@ describe('AC7 the screen renders no element of its own, and the pinned lists nam
     // added and no primitive, so the first and third move and the middle one does not.
     expect(only, 'the render-site count no longer says fourteen').toMatch(/toHaveLength\(14\)/);
     expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-    expect(only, 'the union pin no longer says twenty-seven').toMatch(/\.toBe\(27\)/);
+    expect(only, 'the union pin no longer says twenty-nine').toMatch(/\.toBe\(29\)/);
   });
 
   it('is named in the credential table that task 16 built, with the reason', async () => {

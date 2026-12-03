@@ -250,6 +250,10 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/account/RegisterScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/ResendVerificationScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/VerifyScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
+      // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
+      // absent on purpose. Every row above it either ignores its body or streams it.
+      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: false },
       { file: 'profile/readAccount.ts', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readProfile.ts', method: 'GET', kind: 'reader', streams: false },
     ]);

@@ -9,7 +9,7 @@ import { createI18n } from '../i18n/i18n';
 import { createAuthApi } from '../api/client';
 import { SiblingRenewalFailedError } from '../api/crossTabRenewal';
 import { createSessionBoundary, type SessionTokens } from '../api/sessionBoundary';
-import { ACCOUNT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
+import { ACCOUNT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, MFA_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
 import { en } from '../i18n/catalogue';
 import { accessToken, clearAccessToken, retainAccessToken } from './accessToken';
 import { createRenewalFailureHandler, inAppPath } from './cleanReauth';
@@ -550,7 +550,9 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
         withElements,
         'The set of authenticated routes carrying a screen changed. R22 is no longer held by an empty route '
           + 'table, so whoever attached this one must show the guard still covers it (T40 owns the guard).',
-      ).toEqual([HOME_PATH, ACCOUNT_PATH]);
+      // GROWN BY TASK 66: `account/mfa` carries a screen now, so the renewal guard must cover a third
+      // authenticated route. That is what this pin's own message asks whoever attaches one to show.
+      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH]);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
 
@@ -569,7 +571,7 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       });
       expect(guards, 'the pathless guard route is gone, so nothing below is behind anything').toHaveLength(1);
       const behindGuard = walk(guards[0]?.children ?? []).map((route) => route.path);
-      for (const path of [HOME_PATH, ACCOUNT_PATH]) {
+      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH]) {
         expect(behindGuard, `${path} carries a screen and is NOT behind the guard - R22 is broken`)
           .toContain(path);
       }

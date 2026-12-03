@@ -238,6 +238,23 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/mfa/qr/encodeQr.ts',
+    declarations: 4,
+    why:
+      'the QR encoder\'s lookup tables (task 66): capacity, EC codewords, block counts and the pad pair. '
+      + 'All derived constants rather than state - their contents depend on the QR standard alone, so no '
+      + 'visitor can influence them and no byte of them came from a session. The TOTP secret passes '
+      + 'through this module as an ARGUMENT and is never stored by it, which is the claim that matters '
+      + 'here. '
+      // FU-T39-1, WITH A CURRENT EXAMPLE: the count is 4 because that is what the scan SEES, and the file
+      // really holds SIX module-scope mutables. `MUTABLE_AT_MODULE_SCOPE` misses two of them, both in this
+      // one file: `const GF_EXP = new Uint8Array(512)` because `new Uint8Array` is not in its
+      // `(Map|Set|WeakMap|WeakSet)` alternation, and `const MASKS: readonly ((r: number, c: number) =>
+      // boolean)[] = [` because its `[^=\n]*` type guard cannot cross the `=>` in the annotation. The two
+      // it misses are the GF(256) log and antilog tables, excused for the same reason as the four above.
+      + 'Two further module-scope mutables in this file are invisible to the scan (see the comment).',
+  },
+  {
     file: 'profile/readAccount.ts',
     declarations: 1,
     why:

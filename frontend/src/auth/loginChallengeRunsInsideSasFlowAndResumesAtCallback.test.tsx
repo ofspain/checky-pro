@@ -220,12 +220,61 @@ function pkceChallenges(): RegExp {
  * explains the rule it obeys, and these two files explain this very one.
  */
 const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; why: string }> = [
+  /*
+   * TASK 66 FALSIFIED THIS ROW'S PREMISE, which is precisely what it was written to force.
+   *
+   * It used to read: "`account/mfa` is a ROUTE PATH WITH NO ELEMENT ... Nothing renders there." Something
+   * renders there now. (It also said the wizard is "tasks 56-60's"; it is tasks 66-72 - tasks 60-65 were
+   * removed in full, which is how the range drifted.)
+   *
+   * **THIS SUITE'S CLAIM IS UNHARMED, BECAUSE ITS CLAIM IS ABOUT THE LOGIN CHALLENGE.** SAS owns the
+   * second-factor step at sign-in, and nothing in T66 touches it: the enrollment screen is behind the
+   * session gate, takes no credential input, and renders no challenge. What it does is the VOLUNTARY
+   * enrollment L5 assigns to the SPA - "the normal USER-level enrollment flow is the bootstrap path".
+   */
   {
     file: 'app/routes.tsx',
     hit: 'mfa',
+    count: 8,
+    why: 'task 66 attached MfaEnrollmentScreen to `account/mfa`, so this path finally renders something. '
+      + "Eight hits across MFA_PATH's declaration and doc comment, its entry in AUTHENTICATED_ROUTE_PATHS, "
+      + 'the screen import and the element that routes it. Counted rather than estimated: the first '
+      + 'attempt said seven and this case reported the eighth, which is the budget working.',
+  },
+  {
+    file: 'app/ui/QrSymbol.tsx',
+    hit: 'mfa',
     count: 1,
-    why: "`account/mfa` is a ROUTE PATH WITH NO ELEMENT. R11's voluntary enrollment wizard is tasks 56-60's; "
-      + 'the path exists so the allowlist T24 built has something to refuse. Nothing renders there.',
+    why: 'task 66: the primitive imports the matrix type from features/mfa/. A QR renderer that draws '
+      + 'modules from a boolean grid implements no factor of any kind.',
+  },
+  {
+    file: 'features/mfa/MfaEnrollmentScreen.tsx',
+    hit: 'mfa',
+    count: 8,
+    why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
+      + 'Behind the session gate, with no credential input and no challenge.',
+  },
+  {
+    file: 'features/mfa/MfaEnrollmentScreen.tsx',
+    hit: 'totp',
+    count: 1,
+    why: 'task 66: the contract path `/accounts/me/mfa/totp`. Naming the endpoint it calls.',
+  },
+  {
+    file: 'i18n/catalogue.ts',
+    hit: 'mfa',
+    count: 1,
+    why: 'task 66: the `mfa` catalogue GROUP name. A group name is not copy - no visitor reads it.',
+  },
+  {
+    file: 'i18n/catalogue.ts',
+    hit: 'authenticator',
+    count: 3,
+    why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
+      + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
+      + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
+      + 'claim this file exists to hold.',
   },
   {
     file: 'auth/authorizeRequest.ts',
@@ -1478,14 +1527,54 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     mismatched.unmount();
   });
 
-  it('no string in the whole catalogue mentions a second factor', async () => {
+  /*
+   * TASK 66, and the amendment is scoped rather than loosened. This case read the WHOLE catalogue because
+   * when it was written no screen was allowed to say any of these words. R11's enrollment wizard now exists
+   * (L5: "the normal USER-level enrollment flow is the bootstrap path") and it cannot tell a user to open an
+   * authenticator app without naming one.
+   *
+   * What this file protects is that a SIGN-IN or CALLBACK screen never mentions a second factor, so that a
+   * SAS refusal for an unenrolled privileged account reads exactly like a wrong password. That claim is now
+   * stated DIRECTLY by the case below rather than inferred from a tree-wide sweep - which makes it sharper,
+   * because `signIn.mfaRequired` would have to pass a scan aimed at `signIn.` rather than at everything.
+   */
+  const PERMITTED_MFA_COPY: ReadonlyArray<{ key: string; why: string }> = [
+    { key: 'mfa.heading', why: 'task 66: "Set up an authenticator app" names the screen.' },
+    { key: 'mfa.manualEntryHint', why: 'task 66: tells the user what to scan with, and the alternative.' },
+    { key: 'mfa.provisioningUriLabel', why: 'task 66: flagged on the KEY grammar; the value is "Setup link".' },
+    { key: 'mfa.qrAccessibleName', why: 'task 66: what a screen reader reads in place of the QR.' },
+    { key: 'mfa.submitting', why: 'task 66: flagged on the KEY grammar; the value names no factor.' },
+    { key: 'mfa.beginFailureMessage', why: 'task 66: flagged on the KEY grammar; the value is generic.' },
+  ];
+
+  it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {
+    const entries = catalogueStrings();
+    expect(entries.length).toBeGreaterThan(0);
+    const scoped = entries.filter((e) => e.key.startsWith('signIn.') || e.key.startsWith('callback.'));
+    expect(scoped.length, 'the sign-in and callback groups vanished, so this scan measures nothing')
+      .toBeGreaterThan(3);
+    expect(mfaShapedCopy(scoped)).toEqual([]);
+    // and the permitted table may never be used to excuse one of them
+    expect(PERMITTED_MFA_COPY.filter((r) => r.key.startsWith('signIn.') || r.key.startsWith('callback.')))
+      .toEqual([]);
+  });
+
+  it('no string in the whole catalogue mentions a second factor, outside the permitted table', async () => {
     // The instrument Kimi F8 asked for, with its target moved. `signInNotice.ts:13` is a ONE-MEMBER UNION -
     // `export type SignInNotice = 'discarded'` - so asserting that an MFA refusal's notice equals a wrong
     // password's is asserting `'discarded' === 'discarded'`, which cannot fail. The copy is here instead,
     // which is where `signIn.mfaRequired` or `callback.enterYourCode` would actually appear.
     const entries = catalogueStrings();
     expect(entries.length).toBeGreaterThan(0);
-    expect(mfaShapedCopy(entries)).toEqual([]);
+    const permitted = new Set(PERMITTED_MFA_COPY.map((row) => row.key));
+    expect(mfaShapedCopy(entries).filter((hit) => !permitted.has(hit.split(':')[0]))).toEqual([]);
+    // The table may not rot: every permitted key must still exist and still be flagged by the scan.
+    const keys = new Set(entries.map((e) => e.key));
+    for (const row of PERMITTED_MFA_COPY) {
+      expect(keys, `${row.key} is permitted but no longer in the catalogue`).toContain(row.key);
+    }
+    expect(mfaShapedCopy(entries.filter((e) => permitted.has(e.key))).length,
+      'the permitted keys are no longer flagged, so the rows are spare').toBe(PERMITTED_MFA_COPY.length);
   });
 
   it('the rendered copy on every screen this file drives comes from the catalogue', async () => {

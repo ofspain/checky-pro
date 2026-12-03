@@ -978,7 +978,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // mirrored somewhere that names no list of its own.
       expect(only, 'the render-site count no longer says fourteen').toMatch(/toHaveLength\(14\)/);
       expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-      expect(only, 'the union pin no longer says twenty-seven').toMatch(/\.toBe\(27\)/);
+      expect(only, 'the union pin no longer says twenty-nine').toMatch(/\.toBe\(29\)/);
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

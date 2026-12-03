@@ -1592,7 +1592,11 @@ describe('T31: account status from GET /accounts/me', () => {
       // CONTROL: the narrowed needle must still SEE the prefix it no longer matches, or the case above
       // passes because the scan went blind rather than because the claim holds.
       expect(hitsOf(targets, /\/accounts\/me/g).map((hit) => hit.file).sort())
-        .toEqual(['features/account/ChangePasswordScreen.tsx', 'profile/readAccount.ts']);
+        // TASK 66 - the enrollment screen calls POST /accounts/me/mfa/totp, which this scan counts as an
+        // `/accounts/me` caller. It reads MFA enrollment, never account STATUS, so T31's claim that status
+        // comes only from GET /accounts/me is untouched.
+        .toEqual(['features/account/ChangePasswordScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
+          'profile/readAccount.ts']);
 
       // And in that one file it is an ARGUMENT, never built. A template literal or a concatenation anywhere
       // in the tree would reach the same URL while escaping every behavioural case.

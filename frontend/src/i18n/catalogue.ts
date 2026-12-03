@@ -284,6 +284,21 @@ export const en = {
     // enumeration-sensitive (R11) - the caller is already authenticated as this account".
     mismatchMessage: 'Your current password is incorrect.',
   },
+  mfa: {
+    heading: 'Set up an authenticator app',
+    // THE URI IS THE MANUAL ALTERNATIVE, not a debugging aid (L11). A QR alone is unusable to a screen
+    // reader and to anyone whose phone is the device showing this page, so the hint names the choice
+    // before the code appears rather than explaining it afterwards.
+    manualEntryHint: 'Scan this code with your authenticator app, or enter the setup link below by hand.',
+    provisioningUriLabel: 'Setup link',
+    // ANNOUNCED, NOT DESCRIBED. A screen reader reads this in place of the image, so it says what the
+    // thing IS; the instruction for using it is `manualEntryHint`, which is read as ordinary text.
+    qrAccessibleName: 'QR code for setting up your authenticator app',
+    submitting: 'Preparing your setup code…',
+    // The contract declares ONE response for this operation, a 201, so there is no server copy to show
+    // and no `type` to read - this line is the only honest one for every failure. See the screen's header.
+    beginFailureMessage: 'Your setup code could not be prepared. Please try again.',
+  },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
     // journey are spelled the same way. Not 'Log out' - nothing in this catalogue says 'log'.
