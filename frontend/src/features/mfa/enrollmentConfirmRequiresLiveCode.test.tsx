@@ -458,6 +458,21 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
         const { sent } = await confirmWith({ status: 200 });
         expect(confirmCalls(sent)).toHaveLength(1);
       });
+
+    it('sends the TRIMMED value, not the one the guard inspected and then passed over', async () => {
+      /*
+       * FOUND WHILE DESIGNING THE MUTATION HARNESS, not while writing the suite: TR-T67-14 sends `code`
+       * rather than `trimmed`, and every case above would have passed it. The guard trims before deciding,
+       * so a screen that then submits the raw value rejects a string it would have sent unchanged - and a
+       * visitor who pasted a code with a trailing space from a password manager gets a 401 for a code that
+       * was live. The two values differ ONLY when surrounding whitespace survived the guard, which is
+       * exactly the input no other case supplies.
+       */
+      const { container, sent } = await confirmWith({ status: 200 }, '  123456  ');
+
+      expect(JSON.parse(confirmCalls(sent)[0]!.body)).toEqual({ code: '123456' });
+      expect(region(container)?.textContent).toContain(en.mfa.confirmSuccessMessage);
+    });
   });
 
   // =================================================================================================
@@ -684,7 +699,29 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
 
     it('points the field at the failure line while there is one, and at nothing when there is not',
       async () => {
-        const failed = await confirmWith({ status: 409 });
+        /*
+         * BOTH HALVES, AND THE SECOND WAS MISSING UNTIL THE HARNESS ASKED FOR IT. This case's title
+         * promised "at nothing when there is not" and its first draft asserted only the failure half, so
+         * TR-T67-20 - `aria-describedby` hardcoded to the failure id - would have survived it. An
+         * `aria-describedby` pointing at an element that is not rendered announces nothing, or announces
+         * emptiness, on every single render before the visitor has done anything wrong.
+         */
+        const { sent } = installTransport({ status: 409 });
+        const fresh = await arrive(MFA_PATH);
+        await settleUntil(() => field(fresh) !== null);
+        const before = field(fresh)!;
+        expect(before.getAttribute('aria-describedby'),
+          'the field describes itself by a failure line before any failure').toBeNull();
+        expect(before.getAttribute('aria-invalid'),
+          'the field is marked invalid before the visitor has done anything').not.toBe('true');
+
+        await type(before, LIVE_CODE);
+        await act(async () => { submitControl(fresh)!.click(); });
+        await settle();
+        await settle();
+        expect(confirmCalls(sent)).toHaveLength(1);
+
+        const failed = { container: fresh };
         const input = field(failed.container)!;
         const describedBy = input.getAttribute('aria-describedby');
         expect(describedBy, 'the field describes itself by nothing while a failure is shown').not.toBeNull();
