@@ -28,9 +28,15 @@ THREE ROWS HAD NOTHING TO KILL WHEN THIS TABLE WAS WRITTEN, and in each case the
   - TR-T67-20 (`aria-describedby` hardcoded to the failure id) - AC10's case was titled "and at nothing
     when there is not" and asserted only the failure half. Extended to assert the negative on a fresh
     render, before the visitor has done anything wrong.
-  - TR-T67-23 (`type="number"`) - the source scan catches the attribute, but nothing measured the
+  - TR-T67-24 (`type="number"`) - the source scan catches the attribute, but nothing measured the
     BEHAVIOUR the attribute exists for. AC10's keyboard case now types `'00012345'` and requires it on
-    the wire, which is the leading-zero loss a number input actually causes.
+    the wire.
+    MEASURED AFTERWARDS, AND THE ATTRIBUTION WAS WRONG: that case does NOT kill the row. jsdom's number
+    input keeps `00012345` verbatim, so the leading-zero loss - which is real in a browser - is not
+    reproducible here. What kills it behaviourally is AC5's pasted-whitespace case and AC11's
+    twenty-character non-numeric case, because jsdom DOES reject a non-numeric value on a number input.
+    The leading-zero case stays, as the documented reason for `type="text"` and as a guard against a
+    future filter, but it is not evidence for this row. Recorded rather than quietly re-attributed.
 
 Finding those three here rather than as survivors afterwards is the only reason the coverage figure means
 anything (this project's standing lesson, and the reason Phase 7 precedes Phase 9).

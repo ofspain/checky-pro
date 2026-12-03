@@ -1,13 +1,13 @@
 REPO = /Users/macbookpro/personal/crypto-dispute
 
-baseline whole suite: 0 failed of 2430, exit 0
+baseline whole suite: 0 failed of 2431, exit 0
 baseline failing cases (excluded from every attribution below): []
 
-  KILLED    own            TR-T67-1 the header term is dropped, leaving an OPERATION-KEYED final 401 - which is exactly Kimi's Phase 3 Option A and exactly what the freeze rejected. A surviving row here means this suite cannot distinguish the chosen mechanism from the one that tells a visitor whose token expired that their live code was rejected, permanently  (2 failed of 2430, exit 1)
+  KILLED    own            TR-T67-1 the header term is dropped, leaving an OPERATION-KEYED final 401 - which is exactly Kimi's Phase 3 Option A and exactly what the freeze rejected. A surviving row here means this suite cannot distinguish the chosen mechanism from the one that tells a visitor whose token expired that their live code was rejected, permanently  (2 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ renews, and runs the session-ended path, when the 401 carries a bearer challenge
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
-  KILLED    own            TR-T67-2 the header term is INVERTED - a 401 is final only when it IS the resource server speaking, which is the reading a careless eye gives the condition and is backwards in both directions at once  (9 failed of 2430, exit 1)
+  KILLED    own            TR-T67-2 the header term is INVERTED - a 401 is final only when it IS the resource server speaking, which is the reading a careless eye gives the condition and is backwards in both directions at once  (10 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
@@ -15,123 +15,97 @@ baseline failing cases (excluded from every attribution below): []
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ renews, and runs the session-ended path, when the 401 carries a bearer challenge
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  SURVIVED  -              TR-T67-3 the final-401 check moves ABOVE the public check. Declared UNFALSIFIABLE: no operation is in both sets, so no response reaches a different branch. The comment at that line claims the ORDER matters, and it is honest to record that the claim is about a reader resolving an apparent contradiction, not about behaviour  (0 failed of 2430, exit 0)
-  KILLED    own            TR-T67-4 BOTH TERMS KEPT AND THE CHECK MOVED BELOW THE RENEWAL - the response handed back is correct and the token has already been thrown away. The screen renders the right failure line over a dead tab, and only a case that reads the TOKEN rather than the route can see it  (8 failed of 2430, exit 1)
+  SURVIVED  -              TR-T67-3 the final-401 check moves ABOVE the public check. Declared UNFALSIFIABLE: no operation is in both sets, so no response reaches a different branch. The comment at that line claims the ORDER matters, and it is honest to record that the claim is about a reader resolving an apparent contradiction, not about behaviour  (0 failed of 2431, exit 0)
+  KILLED    own            TR-T67-4 BOTH TERMS KEPT AND THE CHECK MOVED BELOW THE RENEWAL - the response handed back is correct and the token has already been thrown away. The screen renders the right failure line over a dead tab, and only a case that reads the TOKEN rather than the route can see it  (9 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
             └ does not navigate away from the enrollment screen
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    inherited      TR-T67-5 ANY 401 on a client that was given a final-401 set becomes final, regardless of which operation answered - so an expired token on `/accounts/me` stops renewing too  (33 failed of 2430, exit 1)
-            └ in: ['src/api/parallel401sTriggerExactlyOneRenewal.test.ts', 'src/api/rateLimitedResponseShowsGenericCopyWithoutReplay.test.tsx', 'src/api/siblingTabsShareOneRenewal.test.ts', 'src/auth/callbackValidatesNonceAndKeepsAccessTokenInMemory.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
-            └ renews once across two tabs whose session boundaries both see a burst of 401s (AC6, end to end)
-            └ makes a 401 a defined outcome through the real boundary: one failure hook, original 401 (AC16)
-            └ lets the BOUNDARY renew on 401 and re-send, which the reader never sees
-            └ surfaces a FINAL 401 as unauthorized, after the boundary has already tried once
-            └ shows the notice for a 429 on the RE-SEND, which is what the registration order is for
-            └ transitions ONCE when three parallel 401s share one failed renewal
-            └ transitions again on a SECOND failed renewal in the same tab
-            └ does not start a second renewal for a call that waited behind the failed one
-            └ hands the caller its 401, and the throw escapes as an uncaught exception instead
-            └ gives an identical outcome for a local failure and a sibling tab failure
-            └ treats a sibling failure as its own and renews nothing further
-            └ shows it for a 429 on the boundary's re-send after a renewal (AC1, the notice middleware is first)
-            └ shows nothing for a 401, renewed or final (AC7)
-            └ leaves createAuthApi(boundary) behaving as in T05 when no notice is passed (AC7, L12)
-            └ ignores the body and headers of a 429 on the boundary's re-send too (AC2, phase 11 gap 3)
-            └ sends a POST at most twice - the 401 re-send - and a 429 on that re-send ends it (AC3)
-            └ re-sends nothing when a POST 401 and the renewal fails (AC3, phase 11 gap 5)
-            └ leaves T05 alone: a 401 on a POST renews once and re-sends once to a 201 (AC9, L12)
-            └ renews once for five concurrent 401s and re-sends each once with the new token (AC1, AC2, AC6)
-            └ renews once and re-sends once for a single 401 (AC1, N = 1)
-            └ sends the re-send straight to the transport: no middleware sees it (frozen finding 6)
-            └ shares one renewal across every client on the boundary, and only there (AC1, R21 per tab)
-            └ re-sends a late old-token 401 without renewing, and renews once per later wave (AC3)
-            └ on a failed renewal gives every waiter its 401, reports once and re-sends nothing (AC4)
-            └ turns a synchronous throw from renew() into one reported failure (AC4)
-            └ does not start a second renewal for a request that waited on the failed one (AC4, phase 9)
-            └ treats a renewal that never settles as failed after the timeout, ignoring its late result (AC4)
-            └ returns a 401 on the re-send as final, with no second renewal (AC4)
-            └ keeps a throwing failure hook away from the waiters; its error surfaces uncaught, not swallowed (AC4)
-            └ lets one caller abort while waiting on the renewal without disturbing the others
-            └ holds a request started mid-renewal until the renewal is done, then sends the new token (AC6)
-            └ sends no Authorization without a token, and still renews once on its 401 (AC6, the reload case)
-            └ still renews once for an uncloneable request but returns its 401 instead of re-sending (clone fallback)
-  KILLED    own            TR-T67-6 the operation key drops the METHOD, so nothing in the set can ever match and the whole parameter is inert while still looking wired up  (8 failed of 2430, exit 1)
+  KILLED    own            TR-T67-5 ANY 401 on a client that was given a final-401 set becomes final, regardless of which operation answered - so an expired token on `/accounts/me` stops renewing too  (34 failed of 2431, exit 1)
+            └ in: ['src/api/parallel401sTriggerExactlyOneRenewal.test.ts', 'src/api/rateLimitedResponseShowsGenericCopyWithoutReplay.test.tsx', 'src/api/siblingTabsShareOneRenewal.test.ts', 'src/auth/callbackValidatesNonceAndKeepsAccessTokenInMemory.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
+  KILLED    own            TR-T67-6 the operation key drops the METHOD, so nothing in the set can ever match and the whole parameter is inert while still looking wired up  (9 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
             └ does not navigate away from the enrollment screen
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    own            TR-T67-7 the set is empty - the mechanism is built, wired and declares nothing, which is the shape a half-finished implementation would really have  (11 failed of 2430, exit 1)
+  KILLED    own            TR-T67-7 the set is empty - the mechanism is built, wired and declares nothing, which is the shape a half-finished implementation would really have  (12 failed of 2431, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
             └ does not navigate away from the enrollment screen
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ declares the confirm operation, and ONLY it, as a final-401 operation
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    own            TR-T67-8 the set names the BEGIN path instead of the confirm path - one path segment, and it makes the confirm 401 sign the visitor out while giving begin a final 401 it must never have  (9 failed of 2430, exit 1)
+  KILLED    own            TR-T67-8 the set names the BEGIN path instead of the confirm path - one path segment, and it makes the confirm 401 sign the visitor out while giving begin a final 401 it must never have  (10 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
             └ does not navigate away from the enrollment screen
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ declares the confirm operation, and ONLY it, as a final-401 operation
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    own            TR-T67-9 THE DECLARATION STAYS AND IS NOT PASSED. This is the row that proves AC4's pin-by-value is not standing in for a behavioural case: the set still exists, still holds the right entry, and nothing consults it  (8 failed of 2430, exit 1)
+  KILLED    own            TR-T67-9 THE DECLARATION STAYS AND IS NOT PASSED. This is the row that proves AC4's pin-by-value is not standing in for a behavioural case: the set still exists, still holds the right entry, and nothing consults it  (9 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 401 as a failure and never as success
             └ does not clear the access token
             └ does not navigate away from the enrollment screen
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
+            └ scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews
             └ shows the catalogue line verbatim and leaks no field of the problem document
             └ shows the same line for all four statuses and the transport failure
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    own            TR-T67-10 the confirm operation is declared PUBLIC instead - the lazy fix that gets the sign-out to stop, and it sends the request with no bearer at all, so the server cannot know whose enrollment is being confirmed  (8 failed of 2430, exit 1)
+  KILLED    own            TR-T67-10 the confirm operation is declared PUBLIC instead - the lazy fix that gets the sign-out to stop, and it sends the request with no bearer at all, so the server cannot know whose enrollment is being confirmed  (8 failed of 2431, exit 1)
             └ in: ['src/api/parallel401sTriggerExactlyOneRenewal.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
             └ sends ONE POST to the contract path, with the bearer and the code, and reaches the confirmed state
             └ renews, and runs the session-ended path, when the 401 carries a bearer challenge
             └ and the two shapes differ in NOTHING but the header, which is why the header is the test
-  KILLED    own            TR-T67-11 the in-flight guard is gone - two presses, two requests, and the second answers 409 from `confirmIfUnconfirmed`, so one action produces a success AND a failure with the failure arriving last  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-11 the in-flight guard is gone - two presses, two requests, and the second answers 409 from `confirmIfUnconfirmed`, so one action produces a success AND a failure with the failure arriving last  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ sends ONE request when submit is pressed twice before the first settles
-  KILLED    own            TR-T67-12 the guard watches the wrong state and refuses to submit after a FAILURE - so the retry R11 presupposes is silently impossible, with no message and no request  (2 failed of 2430, exit 1)
+  KILLED    own            TR-T67-12 the guard watches the wrong state and refuses to submit after a FAILURE - so the retry R11 presupposes is silently impossible, with no message and no request  (2 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ keeps the form mounted, and a second attempt succeeds on a 200
             └ sends ONE request when submit is pressed twice before the first settles
-  KILLED    own            TR-T67-13 the blank-code guard is gone, so an empty code leaves the browser and the server answers 400 for something the client could see  (3 failed of 2430, exit 1)
+  KILLED    own            TR-T67-13 the blank-code guard is gone, so an empty code leaves the browser and the server answers 400 for something the client could see  (3 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ refuses a  code locally and sends no request
             └ refuses a     code locally and sends no request
             └ refuses a
-  KILLED    own            TR-T67-14 the guard stops trimming, so a whitespace-only code passes it and is sent - the row that proves AC5's whitespace arms are load-bearing and its empty arm is not enough  (3 failed of 2430, exit 1)
+  KILLED    own            TR-T67-14 the guard stops trimming, so a whitespace-only code passes it and is sent - the row that proves AC5's whitespace arms are load-bearing and its empty arm is not enough  (3 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ refuses a     code locally and sends no request
             └ refuses a
             └ sends the TRIMMED value, not the one the guard inspected and then passed over
-  KILLED    own            TR-T67-15 THE TRIMMED VALUE IS INSPECTED AND THE RAW ONE IS SENT. Had nothing to kill when this table was written; AC5 gained the pasted-whitespace case for it. A visitor pasting a code with a trailing space gets a 401 for a code that was live  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-15 THE TRIMMED VALUE IS INSPECTED AND THE RAW ONE IS SENT. Had nothing to kill when this table was written; AC5 gained the pasted-whitespace case for it. A visitor pasting a code with a trailing space gets a 401 for a code that was live  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ sends the TRIMMED value, not the one the guard inspected and then passed over
-  KILLED    own            TR-T67-16 success and failure are swapped on the confirm reply - the mutant that proves the success observable is a positive assertion rather than the absence of a failure line  (16 failed of 2430, exit 1)
+  KILLED    own            TR-T67-16 success and failure are swapped on the confirm reply - the mutant that proves the success observable is a positive assertion rather than the absence of a failure line  (16 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ sends ONE POST to the contract path, with the bearer and the code, and reaches the confirmed state
             └ treats 400 as a failure and never as success
@@ -149,7 +123,7 @@ baseline failing cases (excluded from every attribution below): []
             └ renders none of them, stores none of them, and still reaches the confirmed state
             └ unmounts the QR and the provisioning URI once confirmed, so a secret stops being displayed
             └ renders each of T67's five keys in the state it is named for, which set equality cannot see
-  KILLED    own            TR-T67-17 `response.ok` becomes a 500 check, so 400, 401, 404 and 409 all read as SUCCESS - and a visitor is told their authenticator app is set up when no enrollment was confirmed at all  (12 failed of 2430, exit 1)
+  KILLED    own            TR-T67-17 `response.ok` becomes a 500 check, so 400, 401, 404 and 409 all read as SUCCESS - and a visitor is told their authenticator app is set up when no enrollment was confirmed at all  (12 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 400 as a failure and never as success
             └ treats 401 as a failure and never as success
@@ -162,10 +136,10 @@ baseline failing cases (excluded from every attribution below): []
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
             └ points the field at the failure line while there is one, and at nothing when there is not
             └ renders each of T67's five keys in the state it is named for, which set equality cannot see
-  KILLED    own            TR-T67-18 the transport-rejection arm reports SUCCESS - the request never reached the server, and the visitor is told the enrollment is confirmed. Killed only by AC2's transport case  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-18 the transport-rejection arm reports SUCCESS - the request never reached the server, and the visitor is told the enrollment is confirmed. Killed only by AC2's transport case  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats a transport failure as a failure, which carries no verdict on the code at all
-  KILLED    own            TR-T67-19 the confirm reply stops setting the failure CONTEXT, so a confirm failure renders the BEGIN step's line - 'We could not start the setup' for a rejected code - and the field is neither focused nor described  (11 failed of 2430, exit 1)
+  KILLED    own            TR-T67-19 the confirm reply stops setting the failure CONTEXT, so a confirm failure renders the BEGIN step's line - 'We could not start the setup' for a rejected code - and the field is neither focused nor described  (11 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ treats 400 as a failure and never as success
             └ treats 401 as a failure and never as success
@@ -178,37 +152,38 @@ baseline failing cases (excluded from every attribution below): []
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
             └ points the field at the failure line while there is one, and at nothing when there is not
             └ renders each of T67's five keys in the state it is named for, which set equality cannot see
-  KILLED    own            TR-T67-20 the confirm failure moves focus to the HEADING instead of the field, taking it off the control the visitor is about to correct - L11's managed focus, inverted  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-20 the confirm failure moves focus to the HEADING instead of the field, taking it off the control the visitor is about to correct - L11's managed focus, inverted  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ moves focus to the heading on arrival, to the FIELD on a confirm failure, and back on success
-  KILLED    own            TR-T67-21 `aria-describedby` is hardcoded to the failure id, so on every render before anything has gone wrong the field points at an element that is not there. Had nothing to kill when this table was written; AC10's case asserted only the failure half of its own title  (2 failed of 2430, exit 1)
+  KILLED    own            TR-T67-21 `aria-describedby` is hardcoded to the failure id, so on every render before anything has gone wrong the field points at an element that is not there. Had nothing to kill when this table was written; AC10's case asserted only the failure half of its own title  (2 failed of 2431, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ points the field at the failure line while there is one, and at nothing when there is not
-  KILLED    own            TR-T67-22 the QR, the provisioning URI and the field stay mounted after confirmation - D4, reverted. The secret is the URI itself, so this leaves a secret on screen with no remaining use  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-22 the QR, the provisioning URI and the field stay mounted after confirmation - D4, reverted. The secret is the URI itself, so this leaves a secret on screen with no remaining use  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ unmounts the QR and the provisioning URI once confirmed, so a secret stops being displayed
-  KILLED    own            TR-T67-23 `parseAs: 'stream'` is dropped, so `openapi-fetch` parses a 200 this call never reads - and a reply that is not valid JSON lands in the FAILURE arm, telling a visitor their enrollment failed after the server confirmed it and spent T68's one showing of the codes  (4 failed of 2430, exit 1)
+  KILLED    own            TR-T67-23 `parseAs: 'stream'` is dropped, so `openapi-fetch` parses a 200 this call never reads - and a reply that is not valid JSON lands in the FAILURE arm, telling a visitor their enrollment failed after the server confirmed it and spent T68's one showing of the codes  (4 failed of 2431, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ does not read the response body at all, which is stronger than not rendering it
-  KILLED    own            TR-T67-24 `type="number"`, which strips leading zeros - `012345` becomes `12345`, a different code - and adds spinners to a one-time code. Had only a source scan to kill it when this table was written; AC10's keyboard case now types `00012345` and requires it on the wire  (3 failed of 2430, exit 1)
+  KILLED    own            TR-T67-24 `type="number"`, which strips leading zeros - `012345` becomes `12345`, a different code - and adds spinners to a one-time code. Had only a source scan to kill it when this table was written; AC10's keyboard case now types `00012345` and requires it on the wire  (3 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ sends the TRIMMED value, not the one the guard inspected and then passed over
             └ caps, patterns and filters nothing: a 20-character non-numeric code reaches the transport
             └ declares no maxLength, pattern, minLength or digits-only filter in the field
-  KILLED    own            TR-T67-25 a `maxLength` of six is added, making the contract's own bound of twenty unreachable from the UI and silently truncating anything longer  (2 failed of 2430, exit 1)
+  KILLED    own            TR-T67-25 a `maxLength` of six is added, making the contract's own bound of twenty unreachable from the UI and silently truncating anything longer  (2 failed of 2431, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ declares no maxLength, pattern, minLength or digits-only filter in the field
-  KILLED    own            TR-T67-26 a digits-only filter in `onChange` discards characters the visitor typed before any handler sees them - the contract declares no `pattern`, so this is the client inventing one  (2 failed of 2430, exit 1)
+  KILLED    own            TR-T67-26 a digits-only filter in `onChange` discards characters the visitor typed before any handler sees them - the contract declares no `pattern`, so this is the client inventing one  (2 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ caps, patterns and filters nothing: a 20-character non-numeric code reaches the transport
             └ declares no maxLength, pattern, minLength or digits-only filter in the field
-  KILLED    own            TR-T67-27 the label loses its `htmlFor`, so it associates with nothing - the field still looks labelled to a sighted reader and is anonymous to a screen reader  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-27 the label loses its `htmlFor`, so it associates with nothing - the field still looks labelled to a sighted reader and is anonymous to a screen reader  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ labels the field from the catalogue, through a real label-for association
-  KILLED    inherited      TR-T67-28 CANARY: the confirm action's label becomes 'Submit'. A surviving canary means the instrument is inert - every state-specific copy assertion in AC13 reads this key  (1 failed of 2430, exit 1)
-            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
-            └ holds none of those sentences as a literal in any production file
-  KILLED    own            TR-T67-29 the failure line BLAMES THE CODE - 'That code was not accepted' - which is false for two of the four statuses it covers: 404 means no pending enrollment and 409 means it is already confirmed, and in neither was the visitor's code the problem. D5, reverted  (1 failed of 2430, exit 1)
+  KILLED    own            TR-T67-28 CANARY: the submit control renders the HEADING's words instead of the confirm action's. A surviving canary means the instrument is inert. REPLACED AFTER THE FIRST RUN: the original canary edited `mfa.confirmAction` in the catalogue, and this suite compares every rendered string to `en.mfa.*` BY DESIGN - so a catalogue edit changes both sides of the assertion and is invisible to it. It was killed, in T66's suite, by the literal 'Submit' appearing in `SubmitButton.tsx`: an ACCIDENT, and a canary that passes by accident proves nothing about this instrument. This one is read by AC13's per-state case, which is where a canary belongs  (3 failed of 2431, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
+            └ uses exactly the mfa.* keys the catalogue declares, with no key unused and none invented
+            └ renders each of T67's five keys in the state it is named for, which set equality cannot see
+  KILLED    own            TR-T67-29 the failure line BLAMES THE CODE - 'That code was not accepted' - which is false for two of the four statuses it covers: 404 means no pending enrollment and 409 means it is already confirmed, and in neither was the visitor's code the problem. D5, reverted  (1 failed of 2431, exit 1)
             └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ says nothing about the CODE, because for two of its four statuses the code was never the problem
 
@@ -239,14 +214,14 @@ broken:      none
   TR-T67-25 expected own           got KILLED/own       as expected
   TR-T67-26 expected own           got KILLED/own       as expected
   TR-T67-27 expected own           got KILLED/own       as expected
-  TR-T67-28 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T67-28 expected own           got KILLED/own       as expected
   TR-T67-29 expected own           got KILLED/own       as expected
   TR-T67-3 expected unfalsifiable got SURVIVED         as expected
   TR-T67-4 expected own           got KILLED/own       as expected
-  TR-T67-5 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T67-5 expected own           got KILLED/own       as expected
   TR-T67-6 expected own           got KILLED/own       as expected
   TR-T67-7 expected own           got KILLED/own       as expected
   TR-T67-8 expected own           got KILLED/own       as expected
   TR-T67-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T67-28', 'TR-T67-5']
+disagreements: none
