@@ -238,6 +238,19 @@ MUTANTS = [
       "      { path: MFA_PATH, element: <MfaEnrollmentScreen /> },\n"
       "      { path: '*', element: <RedirectToSignIn /> },"), "own"),
 
+    # --- ROWS 31-32: ADDED IN PHASE 9, for the two gaps my own post-review pass found ------------
+    ("TR-T66-31 the mask is never chosen - the first candidate wins and the other seven are scored and "
+     "discarded. Every other claim in the suite survives this: the penalty figures still hold, the "
+     "recorded mask still matches the declared one, and every round trip still decodes",
+     ENCODER, "    if (penalty < bestPenalty) {",
+     "    if (bestPenalty === Number.POSITIVE_INFINITY) {", "own"),
+
+    ("TR-T66-32 the generator polynomial is correct up to degree 10 and wrong above it - so version 1's "
+     "PUBLISHED vector still passes and every other version's error correction is broken. The row that "
+     "shows the syndrome case is reaching where the published example cannot",
+     ENCODER, "  for (let i = 0; i < degree; i += 1) {",
+     "  for (let i = 0; i < Math.min(degree, 10); i += 1) {", "own"),
+
     ("TR-T66-21 CANARY the server answers with a different URI than the one the case asserts - every "
      "behavioural claim about 'the URI the server sent' should notice",
      SUITE, "    return new Response(status === 201 ? JSON.stringify({ provisioningUri: uri }) : null, {",

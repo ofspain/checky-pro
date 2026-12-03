@@ -224,7 +224,7 @@ function placementPath(version: number): [number, number][] {
  * completely invisible to a round trip - the reader stops after `length` bytes and never looks at them - so
  * swapping `0xEC` and `0x11` would otherwise be a mutation with nothing to kill it.
  */
-function decodeCodewords(modules: readonly boolean[][]): number[] {
+function interleavedCodewords(modules: readonly boolean[][]): number[] {
   const size = modules.length;
   if ((size - 17) % 4 !== 0) throw new Error(`decode: ${size} is not a QR size`);
   const version = (size - 17) / 4;
@@ -236,13 +236,18 @@ function decodeCodewords(modules: readonly boolean[][]): number[] {
     row.map((m, c) => (!reserved[r][c] && ORACLE_MASKS[mask](r, c) ? !m : m)));
 
   const bits = placementPath(version).map(([r, c]) => (unmasked[r][c] ? 1 : 0));
-
   const interleaved: number[] = [];
   for (let i = 0; i + 8 <= bits.length; i += 8) {
     let byte = 0;
     for (let j = 0; j < 8; j += 1) byte = (byte << 1) | bits[i + j];
     interleaved.push(byte);
   }
+  return interleaved;
+}
+
+function decodeCodewords(modules: readonly boolean[][]): number[] {
+  const version = (modules.length - 17) / 4;
+  const interleaved = interleavedCodewords(modules);
 
   // De-interleave: rebuild the per-block data codewords, then read them back in block order.
   const blocks = ORACLE_BLOCKS_M[version - 1];
@@ -305,6 +310,114 @@ function gridWithFormat(size: number, value: number): boolean[][] {
 }
 
 const transpose = (m: readonly boolean[][]) => m.map((_, r) => m.map((row) => row[r]));
+
+/**
+ * GF(256) with the published primitive polynomial `0x11D`, built here so the syndrome check below owes
+ * the encoder nothing.
+ */
+const GF_EXP_ORACLE = new Uint8Array(512);
+const GF_LOG_ORACLE = new Uint8Array(256);
+{
+  let x = 1;
+  for (let i = 0; i < 255; i += 1) {
+    GF_EXP_ORACLE[i] = x;
+    GF_LOG_ORACLE[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i += 1) GF_EXP_ORACLE[i] = GF_EXP_ORACLE[i - 255];
+}
+const gfMulOracle = (a: number, b: number) =>
+  (a === 0 || b === 0 ? 0 : GF_EXP_ORACLE[GF_LOG_ORACLE[a] + GF_LOG_ORACLE[b]]);
+
+/**
+ * Every block of the symbol, data codewords **and error-correction codewords**.
+ *
+ * **THE EC BYTES ARE OTHERWISE READ BY NOTHING AT ALL.** The decoder needs no Reed-Solomon - that is the
+ * reason it is cheaper than a second encoder - so every round trip in this file is completely blind to the
+ * error-correction codewords of the symbol it decodes. `errorCorrectionFor` is pinned against the published
+ * worked example, but that example is version 1, ten EC codewords, one block. For versions 2-20 nothing
+ * looked at them until this existed.
+ */
+function decodeBlocks(modules: readonly boolean[][]): { data: number[]; ec: number[] }[] {
+  const version = (modules.length - 17) / 4;
+  const codewords = interleavedCodewords(modules);
+  const blocks = ORACLE_BLOCKS_M[version - 1];
+  const dataTotal = ORACLE_TOTAL[version - 1] - ORACLE_EC_M[version - 1];
+  const ecPerBlock = ORACLE_EC_M[version - 1] / blocks;
+  const base = Math.floor(dataTotal / blocks);
+  const longBlocks = dataTotal % blocks;
+  const lengths = Array.from({ length: blocks }, (_, b) => base + (b >= blocks - longBlocks ? 1 : 0));
+
+  const out = lengths.map(() => ({ data: [] as number[], ec: [] as number[] }));
+  let cursor = 0;
+  for (let i = 0; i < base + 1; i += 1) {
+    for (let b = 0; b < blocks; b += 1) {
+      if (i < lengths[b]) {
+        out[b].data.push(codewords[cursor]);
+        cursor += 1;
+      }
+    }
+  }
+  // The EC codewords follow, interleaved too - and every block holds the same number of them.
+  for (let i = 0; i < ecPerBlock; i += 1) {
+    for (let b = 0; b < blocks; b += 1) {
+      out[b].ec.push(codewords[cursor]);
+      cursor += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The format information for level M and `mask`, written for the candidate grids the mask-selection case
+ * compares.
+ *
+ * It repeats the encoder's BCH(15,5), which is the one place this file does that - so it is pinned twice
+ * over: at mask 0 against the published value (which is the XOR mask itself), and at all eight masks
+ * against `readMask`, whose own correctness rests on the published value rather than on this.
+ */
+function formatBitsOracle(mask: number): number {
+  const value = (0b00 << 3) | mask;
+  let bch = value << 10;
+  for (let i = 4; i >= 0; i -= 1) {
+    if (bch & (1 << (i + 10))) bch ^= 0b10100110111 << i;
+  }
+  return ((value << 10) | bch) ^ FORMAT_XOR;
+}
+
+/**
+ * The same symbol with a different mask applied, so the eight candidates can be scored against each other.
+ *
+ * Undoes the applied mask over the unreserved modules, applies the candidate, and rewrites both copies of
+ * the format information. **The case asserts this reconstruction is faithful before it compares anything**
+ * - rebuilding with the mask already in force must give back a byte-identical grid, or the comparison is
+ * between eight things none of which is the symbol.
+ */
+function withMask(matrix: { modules: boolean[][]; version: number; mask: number }, mask: number) {
+  const size = matrix.modules.length;
+  const reserved = reservedMap(matrix.version);
+  const grid = matrix.modules.map((row, r) => row.map((m, c) => {
+    if (reserved[r][c]) return m;
+    const bare = ORACLE_MASKS[matrix.mask](r, c) ? !m : m;
+    return ORACLE_MASKS[mask](r, c) ? !bare : bare;
+  }));
+  const format = formatBitsOracle(mask);
+  const bit = (i: number) => ((format >> i) & 1) === 1;
+  for (let i = 0; i <= 5; i += 1) grid[8][i] = bit(i);
+  grid[8][7] = bit(6);
+  grid[8][8] = bit(7);
+  grid[7][8] = bit(8);
+  for (let i = 9; i <= 14; i += 1) grid[14 - i][8] = bit(i);
+  for (let i = 0; i <= 7; i += 1) grid[size - 1 - i][8] = bit(i);
+  for (let i = 8; i <= 14; i += 1) grid[8][size - 15 + i] = bit(i);
+  // THE DARK MODULE, which the second format strip writes over and the encoder then forces back to dark.
+  // Leaving it out is what the faithfulness self-check caught on the first run: one module in 2401, in a
+  // cell that carries no information, and it would have made all eight candidates differ from the symbol
+  // by the same single module - a comparison that still "worked" and measured something else.
+  grid[size - 8][8] = true;
+  return grid;
+}
 
 // ===================================================================================================
 // READING THE RENDERED SVG BACK INTO A MATRIX
@@ -606,6 +719,82 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
         0x40, 0x14, 0x10,
         0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec,
       ]);
+    });
+
+    /**
+     * **THE ERROR-CORRECTION CODEWORDS OF A RENDERED SYMBOL, WHICH NOTHING ELSE IN THIS FILE READS.**
+     * The decoder needs no Reed-Solomon - that is why it is cheaper than a second encoder - so every round
+     * trip here is blind to the EC bytes. The published worked example pins `errorCorrectionFor` at version
+     * 1: ten EC codewords, one block. Versions 2-20 use between 16 and 416 of them over up to sixteen
+     * blocks, and until this case existed none of those were looked at by anything.
+     *
+     * The check is the DEFINING PROPERTY of a Reed-Solomon codeword rather than a second computation of
+     * it: a valid codeword polynomial is divisible by the generator, so evaluating it at each of the
+     * generator's roots must give zero. That is the decoder's side of the algorithm, not the encoder's, and
+     * it needs nothing published beyond the primitive polynomial `0x11D`.
+     */
+    it('produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version', () => {
+      for (let version = 1; version <= MAX_VERSION; version += 1) {
+        const matrix = encodeQr('y'.repeat(byteCapacity(version)));
+        expect(matrix.version).toBe(version);
+        const blocks = decodeBlocks(matrix.modules);
+
+        // The block shape itself, derived the same way the standard shares codewords out.
+        const expectedEc = [10, 16, 26, 36, 48, 64, 72, 88, 110, 130,
+          150, 176, 198, 216, 240, 280, 308, 338, 364, 416][version - 1];
+        expect(blocks.reduce((n, b) => n + b.ec.length, 0)).toBe(expectedEc);
+
+        for (const [index, block] of blocks.entries()) {
+          const codeword = [...block.data, ...block.ec];
+          for (let root = 0; root < block.ec.length; root += 1) {
+            let accumulator = 0;
+            for (const byte of codeword) {
+              accumulator = gfMulOracle(accumulator, GF_EXP_ORACLE[root]) ^ byte;
+            }
+            expect(accumulator,
+              `version ${version} block ${index} is not divisible by the generator at root ${root}, so `
+              + 'its error correction is wrong and the symbol will not recover from a smudge')
+              .toBe(0);
+          }
+        }
+      }
+    });
+
+    /**
+     * **THE MASK IS CHOSEN, AND UNTIL THIS CASE NOTHING ASSERTED IT WAS CHOSEN WELL.** Every other claim
+     * here survives an encoder that always picks mask 0: the penalty figures still hold, the recorded mask
+     * still matches the declared one, and every round trip still decodes. But the mask is the whole reason
+     * the penalty rules exist - a poorly masked symbol is valid and scans less reliably, which is this
+     * task's characteristic defect: correct, plausible, and worse.
+     *
+     * The eight candidates are built by undoing the applied mask and applying each one, so the comparison
+     * is between eight versions of THIS symbol. The reconstruction is checked first: rebuilding with the
+     * mask already in force must give back a byte-identical grid, or the eight things being scored include
+     * none that is the symbol itself.
+     */
+    it('chooses the mask with the LOWEST penalty, not merely a valid one', () => {
+      // `formatBitsOracle` repeats the encoder's BCH, so it is pinned before it is used: at mask 0 against
+      // the published value, and at all eight against the independently-proven reader.
+      expect(formatBitsOracle(0)).toBe(FORMAT_XOR);
+      for (let mask = 0; mask < 8; mask += 1) {
+        expect(readMask(gridWithFormat(21, formatBitsOracle(mask)))).toBe(mask);
+      }
+
+      for (const issuer of ISSUERS) {
+        const matrix = encodeQr(uriFor(issuer.name));
+        expect(withMask(matrix, matrix.mask),
+          'rebuilding the symbol with its own mask did not reproduce it, so the candidates below are not '
+          + 'eight versions of this symbol and the comparison means nothing')
+          .toEqual(matrix.modules);
+
+        const penalties = Array.from({ length: 8 }, (_, mask) => maskPenalty(withMask(matrix, mask)));
+        expect(penalties[matrix.mask],
+          `${issuer.name}'s symbol uses mask ${matrix.mask} at penalty ${penalties[matrix.mask]}, but mask `
+          + `${penalties.indexOf(Math.min(...penalties))} scores ${Math.min(...penalties)}`)
+          .toBe(Math.min(...penalties));
+        // And the eight are not all the same number, or "the lowest" would be satisfied by any of them.
+        expect(new Set(penalties).size).toBeGreaterThan(1);
+      }
     });
 
     it('chooses a mask in range and records the one it actually applied', () => {
