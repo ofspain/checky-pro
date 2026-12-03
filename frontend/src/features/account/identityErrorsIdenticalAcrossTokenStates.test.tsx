@@ -103,11 +103,20 @@ const SURFACES: readonly Surface[] = [
 type Outcome = {
   text: string; pathname: string; shape: string[]; styles: string[];
   /**
-   * THE PATHS ACTUALLY POSTED TO. Phase 9 added this because the first version collected them and
-   * never asserted on them, which left the suite's premise chain with a missing link: AC3a pins
-   * `verify-email`'s contract and AC4 scans `VerifyScreen.tsx`, but NOTHING tied that screen to that
-   * endpoint. Had verify POSTed to `/accounts/password-reset`, all twenty cases would still have passed,
-   * because the transport answers every URL identically.
+   * THE PATHS ACTUALLY POSTED TO, COMPARED ACROSS TOKEN STATES AND NOT AGAINST A NAME.
+   *
+   * **THIS FIELD DOES NOT CATCH A SCREEN POSTING TO THE WRONG ENDPOINT, AND IT IS NOT MEANT TO.** Both
+   * claims below were measured by swapping `VerifyScreen`'s path to `/accounts/password-reset`: all 21
+   * cases here still passed, while `verifyFailureShowsOneUniformMessage` and
+   * `verifyFromLinkShowsSuccessState` failed 4 cases between them. Three states posting to the same wrong
+   * path are still three identical outcomes, and a lower bound on a non-empty list cannot tell which path
+   * it holds.
+   *
+   * Endpoint IDENTITY is therefore owned by those suites and cited in AC4; what this field adds is that
+   * the path does not **vary by token state**, which is T59's dimension and nobody else's. Phase 9 wrote
+   * the behavioural version of the identity check first, found four existing assertions already covering
+   * it, and replaced it with the citation - so stating the division here is what stops a reader (or a
+   * reviewer: Kimi's Phase 11 R1 made exactly this error) crediting AC1 with a guarantee it does not give.
    */
   sent: string[];
 };
