@@ -109,6 +109,58 @@ MUTANTS = [
      "      .then(() => { void fetch('/admin/accounts/me'); setStatus('acknowledged'); },\n"
      "        () => setStatus('unsent'));", "own"),
 
+    # ---- ADDED BY THE PHASE 7 COVERAGE AUDIT -------------------------------------------------------
+    # The first pass scored 10/10 killed and 12 of 23 cases targeted. Every row aimed at RESET left its
+    # RESEND twin unmeasured, which is the mirror-surface blind spot: a suite over three surfaces needs
+    # rows on more than one of them, or the second surface is carried by the first's reputation.
+    ("TR-T58-12 the RESEND settle handler reads the response and branches - TR-T58-1's mirror, without "
+     "which resend-verification's equivalence and AC1b are unmeasured",
+     RESEND, "      .then(() => setStatus('acknowledged'), () => setStatus('unsent'));",
+     "      .then(({ error }) => setStatus(\n"
+     "        JSON.stringify(error ?? {}).includes('deleted') ? 'unsent' : 'acknowledged',\n"
+     "      ), () => setStatus('unsent'));", "own"),
+
+    ("TR-T58-13 a timer defers RESEND's acknowledgement - TR-T58-5's mirror, and the row that measures "
+     "AC5's resend arm",
+     RESEND, "      .then(() => setStatus('acknowledged'), () => setStatus('unsent'));",
+     "      .then(() => setTimeout(() => setStatus('acknowledged'), 100),\n"
+     "        () => setStatus('unsent'));", "own"),
+
+    ("TR-T58-14 register NAVIGATES for one state instead of staying on the form, so its redirect target "
+     "varies with the account state - the case AC1's register arm exists for",
+     REGISTER, "        if (rejection.kind === 'policy') {",
+     "        if (rejection.kind === 'policy' && !rejection.message.includes('deleted')) {", "own"),
+
+    ("TR-T58-15 a SURFACES row is RENAMED, which would silently shrink the claim to two surfaces",
+     SUITE, "    endpoint: '/accounts/resend-verification',",
+     "    endpoint: '/accounts/resend-verify',", "own"),
+
+    ("TR-T58-16 SURFACES gains a TOKEN-state surface, which T59 owns - must kill AC8's boundary pin",
+     SUITE, "] as const;\n\nconst T29_SUITE",
+     "  {\n    route: 'verify',\n    endpoint: '/accounts/verify-email',\n    readsResponse: false,\n"
+     "    outcome: (_fixture: StateFixture) => en.resend.acknowledgedHeading,\n  },\n] as const;\n\nconst T29_SUITE",
+     "own"),
+
+    ("TR-T58-17 an endpoint gains a 423, the status an account state would travel in - must kill AC3's "
+     "first case, which TR-T58-8 (the enum row) does not reach",
+     # ANCHORED ON THE SCHEMA REF, because the two endpoints' responses blocks are BYTE-IDENTICAL and the
+     # harness refused a 2-match anchor rather than print BROKEN and report `survivors: none` - the guard
+     # working exactly as T57's TR118 taught it to.
+     CONTRACT, "              $ref: '#/components/schemas/ResendVerificationRequest'\n      responses:\n        '200':",
+     "              $ref: '#/components/schemas/ResendVerificationRequest'\n      responses:\n        '423':\n          description: Account locked.\n        '200':", "own"),
+
+    # The last two, so nothing is excused. T56 excused two "record" cases as unreachable by any production
+    # mutant and a reviewer found a stale header behind one of them; both of these are reachable.
+    ("TR-T58-18 AC5's control renders its sentence IMMEDIATELY, so the control stops proving that the "
+     "clock-at-zero assertion can fail at all",
+     SUITE, "    const timer = setTimeout(() => setText('late'), 100);",
+     "    const timer = setTimeout(() => setText('late'), 0);\n    setText('late');", "own"),
+
+    ("TR-T58-19 the contract gains one of the five state SENTENCES as a description, voiding AC9's "
+     "\"trust the server\" rationale - the pairing AC3 and AC9 must be read together for",
+     CONTRACT, "            Always returned regardless of whether the email was already registered",
+     "            Always returned regardless of whether the email was already registered. This account is locked after too many attempts.", "own"),
+
     ("TR-T58-11 CANARY the form is never submitted, so no surface reaches an outcome at all",
      SUITE, "  await act(async () => { container.querySelector<HTMLButtonElement>('button[type=\"submit\"]')!.click(); });",
      "  await act(async () => { void container; });", "own"),
