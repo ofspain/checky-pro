@@ -260,8 +260,17 @@ describe('identityErrorsIdenticalAcrossTokenStates', () => {
           await unmount();
         }
         expect(outcomes).toHaveLength(3);
+        /*
+         * `sent` IS INSIDE THIS COMPARISON, and that part is T59's alone: no other suite asserts the
+         * posted path does not VARY BY TOKEN STATE. The existing suites pin which endpoint each screen
+         * calls, once, for their own scenario - cited in AC4 rather than re-driven here.
+         */
         expect(new Set(outcomes.map((o) => JSON.stringify(o))).size,
           `${surface.endpoint} renders differently for at least one token state (R30, L4)`).toBe(1);
+        for (const outcome of outcomes) {
+          expect(outcome.sent, `${surface.endpoint} posted nothing for at least one token state`)
+            .not.toHaveLength(0);
+        }
         /*
          * AND EACH ONE ARRIVED. The canary answers every state with `ok: true`, so three identical
          * SUCCESSES are still perfectly identical - a bare equivalence passes it. T58 learned this twice,
@@ -309,27 +318,31 @@ describe('identityErrorsIdenticalAcrossTokenStates', () => {
         }
       });
 
-    it.each(SURFACES.map((s) => [s.endpoint, s] as const))(
-      '%s is the endpoint the screen under test ACTUALLY posts to', async (_endpoint, surface) => {
-        /*
-         * THE MISSING LINK IN THE PREMISE CHAIN, added in Phase 9. AC3a pins what `verify-email` declares
-         * and AC4 scans `VerifyScreen.tsx`, but until this case nothing joined the two: the transport
-         * answers every URL identically, so had either screen posted to the other's endpoint, all twenty
-         * cases would still have passed and both the contract claim and the source claim would have been
-         * describing an endpoint the screen never touches.
-         *
-         * This is the same defect class as the `canReadError`/`trigger` conflation Phase 6 found - a
-         * fixture field believed to describe runtime behaviour while only ever being checked against
-         * something else. `endpoint` was read by the contract lookup, the test names and the exclusion
-         * list, and never by an assertion about what happened.
-         */
-        const outcome = await arrive(surface, TOKEN_STATES[0]);
-        expect(outcome.sent.length, `${surface.endpoint}: the screen posted nothing at all`)
-          .toBeGreaterThan(0);
-        expect(new Set(outcome.sent), `${surface.endpoint}: the screen posted somewhere else, so this `
-          + "suite's contract and source claims describe an endpoint it never calls")
-          .toEqual(new Set([surface.endpoint]));
-      });
+    it('CITES the existing endpoint assertions instead of re-proving them', async () => {
+      /*
+       * PHASE 9 FIRST WROTE THIS AS A BEHAVIOURAL CASE, AND THAT WAS DUPLICATION.
+       *
+       * The gap was real: `installTransport` collected every posted path and no assertion here read it, so
+       * AC3a's contract claim and AC4's source claim were joined by nothing INSIDE this suite. But the
+       * codebase already pins both links four times over, and re-driving each screen to re-prove it is the
+       * duplication T173's pattern - and this suite's own AC7 - exist to prevent. The honest fix is the one
+       * the package already uses: cite them, so deleting them breaks T59's premise visibly.
+       */
+      const cites: readonly [string, string][] = [
+        ['features/account/verifyFailureShowsOneUniformMessage.test.tsx',
+          "expect(sent[0]!.path).toBe('/accounts/verify-email');"],
+        ['features/account/verifyFromLinkShowsSuccessState.test.tsx',
+          "expect(sent[0]!.path).toBe('/accounts/verify-email');"],
+        ['features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx',
+          "      .toBe('/accounts/password-reset');"],
+      ];
+      for (const [file, assertion] of cites) {
+        const code = await readFile(join(srcDir, file), 'utf8');
+        expect(code, `${file} no longer pins which endpoint the screen posts to, so T59's contract and `
+          + 'source claims are joined to that screen by nothing')
+          .toContain(assertion);
+      }
+    });
 
     it('states the asymmetry: verify COULD NOT read a problem document, reset CHOOSES not to', async () => {
       /*
