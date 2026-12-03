@@ -1,0 +1,186 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2382, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T66-1 the capacity comparison becomes `>`, which moves the DEFAULT 152-byte deployment to version 9 - a larger, different, still perfectly scannable symbol, which is why no visual check could ever catch this and only the 152/153 boundary can  (5 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ selects version 8 for 152 bytes and version 9 for 153
+            └ selects the SMALLEST fitting version at every boundary, not just that one
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+            └ chooses a mask in range and records the one it actually applied
+            └ decodes a payload at the exact capacity of every version in range
+  KILLED    own            TR-T66-2 version 3's error-correction codeword count is off by one - the hand-entered column the whole derivation rests on, and 26 divides into 1 block so nothing else complains  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ derives the published byte-mode capacity for every version at level M
+  KILLED    own            TR-T66-3 the Reed-Solomon generator polynomial uses the wrong root - must kill the published worked-example vector, the one component whose silent failure is most expensive  (2 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ reproduces the published error-correction codewords of the worked 1-M example
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+  KILLED    own            TR-T66-4 the two pad codewords are swapped - invisible to every round trip, because the reader stops after `length` bytes; only AC3's hand-derived codeword case sees it  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ packs the bitstream and the pad codewords exactly as the standard lays them out
+  KILLED    own            TR-T66-5 the finder-like-pattern penalty (N3) stops scoring - changes which mask is chosen, therefore every module, and leaves the decoded payload identical: unmeasurable by any round trip  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ scores the four penalty rules exactly, on grids computable by hand
+  KILLED    own            TR-T66-6 the quiet zone is not drawn - the symbol is correct and a scanner may still never find it  (2 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+            └ surrounds the symbol with a four-module light quiet zone
+  KILLED    own            TR-T66-7 the SVG draws the TRANSPOSE of the matrix - the mutant that looks most like a working QR, and the reason AC2 decodes the rendered output rather than trusting the encoder  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+  KILLED    own            TR-T66-8 the URI text node is emptied, QR kept - must kill AC1 and AC5, because a QR alone is unusable to a screen reader and to anyone whose phone is the device showing the page  (4 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ renders the URI the server sent, character for character
+            └ shows it for every issuer length, not only the default
+            └ puts the URI in a text node of its own, selectable rather than drawn
+            └ writes to no store while showing the secret
+  KILLED    own            TR-T66-9 the symbol's accessible name is emptied - must kill AC5  (2 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ gives the symbol an accessible name from the catalogue, and a hint beside it
+            └ renders every one of those sentences through i18n, so none is dead
+  KILLED    own            TR-T66-10 the screen caches the URI in sessionStorage 'for convenience' - must kill AC7 both ways, by the spy and by the source scan  (8 failed of 2382, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ writes to no store while showing the secret
+            └ names no persistence API at all, so there is nothing to reach for later
+  KILLED    own            TR-T66-11 an off-origin image is rendered with the secret in its query string - the exact leak L9 forbids, and the one a hosted QR service would have been  (8 failed of 2382, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ renders no element that could fetch or leak to another origin
+            └ names no outside origin and no hand-rolled transport in its own source
+  KILLED    own            TR-T66-12 failure is decided by the status number instead of response.ok - must kill AC10's POSITIVE assertion, the one that stops a deleted branch satisfying every forbidden-read check  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ consults response.ok and no status, error or problem document
+  KILLED    own            TR-T66-13 the route keeps its path but loses its element, so 'account/mfa' goes back to being inert - which is the central route-level deliverable of this task  (19 failed of 2382, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+            └ surrounds the symbol with a four-module light quiet zone
+            └ renders the URI the server sent, character for character
+            └ shows it for every issuer length, not only the default
+            └ puts the URI in a text node of its own, selectable rather than drawn
+            └ gives the symbol an accessible name from the catalogue, and a hint beside it
+            └ moves focus to the heading when the code arrives, so the step is announced
+            └ sends exactly one request, to this origin and no other
+            └ POSTs the contract path once, with the bearer
+            └ carries THIS tab's token, not a constant the recorder made up
+            └ writes to no store while showing the secret
+            └ resolves to the enrollment screen through the real route table
+            └ renders every one of those sentences through i18n, so none is dead
+            └ shows the one failure sentence when the response is not ok, and no symbol
+            └ fails the same way when the transport rejects outright
+  KILLED    own            TR-T66-14 a literal replaces the catalogue call for the heading - must kill AC9 from both sides, the key-set comparison and the literal scan  (4 failed of 2382, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ uses exactly the keys the catalogue declares for this feature, and no others
+            └ holds none of those sentences as a literal in any production file
+  KILLED    own            TR-T66-16 T59's cited response.ok scan is RENAMED - must kill AC10's citation case. A citation is only worth more than a behavioural duplicate if its breaking is DETECTED (T59's TR-T59-20)  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ CITES T59's two surfaces rather than re-proving the mechanism on them
+  KILLED    own            TR-T66-17 a cited exclusion is renamed IN THIS SUITE's table rather than in spec/frontend/tasks.md - must kill AC11. The spec is never mutated: REVERT_PATHS covers `frontend/src` only, so a spec mutant would not be reverted at all, and 'never modify the specification files' exists for exactly the case where a harness dies mid-row. Renaming the citing side proves the same link  (2 failed of 2382, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ names each excluded task by the verification that owns it
+  KILLED    own            TR-T66-18 the ORACLE's format reader goes back to the bug it actually had, taking the five data bits from positions 4-0 - on a mask-0 grid both readings return 0, so this is what proves the published-value case's mask-5 half is load-bearing and not decoration  (8 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ packs the bitstream and the pad codewords exactly as the standard lays them out
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+            └ chooses the mask with the LOWEST penalty, not merely a valid one
+            └ chooses a mask in range and records the one it actually applied
+            └ PROVES the oracle against published format information before using it
+            └ decodes the matrix the encoder produced, at every issuer length
+            └ decodes a payload at the exact capacity of every version in range
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+  KILLED    own            TR-T66-19 the transport reports a CONSTANT bearer instead of the request's - the vacuity AC6's control was added for, in the shape T58 and T59 both met: a recorded field that no longer comes off the thing it claims to describe  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ carries THIS tab's token, not a constant the recorder made up
+  KILLED    own            TR-T66-20 version 8 is interleaved over 2 blocks instead of 4 - 88 EC codewords still divide evenly, so the encoder raises nothing; only the oracle's INDEPENDENT de-interleaving disagrees  (3 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+            └ decodes the matrix the encoder produced, at every issuer length
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+  KILLED    own            TR-T66-22 version EIGHT's error-correction count is off by four - TR-T66-2 moves version 3, which leaves the 152 landmark itself unmeasured; 92 still divides into 4 blocks, so nothing else objects  (7 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ derives the published byte-mode capacity for every version at level M
+            └ puts version 8 at exactly 152 bytes, which is where the default deployment sits
+            └ selects version 8 for 152 bytes and version 9 for 153
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+            └ chooses a mask in range and records the one it actually applied
+            └ decodes the matrix the encoder produced, at every issuer length
+            └ decodes a payload at the exact capacity of every version in range
+  KILLED    own            TR-T66-23 the MIRRORED URI loses a secret character, so it no longer matches what the backend builds - must kill the length measurement, which is the premise the whole 152/153 boundary rests on  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ measures the provisioning URI at 134 + 2 x len(issuer), the premise of the boundary
+  KILLED    own            TR-T66-24 an over-long payload CLAMPS to version 20 instead of throwing - the quiet failure, where the symbol encodes a truncated secret and still scans  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ refuses, loudly, a payload no version in range can hold
+  KILLED    own            TR-T66-25 alignment patterns are spaced on a 8-version interval instead of 7 - must kill the published centre-coordinate table  (3 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ places alignment patterns at the published centre coordinates
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+            └ decodes a payload at the exact capacity of every version in range
+  KILLED    own            TR-T66-26 the ORACLE stops refusing a non-byte-mode header - must kill the corruption case, which is what shows the round trip reads the modules rather than anything cached beside them  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ REJECTS a corrupted symbol, so a round trip is not reading past the modules
+  KILLED    own            TR-T66-27 the test's `transpose` helper stops transposing - without this row the transpose case could pass on a helper that returned its input, proving nothing about TR-T66-7's killer  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ REJECTS the transpose, which is the mutant a glance cannot catch
+  KILLED    own            TR-T66-28 the contract path is assembled as a template literal while the request stays identical - must kill AC6's SOURCE case and nothing else, which is what makes that case more than a duplicate of the behavioural one  (4 failed of 2382, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ declares the path through the generated client rather than assembling a URL
+  KILLED    own            TR-T66-29 the screen declares a recovery-codes holder, which is T68/T69's to own - must kill AC11's negative scan without touching anything else  (2 failed of 2382, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ builds none of what those tasks own
+  KILLED    own            TR-T66-30 the new route leaves the authenticated list and is attached as a PUBLIC one - the plausible mistake for this task and the one TR-T66-13 cannot see: the screen is reachable, renders correctly, and no longer needs a session to mint a TOTP secret  (22 failed of 2382, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ redirects to sign-in when the tab holds no token
+  KILLED    own            TR-T66-31 the mask is never chosen - the first candidate wins and the other seven are scored and discarded. Every other claim in the suite survives this: the penalty figures still hold, the recorded mask still matches the declared one, and every round trip still decodes  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ chooses the mask with the LOWEST penalty, not merely a valid one
+  KILLED    own            TR-T66-32 the generator polynomial is correct up to degree 10 and wrong above it - so version 1's PUBLISHED vector still passes and every other version's error correction is broken. The row that shows the syndrome case is reaching where the published example cannot  (1 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ produces error-correction codewords that satisfy the Reed-Solomon syndromes, at every version
+  KILLED    own            TR-T66-21 CANARY the server answers with a different URI than the one the case asserts - every behavioural claim about 'the URI the server sent' should notice  (5 failed of 2382, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ decodes the SVG the screen rendered back to the exact URI it was given
+            └ renders the URI the server sent, character for character
+            └ shows it for every issuer length, not only the default
+            └ puts the URI in a text node of its own, selectable rather than drawn
+            └ writes to no store while showing the secret
+
+regressions: 30/30 killed
+canaries:    ['TR-T66-21'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T66-1 expected own           got KILLED/own       as expected
+  TR-T66-10 expected own           got KILLED/own       as expected
+  TR-T66-11 expected own           got KILLED/own       as expected
+  TR-T66-12 expected own           got KILLED/own       as expected
+  TR-T66-13 expected own           got KILLED/own       as expected
+  TR-T66-14 expected own           got KILLED/own       as expected
+  TR-T66-16 expected own           got KILLED/own       as expected
+  TR-T66-17 expected own           got KILLED/own       as expected
+  TR-T66-18 expected own           got KILLED/own       as expected
+  TR-T66-19 expected own           got KILLED/own       as expected
+  TR-T66-2 expected own           got KILLED/own       as expected
+  TR-T66-20 expected own           got KILLED/own       as expected
+  TR-T66-21 expected own           got KILLED/own       as expected
+  TR-T66-22 expected own           got KILLED/own       as expected
+  TR-T66-23 expected own           got KILLED/own       as expected
+  TR-T66-24 expected own           got KILLED/own       as expected
+  TR-T66-25 expected own           got KILLED/own       as expected
+  TR-T66-26 expected own           got KILLED/own       as expected
+  TR-T66-27 expected own           got KILLED/own       as expected
+  TR-T66-28 expected own           got KILLED/own       as expected
+  TR-T66-29 expected own           got KILLED/own       as expected
+  TR-T66-3 expected own           got KILLED/own       as expected
+  TR-T66-30 expected own           got KILLED/own       as expected
+  TR-T66-31 expected own           got KILLED/own       as expected
+  TR-T66-32 expected own           got KILLED/own       as expected
+  TR-T66-4 expected own           got KILLED/own       as expected
+  TR-T66-5 expected own           got KILLED/own       as expected
+  TR-T66-6 expected own           got KILLED/own       as expected
+  TR-T66-7 expected own           got KILLED/own       as expected
+  TR-T66-8 expected own           got KILLED/own       as expected
+  TR-T66-9 expected own           got KILLED/own       as expected
+
+disagreements: none
