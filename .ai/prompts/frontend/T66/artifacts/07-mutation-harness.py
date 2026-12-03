@@ -168,6 +168,76 @@ MUTANTS = [
      ENCODER, "  1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16,",
      "  1, 1, 1, 2, 2, 4, 4, 2, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16,", "own"),
 
+    # --- ROWS 22-30: ADDED AFTER THE FIRST RUN SCORED 19/19 WITH NINE CASES UNMEASURED ------------
+    # 19/19 killed and 33 of 42 cases covered are not the same statement, and the first number reads as
+    # the second unless the per-case audit is actually run. Every row below exists because a case held no
+    # targeted kill - the gap T58 found twice behind a clean score.
+
+    ("TR-T66-22 version EIGHT's error-correction count is off by four - TR-T66-2 moves version 3, which "
+     "leaves the 152 landmark itself unmeasured; 92 still divides into 4 blocks, so nothing else objects",
+     ENCODER, "  10, 16, 26, 36, 48, 64, 72, 88, 110, 130, 150, 176, 198, 216, 240, 280, 308, 338, 364, 416,",
+     "  10, 16, 26, 36, 48, 64, 72, 92, 110, 130, 150, 176, 198, 216, 240, 280, 308, 338, 364, 416,", "own"),
+
+    ("TR-T66-23 the MIRRORED URI loses a secret character, so it no longer matches what the backend "
+     "builds - must kill the length measurement, which is the premise the whole 152/153 boundary rests on",
+     SUITE, "  + `?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=${encodeURIComponent(issuer)}`",
+     "  + `?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PX&issuer=${encodeURIComponent(issuer)}`", "own"),
+
+    ("TR-T66-24 an over-long payload CLAMPS to version 20 instead of throwing - the quiet failure, where "
+     "the symbol encodes a truncated secret and still scans",
+     ENCODER,
+     "  throw new Error(\n"
+     "    `QR: ${byteLength} bytes exceeds version ${MAX_VERSION} at level M (${byteCapacity(MAX_VERSION)})`,\n"
+     "  );",
+     "  return MAX_VERSION;", "own"),
+
+    ("TR-T66-25 alignment patterns are spaced on a 8-version interval instead of 7 - must kill the "
+     "published centre-coordinate table",
+     ENCODER, "  const intervals = Math.floor(version / 7) + 1;",
+     "  const intervals = Math.floor(version / 8) + 1;", "own"),
+
+    ("TR-T66-26 the ORACLE stops refusing a non-byte-mode header - must kill the corruption case, which "
+     "is what shows the round trip reads the modules rather than anything cached beside them",
+     SUITE, "  if (mode !== 0b0100) throw new Error(`decode: mode ${mode.toString(2)} is not byte mode`);",
+     "  void mode;", "own"),
+
+    ("TR-T66-27 the test's `transpose` helper stops transposing - without this row the transpose case "
+     "could pass on a helper that returned its input, proving nothing about TR-T66-7's killer",
+     SUITE, "const transpose = (m: readonly boolean[][]) => m.map((_, r) => m.map((row) => row[r]));",
+     "const transpose = (m: readonly boolean[][]) => m.map((row) => [...row]);", "own"),
+
+    ("TR-T66-28 the contract path is assembled as a template literal while the request stays identical - "
+     "must kill AC6's SOURCE case and nothing else, which is what makes that case more than a duplicate "
+     "of the behavioural one",
+     SCREEN, "      .POST('/accounts/me/mfa/totp', {})",
+     "      .POST(`/accounts/me/mfa/totp` as '/accounts/me/mfa/totp', {})", "own"),
+
+    ("TR-T66-29 the screen declares a recovery-codes holder, which is T68/T69's to own - must kill "
+     "AC11's negative scan without touching anything else",
+     SCREEN, "  const [provisioningUri, setProvisioningUri] = useState('');",
+     "  const [provisioningUri, setProvisioningUri] = useState('');\n"
+     "  const recoveryCodes: string[] = [];\n  void recoveryCodes;", "own"),
+
+    # THE FIRST VERSION OF THIS ROW DID NOT DO WHAT IT SAID. It added a top-level `account/mfa` route
+    # while LEAVING the path in `AUTHENTICATED_ROUTE_PATHS`, so the gated route still matched first and
+    # the outer one was shadowed: the redirect case passed and six unrelated cases failed instead. The
+    # row was KILLED, by its own suite, with the criterion it was written for still unmeasured - which is
+    # exactly the misattribution a per-case audit exists to catch and a kill count cannot. The path has
+    # to LEAVE the authenticated list for the mutant to mean what its label claims.
+    ("TR-T66-30 the new route leaves the authenticated list and is attached as a PUBLIC one - the "
+     "plausible mistake for this task and the one TR-T66-13 cannot see: the screen is reachable, renders "
+     "correctly, and no longer needs a session to mint a TOTP secret",
+     # AND THE SECOND VERSION WAS BROKEN, for the reason T57's TR118 recorded: DELETING the entry removed
+     # two `it.each` rows elsewhere, the total dropped, and the guard reported BROKEN - correctly, because
+     # a row that stops tests from existing measures nothing. So the entry is RENAMED rather than removed:
+     # the authenticated list keeps its length, and `account/mfa` becomes a public route for real.
+     ROUTES,
+     ("  MFA_PATH,\n",
+      "      { path: '*', element: <RedirectToSignIn /> },"),
+     ("  'account/mfa-gated',\n",
+      "      { path: MFA_PATH, element: <MfaEnrollmentScreen /> },\n"
+      "      { path: '*', element: <RedirectToSignIn /> },"), "own"),
+
     ("TR-T66-21 CANARY the server answers with a different URI than the one the case asserts - every "
      "behavioural claim about 'the URI the server sent' should notice",
      SUITE, "    return new Response(status === 201 ? JSON.stringify({ provisioningUri: uri }) : null, {",
