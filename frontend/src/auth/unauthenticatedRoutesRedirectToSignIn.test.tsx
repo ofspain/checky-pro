@@ -976,9 +976,20 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // was found by a red suite after all. The lesson the primitives file has been recording since task 45
       // survives one more refinement - enumerating a file's own pins is not enough, because a number can be
       // mirrored somewhere that names no list of its own.
-      expect(only, 'the render-site count no longer says fourteen').toMatch(/toHaveLength\(14\)/);
-      expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-      expect(only, 'the union pin no longer says twenty-nine').toMatch(/\.toBe\(29\)/);
+      //
+      // TASK 67 FOUND TWO OF THESE THREE WITNESSING THE WRONG NUMBER, and they had been doing so for at
+      // least one task. They were bare `toMatch(/toHaveLength\(n\)/)` against the WHOLE file, so each
+      // matched any occurrence of that number anywhere in it - and the primitives file holds four such pins.
+      // The one labelled "the render-site count" was in fact matching the PRIMITIVE count, and the one
+      // labelled "the primitive count" was matching the derived-bearers count; the render-site and union
+      // pins went unwitnessed. Both labels passed because SOME pin happened to carry the number, which is
+      // the loosest way an instrument can be green. They are now anchored to the assertion each one names,
+      // by its own message string, so a number moving in the wrong pin cannot satisfy the other.
+      expect(only, 'the render-site count no longer says fifteen')
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(15)");
+      expect(only, 'the primitive count no longer says fifteen')
+        .toContain("'the primitive list changed size without the brief changing').toHaveLength(15)");
+      expect(only, 'the union pin no longer says thirty').toMatch(/\.toBe\(30\)/);
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

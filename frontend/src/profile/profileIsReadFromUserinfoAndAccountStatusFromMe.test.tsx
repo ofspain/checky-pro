@@ -1595,7 +1595,17 @@ describe('T31: account status from GET /accounts/me', () => {
         // TASK 66 - the enrollment screen calls POST /accounts/me/mfa/totp, which this scan counts as an
         // `/accounts/me` caller. It reads MFA enrollment, never account STATUS, so T31's claim that status
         // comes only from GET /accounts/me is untouched.
-        .toEqual(['features/account/ChangePasswordScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
+        // TASK 67 - `api/client.ts` now names `/accounts/me/mfa/totp/confirm`, and it is NOT A CALLER AT
+        // ALL: the string is a member of `AUTH_FINAL_401_OPERATIONS`, a declaration about what a 401 on
+        // that operation MEANS, consumed by the session boundary. No request is built here. It appears in
+        // this control precisely because the control's needle is the broad prefix - which is its job: a
+        // literal path reaching a new file is a thing somebody should have to explain, and this is the
+        // explanation.
+        // TWICE for the enrollment screen from task 67: it now names `/accounts/me/mfa/totp` (begin) and
+        // `/accounts/me/mfa/totp/confirm`. Hits, not files - and left as hits rather than de-duplicated,
+        // because the count is the part that makes a new literal visible.
+        .toEqual(['api/client.ts', 'features/account/ChangePasswordScreen.tsx',
+          'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
           'profile/readAccount.ts']);
 
       // And in that one file it is an ARGUMENT, never built. A template literal or a concatenation anywhere

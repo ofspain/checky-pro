@@ -11,6 +11,32 @@ export const AUTH_PUBLIC_OPERATIONS: ReadonlySet<string> = new Set([
   'POST /accounts/password-reset',
 ]);
 
+/**
+ * Bearer-backed operations whose 401 means **"the credential in the body was rejected"**, not "the session is
+ * over" (T67).
+ *
+ * **IT IS NOT A SECOND `AUTH_PUBLIC_OPERATIONS`, AND THAT DISTINCTION IS THE POINT.** A public operation has
+ * two properties fused: it is sent with no bearer, AND its 401 never renews. `POST /accounts/me/mfa/totp/confirm`
+ * needs the second without the first. It carries the tab's token like any authenticated call; what differs is
+ * that the caller also presented a SECOND, independent credential - a TOTP code, in the body - and the server's
+ * 401 is its verdict on that code. `auth/MfaExceptionHandler.java:51-58` says so in the backend's own words:
+ * "401 here means 'the second credential was rejected,' not 'not logged in'".
+ *
+ * **WHY THE SCREEN CANNOT OWN THIS.** `spec/frontend/agents.md:64` is LOCKED: "The client boundary owns
+ * single-flight 401 renewal ... Screens do not reimplement them." A screen catching this 401 and suppressing
+ * the sign-out would be exactly that reimplementation. So the declaration lives here and the mechanism lives
+ * in the boundary; the screen sees `response.ok` and nothing else.
+ *
+ * **MEMBERSHIP HERE IS NECESSARY AND NOT SUFFICIENT.** The boundary also requires that the 401 carry no
+ * `WWW-Authenticate` challenge, because an expired token produces a 401 on this very path too. See
+ * `sessionBoundary.ts`'s `isFinal401` for the measurement that settles it. A reader adding an entry here
+ * should read that function first: this list declares which operations MAY have a final 401, never which
+ * responses are one.
+ */
+export const AUTH_FINAL_401_OPERATIONS: ReadonlySet<string> = new Set([
+  'POST /accounts/me/mfa/totp/confirm',
+]);
+
 export type AuthApi = ReturnType<typeof createAuthClient>;
 
 /**
@@ -35,7 +61,7 @@ export function createAuthApi(boundary: SessionBoundary, rateLimit?: RateLimitNo
   // Registered first on purpose: openapi-fetch runs onResponse in reverse registration order, so the notice runs
   // last and sees the final response, including a 429 on the session boundary's re-send after a renewal.
   if (rateLimit) client.use(rateLimit.middleware);
-  client.use(boundary.middleware(AUTH_PUBLIC_OPERATIONS));
+  client.use(boundary.middleware(AUTH_PUBLIC_OPERATIONS, AUTH_FINAL_401_OPERATIONS));
   return client;
 }
 
@@ -76,6 +102,12 @@ export function createPublicAuthApi(rateLimit?: RateLimitNoticeState): AuthApi {
 export function createOidcApi(boundary: SessionBoundary, rateLimit?: RateLimitNoticeState): OidcApi {
   const client = createOidcClient();
   if (rateLimit) client.use(rateLimit.middleware);
+  // NO final-401 set here, and the asymmetry is deliberate rather than an omission (T67). The paragraph above
+  // explains why these two factories are mirrored rather than generalised, so a silent divergence would read
+  // as an oversight. `oidc.yaml` declares two operations: `POST /oauth2/token`, which is public and whose 401
+  // is already final for the reason given above, and `GET /userinfo`, whose 401 is the resource server
+  // rejecting the tab's token - the one signal the boundary exists to act on. Neither presents a second
+  // credential in a body, so there is nothing here for the set to name.
   client.use(boundary.middleware(OIDC_PUBLIC_OPERATIONS));
   return client;
 }

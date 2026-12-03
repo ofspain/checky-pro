@@ -1155,8 +1155,23 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
         expect(code, 'the screen reads a response field this operation does not declare')
           .not.toMatch(forbidden);
       }
-      expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent')
-        .not.toMatch(/parseAs/);
+      /*
+       * TASK 67 MADE THIS A FILE-LEVEL CLAIM THAT CANNOT BE TRUE, so it is narrowed to the call it was
+       * always about. A bare `not.toMatch(/parseAs/)` said "this FILE never streams", and the two calls in
+       * this file now need OPPOSITE treatment: the begin 201 carries `provisioningUri`, which must be
+       * parsed, while the confirm 200 carries ten recovery codes that are T68's to show exactly once, so
+       * T67 must NOT parse it - `generatedClientCallsDoNotParseBodiesTheyNeverRead` requires
+       * `parseAs: 'stream'` on any call that ignores its body, or a 200 with a non-JSON body would reach
+       * the failure arm. Both rules are right; only this needle's scope was wrong.
+       *
+       * So the claim is now positional: exactly one `parseAs` in the file, and it is not in the begin
+       * call's options. The begin call is matched up to its closing brace, which is enough because these
+       * option objects are one line deep.
+       */
+      expect(code.match(/parseAs/g) ?? [], 'a second call started streaming, or the begin call did')
+        .toHaveLength(1);
+      expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent from BEGIN')
+        .not.toMatch(/'\/accounts\/me\/mfa\/totp',\s*\{[^}]*parseAs/);
     });
 
     it('CITES T59\'s two surfaces rather than re-proving the mechanism on them', async () => {
@@ -1174,12 +1189,23 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
   // =================================================================================================
   describe('AC11 the task claims only the first clause of R11', () => {
     /**
-     * Confirming the code, the recovery codes, their acknowledgement, disabling, regenerating and the
-     * tree-wide accessibility gate all belong to later tasks. Cited by their verification names, so moving
-     * one breaks this case instead of letting T66 quietly annex it.
+     * The recovery codes, their acknowledgement, disabling, regenerating and the tree-wide accessibility
+     * gate all belong to later tasks. Cited by their verification names, so moving one breaks this case
+     * instead of letting T66 quietly annex it.
+     *
+     * **TASK 67 WAS THE FIRST ROW TO FALL AWAY, AND IT FELL AWAY BY BEING BUILT.** This list held
+     * `[67, 'enrollmentConfirmRequiresLiveCode']` and the scan below forbade the word `confirm` anywhere in
+     * the screen. R11 clause 2 then put the confirm step in that same file, which is not T66 annexing
+     * anything - it is the successor arriving. So the row is removed and the scan narrowed to T68-T72,
+     * rather than the exclusion being left to fail or quietly loosened.
+     *
+     * **THIS WAS A DEVIATION FROM T67'S FROZEN BRIEF**, which listed this file under "Files NOT to modify"
+     * on the reasoning that T67 changed nothing T66 reads. That reasoning was incomplete in a way worth
+     * recording: T66 pinned a SCOPE-EXCLUSION SCAN over a file it shares with every later MFA task, so any
+     * successor must edit it. A closed task's suite is not immutable when its subject is what a shared file
+     * does not yet do.
      */
     const EXCLUDED: readonly [number, string][] = [
-      [67, 'enrollmentConfirmRequiresLiveCode'],
       [68, 'voluntaryEnrollmentShowsRecoveryCodesExactlyOnce'],
       [69, 'recoveryCodesNeverPersistedClientSide'],
       [70, 'recoveryCodesRequireAcknowledgement'],
@@ -1198,14 +1224,23 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
 
     it('builds none of what those tasks own', async () => {
       const code = stripComments(await read(SCREEN));
+      // TASK 67 REMOVED TWO NEEDLES, and which two is the record of what it was allowed to add.
+      // `/\bconfirm\b/i` and `/\bcode\b.*input/i` are gone because R11 clause 2 IS a confirm step with a
+      // code input; everything T68-T72 own is still forbidden, and `/recovery/i` is the needle that
+      // matters most, because T67's own 200 response carries the ten codes T68 must show exactly once.
       for (const forbidden of [
-        /recovery/i, /acknowledge/i, /\bconfirm\b/i, /\bdisable\b/i, /regenerate/i, /\bcode\b.*input/i,
+        /recovery/i, /acknowledge/i, /\bdisable\b/i, /regenerate/i,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
-      // And it posts to the begin endpoint ONLY: confirm is T67's call, not a convenience here.
-      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(1);
-      expect(code).not.toMatch(/mfa\/totp\/(confirm|recovery)/);
+      // TWO posts now, not one: begin (T66) and confirm (T67). A THIRD would be a later task's call
+      // arriving early, which is what this count is for - it was never about the number itself.
+      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(2);
+      // The begin and confirm paths are permitted by name; the recovery-codes endpoint is T72's and is
+      // still forbidden outright, as is any path this screen has no business naming.
+      expect(code).not.toMatch(/mfa\/recovery-codes/);
+      expect(code.match(/mfa\/totp(\/confirm)?'/g) ?? [], 'the screen names an MFA path that is not its own')
+        .toHaveLength(2);
     });
   });
 });

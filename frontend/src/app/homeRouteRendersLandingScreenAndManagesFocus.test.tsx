@@ -351,8 +351,8 @@ describe('AC7 the instruments this task was obliged to grow', () => {
     // GROWN AGAIN BY TASK 50, which added one render site and no primitive, so the union moved by one to 24
     // - and this is one of FOUR files holding that number, which is why a task bumping it in only some of
     // them leaves the rest failing rather than silently stale. That is the pin working.
-    expect(source, 'the union pin no longer says twenty-nine, so a render site or a primitive is unpinned')
-      .toMatch(/\.toBe\(29\)/);   // TASK 55 - one render site, no primitive: 14 + 13 = 27.
+    expect(source, 'the union pin no longer says thirty, so a render site or a primitive is unpinned')
+      .toMatch(/\.toBe\(30\)/);   // TASK 55 - one render site, no primitive: 14 + 13 = 27.
   });
 
   it('names home in the attached-element pin, which is read from the route table itself', () => {

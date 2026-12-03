@@ -298,6 +298,28 @@ export const en = {
     // The contract declares ONE response for this operation, a 201, so there is no server copy to show
     // and no `type` to read - this line is the only honest one for every failure. See the screen's header.
     beginFailureMessage: 'Your setup code could not be prepared. Please try again.',
+    // TASK 67 - R11's second clause, the confirm step.
+    //
+    // NOT 'Code' OR 'Six-digit code'. The contract's `TotpCodeRequest` bounds `code` at `maxLength: 20`
+    // with no `minLength` and no `pattern`, so the client may not promise six of anything; and a bare
+    // 'Code' names the field after its data type rather than after where the visitor gets it, which is the
+    // one thing they need to know at this point in the flow.
+    totpCodeLabel: 'Code from your authenticator app',
+    confirmAction: 'Confirm',
+    confirming: 'Checking your code…',
+    // ONE LINE FOR FOUR FAILURES, AND IT MAY NOT BLAME THE CODE. `auth.yaml` declares a single 200 for
+    // this operation while the server can answer 400 (blank), 401 (wrong or stale code), 404 (no pending
+    // enrollment) and 409 (already confirmed) - and there is no declared `type` to tell them apart with.
+    // For 404 and 409 the code was never the problem, so 'That code was not accepted' would be false in
+    // two of the four cases it covers. This sentence therefore reports the OUTCOME and offers both of the
+    // two routes out, because which one applies depends on a distinction the client cannot see.
+    confirmFailureMessage: 'We could not confirm your setup. Check the code in your authenticator app and '
+      + 'try again, or start the setup again.',
+    // IT SAYS THE APP IS SET UP AND STOPS THERE. The 200 carries ten recovery codes, and showing them
+    // exactly once is T68's - so this line must be a complete, truthful account of what happened without
+    // referring to them, or it would either leak T68's subject or promise something this screen does not
+    // deliver.
+    confirmSuccessMessage: 'Your authenticator app is set up.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

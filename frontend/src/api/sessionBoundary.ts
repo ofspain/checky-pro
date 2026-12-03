@@ -26,8 +26,15 @@ export interface SessionBoundary {
   /**
    * Middleware for one generated client. `publicOperations` holds the contract's `security: []` operations as
    * `"<METHOD> <schemaPath>"`: they are sent without a bearer and their 401 never renews.
+   *
+   * `final401Operations` is the OTHER half of that pair, and T67 is why it exists. A public operation has two
+   * properties bolted together - no bearer, and no renewal on 401 - and `POST /accounts/me/mfa/totp/confirm`
+   * needs the second WITHOUT the first: it carries the tab's token, and its 401 means "the TOTP code in the
+   * body was rejected", not "the session is over". Listed operations are still sent with a bearer; only the
+   * meaning of their 401 changes, and only when the response looks like the application speaking rather than
+   * the resource server (see `isFinal401`). Optional, so a caller with no such operation passes nothing.
    */
-  middleware(publicOperations: ReadonlySet<string>): Middleware;
+  middleware(publicOperations: ReadonlySet<string>, final401Operations?: ReadonlySet<string>): Middleware;
 }
 
 class RenewalTimeoutError extends Error {
@@ -79,12 +86,42 @@ export function createSessionBoundary(
     return attempt;
   }
 
-  function middleware(publicOperations: ReadonlySet<string>): Middleware {
+  function middleware(publicOperations: ReadonlySet<string>, final401Operations?: ReadonlySet<string>): Middleware {
     const pending = new Map<
       string,
       { clone: Request | null; tokenUsed: string | null; waitedOnFailedRenewal: boolean }
     >();
     const isPublic = (request: Request, schemaPath: string) => publicOperations.has(`${request.method} ${schemaPath}`);
+
+    /**
+     * Is THIS 401 the application rejecting a credential the caller put in the body, rather than the resource
+     * server rejecting the tab's token? Two terms, and both are load-bearing.
+     *
+     * **THE OPERATION ALONE CANNOT ANSWER IT**, which is the whole reason this function exists rather than a
+     * one-line `has()`. Two unrelated causes produce a 401 on `POST /accounts/me/mfa/totp/confirm`: a wrong
+     * TOTP code, from a `@RestControllerAdvice` returning a problem document; and an expired access token,
+     * from the resource-server filter, before the dispatcher is ever reached. An operation-keyed rule treats
+     * them alike, so the moment a token expires mid-enrollment the visitor is told their code was not
+     * accepted, types a freshly generated and perfectly live one, and is told the same thing again -
+     * permanently. That is a worse failure than the wrong sign-out this parameter was added to prevent.
+     *
+     * **THE SECOND TERM IS A HEADER, AND THAT IS NOT AN OPTIMISATION.** T31 measured both shapes against the
+     * running auth service on 2026-10-31 and recorded the result in
+     * `profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx:1917-1920`: a malformed bearer answers
+     * `401` with an **empty body** and its detail in `WWW-Authenticate: Bearer error="invalid_token", ...`.
+     * `token/SecurityChainsConfig.java:88` registers `oauth2ResourceServer` with no custom
+     * `authenticationEntryPoint`, so that is Spring's default entry point answering, and it answers that way
+     * for every bearer-backed path. Reading the BODY to tell the two apart would consume a stream the caller
+     * then needs - `openapi-fetch` hands this middleware the live `Response`, and every screen parses its own
+     * - so a header test keeps this function incapable of breaking an unrelated screen.
+     *
+     * **IT FAILS TOWARD THE OLD BEHAVIOUR.** An unlisted operation, or a 401 carrying a challenge, falls
+     * through to renew, which is what every 401 did before this parameter existed. The new branch can only be
+     * reached deliberately.
+     */
+    const isFinal401 = (request: Request, schemaPath: string, response: Response) =>
+      final401Operations?.has(`${request.method} ${schemaPath}`) === true
+      && !response.headers.has('www-authenticate');
     const setBearer = (request: Request, token: string | null) => {
       if (token) request.headers.set('Authorization', `Bearer ${token}`);
       else request.headers.delete('Authorization');
@@ -113,6 +150,11 @@ export function createSessionBoundary(
         const entry = pending.get(id);
         pending.delete(id);
         if (!entry || response.status !== 401 || isPublic(request, schemaPath)) return response;
+        // T67. Before any renewal: a 401 that is the application rejecting a body credential is FINAL, and is
+        // handed back to the caller untouched. Placed after the public check rather than before it so the two
+        // sets cannot overlap in effect - a public operation's 401 was already final, and listing one here
+        // would be a contradiction a reader should not have to resolve.
+        if (isFinal401(request, schemaPath, response)) return response;
 
         // A different current token means a renewal already completed after this request was sent.
         if (entry.tokenUsed === tokens.current()) {

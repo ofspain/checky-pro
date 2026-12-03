@@ -251,30 +251,94 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'mfa',
-    count: 8,
+    // TASK 67 raised this from 8 to 22 by adding the confirm step: five more catalogue keys, a second
+    // contract path, and the id tying the failure line to the field. Counted with this scan's own regex
+    // over the stripped source, never estimated. Still behind the session gate, still no login challenge.
+    count: 22,
     why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
       + 'Behind the session gate, with no credential input and no challenge.',
   },
   {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'totp',
-    count: 1,
-    why: 'task 66: the contract path `/accounts/me/mfa/totp`. Naming the endpoint it calls.',
+    count: 5,
+    why: 'task 66: the contract path `/accounts/me/mfa/totp`. TASK 67 adds `.../confirm` and the '
+      + '`TotpCodeField` it renders - five, because `TotpCodeField` itself contains `totp`, in the import, '
+      + 'the element and the ref type. Naming the endpoints it calls and the field it shows.',
   },
   {
     file: 'i18n/catalogue.ts',
     hit: 'mfa',
-    count: 1,
-    why: 'task 66: the `mfa` catalogue GROUP name. A group name is not copy - no visitor reads it.',
+    count: 2,
+    why: 'task 66: the `mfa` catalogue GROUP name. A group name is not copy - no visitor reads it. '
+      + 'TASK 67 ADDS AN ACCIDENT RATHER THAN A MENTION, and the needle is why: `mfa` here is UNBOUNDED, '
+      + 'and `confirmFailureMessage` contains `mFa` - confir|mFa|ilureMessage. That is the defect class '
+      + 'T31 fixed for `tfa` by left-bounding it after it matched inside `ReadAccountFailure`. `mfa` is '
+      + 'deliberately NOT bounded here, because unboundedness is what would catch a camelCase '
+      + '`signInMfaRequired`, the shape this scan most needs to see. So the false positive is documented '
+      + 'and carried rather than bounded away, and this row holds two for one real mention.',
   },
   {
     file: 'i18n/catalogue.ts',
     hit: 'authenticator',
-    count: 3,
+    // TASK 67 adds three: the code field's label, the confirm failure line and the success line. Same
+    // reason as task 66's three - the visitor has to be told which app to open, and then that it worked.
+    count: 6,
     why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
       + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
       + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
       + 'claim this file exists to hold.',
+  },
+  {
+    file: 'i18n/catalogue.ts',
+    hit: 'totp',
+    count: 1,
+    why: 'task 67: the `mfa.totpCodeLabel` KEY. Its value names no factor - "Code from your authenticator '
+      + 'app" - and a key is not copy.',
+  },
+  /*
+   * TASK 67's FOUR NEW FILES. R11 clause 2 requires a live code to confirm, so a code field must exist and
+   * the confirm operation's 401 must mean something other than "your session ended". Both obligations put
+   * MFA vocabulary into files that had none, and none of it is a login challenge: the field sits behind the
+   * session gate, the declaration is a statement about an enrollment endpoint, and SAS still owns every
+   * credential step at sign-in.
+   */
+  {
+    file: 'api/client.ts',
+    hit: 'mfa',
+    count: 1,
+    why: 'task 67: `AUTH_FINAL_401_OPERATIONS` names `POST /accounts/me/mfa/totp/confirm`. NOT A CALLER - '
+      + "no request is built here; the string declares that this operation's 401 means the TOTP code in "
+      + 'the body was rejected, which `agents.md:64` puts at the boundary rather than in a screen.',
+  },
+  {
+    file: 'api/client.ts',
+    hit: 'totp',
+    count: 1,
+    why: 'task 67: the same single string, counted once per needle.',
+  },
+  {
+    file: 'app/ui/TotpCodeField.tsx',
+    hit: 'totp',
+    count: 2,
+    why: "task 67: the primitive's own name, in its `export const` and its function name. It is named for "
+      + 'the factor it carries, because a field named for nothing would be worse than this scan is good.',
+  },
+  {
+    file: 'app/ui/TotpCodeField.tsx',
+    hit: 'one-time',
+    count: 1,
+    why: 'task 67: `autoComplete="one-time-code"`. THE STRONGEST HIT IN THIS TABLE AND THE MOST DEFENSIBLE '
+      + 'ONE - the attribute tells the browser and the OS that this value is single-use, so it is not '
+      + 'offered for storage as a reusable credential the way a password would be. Omitting it would make '
+      + 'the field less safe and this scan quieter, which is the wrong trade. The credential table below '
+      + 'carries the L2 argument in full.',
+  },
+  {
+    file: 'app/ui/index.ts',
+    hit: 'totp',
+    count: 2,
+    why: 'task 67: the barrel exports `TotpCodeField` from `./TotpCodeField`. Two hits, one per spelling.',
   },
   {
     file: 'auth/authorizeRequest.ts',
@@ -403,6 +467,44 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + "(`security: []`). The row task 50 added warned that \"every place a form is mounted has to be "
       + 'named here" - this is the third time that has been true, and the second time a task knew it in '
       + 'advance rather than finding out from a red suite.',
+  },
+  /*
+   * TASK 67 PAID THE PRICE THIS TABLE'S EMPTY ROW WAS WRITTEN TO CHARGE.
+   *
+   * The case below says an `autoComplete="one-time-code"` input "is a second factor" and that "the table
+   * must not grow one quietly - a row added here is a different claim from a row added for `<form>`, and
+   * this case is what makes adding one a visible edit". This IS that visible edit, and the mechanism worked
+   * as designed: nothing in T67's frozen brief predicted this file, and the scan is what found it.
+   *
+   * **WHY L2 IS UNTOUCHED, WHICH IS THE WHOLE CLAIM.** L2 is about interactive LOGIN - "Password, TOTP, and
+   * recovery-code steps run in the Spring Authorization Server flow". This field is not a login step by any
+   * reading: it runs inside an already-authenticated session behind `RequireSession`, it creates no
+   * session, it builds no authorization request, it presents a bearer rather than obtaining one, and the
+   * code it carries authenticates nobody - it PROVES POSSESSION of a secret the server issued seconds
+   * earlier, which is what makes a pending enrollment confirmable. R11 requires it in those words:
+   * "require a live code to confirm". L5 assigns the wizard to the SPA in those words too. A scan that
+   * refused this would be refusing the specification.
+   *
+   * **AND THE SIGN-IN SURFACES ARE STILL PROVED CLEAN BY A DIFFERENT CASE**, not by this table's silence:
+   * the DOM scan in this suite mounts the sign-in screen and asserts no credential input appears in it, so
+   * a sign-in screen rendering `TotpCodeField` fails there regardless of this row.
+   */
+  {
+    file: 'app/ui/TotpCodeField.tsx',
+    what: 'an `autoComplete="one-time-code"` input',
+    count: 1,
+    why: 'TASK 67. The FIRST row of this shape, and the reason the shape had an empty row rather than no '
+      + 'row at all. See the block comment above for why L2 is untouched. The attribute is set INSIDE the '
+      + 'primitive (rule 2), so no consumer can ask for it and no other file in the bundle spells it.',
+  },
+  {
+    file: 'features/mfa/MfaEnrollmentScreen.tsx',
+    what: 'a form element',
+    count: 1,
+    why: "TASK 67. The EIGHTH `<Form>` render site and the second behind the session gate, on task 50's "
+      + 'terms: the pattern is case-insensitive, so mounting the primitive counts. R11 clause 2 REQUIRES '
+      + 'this form - a confirm step with no input is not a confirm step - and the request goes to '
+      + '`/accounts/me/mfa/totp/confirm` with a bearer, not to any authorization endpoint.',
   },
 ];
 
@@ -987,7 +1089,9 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // row describes a tree that REALLY HAS one form element in that file, so a row added to silence this
     // scan without the screen existing - or with the wrong count - fails here rather than excusing something.
     // SEVEN at task 55, which added the first row behind the session gate.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(7);
+    // NINE at task 67: the eighth `<Form>` site, and the first one-time-code row this table has ever
+    // carried - the row the case below was written to make a visible edit rather than a quiet one.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(9);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {
@@ -996,9 +1100,17 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // `current-password`/`new-password` is the browser being told to fill a LOGIN credential. Registration
     // needs neither, so the table must not grow one quietly - a row added here is a different claim from a
     // row added for `<form>`, and this case is what makes adding one a visible edit.
+    //
+    // TASK 67 TURNED TWO EMPTY ROWS INTO ONE, AND THE SURVIVOR IS THE HALF THAT MATTERS. R11 clause 2
+    // requires a live code to confirm an enrollment, so the one-time-code shape now has exactly one
+    // permitted row, argued in full where it sits. What is still asserted EMPTY is
+    // `current-password`/`new-password` - the browser being told to fill a LOGIN credential - and that is
+    // the shape L2 is really about: no screen in this bundle asks a password manager for a sign-in
+    // credential, because sign-in does not happen in this bundle. This case's job is unchanged; one of its
+    // two negatives has been spent, deliberately, by the task the spec required to spend it.
     const excusedShapes = new Set(PERMITTED_CREDENTIAL_HITS.map((row) => row.what));
     expect([...excusedShapes].sort(), 'the credential table now excuses a login-credential shape')
-      .toEqual(['a form element', 'a password input']);
+      .toEqual(['a form element', 'a password input', 'an `autoComplete="one-time-code"` input']);
     // And no production file carries either shape today, which is what the empty rows are claiming.
     const hits = (await credentialHits()).filter((hit) => !excusedShapes.has(hit.what));
     expect(hits).toEqual([]);
@@ -1545,6 +1657,14 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.qrAccessibleName', why: 'task 66: what a screen reader reads in place of the QR.' },
     { key: 'mfa.submitting', why: 'task 66: flagged on the KEY grammar; the value names no factor.' },
     { key: 'mfa.beginFailureMessage', why: 'task 66: flagged on the KEY grammar; the value is generic.' },
+    // TASK 67's five (R11 clause 2). Every `mfa.` key is flagged by the group name alone, so what matters
+    // is the VALUE, and three of these five name the authenticator app on purpose: the visitor must be
+    // told which app to open, what to re-check, and that it worked.
+    { key: 'mfa.totpCodeLabel', why: 'task 67: "Code from your authenticator app" - names the app to open.' },
+    { key: 'mfa.confirmAction', why: 'task 67: flagged on the KEY grammar; the value is "Confirm".' },
+    { key: 'mfa.confirming', why: 'task 67: flagged on the KEY grammar; the value names no factor.' },
+    { key: 'mfa.confirmFailureMessage', why: 'task 67: one line for four server failures; names the app to re-check.' },
+    { key: 'mfa.confirmSuccessMessage', why: 'task 67: the whole outcome, with no recovery code in it - T68 owns those.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

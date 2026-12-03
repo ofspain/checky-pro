@@ -20,6 +20,14 @@
  * folder and `screensRenderThroughDesignSystemPrimitivesOnly` rejected it by name, which is the half of
  * this layer's contract that a type cannot hold. Still none of the seven is rendered anywhere.
  *
+ * **TASK 67 IS THE SAME SCREEN ASKING AGAIN, AND THIS TIME FOR AN ITEM FROM THE LIST.** R11's second clause
+ * requires a live code to confirm the enrollment T66 begins, so `TotpCodeField` is here - a FORM FIELD,
+ * which is the one entry on the list of seven this header says a library is not needed for, "because its
+ * accessibility is a `<label for>` and an `id`". So the prediction has now been met twice by one screen,
+ * once outside the list and once inside it, and the conclusion is unchanged: nothing in this application
+ * renders a dialog, dropdown, popover, menu, tooltip, tab set or table, and the sized two-element
+ * exception in the design-system suite grows from four rows to five rather than being loosened.
+ *
  * THREE RULES HOLD THE LAYER TOGETHER, and each is enforced by a type rather than by a convention:
  *
  *   1. **No primitive accepts `className` or `style`.** Not optional, not ignored - absent from the type. A
@@ -53,3 +61,4 @@ export { SubmitButton } from './SubmitButton';
 export { Surface } from './Surface';
 export { Text } from './Text';
 export { TextLink } from './TextLink';
+export { TotpCodeField } from './TotpCodeField';

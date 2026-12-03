@@ -237,6 +237,16 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.qrAccessibleName', why: 'task 66: the accessible name a screen reader reads for the QR.' },
   { key: 'mfa.submitting', why: 'task 66: the key is in the mfa. group; its VALUE names no factor.' },
   { key: 'mfa.beginFailureMessage', why: 'task 66: the key is in the mfa. group; its VALUE is generic.' },
+  /*
+   * TASK 67's five, on exactly task 66's terms: every one is copy on a screen reachable only behind the
+   * session gate, and all five are in the `mfa.` group, so the scoped claim over `SIGN_IN_SCOPED_PREFIXES`
+   * - that a FAILED SIGN-IN mentions none of this - is untouched.
+   */
+  { key: 'mfa.totpCodeLabel', why: 'task 67: "Code from your authenticator app". The visitor has to be told which app to open.' },
+  { key: 'mfa.confirmAction', why: 'task 67: the key is in the mfa. group; its VALUE is "Confirm".' },
+  { key: 'mfa.confirming', why: 'task 67: the key is in the mfa. group; its VALUE names no factor.' },
+  { key: 'mfa.confirmFailureMessage', why: 'task 67: one line for four server failures; it names the app to re-check and blames no code.' },
+  { key: 'mfa.confirmSuccessMessage', why: 'task 67: "Your authenticator app is set up." No recovery code in it - T68 owns those.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {
@@ -1246,8 +1256,17 @@ describe('AC6: no production file or directory is named for enrollment', () => {
    * **WHAT IS KEPT, AND IT IS THE PART THAT MATTERS.** This suite's subject is that a SAS refusal for an
    * unenrolled privileged account is indistinguishable from a wrong password. That claim lives on the
    * sign-in surfaces, and nothing here relaxes it: `auth/` remains absolutely forbidden from naming
-   * enrollment, and the two permitted paths are both under `features/mfa/`, behind the session gate. A new
-   * `auth/EnrollMfaScreen.tsx` still fails this case, which the control below proves.
+   * enrollment. A new `auth/EnrollMfaScreen.tsx` still fails this case, which the control below proves.
+   *
+   * **TASK 67 BROKE THE SENTENCE THAT SAID THE PERMITTED PATHS ARE ALL UNDER `features/mfa/`**, so the
+   * sentence is corrected rather than left standing. `app/ui/TotpCodeField.tsx` is a design-system
+   * primitive, and the layer's rule is that a screen may not render an element itself - so R11's code input
+   * HAS to live in `app/ui/`, where nothing is behind the session gate because primitives are behind
+   * nothing. What replaces the gate as this row's guarantee is a different instrument in a different file:
+   * `loginChallengeRunsInsideSasFlowAndResumesAtCallback`'s credential scan mounts the sign-in screen and
+   * asserts no credential input appears in its DOM, so a sign-in surface rendering this field fails there.
+   * The locality argument is weaker here than for the two `features/mfa/` rows, and saying so is better
+   * than a row that implies a gate it does not have.
    */
   const PERMITTED_PATHS: ReadonlyArray<{ path: string; why: string }> = [
     {
@@ -1258,6 +1277,14 @@ describe('AC6: no production file or directory is named for enrollment', () => {
       path: 'features/mfa/qr/encodeQr.ts',
       why: "task 66: the local QR encoder. Its NAME does not name enrollment; the path does, via the "
         + 'feature folder. L9 forbids a hosted QR service, so this file has to exist somewhere.',
+    },
+    {
+      path: 'app/ui/TotpCodeField.tsx',
+      why: 'task 67: R11 clause 2 requires a live code to confirm, and the design-system layer forbids a '
+        + 'screen rendering an `<input>` of its own, so the field must be a primitive. The FIRST permitted '
+        + 'row outside `features/mfa/` - see the header for what guarantees it in place of the session '
+        + 'gate. It names TOTP because that is the factor it carries; a field named for nothing would be '
+        + 'worse than this scan is good.',
     },
   ];
 
