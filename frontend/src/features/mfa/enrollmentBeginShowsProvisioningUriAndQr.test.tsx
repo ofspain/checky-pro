@@ -216,8 +216,15 @@ function placementPath(version: number): [number, number][] {
   return path;
 }
 
-/** Decode a QR matrix (quiet zone already stripped) back to its byte-mode payload. Throws, never guesses. */
-function decodeQr(modules: readonly boolean[][]): string {
+/**
+ * The DATA CODEWORDS a symbol carries, de-interleaved and in block order.
+ *
+ * Split out of `decodeQr` so one case can pin the bitstream itself: the mode indicator, the character-count
+ * field, the terminator, the bit packing and **the order of the pad codewords**. The pad bytes are
+ * completely invisible to a round trip - the reader stops after `length` bytes and never looks at them - so
+ * swapping `0xEC` and `0x11` would otherwise be a mutation with nothing to kill it.
+ */
+function decodeCodewords(modules: readonly boolean[][]): number[] {
   const size = modules.length;
   if ((size - 17) % 4 !== 0) throw new Error(`decode: ${size} is not a QR size`);
   const version = (size - 17) / 4;
@@ -253,7 +260,13 @@ function decodeQr(modules: readonly boolean[][]): string {
       }
     }
   }
-  const codewords = out.flat();
+  return out.flat();
+}
+
+/** Decode a QR matrix (quiet zone already stripped) back to its byte-mode payload. Throws, never guesses. */
+function decodeQr(modules: readonly boolean[][]): string {
+  const codewords = decodeCodewords(modules);
+  const version = (modules.length - 17) / 4;
 
   const mode = codewords[0] >> 4;
   if (mode !== 0b0100) throw new Error(`decode: mode ${mode.toString(2)} is not byte mode`);
@@ -577,6 +590,24 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       expect(maskPenalty(withFinder)).toBe(184 + 279 + 40 + 90);
     });
 
+    /**
+     * **THE BITSTREAM, HAND-DERIVED, AND THE ONLY CASE THAT CAN SEE THE PAD BYTES.** A one-byte payload
+     * `'A'` at version 1 is `0100` (byte mode) + `00000001` (one character) + `01000001` + `0000`
+     * (terminator) = 24 bits = `0x40 0x14 0x10`, and version 1 at level M holds 16 data codewords, so the
+     * remaining thirteen are pad - alternating from `0xEC`.
+     *
+     * Every other case here is blind to those thirteen bytes, because the reader stops after `length`
+     * bytes and never looks further. Swapping the two pad codewords would be a defect with nothing at all
+     * to detect it, which is why this case exists rather than a round trip standing in for it.
+     */
+    it('packs the bitstream and the pad codewords exactly as the standard lays them out', () => {
+      const codewords = decodeCodewords(encodeQr('A').modules);
+      expect(codewords).toEqual([
+        0x40, 0x14, 0x10,
+        0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec,
+      ]);
+    });
+
     it('chooses a mask in range and records the one it actually applied', () => {
       for (const issuer of ISSUERS) {
         const matrix = encodeQr(uriFor(issuer.name));
@@ -780,6 +811,24 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       expect(sent[0].path).toBe(ENDPOINT);
       expect(sent[0].method).toBe('POST');
       expect(sent[0].authorization).toBe(`Bearer ${TOKEN}`);
+    });
+
+    /**
+     * **THE CONTROL THAT STOPS THE RECORDER REPORTING A CONSTANT.** Asserting the header equals
+     * `Bearer <TOKEN>` is satisfied just as well by a transport that invents the string, and the case above
+     * could not tell the difference. Retaining a different token has to move the recorded value, which it
+     * can only do if the value came off the request.
+     */
+    it('carries THIS tab\'s token, not a constant the recorder made up', async () => {
+      clearAccessToken();
+      retainAccessToken('a-different-token-entirely');
+      const { sent } = installTypedTransport(uriFor(ISSUERS[0].name));
+      const container = await arrive(MFA_PATH);
+      await settleUntil(() => symbol(container) !== null);
+
+      expect(sent).toHaveLength(1);
+      expect(sent[0].authorization).toBe('Bearer a-different-token-entirely');
+      expect(sent[0].authorization).not.toBe(`Bearer ${TOKEN}`);
     });
 
     it('declares the path through the generated client rather than assembling a URL', async () => {
