@@ -65,9 +65,25 @@ const ACCOUNT_STATES: readonly StateFixture[] = [
  * separable; conflating them would let a contract regression hide behind a passing render.
  */
 const SURFACES = [
-  { route: PASSWORD_RESET_REQUEST_PATH, endpoint: '/accounts/password-reset-request', readsResponse: false },
-  { route: RESEND_VERIFICATION_PATH, endpoint: '/accounts/resend-verification', readsResponse: false },
-  { route: REGISTER_PATH, endpoint: '/accounts', readsResponse: true },
+  {
+    route: PASSWORD_RESET_REQUEST_PATH,
+    endpoint: '/accounts/password-reset-request',
+    readsResponse: false,
+    outcome: (_fixture: StateFixture) => en.passwordResetRequest.acknowledgedHeading,
+  },
+  {
+    route: RESEND_VERIFICATION_PATH,
+    endpoint: '/accounts/resend-verification',
+    readsResponse: false,
+    outcome: (_fixture: StateFixture) => en.resend.acknowledgedHeading,
+  },
+  {
+    route: REGISTER_PATH,
+    endpoint: '/accounts',
+    readsResponse: true,
+    // register stays on the form and shows the server's sentence, so ITS outcome marker is the detail.
+    outcome: (fixture: StateFixture) => fixture.detail,
+  },
 ] as const;
 
 const T29_SUITE = 'auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx';
@@ -242,9 +258,19 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // THE POSITIVE HALF. Identical-and-non-empty would still pass if all five showed a failure line, so
       // the acknowledged copy is named: a 400 must be acknowledged exactly as a 200 is, because
       // openapi-fetch RESOLVES for every HTTP answer and these handlers ignore what it resolved with.
-      const reset = await drive(PASSWORD_RESET_REQUEST_PATH, problem(ACCOUNT_STATES[3]));
-      expect(reset.text).toContain(en.passwordResetRequest.acknowledgedHeading);
-      expect(reset.text).not.toContain(en.passwordResetRequest.unsent);
+      for (const surface of SURFACES.filter((s) => !s.readsResponse)) {
+        const arrival = await drive(surface.route, problem(ACCOUNT_STATES[3]));
+        expect(arrival.text, `${surface.route} did not acknowledge a 400 the way it acknowledges a 200`)
+          .toContain(surface.outcome(ACCOUNT_STATES[3]));
+        if (mounted) {
+          const { root, container } = mounted;
+          await act(async () => { root.unmount(); });
+          container.remove();
+          mounted = undefined;
+        }
+      }
+      expect((await drive(PASSWORD_RESET_REQUEST_PATH, problem(ACCOUNT_STATES[3]))).text)
+        .not.toContain(en.passwordResetRequest.unsent);
     });
 
     it('register keeps its redirect target, DOM shape and styling identical across all five', async () => {
@@ -375,12 +401,25 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
   describe('AC5: every outcome is reached with the clock at zero', () => {
     it.each(SURFACES.map((s) => [s.route, s] as const))(
       '%s shows its outcome without advancing any timer', async (_route, surface) => {
+        /*
+         * **THE FIRST VERSION OF THIS CASE MEASURED NOTHING, AND THE HARNESS PROVED IT.** It asserted
+         * `outcome.text.length > 20`, which passes on the form's own heading and field labels **whether or
+         * not the outcome ever arrived**. TR-T58-5 defers the acknowledgement behind a `setTimeout` - the
+         * exact regression L4's "No lockout timers" forbids - and killed only the acknowledgement case,
+         * not one AC5 case.
+         *
+         * So the assertion is now the surface's OWN outcome marker: the acknowledged heading for the two
+         * forms, and the server's sentence for register, which stays on the form. A length is not an
+         * outcome, and T41's phase-11 F3 lesson - sameness is not correctness - has a sibling here:
+         * PRESENCE OF TEXT IS NOT PRESENCE OF THE OUTCOME.
+         */
         vi.useFakeTimers();
         try {
-          const outcome = await drive(surface.route, problem(ACCOUNT_STATES[3]));
-          expect(outcome.text.length,
+          const fixture = ACCOUNT_STATES[3];
+          const outcome = await drive(surface.route, problem(fixture));
+          expect(outcome.text,
             `${surface.route} deferred its outcome behind a timer, which L4 forbids (no lockout timers)`)
-            .toBeGreaterThan(20);
+            .toContain(surface.outcome(fixture));
         } finally {
           vi.useRealTimers();
         }
