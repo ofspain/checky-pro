@@ -238,9 +238,15 @@ MUTANTS = [
      FIELD, "      <label htmlFor={id} className=", "      <label className=", "own"),
 
     # --- THE COPY ----------------------------------------------------------------------------------
-    ("TR-T67-28 CANARY: the confirm action's label becomes 'Submit'. A surviving canary means the "
-     "instrument is inert - every state-specific copy assertion in AC13 reads this key",
-     CATALOGUE, "    confirmAction: 'Confirm',", "    confirmAction: 'Submit',", "own"),
+    ("TR-T67-28 CANARY: the submit control renders the HEADING's words instead of the confirm action's. "
+     "A surviving canary means the instrument is inert. REPLACED AFTER THE FIRST RUN: the original "
+     "canary edited `mfa.confirmAction` in the catalogue, and this suite compares every rendered string "
+     "to `en.mfa.*` BY DESIGN - so a catalogue edit changes both sides of the assertion and is invisible "
+     "to it. It was killed, in T66's suite, by the literal 'Submit' appearing in `SubmitButton.tsx`: an "
+     "ACCIDENT, and a canary that passes by accident proves nothing about this instrument. This one is "
+     "read by AC13's per-state case, which is where a canary belongs",
+     SCREEN, "            <SubmitButton>{t('mfa.confirmAction')}</SubmitButton>",
+     "            <SubmitButton>{t('mfa.heading')}</SubmitButton>", "own"),
 
     ("TR-T67-29 the failure line BLAMES THE CODE - 'That code was not accepted' - which is false for "
      "two of the four statuses it covers: 404 means no pending enrollment and 409 means it is already "

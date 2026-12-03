@@ -6,7 +6,8 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_BASENAME, appRoutes, MFA_PATH, SIGN_IN_PATH } from '../../app/routes';
-import { AUTH_FINAL_401_OPERATIONS } from '../../api/client';
+import { AUTH_FINAL_401_OPERATIONS, createAuthApi } from '../../api/client';
+import { createSessionBoundary } from '../../api/sessionBoundary';
 import { accessToken, clearAccessToken, retainAccessToken } from '../../auth/accessToken';
 import { takeSignInNotice } from '../../auth/signInNotice';
 import { resetTabSessionBoundary } from '../../auth/tabSession';
@@ -432,6 +433,34 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       expect(rejected.container.textContent).not.toContain(en.signIn.sessionEnded);
       expect(router?.state.location.pathname).toBe(`${APP_BASENAME}/${MFA_PATH}`);
     });
+
+    it('scopes the rule to the OPERATION, not to the client: another 401 on the same client still renews',
+      async () => {
+        /*
+         * THE MUTATION HARNESS ASKED FOR THIS CASE. TR-T67-5 replaces the set membership test with
+         * `final401Operations !== undefined`, so EVERY 401 on the auth client becomes final - an expired
+         * token on `/accounts/me` would stop renewing, and the tab would sit there showing stale data
+         * instead of recovering or signing out. Six boundary suites catch it; THIS suite caught nothing,
+         * because every 401 it produces is on the confirm path. A suite that cannot tell "this operation"
+         * from "this client" has not measured the scoping, and the scoping is half of D1.
+         *
+         * Driven at the CLIENT rather than through the screen, because the screen calls two operations and
+         * neither is a third one to compare against. The boundary is the real `createSessionBoundary`; only
+         * the token source is a stub, so what is measured is the production decision.
+         */
+        const renew = vi.fn(async () => 'a-fresh-token');
+        const boundary = createSessionBoundary({ current: () => TOKEN, renew }, () => undefined);
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+
+        // A different operation on the SAME client, with a 401 in the same shape - no challenge header.
+        await createAuthApi(boundary).GET('/accounts/me', {});
+        expect(renew, 'a 401 outside the declared operation stopped renewing').toHaveBeenCalledTimes(1);
+
+        renew.mockClear();
+        await createAuthApi(boundary)
+          .POST('/accounts/me/mfa/totp/confirm', { body: { code: LIVE_CODE }, parseAs: 'stream' });
+        expect(renew, 'the declared operation renewed anyway').not.toHaveBeenCalled();
+      });
 
     it('declares the confirm operation, and ONLY it, as a final-401 operation', () => {
       // The declaration is the half that lives outside this feature, so it is pinned here by value. One
