@@ -1,0 +1,117 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2335, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T59-1 VERIFY branches on the token state in the body - must kill AC1 and AC4  (4 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx']
+            └ /accounts/verify-email renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/verify-email consults response.ok and nothing else
+  KILLED    own            TR-T59-2 RESET branches on the token state - TR-T59-1's mirror, without which reset rides on verify's reputation  (4 failed of 2335, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx']
+            └ /accounts/password-reset renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/password-reset consults response.ok and nothing else
+  KILLED    own            TR-T59-3 VERIFY defers its failure behind a timer, which L4 forbids outright  (35 failed of 2335, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx']
+            └ /accounts/verify-email renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/verify-email shows its failure without advancing any timer
+  KILLED    own            TR-T59-4 RESET defers its failure behind a timer - TR-T59-3's mirror  (20 failed of 2335, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ /accounts/password-reset renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/password-reset shows its failure without advancing any timer
+  KILLED    own            TR-T59-5 a TOKEN_STATES row is RENAMED (deleting would remove an it.each row and score BROKEN, T57's TR118)  (2 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ names bad, expired and used, in the order R30 names them
+            └ carries three distinct sentences, each naming its own state and no other
+  KILLED    own            TR-T59-6 the third fixture's sentence equals the second's, collapsing the distinctness gate every equivalence depends on  (1 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ carries three distinct sentences, each naming its own state and no other
+  KILLED    own            TR-T59-7 AC5's SAMENESS half: the style collector stops reporting the class attribute  (3 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ /accounts/verify-email reports styling, so sameness is a real claim
+            └ /accounts/password-reset reports styling, so sameness is a real claim
+            └ CONTROL: the style collector sees a class and an inline style, including on the root
+  KILLED    own            TR-T59-8 AC5's NON-EMPTINESS half: the collector returns nothing, which three empty lists make perfectly identical  (3 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ /accounts/verify-email reports styling, so sameness is a real claim
+            └ /accounts/password-reset reports styling, so sameness is a real claim
+            └ CONTROL: the style collector sees a class and an inline style, including on the root
+  KILLED    own            TR-T59-9 VERIFY keys on the status number instead of response.ok - must kill AC4's POSITIVE assertion, the one that stops a deleted branch satisfying every forbidden-read check  (5 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx']
+            └ /accounts/verify-email consults response.ok and nothing else
+  KILLED    own            TR-T59-10 a SURFACES row's canReadError is flipped, so the recorded asymmetry no longer matches auth.yaml - must kill AC4's asymmetry case and NOT the driver  (2 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ pins the two surfaces and their opportunity asymmetry
+            └ states the asymmetry: verify COULD NOT read a problem document, reset CHOOSES not to
+  KILLED    own            TR-T59-11 the cited verify uniform-failure assertion is renamed - must kill AC7  (1 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ cites both uniform-failure suites for status, tokenless and empty-token arrivals
+  KILLED    own            TR-T59-12 T58's boundary case is renamed - must kill AC8, so the R30 split stays pinned from both sides  (1 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ cites T58 for the account-state half of R30, and claims neither surface it owns
+  KILLED    own            TR-T59-14 verify-email gains a 400 carrying ProblemDetail - the row AC3a's whole premise rests on, because response.ok is that endpoint's ENTIRE defence  (3 failed of 2335, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ states the asymmetry: verify COULD NOT read a problem document, reset CHOOSES not to
+            └ AC3a: verify-email declares exactly one response and no reachable problem schema
+  KILLED    own            TR-T59-15 the ProblemDetail enum gains a token-shaped third value - must kill AC3b  (3 failed of 2335, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ AC3b: password-reset declares 204 and 400, with an enum naming no token state
+  KILLED    own            TR-T59-16 the cited RESET problem-document assertion is renamed - TR-T59-11's mirror, and the closest neighbour to AC1's leak check  (1 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ cites both uniform-failure suites for status, tokenless and empty-token arrivals
+  KILLED    own            TR-T59-17 VERIFY RENDERS the server sentence beside its own copy - the T56-shaped leak, and the regression AC1's leak check exists for. TR-T59-1 only made the screen BRANCH on the body; nothing made it SHOW the body, so the two leak cases were unmeasured behind a 15/15 score.  (25 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx']
+            └ /accounts/verify-email renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/verify-email shows none of the server sentence it was sent
+            └ /accounts/verify-email consults response.ok and nothing else
+  KILLED    own            TR-T59-18 RESET renders the server sentence - TR-T59-17's mirror, and the surface where the restraint is the SCREEN's rather than the contract's  (18 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/passwordResetFailureUsesSameUniformMessage.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx']
+            └ /accounts/password-reset renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/password-reset shows none of the server sentence it was sent
+            └ /accounts/password-reset consults response.ok and nothing else
+  KILLED    own            TR-T59-19 AC6's control renders immediately, so it stops proving the clock-at-zero assertion can fail at all  (1 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ CONTROL: the clock-at-zero assertion can fail, on a deliberately deferred render
+  KILLED    own            TR-T59-20 a CITED endpoint assertion is renamed - must kill the citation case Phase 9 wrote in place of a behavioural duplicate, which is the whole point of citing rather than re-proving  (2 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx']
+            └ CITES the existing endpoint assertions instead of re-proving them
+  KILLED    own            TR-T59-21 the transport stops recording posted paths, so AC1's equivalence compares three identical EMPTY lists - the vacuity that killed T58's AC5 and AC1, in a new field  (2 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ /accounts/verify-email renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/password-reset renders an IDENTICAL outcome, and each arrival REACHED it
+  KILLED    own            TR-T59-13 CANARY every reply answers a 200, so no surface reaches a failure - and three identical SUCCESSES are still identical, which is why AC1 asserts arrival in the same case  (4 failed of 2335, exit 1)
+            └ in: ['src/features/account/identityErrorsIdenticalAcrossTokenStates.test.tsx']
+            └ /accounts/verify-email renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/password-reset renders an IDENTICAL outcome, and each arrival REACHED it
+            └ /accounts/verify-email shows its failure without advancing any timer
+            └ /accounts/password-reset shows its failure without advancing any timer
+
+regressions: 20/20 killed
+canaries:    ['TR-T59-13'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T59-1 expected own           got KILLED/own       as expected
+  TR-T59-10 expected own           got KILLED/own       as expected
+  TR-T59-11 expected own           got KILLED/own       as expected
+  TR-T59-12 expected own           got KILLED/own       as expected
+  TR-T59-13 expected own           got KILLED/own       as expected
+  TR-T59-14 expected own           got KILLED/own       as expected
+  TR-T59-15 expected own           got KILLED/own       as expected
+  TR-T59-16 expected own           got KILLED/own       as expected
+  TR-T59-17 expected own           got KILLED/own       as expected
+  TR-T59-18 expected own           got KILLED/own       as expected
+  TR-T59-19 expected own           got KILLED/own       as expected
+  TR-T59-2 expected own           got KILLED/own       as expected
+  TR-T59-20 expected own           got KILLED/own       as expected
+  TR-T59-21 expected own           got KILLED/own       as expected
+  TR-T59-3 expected own           got KILLED/own       as expected
+  TR-T59-4 expected own           got KILLED/own       as expected
+  TR-T59-5 expected own           got KILLED/own       as expected
+  TR-T59-6 expected own           got KILLED/own       as expected
+  TR-T59-7 expected own           got KILLED/own       as expected
+  TR-T59-8 expected own           got KILLED/own       as expected
+  TR-T59-9 expected own           got KILLED/own       as expected
+
+disagreements: none
