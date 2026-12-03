@@ -100,7 +100,17 @@ const SURFACES: readonly Surface[] = [
   },
 ];
 
-type Outcome = { text: string; pathname: string; shape: string[]; styles: string[] };
+type Outcome = {
+  text: string; pathname: string; shape: string[]; styles: string[];
+  /**
+   * THE PATHS ACTUALLY POSTED TO. Phase 9 added this because the first version collected them and
+   * never asserted on them, which left the suite's premise chain with a missing link: AC3a pins
+   * `verify-email`'s contract and AC4 scans `VerifyScreen.tsx`, but NOTHING tied that screen to that
+   * endpoint. Had verify POSTed to `/accounts/password-reset`, all twenty cases would still have passed,
+   * because the transport answers every URL identically.
+   */
+  sent: string[];
+};
 
 let mounted: { root: Root; container: HTMLElement } | undefined;
 
@@ -129,7 +139,7 @@ const problem = (fixture: TokenFixture) => () => new Response(
 
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-function outcomeOf(container: HTMLElement, pathname: string): Outcome {
+function outcomeOf(container: HTMLElement, pathname: string, sent: string[]): Outcome {
   const shape: string[] = [];
   const styles: string[] = [];
   for (const node of [container, ...container.querySelectorAll('*')]) {
@@ -139,7 +149,7 @@ function outcomeOf(container: HTMLElement, pathname: string): Outcome {
       if (value !== null) styles.push(`${node.nodeName.toLowerCase()}[${attribute}=${value}]`);
     }
   }
-  return { text: container.textContent ?? '', pathname, shape, styles };
+  return { text: container.textContent ?? '', pathname, shape, styles, sent: [...sent] };
 }
 
 async function mount(route: string, reply: () => Response) {
@@ -150,7 +160,7 @@ async function mount(route: string, reply: () => Response) {
   });
   const root = createRoot(container);
   mounted = { root, container };
-  installTransport(reply);
+  const transport = installTransport(reply);
   await act(async () => {
     root.render(
       <I18nextProvider i18n={createI18n()}>
@@ -159,7 +169,7 @@ async function mount(route: string, reply: () => Response) {
     );
   });
   await settle();
-  return { container, router };
+  return { container, router, transport };
 }
 
 async function unmount(): Promise<void> {
@@ -176,7 +186,7 @@ async function unmount(): Promise<void> {
  * would branch on the trigger anyway and the branch is clearer as two named functions.
  */
 async function arrive(surface: Surface, fixture: TokenFixture): Promise<Outcome> {
-  const { container, router } = await mount(surface.route, problem(fixture));
+  const { container, router, transport } = await mount(surface.route, problem(fixture));
   if (surface.trigger === 'submit') {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     for (const field of container.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
@@ -188,7 +198,7 @@ async function arrive(surface: Surface, fixture: TokenFixture): Promise<Outcome>
     await act(async () => { container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click(); });
     await settle();
   }
-  return outcomeOf(container, router.state.location.pathname);
+  return outcomeOf(container, router.state.location.pathname, transport.sent);
 }
 
 const stripComments = (code: string) =>
@@ -299,6 +309,28 @@ describe('identityErrorsIdenticalAcrossTokenStates', () => {
         }
       });
 
+    it.each(SURFACES.map((s) => [s.endpoint, s] as const))(
+      '%s is the endpoint the screen under test ACTUALLY posts to', async (_endpoint, surface) => {
+        /*
+         * THE MISSING LINK IN THE PREMISE CHAIN, added in Phase 9. AC3a pins what `verify-email` declares
+         * and AC4 scans `VerifyScreen.tsx`, but until this case nothing joined the two: the transport
+         * answers every URL identically, so had either screen posted to the other's endpoint, all twenty
+         * cases would still have passed and both the contract claim and the source claim would have been
+         * describing an endpoint the screen never touches.
+         *
+         * This is the same defect class as the `canReadError`/`trigger` conflation Phase 6 found - a
+         * fixture field believed to describe runtime behaviour while only ever being checked against
+         * something else. `endpoint` was read by the contract lookup, the test names and the exclusion
+         * list, and never by an assertion about what happened.
+         */
+        const outcome = await arrive(surface, TOKEN_STATES[0]);
+        expect(outcome.sent.length, `${surface.endpoint}: the screen posted nothing at all`)
+          .toBeGreaterThan(0);
+        expect(new Set(outcome.sent), `${surface.endpoint}: the screen posted somewhere else, so this `
+          + "suite's contract and source claims describe an endpoint it never calls")
+          .toEqual(new Set([surface.endpoint]));
+      });
+
     it('states the asymmetry: verify COULD NOT read a problem document, reset CHOOSES not to', async () => {
       /*
        * THE TWO SURFACES EARN THIS PROPERTY DIFFERENTLY, and a claim phrased identically for both would
@@ -379,7 +411,7 @@ describe('identityErrorsIdenticalAcrossTokenStates', () => {
       const root = document.createElement('div');
       root.setAttribute('class', 'root-class');
       root.innerHTML = '<p style="color:red">x</p><span class="inner">y</span>';
-      const styles = outcomeOf(root, '/x').styles;
+      const styles = outcomeOf(root, '/x', []).styles;
       expect(styles).toContain('div[class=root-class]');
       expect(styles).toContain('p[style=color:red]');
       expect(styles).toContain('span[class=inner]');
