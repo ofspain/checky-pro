@@ -1,0 +1,117 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2314, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T58-1 the reset-request settle handler READS the response and branches on the state - the row the freeze names, and the regression AC1b exists to catch  (8 failed of 2314, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ reset/request produces an IDENTICAL outcome for all five states
+            └ both of those surfaces reached their ACKNOWLEDGEMENT, not an error
+            └ reset/request settles with a zero-argument handler that reads neither status nor body
+            └ reset/request shows its outcome without advancing any timer
+  KILLED    own            TR-T58-2 register SUPPRESSES the server sentence - the well-meant change that reverses the owner decision; must kill AC9  (4 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/breachRejectionShowsServerMessageWithoutClientLookup.test.tsx']
+            └ register keeps its redirect target, DOM shape and styling identical across all five
+            └ register shows its outcome without advancing any timer
+            └ shows a state-carrying detail, which is the owner decision made executable
+  KILLED    own            TR-T58-3 an ACCOUNT_STATES row is RENAMED (never deleted - deleting removes an it.each row and scores BROKEN, T57's TR118)  (3 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ names the five states the task statement names, in order
+            └ carries five DISTINCT sentences, so an equivalence over them means something
+            └ CONTROL: T58 enumerates the same five states as T29, so the two suites cannot drift
+  KILLED    own            TR-T58-4 the fifth fixture's sentence is made EQUAL to the fourth's, collapsing the fixtures that every equivalence below depends on - Kimi's F2 objection made executable  (1 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ carries five DISTINCT sentences, so an equivalence over them means something
+  KILLED    own            TR-T58-5 a timer defers the acknowledgement, which L4 forbids outright (no lockout timers)  (9 failed of 2314, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx']
+            └ reset/request produces an IDENTICAL outcome for all five states
+            └ both of those surfaces reached their ACKNOWLEDGEMENT, not an error
+            └ reset/request shows its outcome without advancing any timer
+  KILLED    own            TR-T58-6 AC4's SAMENESS half: the style collector stops reporting the class attribute, so five differently-styled states would compare equal  (2 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ reports styling on every surface, so sameness is a real claim
+            └ CONTROL: the style collector sees a class and an inline style, including on the root
+  KILLED    own            TR-T58-7 AC4's NON-EMPTINESS half: the collector returns nothing at all, which five empty lists make perfectly identical - the vacuity T29 sat on for 27 units  (2 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ reports styling on every surface, so sameness is a real claim
+            └ CONTROL: the style collector sees a class and an inline style, including on the root
+  KILLED    own            TR-T58-8 the contract gains a THIRD problem type, shaped like an account state - must kill AC3  (2 failed of 2314, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ admits exactly two problem types, neither of them a state
+  KILLED    own            TR-T58-9 T29's cited assertion is renamed, so AC7's citation of the shared clause must fire  (1 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ cites T29 for the callback and for the tree-wide scans, by exact assertion
+  KILLED    own            TR-T58-10 a production module fetches an admin account endpoint with no route - the shape AC6's second half exists for, because the generated client can reach eight of them  (4 failed of 2314, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ finds no production module that fetches or routes to an admin account-status path
+  KILLED    own            TR-T58-12 the RESEND settle handler reads the response and branches - TR-T58-1's mirror, without which resend-verification's equivalence and AC1b are unmeasured  (6 failed of 2314, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx']
+            └ resend-verification produces an IDENTICAL outcome for all five states
+            └ resend-verification settles with a zero-argument handler that reads neither status nor body
+  KILLED    own            TR-T58-13 a timer defers RESEND's acknowledgement - TR-T58-5's mirror, and the row that measures AC5's resend arm  (30 failed of 2314, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx']
+            └ resend-verification produces an IDENTICAL outcome for all five states
+            └ both of those surfaces reached their ACKNOWLEDGEMENT, not an error
+            └ resend-verification shows its outcome without advancing any timer
+  KILLED    own            TR-T58-14 register NAVIGATES for one state instead of staying on the form, so its redirect target varies with the account state - the case AC1's register arm exists for  (4 failed of 2314, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ register keeps its redirect target, DOM shape and styling identical across all five
+  KILLED    own            TR-T58-15 a SURFACES row is RENAMED, which would silently shrink the claim to two surfaces  (2 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ pins the three surfaces, so a dropped row cannot shrink the claim
+            └ gives the three endpoints only their documented answers
+  KILLED    own            TR-T58-16 SURFACES gains a TOKEN-state surface, which T59 owns - must kill AC8's boundary pin  (6 failed of 2317, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ pins the three surfaces, so a dropped row cannot shrink the claim
+            └ verify produces an IDENTICAL outcome for all five states
+            └ both of those surfaces reached their ACKNOWLEDGEMENT, not an error
+            └ reports styling on every surface, so sameness is a real claim
+            └ verify shows its outcome without advancing any timer
+            └ drives neither token-state surface, because those are T59
+  KILLED    own            TR-T58-17 an endpoint gains a 423, the status an account state would travel in - must kill AC3's first case, which TR-T58-8 (the enum row) does not reach  (2 failed of 2314, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ gives the three endpoints only their documented answers
+  KILLED    own            TR-T58-18 AC5's control renders its sentence IMMEDIATELY, so the control stops proving that the clock-at-zero assertion can fail at all  (1 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ CONTROL: the clock-at-zero assertion can fail, proven on a deliberately deferred render
+  KILLED    own            TR-T58-19 the contract gains one of the five state SENTENCES as a description, voiding AC9's "trust the server" rationale - the pairing AC3 and AC9 must be read together for  (2 failed of 2314, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ and the defence is the contract, so the two claims are never conflated
+  KILLED    own            TR-T58-11 CANARY the form is never submitted, so no surface reaches an outcome at all  (8 failed of 2314, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx']
+            └ reset/request produces an IDENTICAL outcome for all five states
+            └ resend-verification produces an IDENTICAL outcome for all five states
+            └ both of those surfaces reached their ACKNOWLEDGEMENT, not an error
+            └ register keeps its redirect target, DOM shape and styling identical across all five
+            └ reset/request shows its outcome without advancing any timer
+            └ resend-verification shows its outcome without advancing any timer
+            └ register shows its outcome without advancing any timer
+            └ shows a state-carrying detail, which is the owner decision made executable
+
+regressions: 18/18 killed
+canaries:    ['TR-T58-11'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T58-1 expected own           got KILLED/own       as expected
+  TR-T58-10 expected own           got KILLED/own       as expected
+  TR-T58-11 expected own           got KILLED/own       as expected
+  TR-T58-12 expected own           got KILLED/own       as expected
+  TR-T58-13 expected own           got KILLED/own       as expected
+  TR-T58-14 expected own           got KILLED/own       as expected
+  TR-T58-15 expected own           got KILLED/own       as expected
+  TR-T58-16 expected own           got KILLED/own       as expected
+  TR-T58-17 expected own           got KILLED/own       as expected
+  TR-T58-18 expected own           got KILLED/own       as expected
+  TR-T58-19 expected own           got KILLED/own       as expected
+  TR-T58-2 expected own           got KILLED/own       as expected
+  TR-T58-3 expected own           got KILLED/own       as expected
+  TR-T58-4 expected own           got KILLED/own       as expected
+  TR-T58-5 expected own           got KILLED/own       as expected
+  TR-T58-6 expected own           got KILLED/own       as expected
+  TR-T58-7 expected own           got KILLED/own       as expected
+  TR-T58-8 expected own           got KILLED/own       as expected
+  TR-T58-9 expected own           got KILLED/own       as expected
+
+disagreements: none
