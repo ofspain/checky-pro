@@ -88,6 +88,9 @@ const SURFACES = [
 
 const T29_SUITE = 'auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx';
 
+/** Register's outcome marker, named once so AC1's register arm and AC9 cannot drift apart. */
+const surfaceOutcomeFor = (fixture: StateFixture): string => fixture.detail;
+
 type Outcome = { text: string; pathname: string; shape: string[]; styles: string[] };
 
 let mounted: { root: Root; container: HTMLElement } | undefined;
@@ -247,10 +250,25 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         expect(outcomes).toHaveLength(5);
         expect(new Set(outcomes.map((o) => JSON.stringify(o))).size,
           `${surface.route} renders differently for at least one account state (R30, L4)`).toBe(1);
-        // AND THE OUTCOME IS NOT A SHELL. Five identical empty renders satisfy sameness perfectly, which
-        // is the vacuity T29's AC4 sat on for 27 units. Sameness is not correctness (T41 phase-11 F3).
-        expect(outcomes[0].text.length, 'the surface rendered nothing, so sameness is meaningless')
-          .toBeGreaterThan(20);
+        /*
+         * **AND EVERY ONE OF THE FIVE REACHED THE OUTCOME**, which is a stronger guard than the
+         * non-emptiness this case used to carry - and the canary is what exposed the difference.
+         *
+         * The first version asserted `text.length > 20` and `shape.length > 3`. TR-T58-11 never submits
+         * the form, so all five states render an identical IDLE FORM - still well over 20 characters and
+         * 3 nodes - and this case passed under the canary. Five identical nothings satisfy sameness
+         * perfectly: the vacuity T29's AC4 sat on for 27 units, arriving here by another route.
+         *
+         * This is exactly the correction made to AC5 earlier in this same phase - *presence of text is not
+         * presence of the outcome* - and I did not propagate it. A lesson learned on one instrument has to
+         * be carried to every instrument that shares the shape.
+         */
+        for (const [index, fixture] of ACCOUNT_STATES.entries()) {
+          expect(outcomes[index].text,
+            `${surface.route} never reached its outcome for the ${fixture.state} state, so "identical" `
+            + 'is a comparison between five things that did not happen')
+            .toContain(surface.outcome(fixture));
+        }
         expect(outcomes[0].shape.length).toBeGreaterThan(3);
       });
 
@@ -296,6 +314,12 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         'register changes its destination, structure or styling depending on the account state').toBe(1);
       expect(outcomes[0].pathname, 'register navigated away, so no sentence was shown at all')
         .toBe(`${APP_BASENAME}/${REGISTER_PATH}`);
+      // AND EACH ARRIVAL REACHED ITS OWN OUTCOME, for the reason above: without this, a suite that never
+      // submitted would compare five identical idle forms and call them indistinguishable.
+      for (const [index, fixture] of ACCOUNT_STATES.entries()) {
+        expect(outcomes[index].text, `register never reached an outcome for the ${fixture.state} state`)
+          .toContain(surfaceOutcomeFor(fixture));
+      }
     });
   });
 
