@@ -430,20 +430,47 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       expect(onward(container),
         'unticking left the way onward in place, so the acknowledgement is a one-way action rather than '
         + 'the state R11 asks for').toBeUndefined();
+      // AND NOT MERELY UNDER A DIFFERENT LABEL. `onward` is a text lookup, so on its own it cannot tell a
+      // withdrawn link from a relabelled one - and the anchor set can.
+      expect([...container.querySelectorAll('a')],
+        'unticking left an anchor on the screen, so the affordance was relabelled rather than withdrawn')
+        .toHaveLength(0);
     });
 
     /**
      * **RENDERED OR NOT RENDERED, NEVER INERT.** An `aria-disabled` link is a thing a visitor wonders
      * about and a screen reader announces; absence is unambiguous. This case is what stops the gate being
      * implemented as a styling change, which looks identical in a screenshot and is not the same claim.
+     *
+     * **ITS FIRST DRAFT COULD NOT FAIL, AND PHASE 10 MEASURED THAT.** It read
+     * `querySelectorAll('a[aria-disabled], a[disabled]')).toHaveLength(0)` - and the confirmed screen
+     * carries **zero anchors** before the tick (measured by making the assertion print its set), so the
+     * selector matched nothing whatever the implementation did. A negative assertion over an empty set is
+     * decoration: it reads as a claim about how the affordance is withheld while asserting nothing at all.
+     *
+     * The honest version is a claim about the anchor SET on both sides of the tick: none before, exactly
+     * one after, and that one not inert. The "none before" half is also what makes every
+     * `onward(...) === undefined` assertion in this block mean what it says - `onward` is a text lookup,
+     * so it returns undefined for a link that exists under a different label just as readily as for one
+     * that does not exist.
      */
     it('withholds the affordance by not rendering it, not by disabling it', async () => {
       const { container } = await enrolAndShowCodes();
 
-      expect(container.querySelectorAll('a[aria-disabled], a[disabled]'),
-        'the way onward is rendered inert rather than withheld').toHaveLength(0);
+      expect([...container.querySelectorAll('a')],
+        'the confirmed screen carries a link before the visitor has acknowledged anything').toHaveLength(0);
       expect(text(container), 'the label of the withheld affordance is on screen before it is earned')
         .not.toContain(en.mfa.accountLinkLabel);
+
+      await click(box(container)!);
+
+      const anchors = [...container.querySelectorAll('a')];
+      expect(anchors, 'ticking produced no link, or produced more than one').toHaveLength(1);
+      expect(anchors[0]!.getAttribute('aria-disabled'),
+        'the way onward is rendered inert rather than withheld, so a visitor meets a control that '
+        + 'announces itself and does nothing').toBeNull();
+      expect(anchors[0]!.hasAttribute('disabled'), 'the way onward carries a disabled attribute')
+        .toBe(false);
     });
 
     /** D1/AC10: the affordance is on this screen. A gate that navigated would make the codes unreachable. */
@@ -591,6 +618,15 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        * exists to interrupt a departure - and the source scan below covers the rest for this file.
        */
       const events = addEventListener.mock.calls.map(([event]) => String(event));
+      /*
+       * **THE SPY SAW SOMETHING, WHICH IS THE HALF A FILTERED NEGATIVE CANNOT PROVE ABOUT ITSELF.** A
+       * filter over an EMPTY list of calls is empty whatever the screen did - so a spy installed after the
+       * render, or one restored by a sibling case, would make the assertion below pass forever. This is
+       * the shape "every spy mistake in this package has taken", recorded in T31's console watcher. It is
+       * non-empty today because react-router registers its own `pagehide` during the mount.
+       */
+      expect(events.length, 'the spy recorded no registrations at all, so the filter below is empty for a '
+        + 'reason that has nothing to do with this screen').toBeGreaterThan(0);
       expect(events.filter((event) => /beforeunload/.test(event)),
         'the screen tries to stop the visitor leaving, which it cannot do honestly').toEqual([]);
       const screen = stripComments(await read(SCREEN));
