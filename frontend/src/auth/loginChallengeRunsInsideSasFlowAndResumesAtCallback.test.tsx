@@ -455,12 +455,28 @@ const CREDENTIAL_SOURCE_PATTERNS: ReadonlyArray<{ pattern: RegExp; what: string 
  * 43's and that no document told it to grow.
  *
  * **AND L2 IS NOT RELAXED BY ANY ROW HERE.** L2 is about interactive LOGIN - "Password, TOTP, and
- * recovery-code steps run in the Spring Authorization Server flow". Account CREATION is R1, and R1 names
- * the registration form itself: the SPA checks the password advisorily and submits it to `POST /accounts`
- * through the generated client. So the SPA collects a password exactly once, to create an account, and
- * never to authenticate one. That distinction is the whole content of this table, and it is the reason the
- * rows name their files individually rather than excusing a directory: a password field appearing in
- * `auth/` would still fail, which is precisely what L2 forbids.
+ * recovery-code steps run in the Spring Authorization Server flow". Three kinds of password collection are
+ * NOT that, and the SPA does all three:
+ *
+ *   - **Interactive login: never.** Every password, TOTP and recovery-code step of a sign-in is SAS-hosted.
+ *     That is L2 and no row here touches it.
+ *   - **Account creation: R1** (task 43). The registration form checks the password advisorily and submits
+ *     it to `POST /accounts` through the generated client.
+ *   - **Re-authentication of an action by an ALREADY-authenticated account: R16** (task 55, the current
+ *     password before a change) **and R12** (task 71, the current password and a live code before
+ *     disabling two-factor authentication). Both go to an `/accounts/me/...` path with a bearer; neither
+ *     goes to an authorization endpoint, and neither conducts a sign-in.
+ *
+ * **THIS PARAGRAPH SAID "EXACTLY ONCE, TO CREATE AN ACCOUNT, AND NEVER TO AUTHENTICATE ONE" UNTIL TASK
+ * 71.** It was false from task 55 onward - R16's change-password form collects a current password, and it
+ * collects it precisely in order to re-authenticate - and what makes that worth recording is WHERE the
+ * contradiction sat: in a row of this very table, two screens below, whose own `why` says "R16 REQUIRES
+ * the current password". The COUNTS were right the whole time. The sentence explaining them was not, and
+ * nothing in this file could fail because of it, which is why task 71's suite now pins it.
+ *
+ * The distinction is the whole content of this table, and it is the reason the rows name their files
+ * individually rather than excusing a directory: a password field appearing in `auth/` would still fail,
+ * which is precisely what L2 forbids.
  */
 const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; count: number; why: string }> = [
   {
@@ -569,10 +585,13 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     what: 'a form element',
     count: 1,
-    why: "TASK 67. The EIGHTH `<Form>` render site and the second behind the session gate, on task 50's "
-      + 'terms: the pattern is case-insensitive, so mounting the primitive counts. R11 clause 2 REQUIRES '
-      + 'this form - a confirm step with no input is not a confirm step - and the request goes to '
-      + '`/accounts/me/mfa/totp/confirm` with a bearer, not to any authorization endpoint.',
+    why: "TASKS 67 AND 71 - ONE FORM, TWO REQUIREMENTS. The EIGHTH `<Form>` render site and the second "
+      + "behind the session gate, on task 50's terms: the pattern is case-insensitive, so mounting the "
+      + 'primitive counts. R11 clause 2 REQUIRES this form - a confirm step with no input is not a confirm '
+      + 'step - and R12 REQUIRES the current password and a live code before the disable operation is '
+      + 'called. The count stays ONE because task 71 switched this form\'s `onSubmit` rather than adding '
+      + 'a second: two conditionally-rendered forms would still spell the primitive twice. Both requests '
+      + 'go to an `/accounts/me/mfa/totp...` path with a bearer, not to any authorization endpoint.',
   },
 ];
 

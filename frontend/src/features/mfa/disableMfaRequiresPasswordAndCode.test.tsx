@@ -65,6 +65,7 @@ const T66_SUITE = 'features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.ts
 const T67_SUITE = 'features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx';
 const T68_SUITE = 'features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx';
 const T70_SUITE = 'features/mfa/recoveryCodesRequireAcknowledgement.test.tsx';
+const BUDGET = 'auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx';
 const TOKEN = 'a-token-this-tab-holds';
 const TOTP_PATH = '/accounts/me/mfa/totp';
 const PASSWORD = 'the-password-this-account-has';
@@ -937,11 +938,50 @@ describe('disableMfaRequiresPasswordAndCode', () => {
     it('is still permitted exactly one form in the budget that counts them', async () => {
       // BOTH SIDES. The count above is this screen's; this is the table's, and a mismatch in either
       // direction means the gate and the screen disagree about what is allowed.
-      const budget = await read('auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx');
+      const budget = await read(BUDGET);
       const row = budget.slice(budget.indexOf("file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element'"));
       expect(row, 'the MfaEnrollmentScreen form row is gone from the credential budget').not.toBe('');
       expect(row.slice(0, row.indexOf('why:')), 'the budget now permits more than one form on this screen')
         .toMatch(/count: 1,/);
+    });
+
+    it('states why this form is permitted, and no longer states it falsely', async () => {
+      /*
+       * **THE PHASE 8 CONCERN, AND IT WAS OLDER THAN THE REVIEW THOUGHT.** That table's header said the
+       * SPA "collects a password exactly once, to create an account, and never to authenticate one".
+       * R12 makes it false - and R16's change-password form had already made it false at task 55, while a
+       * row in the same table, two screens below, said so in its own words.
+       *
+       * The counts were right the whole time. The sentence explaining them was not, and NOTHING COULD
+       * FAIL because of it: a reason has no behaviour. That is the shape this project has been bitten by
+       * before - a record case exempted as unreachable, hiding a stale header for a task - so the reason
+       * is pinned here, where a future task that adds a third re-authentication has to come and say so.
+       */
+      const budget = stripComments(await read(BUDGET));
+      expect(budget, 'the false sentence is back: this SPA collects a password three ways, and two of '
+        + 'them re-authenticate an account that is already signed in')
+        .not.toMatch(/exactly once, to create an account/);
+      expect(budget, 'the header no longer names R12 as a re-authentication, so T71 reads as a login')
+        .toContain('R12');
+      expect(budget, 'the header no longer names R16, which is the row that falsified the old sentence '
+        + 'first').toContain('R16');
+
+      /*
+       * ANCHORED ON THE PAIR, because the file name alone is AMBIGUOUS: that suite holds two tables and
+       * this screen has a row in both - a credential-hit row and a copy-budget row. The first draft of
+       * this case sliced from the file name and landed in the copy table, where it asserted the absence
+       * of 'R12' in a row about the word "mfa" and failed for a reason that had nothing to do with the
+       * claim. The `what` line is what makes it the credential row.
+       */
+      const row = budget.slice(budget.indexOf(
+        "file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element'"));
+      const why = row.slice(0, row.indexOf('},'));
+      expect(why, 'the credential row for this screen is gone, so the slice is asserting over nothing')
+        .toContain('a form element');
+      expect(why, 'the row for this screen credits only task 67, so the form reads as a confirm step '
+        + 'that somehow also collects a password').toContain('R12');
+      expect(why, 'the row stopped naming R11 clause 2, which is the OTHER requirement this one form '
+        + 'serves').toContain('R11 clause 2');
     });
 
     it('renders no element of its own: every control comes from the design system', async () => {
