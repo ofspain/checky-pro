@@ -288,6 +288,56 @@ MUTANTS = [
      T68SUITE, "      expect(list(container), 'nothing rendered, so these claims mean nothing').not.toBeNull();",
      "      expect(container.querySelector('input[type=\"checkbox\"]')).toBeNull();", "own"),
 
+    # --- THE SEVEN ROWS THE PER-CASE AUDIT ASKED FOR ----------------------------------------------
+    # A kill count answers "did every row die?". It does not answer "is every case measured?". At 34/34
+    # with no survivors and no disagreements, SEVEN of this suite's thirty-seven cases were targeted by no
+    # row at all - and every one of the seven turned out to be targetable, which is the only way to tell a
+    # case that is hard to mutate from a case that asserts nothing.
+
+    ("TR-T70-36 a `beforeunload` handler is registered, which is the obvious reading of 'require an "
+     "acknowledgement' and the one this task refused: the browser words the dialog, it fires when the "
+     "codes are already lost, and it turns a deliberateness device into a barrier that cannot be honest",
+     SCREEN, "  function copyCodes(): void {",
+     "  useEffect(() => {\n    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };\n"
+     "    window.addEventListener('beforeunload', warn);\n"
+     "    return () => window.removeEventListener('beforeunload', warn);\n  }, []);\n\n"
+     "  function copyCodes(): void {", "own"),
+
+    ("TR-T70-37 leaving the screen RECORDS an acknowledgement, so closing the tab counts as acknowledging - "
+     "which is the inference R11's word EXPLICIT exists to forbid, written as a cleanup nobody reads",
+     SCREEN, "  function copyCodes(): void {",
+     "  useEffect(() => () => { sessionStorage.setItem('checky.ack', 'left'); }, []);\n\n"
+     "  function copyCodes(): void {", "own"),
+
+    ("TR-T70-38 the copy control becomes a `SubmitButton`, so a `type=\"submit\"` control is awaiting the "
+     "visitor after a flow that has nothing left to submit - and T68's surviving claim becomes false",
+     SCREEN, "              <ActionButton onClick={copyCodes}>{t('mfa.recoveryCodesCopyAction')}</ActionButton>",
+     "              <SubmitButton>{t('mfa.recoveryCodesCopyAction')}</SubmitButton>", "own"),
+
+    ("TR-T70-39 the fixture codes stop being shaped like real ones - short, speakable, no confusables - so "
+     "every case below them measures a string no visitor would ever struggle to transcribe, and the whole "
+     "argument for building a copy control at all disappears from the file",
+     SUITE, "const CODES = Array.from({ length: 10 }, (_, i) =>\n"
+     "  `ZQXJ${i}lI1O0_-${'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMN'}`.slice(0, 43));",
+     "const CODES = Array.from({ length: 10 }, (_, i) => `code-${i}`);", "own"),
+
+    ("TR-T70-40 a limit is deleted from the header - the one saying the gate is a deliberateness device "
+     "rather than a barrier. A page of green then reads as proof that a visitor cannot lose their codes, "
+     "which is the opposite of what this suite measures",
+     SUITE, " * **SO THE GATE IS A DELIBERATENESS DEVICE, NOT A BARRIER**",
+     " * **SO THE GATE IS WHAT STOPS A VISITOR LOSING THEIR CODES**", "own"),
+
+    ("TR-T70-41 the header stops quoting the clause it enforces, so the suite is left enforcing a rule "
+     "nobody wrote - the failure mode T69's AC15 exists for, where L3's token rule quietly becomes the "
+     "authority for a recovery-code claim",
+     SUITE, 'show the ten recovery codes exactly once "with an explicit acknowledgement".**',
+     'show the ten recovery codes exactly once.**', "own"),
+
+    ("TR-T70-42 the scope table cites a task number the spec does not have, so a row guards a task nobody "
+     "will ever build and the union it contributes to protects nothing",
+     SUITE, "        task: 'T71 - disable MFA, which needs the password step',",
+     "        task: 'T99 - disable MFA, which needs the password step',", "own"),
+
     ("TR-T70-35 a later task's word is added to the screen, which is what AC12's union exists to catch - and "
      "the only instrument in the tree that now states that union rather than a third of it",
      SCREEN, "  const [code, setCode] = useState('');",

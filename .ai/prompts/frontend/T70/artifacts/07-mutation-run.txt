@@ -38,8 +38,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T70-7 the gate is rendered for the no-codes branch too, so a visitor whose 200 carried nothing is asked to confirm they saved codes that were never shown  (4 failed of 2545, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ renders no gate when the reply carried no codes
-  KILLED    own            TR-T70-8 THE BUG THE SUITE FOUND IN THIS TASK'S OWN IMPLEMENTATION, put back. `to="account"` is relative, so react-router resolves it against this screen and produces `/app/account/mfa/account` - a route that does not exist, reached from the one screen whose content cannot be recovered  (2 failed of 2545, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+  KILLED    own            TR-T70-8 THE BUG THE SUITE FOUND IN THIS TASK'S OWN IMPLEMENTATION, put back. `to="account"` is relative, so react-router resolves it against this screen and produces `/app/account/mfa/account` - a route that does not exist, reached from the one screen whose content cannot be recovered  (1 failed of 2545, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ adds no route and leaves the visitor where the codes are
   KILLED    own            TR-T70-9 the copy writes only the FIRST code. Nine codes silently absent from a clipboard the application can never read back to check - and the screen reports success  (5 failed of 2545, exit 1)
             └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
@@ -119,21 +119,10 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    inherited      TR-T70-29 the box drops below the 24px target the whole row in the token table argues for - on the one control standing between a visitor and a secret shown once. EXPECTED INHERITED, and that is the right answer rather than a gap: the design-system suite's per-primitive utility table is where a rendered className is already asserted, so a second copy here would be the decoration this project calls 'nothing asserts this vs HERE'. T70's AC17 cites that row by name instead  (1 failed of 2545, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx']
             └ gives Checkbox the colour and type utilities it owns
-  KILLED    inherited      TR-T70-30 the seventeenth primitive is MISSPELLED in the census list, so nothing counts the real one and the next primitive lands in a census that is already wrong.
-     A RENAME RATHER THAN A DELETION, AND THE FIRST RUN IS WHY. Deleting the row printed BROKEN - '2541 of 2542 ran, a file did not LOAD' - which was WRONG: `it.each(PRIMITIVES)` at the census suite's line 815 generates one test per primitive, so removing one removed one TEST. The heuristic that a dropped total means a file failed to collect has a second cause nobody had met: a table-driven case whose table shrank. A rename keeps the count identical and the kill real  (12 failed of 2545, exit 1)
-            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx']
-            └ finds exactly the primitives bearing a lowercase tag, in all of src/ — not twenty-one (§6e(2), I7, F2)
-            └ gives each primitive exactly one element to render, which is its whole job
-            └ gives NO primitive a length cap of its own, because the attribute counts the wrong unit (T44)
-            └ declares neither className nor style in any of the eight prop types
-            └ keeps every className literal on one line (phase 7 F6, phase 8 I5)
-            └ forbids a hardcoded inline style in any primitive body (phase 11, F6)
-            └ gives Chekbox the colour and type utilities it owns
-            └ names every focusable primitive in the list that pins their rings (T70)
-            └ hands back the real DOM node for all sixteen
-            └ holds no user-facing copy in any primitive (L11)
-            └ declares no storage key and no endpoint in any primitive
-            └ stops build at lint, so tsc and Vite never run on a violation (AC2, end to end)
+  KILLED    own            TR-T70-30 the seventeenth primitive is MISSPELLED in the census list, so nothing counts the real one and the next primitive lands in a census that is already wrong.
+     A RENAME RATHER THAN A DELETION, AND THE FIRST RUN IS WHY. Deleting the row printed BROKEN - '2541 of 2542 ran, a file did not LOAD' - which was WRONG: `it.each(PRIMITIVES)` at the census suite's line 815 generates one test per primitive, so removing one removed one TEST. The heuristic that a dropped total means a file failed to collect has a second cause nobody had met: a table-driven case whose table shrank. A rename keeps the count identical and the kill real  (13 failed of 2545, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ is counted in the design-system census, not merely added to the layer
   KILLED    own            TR-T70-31 `/acknowledge/i` is put back into T66's scope scan. `FU-T68-2` exists because T68's equivalent row SURVIVED: a needle can be added to or removed from one of three lists and the other two make the change invisible, because the UNION is what holds  (2 failed of 2545, exit 1)
             └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ pins every predecessor to exactly the union, in both directions
@@ -180,7 +169,7 @@ broken:      none
   TR-T70-28 expected own           got KILLED/own       as expected
   TR-T70-29 expected inherited     got KILLED/inherited as expected
   TR-T70-3 expected own           got KILLED/own       as expected
-  TR-T70-30 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T70-30 expected own           got KILLED/own       as expected
   TR-T70-31 expected own           got KILLED/own       as expected
   TR-T70-32 expected own           got KILLED/own       as expected
   TR-T70-33 expected own           got KILLED/own       as expected
@@ -193,4 +182,4 @@ broken:      none
   TR-T70-8 expected own           got KILLED/own       as expected
   TR-T70-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T70-30']
+disagreements: none
