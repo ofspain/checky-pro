@@ -10,9 +10,9 @@
 
 **Thirty-fourth copy of the machinery** (`OQ-T32-4`). **42 rows**, one of them a canary.
 
-**Six instrument defects, none found by reading code.** Four runs printed a clean headline while something
-was wrong — and **the fourth printed `34/34 killed, 0 survivors, 0 broken, 0 disagreements` while seven of
-the suite's thirty-seven cases were measured by nothing at all.**
+**Seven instrument defects, none of them found by reading code.** Five runs printed a clean headline while
+something was wrong — and **the fourth printed `34/34 killed, 0 survivors, 0 broken, 0 disagreements` while
+seven of the suite's thirty-seven cases were measured by nothing at all.**
 
 ---
 
@@ -91,6 +91,17 @@ needle for a claim about one list: the fourth instance of that class in this tas
 bans, T68's `useState(false)`, T70's own union pin parsing T66's off-origin scan). **The kill count could
 not see it. Only the own/inherited column could.** The pin is sliced to `const PRIMITIVES = [` now.
 
+### 2.7 `TR-T70-42` survived — a citation check that counts is not a citation check
+
+The row cites `T99` where the table means `T71`. AC12's check asserted only that a line beginning `99. `
+exists in `tasks.md` — **and it does**: task 99 is `invoiceAmountRenderedAsDecimalStringOnly`. A citation
+check that *counts* rather than *reads* accepts any number the spec happens to have.
+
+Each row now carries the **verification name** the spec gives its task — the identifier `package.md` keys on
+— checked against the line for its own number, plus the structural claim that every cited task is numbered
+**after** T70. T68's AC14 learned the same lesson when it caught three verification names written from
+memory incorrectly.
+
 ## 3 · And mutating the primitive found a census site nothing made it join
 
 `TR-T70-29` (shrinking the box below 24px) was expected `own` and came back `inherited`, which is the
@@ -127,7 +138,9 @@ were targeted by no row:**
 
 **Every one of the seven was targetable**, which is the only way to tell a case that is *hard to mutate*
 from a case that *asserts nothing*. Row 36 is the sharpest omission: the suite's whole argument for refusing
-`beforeunload` sat in a case nothing had tried to break.
+`beforeunload` sat in a case nothing had tried to break. **And one of the seven new rows then found a
+defect of its own** — §2.7 — which is the argument for the audit in one line: the seven rows were added to
+close a measurement gap, and closing it immediately found a weak instrument.
 
 ## 5 · The rows that exist because the table found something
 
@@ -140,6 +153,28 @@ from a case that *asserts nothing*. Row 36 is the sharpest omission: the suite's
 
 ## 6 · Result
 
-See `07-mutation-run.txt` for the full run.
+| | |
+|---|---|
+| **Named suite** | **37 / 37** |
+| **Whole suite** | **2545 / 2545**, 55 files |
+| `tsc --noEmit` | exit 0 |
+| `oxlint src` | exit 0 |
+| **Harness** | **41 / 41 regressions killed**, 1 canary killed, **0 survivors**, **0 broken**, **0 disagreements** |
+| **per-case coverage** | **37 / 37 cases targeted by at least one row** |
+
+Forty of the forty-one kills are `own`. The one `inherited` is `TR-T70-29`, **predicted inherited** for the
+reason in §3: the census suite owns the rendered utilities and a second copy here would be decoration.
+
+`07-mutation-run.txt` holds the full run.
+
+### What a reader should not conclude from a clean run
+
+Every verdict above is a statement about the INSTRUMENTS, not about the feature. In particular:
+
+- **No test here proves the visitor saved anything.** The acknowledgement is a claim they make, and no
+  software can check it. What is measured is that the claim is theirs, explicit, and revocable.
+- **Nothing reads the clipboard back.** After `writeText` resolves the data belongs to the operating
+  system; every clipboard row observes the CALL.
+- **The gate is not a barrier and is not meant to be.** It withholds the way onward, not the URL bar.
 
 **Phase 7 complete. Phase 8 is Kimi's.**
