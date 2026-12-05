@@ -133,7 +133,7 @@ MUTANTS = [
      "unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that "
      "relaxes D7",
      SCREEN, "        setRecoveryCodes(body?.recoveryCodes ?? []);",
-     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "unfalsifiable"),
+     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "inherited"),
 
     ("TR-T68-8 the list renders in EVERY state, not only `confirmed`. Harmless-looking - the array is "
      "empty until a 200 - but it puts a `<ul>` announcing 'list, 0 items' on the screen from the first "

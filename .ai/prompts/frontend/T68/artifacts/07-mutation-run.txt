@@ -37,12 +37,10 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T68-4 THE PARSE FIX IS REVERTED - `openapi-fetch` parses the body, which is what Phase 4 froze and Phase 5 planned, and what the named suite caught in Phase 6. An unparseable 200 then REJECTS, so the screen reports a failed enrollment after `confirmIfUnconfirmed` has irreversibly succeeded; the visitor retries into a 409 and never sees a code. If this survives, the fix is undoable by any later reader who finds the clone ugly  (4 failed of 2479, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ reports the enrollment as confirmed, and the codes as unshowable, for a body that is not JSON
-  KILLED    own            TR-T68-5 the empty-codes branch reports a FAILURE instead of a success-with-nothing-to-show. The server confirmed the enrollment; telling the visitor it failed is false AND sends them into a retry that answers 409, which they will read as a second failure  (12 failed of 2479, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
-            └ reports the enrollment as confirmed, and the codes as unshowable, for an empty array
-            └ reports the enrollment as confirmed, and the codes as unshowable, for no recoveryCodes field
-            └ reports the enrollment as confirmed, and the codes as unshowable, for a body that is not JSON
-  SURVIVED  -              TR-T68-6 `codesMissing` loses its status term, so it is true before any confirmation has happened. The missing-codes line is then the screen's resting state  (0 failed of 2479, exit 0)
+  BROKEN    2358 of 2479 ran  TR-T68-5 the empty-codes branch reports a FAILURE instead of a success-with-nothing-to-show. The server confirmed the enrollment; telling the visitor it failed is false AND sends them into a retry that answers 409, which they will read as a second failure  -> 121 tests never ran: a file did not LOAD, so nothing measured it
+  KILLED    own            TR-T68-6 `codesMissing` loses its status term, so it is true before any confirmation has happened. The missing-codes line is then the screen's resting state  (1 failed of 2479, exit 1)
+            └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ derives the empty case rather than storing it, so the two cannot disagree
   KILLED    inherited      TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state - unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that relaxes D7  (2 failed of 2479, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx']
             └ no production module names a second factor, beyond the one route path that has no element
@@ -151,15 +149,14 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T68-27 T66's suite stops forbidding `/regenerate/i` in the shared screen. THREE CONSECUTIVE TASKS have now narrowed that one scan, and this row asks whether a fourth could empty it without anything noticing  (1 failed of 2479, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ leaves both predecessors still forbidding everything T68 did not take
-  KILLED    own            TR-T68-28 the fixtures become short, speakable placeholders - the way a test fixture naturally drifts. 43 characters of base64url with the confusable set in it is what several cases depend on, and nothing would say so if the fixture guard were not asserted  (3 failed of 2479, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+  KILLED    own            TR-T68-28 the fixtures become short, speakable placeholders - the way a test fixture naturally drifts. 43 characters of base64url with the confusable set in it is what several cases depend on, and nothing would say so if the fixture guard were not asserted  (1 failed of 2479, exit 1)
+            └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ uses fixtures shaped like real recovery codes, which several cases depend on
 
-regressions: 25/26 killed
+regressions: 26/27 killed  (1 BROKEN, not counted as killed)
 canaries:    ['TR-T68-24'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
-unfalsifiable: ['TR-T68-7'] - no observable effect to detect
-survivors:   ['TR-T68-6']
-broken:      none
+survivors:   none
+broken:      ['TR-T68-5 the empty-codes branch reports a FAILURE instead of a success-with-nothing-to-show. The server confirmed the enrollment; telling the visitor it failed is false AND sends them into a retry that answers 409, which they will read as a second failure']
 
 --- expectation vs outcome ---
   TR-T68-1 expected own           got KILLED/own       as expected
@@ -185,10 +182,10 @@ broken:      none
   TR-T68-28 expected own           got KILLED/own       as expected
   TR-T68-3 expected own           got KILLED/own       as expected
   TR-T68-4 expected own           got KILLED/own       as expected
-  TR-T68-5 expected own           got KILLED/own       as expected
-  TR-T68-6 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T68-5 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
+  TR-T68-6 expected own           got KILLED/own       as expected
   TR-T68-7 expected unfalsifiable got KILLED/inherited DISAGREES - it has an observable effect
   TR-T68-8 expected own           got KILLED/own       as expected
   TR-T68-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T68-26', 'TR-T68-6', 'TR-T68-7']
+disagreements: ['TR-T68-26', 'TR-T68-5', 'TR-T68-7']
