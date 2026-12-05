@@ -118,6 +118,43 @@ T70's AC12 states the union of needles the four MFA suites forbid on `MfaEnrollm
 T71 must move its own three needles out of the union and leave the rest intact. This is the mechanism
 T70 built for exactly this moment; it should be *used*, not worked around.
 
+## 6.4 · The suite that enforces L2 is built to flag exactly T71's shape
+
+`auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx` scans production for
+**credential-shaped code** and budgets every permitted hit per `file|what` with an exact count. Its
+`CREDENTIAL_SOURCE_PATTERNS` treat **a password input**, **an `autoComplete="one-time-code"` input**, **a
+password autofill hint** (`/current-password|new-password/`) and **a `<form>` element** as tells — and
+T71's form is a password and a one-time code on one submit, which is what a login challenge looks like.
+
+**Measured, three of the four stay quiet, and the design system is why.** The screen will spell
+`<PasswordField>` and `<TotpCodeField>`, not `type="password"` or `one-time-code` — those attributes are
+set **inside** the primitives under rule 2, and both already hold their own permitted rows. The one new
+hit is **a second `<Form>`** on `MfaEnrollmentScreen.tsx`, whose row is `count: 1` today (T67's confirm
+form), so it must become 2 **with a reason** — or the disable form must reuse the existing one.
+
+**And the table's header sentence becomes false.** It reads:
+
+> *"So the SPA collects a password exactly once, to create an account, and never to authenticate one.
+> That distinction is the whole content of this table."*
+
+**T71 collects a password to re-authenticate a management action.** L2 still holds — *interactive login*
+remains SAS-hosted, and R12 requires this password in its own words — but the sentence that draws the
+line must be rewritten rather than worked around, exactly as T66's closed suite had to be. That is a
+required edit to a closed suite, and Phase 3 should word the new distinction.
+
+## 6.5 · Correction: `PasswordField` sets no `autoComplete`
+
+Measured: **the primitive has no `autoComplete` at all.** `TotpCodeField` sets
+`autoComplete="one-time-code"` inside itself (T67), and the asymmetry is undocumented. The header's
+nearby phrase — *"kept out of autofill heuristics for ordinary text"* — is about `type="password"`
+masking, not about an autofill hint.
+
+**So `ChangePasswordScreen` ships today with no autofill hints either**, and T71 doing nothing is
+consistent with that precedent. It is also what keeps §6.4's fourth pattern quiet: adding
+`autoComplete="current-password"` would create a **new** credential hit needing a new row. **Recorded as
+a pre-existing, wider gap, not T71's to close** — and the earlier claim in this phase's dependency notes,
+that the primitive "already sets `autoComplete` inside itself", was wrong.
+
 ## 7 · Open questions
 
 ### 7.1 · OQ-T71-1 — the client cannot evaluate R12's precondition

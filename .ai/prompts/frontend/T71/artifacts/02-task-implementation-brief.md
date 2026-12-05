@@ -89,7 +89,8 @@ success. Server-side the enrollment is destroyed — the client's own state does
 | `features/mfa/MfaEnrollmentScreen.tsx` | the disable surface |
 | `api/client.ts` | `AUTH_FINAL_401_OPERATIONS` gains `'DELETE /accounts/me/mfa/totp'` |
 | `i18n/catalogue.ts` | the new keys |
-| `auth/loginChallengeRunsInsideSasFlow…`, `auth/sasRefusalForUnenrolled…` | permitted-copy rows |
+| `auth/loginChallengeRunsInsideSasFlow…` | permitted-copy rows, **a second `<Form>` on the credential budget**, and **the header sentence that says the SPA never collects a password to authenticate** — see Open Questions |
+| `auth/sasRefusalForUnenrolled…` | permitted-copy rows |
 | the four MFA suites | T70's union: move `disable`, `currentPassword`, `PasswordField` out; leave the rest |
 
 ## Files NOT to Modify
@@ -129,7 +130,7 @@ every negative assertion can fail.
 
 | | |
 |---|---|
-| **security** | the password is the most sensitive value this SPA handles. It is never logged, stored, put in a URL, or left in the DOM. `PasswordField` already sets `autoComplete` inside itself — the screen must not fight it |
+| **security** | the password is the most sensitive value this SPA handles. It is never logged, stored, put in a URL, or left in the DOM. **`PasswordField` sets no `autoComplete`** (measured — `TotpCodeField` does; the asymmetry is undocumented), so `ChangePasswordScreen` ships without autofill hints today and T71 matches that precedent. Adding one would create a new credential hit needing a new row — a wider pre-existing gap, not this task's |
 | **truthfulness** | a rejected credential must not be reported as a lost session (§AC5, AC7). This is the requirement's real risk, not the happy path |
 | **module boundaries** | screens render no HTML elements (design-system rules 1–3); all backend calls through the generated client (L6); no hand-written `fetch` |
 | **null handling** | the contract declares **only 204**; every other status, and a network failure, must be handled without `tsc`'s help |
@@ -156,6 +157,18 @@ Three readings, with different observable behaviour:
 
 **AC2 — the task's central claim — is testable under all three**, so this does not block the work; it
 blocks only AC1's shape. Phase 3 should choose and argue.
+
+**OQ-T71-3 — one form or two, and how the L2 line is reworded.** The suite that enforces L2 budgets
+credential-shaped hits per file. `MfaEnrollmentScreen.tsx` is permitted **one** `<form>` today (T67's
+confirm step), so a second form needs the count raised with a reason, or the disable fields must share
+the existing one. Measured: the password and one-time-code patterns stay quiet either way, because both
+attributes live inside their primitives under rule 2.
+
+**The harder half is prose.** That table's header states *"the SPA collects a password exactly once, to
+create an account, and never to authenticate one. That distinction is the whole content of this table."*
+**T71 makes it false** — it collects a password to re-authenticate a management action. L2 is untouched
+(interactive login stays SAS-hosted, and R12 asks for this password in its own words), but the sentence
+drawing the line must be rewritten, as T66's closed suite had to be. Phase 3 should word it.
 
 **OQ-T71-2 (not a blocker):** whether `currentPassword` is bounded client-side at 128.
 `features/account/passwordLength.ts` is the precedent; `OQ-T55-6` records the bound as the server's
