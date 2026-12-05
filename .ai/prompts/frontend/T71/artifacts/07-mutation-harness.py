@@ -76,7 +76,7 @@ UNFALSIFIABLE = set()
 
 FILES = []
 KNOWN_ENVIRONMENTAL_FAILURES = set()
-EXPECTED_BASELINE_FAILURES = 0  # of 2597
+EXPECTED_BASELINE_FAILURES = 0  # of 2598
 
 MUTANTS = [
     # --- THE CALL GOES WITHOUT BOTH CREDENTIALS (AC2, R12's "before") -------------------------------
@@ -187,6 +187,11 @@ MUTANTS = [
      "        setStatus('failure');",
      "      }, () => {\n        removing.current = false;\n        setStatus('disabled');", "own"),
 
+    # THE ROW THAT SURVIVED THE FIRST RUN. AC6's two behavioural claims - nothing in the DOM, nothing in
+    # the URL - hold whether or not the state was cleared, because the form has UNMOUNTED by then. There
+    # is no observable difference at all: no DOM, no URL, no store, and `status` is terminal so the form
+    # never returns. AC6 gained a source pin over the success arm, which says what it is, and the probe
+    # that the form is really gone - so the two older claims no longer read as though they measured this.
     ("TR-T71-19 the credentials are not cleared on success, so a password sits in component state - and "
      "in React's tree - for a form that is no longer on screen and can never be submitted again",
      SCREEN, "          setDisablePassword('');\n          setDisableCode('');",
@@ -284,10 +289,16 @@ MUTANTS = [
      "      final401Operations?.has(`${request.method} ${schemaPath}`) === true;", "own"),
 
     # --- ONE FORM, ONE SET OF PRIMITIVES (AC14) ---------------------------------------------------
+    # BROKEN ON THE FIRST RUN, AND BROKEN IS NOT A SURVIVOR. The one-edit version left `</>` closing a
+    # `<Form>`, so the screen stopped compiling and 1986 tests never ran - the score would have read
+    # 40/41 with this criterion simply unmeasured. It is now the two edits a coherent second form needs.
     ("TR-T71-35 the disable fields get a `<Form>` of their own. Behaviourally identical and it puts a "
      "SECOND credential-collecting form spelling in this file, which the L2 budget counts",
-     SCREEN, "          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <>",
-     "          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <Form onSubmit={disable}>", "inherited"),
+     SCREEN,
+     ("          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <>",
+      "                />\n              </>\n            ) : ("),
+     ("          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <Form onSubmit={disable}>",
+      "                />\n              </Form>\n            ) : ("), "inherited"),
 
     ("TR-T71-36 the password is a bare `<input type=\"password\">`, which skips the design system, skips "
      "the label wiring, and puts a credential element into a feature file",
@@ -303,6 +314,10 @@ MUTANTS = [
      T66SUITE, "      for (const forbidden of [\n        /regenerate/i,\n      ]) {",
      "      for (const forbidden of [\n        /regenerate/i, /\\bdisable\\b/i,\n      ]) {", "own"),
 
+    # KILLED ONLY FROM OUTSIDE ON THE FIRST RUN, and that was the finding: AC11's case counted the suites
+    # still carrying the needle and asked for MORE THAN ZERO. This row empties two of three, which leaves
+    # the count at 1 and the case green - the kill came from T70's union pin instead. One suite out of
+    # three is not a rule. Each of the three is now named individually.
     ("TR-T71-38 every predecessor stops forbidding T72's words, so the NEXT task's endpoint could arrive "
      "on this screen with nothing to say so. The both-directions half of AC11",
      (T66SUITE, T68SUITE),

@@ -574,6 +574,36 @@ describe('disableMfaRequiresPasswordAndCode', () => {
         .not.toContain(PASSWORD);
       expect(container.innerHTML, 'the code survives in the rendered tree after the action')
         .not.toContain(CODE);
+      // AND WHAT THIS CASE CANNOT SEE, stated rather than implied: the form has unmounted, so both
+      // assertions above hold whether or not the state behind it was cleared. `TR-T71-19` SURVIVED
+      // against them. The next case is the one that measures the clearing.
+      expect(passwordField(container), 'the form is still mounted, so these two claims would be about '
+        + 'the live form rather than about what survived it').toBeNull();
+    });
+
+    it('clears both values in the success arm, which no behavioural claim above can see', async () => {
+      /*
+       * **A SOURCE CLAIM, AND THE HONEST REASON IS THAT THERE IS NO OBSERVABLE DIFFERENCE.** After a 204
+       * the form is unmounted and `status` is terminal - nothing brings it back - so a password still
+       * held in state reaches no DOM, no URL and no store. `TR-T71-19` deletes the two setters and every
+       * behavioural case in this file passes.
+       *
+       * The clearing is still worth doing and worth pinning: it is the difference between a credential
+       * living as long as the component and living as long as the request. But a test that claimed to
+       * OBSERVE it would be claiming something it cannot, so this one says what it is.
+       */
+      const code = stripComments(await read(SCREEN));
+      const success = code.slice(code.indexOf("if (response.status === 204)"));
+      const arm = success.slice(0, success.indexOf('return;'));
+      expect(arm, 'the success arm no longer clears the password, so it is held for the life of the '
+        + 'component with no form that could ever submit it').toContain("setDisablePassword('')");
+      expect(arm, 'the success arm no longer clears the code').toContain("setDisableCode('')");
+      // The slice has to be the SUCCESS arm and not the whole file: the setters also appear in the
+      // onChange handlers, so a pin over `code` would pass with the success arm empty.
+      expect(arm.length, 'the slice found no success arm, so both claims above are about an empty string')
+        .toBeGreaterThan(0);
+      expect(arm, 'the slice ran past the success arm into the rejection path, where these setters would '
+        + 'mean the opposite thing').not.toContain('setDisableRejection');
     });
 
     it('puts neither value in the URL', async () => {
@@ -810,14 +840,22 @@ describe('disableMfaRequiresPasswordAndCode', () => {
     });
 
     it('the predecessors still forbid T72, which is what the union is for', async () => {
-      // BOTH DIRECTIONS. A case that only checked the removals would pass against a scan emptied
-      // altogether, and the scans are the only thing keeping the NEXT task out of this screen.
-      let guarded = 0;
+      /*
+       * BOTH DIRECTIONS - and the first version of this case was too weak to be worth having.
+       *
+       * It counted the suites still carrying the needle and asserted `toBeGreaterThan(0)`. `TR-T71-38`
+       * removes it from TWO of the three, which leaves the count at 1 and the case green; the row was
+       * killed by T70's union pin instead, from OUTSIDE this suite. One suite out of three is not a rule,
+       * and a threshold of zero-or-more is the `per-case-audit-beats-kill-count` mistake in one line.
+       *
+       * Each of the three is now named, because each of the three really does carry it - measured, twice
+       * per file.
+       */
       for (const suite of [T66_SUITE, T67_SUITE, T68_SUITE]) {
-        if (stripComments(await read(suite)).includes('/regenerate/i')) guarded += 1;
+        expect(stripComments(await read(suite)),
+          `${suite} no longer forbids T72, so the regenerate endpoint could arrive on this screen with `
+          + 'nothing to say so').toContain('/regenerate/i');
       }
-      expect(guarded, 'no predecessor forbids T72 any more, so the regenerate endpoint could arrive on '
-        + 'this screen with nothing to say so').toBeGreaterThan(0);
     });
 
     it('the screen really does not reach into T72', async () => {
