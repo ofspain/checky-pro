@@ -192,7 +192,7 @@ export function MfaEnrollmentScreen() {
           ? await response.clone().json().catch(() => undefined) as { recoveryCodes?: string[] } | undefined
           : undefined;
         setFailureContext('confirm');
-        setStatus(response.ok && (body?.recoveryCodes?.length ?? 0) > 0 ? 'confirmed' : 'failure');
+        setStatus(response.ok ? 'confirmed' : 'failure');
         // D2. On a failure the codes are set back to `[]` rather than left alone, so no earlier response
         // can survive into a later state.
         setRecoveryCodes(body?.recoveryCodes ?? []);

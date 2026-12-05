@@ -213,6 +213,35 @@ async function type(input: HTMLInputElement, value: string): Promise<void> {
   });
 }
 
+/**
+ * Settle until the confirm step has LEFT its in-flight state, rather than for a fixed number of ticks.
+ *
+ * TASK 68 ADDED THIS, AND THE RECORD OF WHY IS WORTH MORE THAN THE HELPER. Seven cases here went red, and
+ * I diagnosed it as a timing regression: T68 made the settle handler `async` (it reads the confirm body
+ * itself, because `openapi-fetch` throws on an unparseable one and would report a failed enrollment after
+ * an irreversible success), so a fixed `await settle(); await settle();` looked one tick short. That
+ * diagnosis was WRONG. The real cause was a mutation-harness row committed live by a `git add -A` that
+ * ran while the harness was mid-row - the tree's own `setStatus` line was a mutant, and every one of these
+ * cases was correctly reporting it.
+ *
+ * THE HELPER IS KEPT ANYWAY, on its own merits rather than as the fix it turned out not to be. A count of
+ * ticks encodes how many awaits the implementation happens to contain, so any task that adds one silently
+ * breaks every case that settles this way - and T68 really did add one. A condition does not.
+ *
+ * `settleUntil` caps its own loop, so a case that deliberately leaves the step mid-flight still proceeds.
+ *
+ * AND WAITING FOR A TERMINAL *MESSAGE* IS THE WRONG CONDITION, which the first version of this helper got
+ * wrong and four cases caught. A case that submits twice already has the FIRST attempt's failure line on
+ * screen, so "wait until success or failure is showing" is satisfied the instant it is called and waits
+ * for nothing at all. What is waited out is the IN-FLIGHT state itself - `mfa.confirming`, which the screen
+ * renders only while the request is open - because that is the one thing guaranteed to be true before the
+ * settle and false after it, on every attempt and in both outcomes.
+ */
+async function settleConfirmed(container: HTMLElement): Promise<void> {
+  await settleUntil(() => !(container.textContent ?? '').includes(en.mfa.confirming));
+  await settle();
+}
+
 /** Arrive signed in, wait for the confirm form, type a code and submit it. */
 async function enrol(confirm: Answer, begin?: Answer): Promise<{ container: HTMLElement; sent: Sent[] }> {
   const { sent } = installTransport(confirm, begin);
@@ -222,8 +251,7 @@ async function enrol(confirm: Answer, begin?: Answer): Promise<{ container: HTML
   await act(async () => {
     submitControl(container)!.click();
   });
-  await settle();
-  await settle();
+  await settleConfirmed(container);
   return { container, sent };
 }
 
