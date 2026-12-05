@@ -934,11 +934,20 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       });
 
     it('spells no sentence of its own in either file this task added', async () => {
+      /*
+       * TWO SHAPES, AND THE SECOND ONE IS THE ONE THAT ACTUALLY HAPPENS. The first version of this case
+       * matched only a sentence inside QUOTES, and TR-T67-37 - written to kill it - survived: the mutant
+       * puts the sentence in JSX TEXT, `<Text>Your authenticator app is set up now.</Text>`, which needs
+       * no quotes at all. That is how copy really drifts out of a catalogue, so the scan that could not
+       * see it was guarding the less likely half. Found by the per-case audit in Phase 10, not by review.
+       */
+      const SENTENCE = String.raw`[A-Z][a-z]+(?:\s+[A-Za-z,']+){2,}[.!?]`;
       for (const file of [SCREEN, FIELD]) {
         const code = stripComments(await read(file));
-        // A sentence is what a visitor would read: several words and a terminator, inside a quote.
-        expect(code, `${file} carries a literal sentence`)
-          .not.toMatch(/['"][A-Z][a-z]+(\s+[A-Za-z,']+){2,}[.!?]['"]/);
+        expect(code, `${file} carries a literal sentence in a string`)
+          .not.toMatch(new RegExp(`['"]${SENTENCE}['"]`));
+        expect(code, `${file} carries a literal sentence as JSX text`)
+          .not.toMatch(new RegExp(`>\\s*${SENTENCE}\\s*<`));
       }
     });
   });
@@ -1006,8 +1015,34 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
     });
 
     it('renders no password field, which is how T71 would arrive early', async () => {
-      const { container } = await confirmWith({ status: 200 });
-      expect(container.querySelectorAll('input[type="password"]')).toHaveLength(0);
+      /*
+       * ASSERTED WHERE THE FORM IS MOUNTED, which the first version was not. It used a `200`, and a `200`
+       * UNMOUNTS the whole form (D4) - so it was checking the one render of this screen that contains no
+       * field of any kind, and TR-T67-40 (a `PasswordField` added to the form) survived it. The case
+       * asserted something true for a reason that had nothing to do with its claim.
+       *
+       * Both renders are checked now: the form while it is up, and the success state where nothing but
+       * the heading and the line remain.
+       */
+      const failed = await confirmWith(problem(401, 'mfa-invalid-code', 'TOTP code is invalid'));
+      expect(field(failed.container), 'the form is not mounted, so this proves nothing').not.toBeNull();
+      expect(failed.container.querySelectorAll('input[type="password"]')).toHaveLength(0);
+      expect(failed.container.querySelectorAll('input')).toHaveLength(1);
+
+      if (mounted) {
+        const { root, container: host } = mounted;
+        await act(async () => { root.unmount(); });
+        host.remove();
+        mounted = undefined;
+      }
+      clearAccessToken();
+      resetTabSessionBoundary();
+      vi.unstubAllGlobals();
+      installBrowserRequest();
+      retainAccessToken(TOKEN);
+
+      const ok = await confirmWith({ status: 200 });
+      expect(ok.container.querySelectorAll('input')).toHaveLength(0);
     });
   });
 });
