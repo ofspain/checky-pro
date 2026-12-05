@@ -219,6 +219,16 @@ MUTANTS = [
      SUITE, " * T69 - **R11, clause 5: \"The SPA SHALL NOT store them afterwards.\"**",
      " * T69 - **L3: tokens in memory only.**", "own"),
 
+    # Added after run 3's per-case audit: AC9's control was the one case no row targeted. It is targetable,
+    # and this is the shape - somebody tidies the comment away, and AC9's comment-stripping becomes
+    # untested. The scan would still pass, so nothing would ever say that its guard had stopped guarding.
+    ("TR-T69-24 the comment naming the storage APIs is tidied away. AC9 then passes trivially: there is no "
+     "longer any prose for `stripComments` to remove, so the one thing proving that scan looks past "
+     "documentation is silently inert, and the next person to add such a comment gets a false leak report",
+     SCREEN,
+     " * `localStorage`, `sessionStorage`, IndexedDB, a cookie or the clipboard, and the QR is encoded locally",
+     " * nothing durable, and the QR is encoded locally", "own"),
+
     # --- THE CANARY --------------------------------------------------------------------------------
     ("TR-T69-23 CANARY. The confirm reply carries no codes at all, so the flow reaches the confirmed "
      "screen with nothing on it. Every sweep in this suite then finds nothing and reports clean - so "

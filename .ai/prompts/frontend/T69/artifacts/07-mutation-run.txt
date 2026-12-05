@@ -37,10 +37,11 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T69-8 the codes are written into the document title, which lands in the history entry and the tab, and is read by screen readers announcing the page  (3 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ writes no code into the document title
-  KILLED    inherited      TR-T69-9 the codes are kept in a MODULE-SCOPE array, so they outlive the tree with no storage API involved - every sweep above would report clean. AC7 is the only instrument that can see this  (2 failed of 2505, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx']
+  KILLED    inherited      TR-T69-9 the codes are cached in MODULE SCOPE and read back on the next mount, so a second visitor to this screen in the same tab is shown the FIRST visitor's recovery codes. Persistence with no storage API involved: every sweep in AC1 to AC6 reports clean, because nothing was ever stored. AC7 CANNOT see it, which two runs proved: the codes render is gated on `status === 'confirmed'` and status resets on every mount, so a cache read back into `useState` renders nothing on arrival and is overwritten by the time the second confirm settles. `auth/signOutClearsMemoryAndEndsSasSession.test.tsx:670` already owns this surface package-wide and is what kills this row - cited, not restated  (3 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx']
             └ no production module names a second factor, beyond the one route path that has no element
             └ the permitted-hit table is exact: every row is still real, and none is spare
+            └ finds mutable state only where sign-out clears it or this list excuses it
   KILLED    own            TR-T69-10 an `indexedDB` call is added. jsdom has no such API, so NO runtime assertion anywhere could catch this - AC6's source scan is the only thing standing here, which is exactly why it is labelled as text  (7 failed of 2505, exit 1)
             └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ names no durable-storage API anywhere in production source
@@ -67,8 +68,8 @@ baseline failing cases (excluded from every attribution below): []
             └ reports a code planted in the query string
             └ reports a code planted in a cookie
             └ reports a code planted in window.name or the title
-  KILLED    own            TR-T69-16 the two fixture sets become identical, so AC7's module-scope case cannot tell a surviving code from a fresh one and passes while measuring nothing  (3 failed of 2505, exit 1)
-            └ in: ['src/api/siblingTabsShareOneRenewal.test.ts', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+  KILLED    own            TR-T69-16 the two fixture sets become identical, so AC7's module-scope case cannot tell a surviving code from a fresh one and passes while measuring nothing  (2 failed of 2505, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ uses two distinct sets of fixtures shaped like real recovery codes
             └ shows no code on a fresh mount after the tree carrying them is gone
   KILLED    own            TR-T69-17 `stripComments` is dropped from AC9, so the scan matches `MfaEnrollmentScreen.tsx:40` - T68's own prose documenting the absence - and reports a leak in the file that has none. The measured tripwire from the freeze  (1 failed of 2505, exit 1)
@@ -129,6 +130,6 @@ broken:      none
   TR-T69-6 expected own           got KILLED/own       as expected
   TR-T69-7 expected own           got KILLED/own       as expected
   TR-T69-8 expected own           got KILLED/own       as expected
-  TR-T69-9 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T69-9 expected inherited     got KILLED/inherited as expected
 
-disagreements: ['TR-T69-9']
+disagreements: none
