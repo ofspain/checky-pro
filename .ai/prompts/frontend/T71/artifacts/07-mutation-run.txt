@@ -1,10 +1,10 @@
 REPO = /Users/macbookpro/personal/crypto-dispute
 
-baseline whole suite: 0 failed of 2597, exit 0
+baseline whole suite: 0 failed of 2598, exit 0
 baseline failing cases (excluded from every attribution below): []
 
-  KILLED    own            TR-T71-1 the completeness guard is deleted, so submitting an empty form sends an empty credential pair and lets the SERVER refuse it. THE ROW THIS WHOLE TASK EXISTS FOR: the server would indeed refuse, so every assertion about the server's answer stays green while R12 is not met  (9 failed of 2597, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-1 the completeness guard is deleted, so submitting an empty form sends an empty credential pair and lets the SERVER refuse it. THE ROW THIS WHOLE TASK EXISTS FOR: the server would indeed refuse, so every assertion about the server's answer stays green while R12 is not met  (7 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends nothing with neither, and says what is missing
             └ sends nothing with only a password, and says what is missing
             └ sends nothing with only a code, and says what is missing
@@ -12,56 +12,24 @@ baseline failing cases (excluded from every attribution below): []
             └ sends nothing with a password and a tab-and-newline code, and says what is missing
             └ keeps the form usable after refusing, because the visitor has to finish it
             └ focuses the password field when the form was incomplete, where the visitor starts
-  KILLED    own            TR-T71-2 `||` becomes `&&`, so only a form missing BOTH values is refused. A password with no code goes - the single most likely shape of a half-filled form, since the password is the first field  (5 failed of 2597, exit 1)
+  KILLED    own            TR-T71-2 `||` becomes `&&`, so only a form missing BOTH values is refused. A password with no code goes - the single most likely shape of a half-filled form, since the password is the first field  (5 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends nothing with only a password, and says what is missing
             └ sends nothing with only a code, and says what is missing
             └ sends nothing with a password and a whitespace-only code, and says what is missing
             └ sends nothing with a password and a tab-and-newline code, and says what is missing
             └ keeps the form usable after refusing, because the visitor has to finish it
-  KILLED    own            TR-T71-3 the emptiness test reads the UNTRIMMED code, so a code of three spaces counts as present and is sent. `TotpCodeRequest.code` is `@NotBlank`, so the server refuses it - after a round trip the client could have saved, and with a verdict the visitor has to interpret  (2 failed of 2597, exit 1)
+  KILLED    own            TR-T71-3 the emptiness test reads the UNTRIMMED code, so a code of three spaces counts as present and is sent. `TotpCodeRequest.code` is `@NotBlank`, so the server refuses it - after a round trip the client could have saved, and with a verdict the visitor has to interpret  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends nothing with a password and a whitespace-only code, and says what is missing
             └ sends nothing with a password and a tab-and-newline code, and says what is missing
-  KILLED    own            TR-T71-4 the PASSWORD is trimmed too, so a password that legitimately begins or ends with a space - nothing forbids one, and a password manager may hold one - is refused locally with a line saying it is missing. The client decides a question that is the server's  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-4 the PASSWORD is trimmed too, so a password that legitimately begins or ends with a space - nothing forbids one, and a password manager may hold one - is refused locally with a line saying it is missing. The client decides a question that is the server's  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends a whitespace-only password, because only the server can judge a password
-  KILLED    own            TR-T71-5 the untrimmed code is SENT, after the trimmed one was validated. A pasted code with a trailing newline passes the guard and is rejected by the server, so the screen tells the visitor their code was wrong when what was wrong was the paste  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-5 the untrimmed code is SENT, after the trimmed one was validated. A pasted code with a trailing newline passes the guard and is rejected by the server, so the screen tells the visitor their code was wrong when what was wrong was the paste  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends the code trimmed, as the confirm step does
-  KILLED    own            TR-T71-6 the branch reads 410 instead of 409, so an enrolled visitor gets the begin-failure screen and there is NO WAY to turn two-factor authentication off anywhere in the application  (31 failed of 2597, exit 1)
-            └ in: ['src/auth/signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
-            └ offers the disable form, with both credentials and the words that explain them
-            └ shows no setup material, because a 409 carries no provisioning URI
-            └ sends nothing with neither, and says what is missing
-            └ sends nothing with only a password, and says what is missing
-            └ sends nothing with only a code, and says what is missing
-            └ sends nothing with a password and a whitespace-only code, and says what is missing
-            └ sends nothing with a password and a tab-and-newline code, and says what is missing
-            └ keeps the form usable after refusing, because the visitor has to finish it
-            └ sends a whitespace-only password, because only the server can judge a password
-            └ sends the code trimmed, as the confirm step does
-            └ sends one DELETE to the enrollment path with both fields and nothing else
-            └ refuses a second submit while the first is in flight
-            └ reports success in the live region and stops offering to disable
-            └ reports the request in flight before it settles
-            └ reports a wrong password on a 400, and says MFA is still on
-            └ reports a wrong code on a 401, and does not say the session ended
-            └ reports the unknown arm on an undeclared status, claiming only that nothing changed
-            └ reports the unknown arm on a 404, which no measurement produced, claiming only that nothing changed
-            └ reports the unknown arm on a transport failure, where no server judged anything
-            └ keeps the fields for a retry, and lets the retry succeed
-            └ writes nothing to storage, and leaves nothing in either store
-            └ leaves neither value in the DOM once the action has succeeded
-            └ puts neither value in the URL
-            └ moves focus to the heading when the screen becomes a disable screen
-            └ focuses the field that was refused on a wrong password, not the heading
-            └ focuses the field that was refused on a wrong code, not the heading
-            └ focuses the password field when the form was incomplete, where the visitor starts
-            └ marks the refused field invalid, and only that one
-            └ is operable from the keyboard alone: both fields and the submit are reachable
-            └ adds no route: the disable surface is the MFA route it was already on
-  KILLED    own            TR-T71-7 the `return` after the 409 branch is dropped, so the screen sets `offering` and then falls through to the begin-failure path - the disable form appears under a failure message  (30 failed of 2597, exit 1)
+  KILLED    own            TR-T71-6 the branch reads 410 instead of 409, so an enrolled visitor gets the begin-failure screen and there is NO WAY to turn two-factor authentication off anywhere in the application  (30 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ offers the disable form, with both credentials and the words that explain them
             └ shows no setup material, because a 409 carries no provisioning URI
@@ -93,99 +61,134 @@ baseline failing cases (excluded from every attribution below): []
             └ marks the refused field invalid, and only that one
             └ is operable from the keyboard alone: both fields and the submit are reachable
             └ adds no route: the disable surface is the MFA route it was already on
-  KILLED    own            TR-T71-8 any non-ok answer means enrolled, so a 500 offers a disable form. The visitor types their password and a live code into a screen that reached no conclusion about their account  (2 failed of 2597, exit 1)
+  KILLED    own            TR-T71-7 the `return` after the 409 branch is dropped, so the screen sets `offering` and then falls through to the begin-failure path - the disable form appears under a failure message  (30 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ offers the disable form, with both credentials and the words that explain them
+            └ shows no setup material, because a 409 carries no provisioning URI
+            └ sends nothing with neither, and says what is missing
+            └ sends nothing with only a password, and says what is missing
+            └ sends nothing with only a code, and says what is missing
+            └ sends nothing with a password and a whitespace-only code, and says what is missing
+            └ sends nothing with a password and a tab-and-newline code, and says what is missing
+            └ keeps the form usable after refusing, because the visitor has to finish it
+            └ sends a whitespace-only password, because only the server can judge a password
+            └ sends the code trimmed, as the confirm step does
+            └ sends one DELETE to the enrollment path with both fields and nothing else
+            └ refuses a second submit while the first is in flight
+            └ reports success in the live region and stops offering to disable
+            └ reports the request in flight before it settles
+            └ reports a wrong password on a 400, and says MFA is still on
+            └ reports a wrong code on a 401, and does not say the session ended
+            └ reports the unknown arm on an undeclared status, claiming only that nothing changed
+            └ reports the unknown arm on a 404, which no measurement produced, claiming only that nothing changed
+            └ reports the unknown arm on a transport failure, where no server judged anything
+            └ keeps the fields for a retry, and lets the retry succeed
+            └ writes nothing to storage, and leaves nothing in either store
+            └ leaves neither value in the DOM once the action has succeeded
+            └ puts neither value in the URL
+            └ moves focus to the heading when the screen becomes a disable screen
+            └ focuses the field that was refused on a wrong password, not the heading
+            └ focuses the field that was refused on a wrong code, not the heading
+            └ focuses the password field when the form was incomplete, where the visitor starts
+            └ marks the refused field invalid, and only that one
+            └ is operable from the keyboard alone: both fields and the submit are reachable
+            └ adds no route: the disable surface is the MFA route it was already on
+  KILLED    own            TR-T71-8 any non-ok answer means enrolled, so a 500 offers a disable form. The visitor types their password and a live code into a screen that reached no conclusion about their account  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
             └ shows the begin failure on any other answer, which T66 still owns
-  KILLED    own            TR-T71-9 THE BUG THE SUITE FOUND, PUT BACK: the guard reads `status`, a RENDER value, so two clicks dispatched before React commits the first `setStatus` both pass it. Two removals leave for one action, the second against an enrollment that no longer exists, and the FAILURE arrives last  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-9 THE BUG THE SUITE FOUND, PUT BACK: the guard reads `status`, a RENDER value, so two clicks dispatched before React commits the first `setStatus` both pass it. Two removals leave for one action, the second against an enrollment that no longer exists, and the FAILURE arrives last  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ refuses a second submit while the first is in flight
-  KILLED    own            TR-T71-10 THE BUG MY FIRST FIX INTRODUCED, PUT BACK: the ref is raised before the completeness check, so one local refusal latches it and the form is wedged shut for the rest of the screen's life - a visitor who submits early can never disable anything  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-10 THE BUG MY FIRST FIX INTRODUCED, PUT BACK: the ref is raised before the completeness check, so one local refusal latches it and the form is wedged shut for the rest of the screen's life - a visitor who submits early can never disable anything  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ keeps the form usable after refusing, because the visitor has to finish it
-  KILLED    own            TR-T71-11 the ref is never lowered on the response, so a REJECTED attempt cannot be retried. The visitor mistypes one digit and the form stops working, with no sign that it has  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-11 the ref is never lowered on the response, so a REJECTED attempt cannot be retried. The visitor mistypes one digit and the form stops working, with no sign that it has  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ keeps the fields for a retry, and lets the retry succeed
-  KILLED    own            TR-T71-12 the two credentials are swapped in the body, so the password is sent as the code. Both fields are present and the request is well-formed, so only a test that reads the body can see it  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-12 the two credentials are swapped in the body, so the password is sent as the code. Both fields are present and the request is well-formed, so only a test that reads the body can see it  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends a whitespace-only password, because only the server can judge a password
             └ sends the code trimmed, as the confirm step does
             └ sends one DELETE to the enrollment path with both fields and nothing else
-  KILLED    own            TR-T71-13 a third field rides along in the body. Harmless today and exactly how a credential ends up somewhere nobody meant to send it  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-13 a third field rides along in the body. Harmless today and exactly how a credential ends up somewhere nobody meant to send it  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ sends one DELETE to the enrollment path with both fields and nothing else
-  KILLED    own            TR-T71-14 THE MOST DAMAGING ROW IN THE TABLE. Anything under 500 is success, so a 400 - a WRONG PASSWORD - is reported as 'two-factor authentication is off'. The visitor believes a protection is gone when it is in place, or that it is gone when they wanted it gone, and will not look again  (7 failed of 2597, exit 1)
+  KILLED    own            TR-T71-14 THE MOST DAMAGING ROW IN THE TABLE. Anything under 500 is success, so a 400 - a WRONG PASSWORD - is reported as 'two-factor authentication is off'. The visitor believes a protection is gone when it is in place, or that it is gone when they wanted it gone, and will not look again  (8 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ reports a wrong password on a 400, and says MFA is still on
             └ reports a wrong code on a 401, and does not say the session ended
             └ reports the unknown arm on a 404, which no measurement produced, claiming only that nothing changed
             └ keeps the fields for a retry, and lets the retry succeed
+            └ clears both values in the success arm, which no behavioural claim above can see
             └ focuses the field that was refused on a wrong password, not the heading
             └ focuses the field that was refused on a wrong code, not the heading
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-15 both rejections become 'code', so a visitor whose PASSWORD was wrong is sent to re-read an authenticator app that was working perfectly  (2 failed of 2597, exit 1)
+  KILLED    own            TR-T71-15 both rejections become 'code', so a visitor whose PASSWORD was wrong is sent to re-read an authenticator app that was working perfectly  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ reports a wrong password on a 400, and says MFA is still on
             └ focuses the field that was refused on a wrong password, not the heading
-  KILLED    own            TR-T71-16 both rejections become 'password', so a mistyped digit reads as a wrong password - and the visitor starts doubting the credential that was right  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-16 both rejections become 'password', so a mistyped digit reads as a wrong password - and the visitor starts doubting the credential that was right  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ reports a wrong code on a 401, and does not say the session ended
             └ focuses the field that was refused on a wrong code, not the heading
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-17 an undeclared status is reported as a wrong code, which is a specific accusation made about a credential no server judged  (2 failed of 2597, exit 1)
+  KILLED    own            TR-T71-17 an undeclared status is reported as a wrong code, which is a specific accusation made about a credential no server judged  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ reports the unknown arm on an undeclared status, claiming only that nothing changed
             └ reports the unknown arm on a 404, which no measurement produced, claiming only that nothing changed
-  KILLED    own            TR-T71-18 a TRANSPORT failure is reported as success. Nothing reached the server, nothing changed, and the screen says two-factor authentication is off  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-18 a TRANSPORT failure is reported as success. Nothing reached the server, nothing changed, and the screen says two-factor authentication is off  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ reports the unknown arm on a transport failure, where no server judged anything
-  SURVIVED  -              TR-T71-19 the credentials are not cleared on success, so a password sits in component state - and in React's tree - for a form that is no longer on screen and can never be submitted again  (0 failed of 2597, exit 0)
-  KILLED    own            TR-T71-20 the fields are cleared on REJECTION instead, so a visitor who mistyped one digit loses their password too and retypes both. It looks like tidiness and it is the retry made expensive  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-19 the credentials are not cleared on success, so a password sits in component state - and in React's tree - for a form that is no longer on screen and can never be submitted again  (1 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ clears both values in the success arm, which no behavioural claim above can see
+  KILLED    own            TR-T71-20 the fields are cleared on REJECTION instead, so a visitor who mistyped one digit loses their password too and retypes both. It looks like tidiness and it is the retry made expensive  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ keeps the fields for a retry, and lets the retry succeed
-  KILLED    own            TR-T71-21 a rejection moves focus to the heading, which takes it OFF the field the visitor is about to correct. T67 settled this for the confirm step; with two fields it matters more  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-21 a rejection moves focus to the heading, which takes it OFF the field the visitor is about to correct. T67 settled this for the confirm step; with two fields it matters more  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ focuses the field that was refused on a wrong code, not the heading
-  KILLED    own            TR-T71-22 the two rejections focus each other's field, so the server refused the password and the cursor lands in the code box  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-22 the two rejections focus each other's field, so the server refused the password and the cursor lands in the code box  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ focuses the field that was refused on a wrong password, not the heading
             └ focuses the field that was refused on a wrong code, not the heading
             └ focuses the password field when the form was incomplete, where the visitor starts
-  KILLED    own            TR-T71-23 an incomplete form moves focus nowhere, so a keyboard visitor is told something is missing and left wherever they were  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-23 an incomplete form moves focus nowhere, so a keyboard visitor is told something is missing and left wherever they were  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ focuses the password field when the form was incomplete, where the visitor starts
-  KILLED    own            TR-T71-24 the heading effect loses `offering`, so the screen silently becomes a DIFFERENT screen - a form that turns protection off - with focus left where the previous view had it  (1 failed of 2597, exit 1)
-            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-24 the heading effect loses `offering`, so the screen silently becomes a DIFFERENT screen - a form that turns protection off - with focus left where the previous view had it  (2 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ moves focus to the heading when the screen becomes a disable screen
-  KILLED    own            TR-T71-25 both fields are marked invalid on any rejection, so the one the server ACCEPTED is announced as wrong - and a screen reader user corrects the credential that was right  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-25 both fields are marked invalid on any rejection, so the one the server ACCEPTED is announced as wrong - and a screen reader user corrects the credential that was right  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-26 the code field stops pointing at the explanation, so a field reached by rotor announces itself invalid with no reason attached  (2 failed of 2597, exit 1)
+  KILLED    own            TR-T71-26 the code field stops pointing at the explanation, so a field reached by rotor announces itself invalid with no reason attached  (2 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-27 the rejection line loses its `id`, so every `aria-describedby` on the form dangles - the attribute is still there, still looks right, and resolves to nothing  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-27 the rejection line loses its `id`, so every `aria-describedby` on the form dangles - the attribute is still there, still looks right, and resolves to nothing  (2 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-28 the success line moves OUT of the live region and renders as ordinary content, so the one signal a visitor who cannot see the screen has is the form's silent disappearance  (7 failed of 2597, exit 1)
+  KILLED    own            TR-T71-28 the success line moves OUT of the live region and renders as ordinary content, so the one signal a visitor who cannot see the screen has is the form's silent disappearance  (7 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ refuses a second submit while the first is in flight
             └ reports success in the live region and stops offering to disable
             └ renders no sentence the catalogue does not declare
-  KILLED    own            TR-T71-29 the in-flight line is dropped, so a slow network looks like a dead button and the visitor clicks again - which the ref now stops, leaving them with no feedback at all  (6 failed of 2597, exit 1)
+  KILLED    own            TR-T71-29 the in-flight line is dropped, so a slow network looks like a dead button and the visitor clicks again - which the ref now stops, leaving them with no feedback at all  (6 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ reports the request in flight before it settles
             └ renders no sentence the catalogue does not declare
-  KILLED    own            TR-T71-30 the heading keeps saying 'Set up an authenticator app' while the form underneath turns one off. The screen's two jobs read as one, and the destructive one is unlabelled  (6 failed of 2597, exit 1)
+  KILLED    own            TR-T71-30 the heading keeps saying 'Set up an authenticator app' while the form underneath turns one off. The screen's two jobs read as one, and the destructive one is unlabelled  (6 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ offers the disable form, with both credentials and the words that explain them
             └ renders no sentence the catalogue does not declare
-  KILLED    own            TR-T71-31 the submit says 'Confirm' on the disable form, so the button that removes a protection is labelled like the one that adds it  (6 failed of 2597, exit 1)
+  KILLED    own            TR-T71-31 the submit says 'Confirm' on the disable form, so the button that removes a protection is labelled like the one that adds it  (6 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ offers the disable form, with both credentials and the words that explain them
             └ renders no sentence the catalogue does not declare
-  KILLED    own            TR-T71-32 the condition moves INSIDE `t()`. The screen renders identical words and every catalogue-usage scan in this package goes blind to both keys, because they only see literal `t('key')` forms - which is how `mfa.confirmAction` fell out of the used set during Phase 6  (4 failed of 2597, exit 1)
+  KILLED    own            TR-T71-32 the condition moves INSIDE `t()`. The screen renders identical words and every catalogue-usage scan in this package goes blind to both keys, because they only see literal `t('key')` forms - which is how `mfa.confirmAction` fell out of the used set during Phase 6  (4 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders no sentence the catalogue does not declare
-  KILLED    own            TR-T71-33 the declaration is removed, so a mistyped digit renews the session, re-sends, takes the second 401 as final and signs the visitor out - telling them their session expired  (8 failed of 2597, exit 1)
+  KILLED    own            TR-T71-33 the declaration is removed, so a mistyped digit renews the session, re-sends, takes the second 401 as final and signs the visitor out - telling them their session expired  (8 failed of 2598, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
             └ reports a wrong code on a 401, and does not say the session ended
             └ keeps the fields for a retry, and lets the retry succeed
@@ -193,38 +196,40 @@ baseline failing cases (excluded from every attribution below): []
             └ does not renew on a 401 that carries no challenge, which is the measured shape
             └ focuses the field that was refused on a wrong code, not the heading
             └ marks the refused field invalid, and only that one
-  KILLED    own            TR-T71-34 `isFinal401` stops reading the challenge header, so membership alone makes every 401 final. A genuinely EXPIRED token on this path now never renews, and the visitor is told their code was wrong forever. THE ROW THAT KEEPS TR-T71-33's CLAIM FROM BEING TOO STRONG  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-34 `isFinal401` stops reading the challenge header, so membership alone makes every 401 final. A genuinely EXPIRED token on this path now never renews, and the visitor is told their code was wrong forever. THE ROW THAT KEEPS TR-T71-33's CLAIM FROM BEING TOO STRONG  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
             └ DOES renew when the same 401 carries a challenge, which is the other half of isFinal401
-  BROKEN    611 of 2597 ran  TR-T71-35 the disable fields get a `<Form>` of their own. Behaviourally identical and it puts a SECOND credential-collecting form spelling in this file, which the L2 budget counts  -> 1986 tests never ran: a file did not LOAD, so nothing measured it
-  KILLED    own            TR-T71-36 the password is a bare `<input type="password">`, which skips the design system, skips the label wiring, and puts a credential element into a feature file  (12 failed of 2597, exit 1)
+  KILLED    own            TR-T71-35 the disable fields get a `<Form>` of their own. Behaviourally identical and it puts a SECOND credential-collecting form spelling in this file, which the L2 budget counts  (3 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ spells `<Form>` exactly once in the screen
+  KILLED    own            TR-T71-36 the password is a bare `<input type="password">`, which skips the design system, skips the label wiring, and puts a credential element into a feature file  (12 failed of 2598, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ offers the disable form, with both credentials and the words that explain them
             └ renders no sentence the catalogue does not declare
             └ renders no element of its own: every control comes from the design system
-  KILLED    own            TR-T71-37 T66's scan forbids `/\bdisable\b/i` on the screen again, so this task's implementation and a sibling suite now contradict each other. AC11 is the only thing that states the union  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-37 T66's scan forbids `/\bdisable\b/i` on the screen again, so this task's implementation and a sibling suite now contradict each other. AC11 is the only thing that states the union  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ no predecessor still forbids the three words R12 requires
-  KILLED    inherited      TR-T71-38 every predecessor stops forbidding T72's words, so the NEXT task's endpoint could arrive on this screen with nothing to say so. The both-directions half of AC11  (1 failed of 2597, exit 1)
-            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
-            └ pins every predecessor to exactly the union, in both directions
-  KILLED    own            TR-T71-39 T70's `LATER_TASKS` lists T71 again, so the union forbids the three words R12 requires. An emptied row would read like a rule and permit them everywhere; this row is why AC11 asserts the row is GONE rather than that it contains nothing  (3 failed of 2597, exit 1)
+  KILLED    own            TR-T71-38 every predecessor stops forbidding T72's words, so the NEXT task's endpoint could arrive on this screen with nothing to say so. The both-directions half of AC11  (2 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ the predecessors still forbid T72, which is what the union is for
+  KILLED    own            TR-T71-39 T70's `LATER_TASKS` lists T71 again, so the union forbids the three words R12 requires. An emptied row would read like a rule and permit them everywhere; this row is why AC11 asserts the row is GONE rather than that it contains nothing  (3 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ T70's union no longer names T71, and still names T72
-  KILLED    own            TR-T71-40 `urn:themistra:mfa-already-enrolled` goes back into T68's fixture - the problem type two suites sent for two tasks and the server has never sent. It survived because nothing read the `type` on that path; T71 reads this exact response, so the fixture is now load-bearing  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-40 `urn:themistra:mfa-already-enrolled` goes back into T68's fixture - the problem type two suites sent for two tasks and the server has never sent. It survived because nothing read the `type` on that path; T71 reads this exact response, so the fixture is now load-bearing  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ pins the corrected problem shape in the two suites that had it wrong
-  KILLED    own            TR-T71-41 CANARY: the driver's three rendered-assertions are removed, so every negative claim in this suite - no request, nothing stored, nothing in the URL - passes on an empty screen. A SURVIVING CANARY MEANS THE WHOLE FILE IS FREE  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-41 CANARY: the driver's three rendered-assertions are removed, so every negative claim in this suite - no request, nothing stored, nothing in the URL - passes on an empty screen. A SURVIVING CANARY MEANS THE WHOLE FILE IS FREE  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ pins the driver's own guards, which no mutant can kill behaviourally
-  KILLED    own            TR-T71-42 the header's statement that the 409 is the only enrollment signal this client has is deleted. Nothing about the screen changes; a reader of the suite is left to assume it proves the visitor is enrolled, which is the one thing it cannot do  (1 failed of 2597, exit 1)
+  KILLED    own            TR-T71-42 the header's statement that the 409 is the only enrollment signal this client has is deleted. Nothing about the screen changes; a reader of the suite is left to assume it proves the visitor is enrolled, which is the one thing it cannot do  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ quotes R12 and records what the client cannot know
 
-regressions: 39/41 killed  (1 BROKEN, not counted as killed)
+regressions: 41/41 killed
 canaries:    ['TR-T71-41'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
-survivors:   ['TR-T71-19']
-broken:      ['TR-T71-35 the disable fields get a `<Form>` of their own. Behaviourally identical and it puts a SECOND credential-collecting form spelling in this file, which the L2 budget counts']
+survivors:   none
+broken:      none
 
 --- expectation vs outcome ---
   TR-T71-1 expected own           got KILLED/own       as expected
@@ -237,7 +242,7 @@ broken:      ['TR-T71-35 the disable fields get a `<Form>` of their own. Behavio
   TR-T71-16 expected own           got KILLED/own       as expected
   TR-T71-17 expected own           got KILLED/own       as expected
   TR-T71-18 expected own           got KILLED/own       as expected
-  TR-T71-19 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T71-19 expected own           got KILLED/own       as expected
   TR-T71-2 expected own           got KILLED/own       as expected
   TR-T71-20 expected own           got KILLED/own       as expected
   TR-T71-21 expected own           got KILLED/own       as expected
@@ -255,10 +260,10 @@ broken:      ['TR-T71-35 the disable fields get a `<Form>` of their own. Behavio
   TR-T71-32 expected own           got KILLED/own       as expected
   TR-T71-33 expected own           got KILLED/own       as expected
   TR-T71-34 expected own           got KILLED/own       as expected
-  TR-T71-35 expected inherited     got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
+  TR-T71-35 expected inherited     got KILLED/own       DISAGREES - this task's own files caught it too (stronger than claimed)
   TR-T71-36 expected own           got KILLED/own       as expected
   TR-T71-37 expected own           got KILLED/own       as expected
-  TR-T71-38 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T71-38 expected own           got KILLED/own       as expected
   TR-T71-39 expected own           got KILLED/own       as expected
   TR-T71-4 expected own           got KILLED/own       as expected
   TR-T71-40 expected own           got KILLED/own       as expected
@@ -270,5 +275,5 @@ broken:      ['TR-T71-35 the disable fields get a `<Form>` of their own. Behavio
   TR-T71-8 expected own           got KILLED/own       as expected
   TR-T71-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T71-19', 'TR-T71-35', 'TR-T71-38']
-EXIT=1
+disagreements: ['TR-T71-35']
+EXIT=0

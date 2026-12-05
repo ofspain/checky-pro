@@ -298,7 +298,7 @@ MUTANTS = [
      ("          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <>",
       "                />\n              </>\n            ) : ("),
      ("          <Form onSubmit={offeringDisable ? disable : confirm}>\n            {offeringDisable ? (\n              <Form onSubmit={disable}>",
-      "                />\n              </Form>\n            ) : ("), "inherited"),
+      "                />\n              </Form>\n            ) : ("), "own"),
 
     ("TR-T71-36 the password is a bare `<input type=\"password\">`, which skips the design system, skips "
      "the label wiring, and puts a credential element into a feature file",
@@ -353,7 +353,58 @@ MUTANTS = [
      "visitor is enrolled, which is the one thing it cannot do",
      SUITE, " *   carries `[\"pwd\"]` and looks unenrolled. **The 409 from `begin` is the only signal this client has**,",
      " *   carries `[\"pwd\"]` and looks unenrolled.", "own"),
+# --- THE EIGHT ROWS THE PER-CASE AUDIT ASKED FOR ----------------------------------------------
+    # 41/41 killed and the audit still found eight cases no row targeted. Six of them are record or
+    # source claims, which is exactly the family the `record-cases-are-measurable` lesson came from: the
+    # exemption that said "no production mutant can reach it" hid a stale header for a whole task.
+
+    ("TR-T71-43 THIS SUITE'S OWN 409 fixture drifts back to the string the server never sent, with the "
+     "status left alone. Every behavioural case still passes - they branch on 409 - so only the fixture "
+     "guard can see it, and without that guard the screen could be built against a fiction",
+     SUITE, "    type: 'https://checky.pro/problems/mfa-already-enrolled', title: 'MFA is already enrolled', status: 409,",
+     "    type: 'urn:themistra:mfa-already-enrolled', title: 'MFA already enrolled', status: 409,", "own"),
+
+    ("TR-T71-44 the status test is dropped and the offer is unconditional, so an UNENROLLED visitor who "
+     "was just handed a provisioning URI is asked for a code to turn off an enrollment they do not have",
+     SCREEN, "        if (response.status === 409) {", "        if (true) {", "own"),
+
+    ("TR-T71-45 the success line stops saying what happens next time, leaving 'Two-factor authentication "
+     "is off' - which does not tell the visitor whether they can still sign in",
+     CATALOGUE, "    disableSuccessMessage: 'Two-factor authentication is off. You will sign in with your password alone.',",
+     "    disableSuccessMessage: 'Two-factor authentication is off.',", "own"),
+
+    ("TR-T71-46 the screen writes a credential to session storage, which L16's carve-out excludes twice "
+     "over. The behavioural spy and the source scan should BOTH see this one",
+     SCREEN, "    removing.current = true;",
+     "    removing.current = true;\n    sessionStorage.setItem('mfa-disable-password', disablePassword);",
+     "own"),
+
+    ("TR-T71-47 a user-facing sentence is spelled in the screen instead of the catalogue, so no "
+     "translation will ever reach it and no copy scan will ever see it",
+     SCREEN, "  return (\n    <Screen>",
+     "  const aside = 'This will remove your second factor';\n  return (\n    <Screen>\n      {aside}",
+     "own"),
+
+    ("TR-T71-48 a hand-written `fetch` appears beside the generated client. L6 exists because a raw fetch "
+     "carries no session boundary, no final-401 rule and no generated path type",
+     SCREEN, "    removing.current = true;\n    setFailureContext('disable');",
+     "    removing.current = true;\n    void fetch('/health');\n    setFailureContext('disable');", "own"),
+
+    ("TR-T71-49 the screen calls T72's regenerate endpoint, which mints a DIFFERENT ten codes behind the "
+     "same two credentials. R13 is a later task and this is the call that would silently invalidate the "
+     "codes a visitor just saved",
+     SCREEN, "      .DELETE('/accounts/me/mfa/totp', {",
+     "      .POST('/accounts/me/mfa/recovery-codes', { body: { currentPassword: disablePassword, "
+     "code: trimmedCode } }).then(() => undefined);\n    void createAuthApi(tabSessionBoundary(navigate))\n"
+     "      .DELETE('/accounts/me/mfa/totp', {", "own"),
+
+    ("TR-T71-50 the L2 credential budget permits TWO forms on this screen, so the gate that keeps a "
+     "second credential-collecting form out of this file stops being a gate. Nothing about the screen "
+     "changes - which is the point: the BUDGET is the thing being measured",
+     BUDGET, "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n    count: 1,",
+     "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n    count: 2,", "own"),
 ]
+
 
 
 def as_tuple(value):
