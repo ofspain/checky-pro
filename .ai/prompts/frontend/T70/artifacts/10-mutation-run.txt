@@ -78,9 +78,10 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T70-17 copying ticks the box. The acknowledgement stops being the visitor's own claim and becomes an inference from an action - which is exactly what R11's word EXPLICIT rules out  (1 failed of 2546, exit 1)
             └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ is not required before acknowledging, and does not acknowledge by itself
-  KILLED    own            TR-T70-18 the gate refuses to open until the codes have been copied, which traps every visitor whose clipboard is blocked by policy on the one screen they cannot return to  (4 failed of 2546, exit 1)
+  KILLED    own            TR-T70-18 the gate refuses to open until the codes have been copied, which traps every visitor whose clipboard is blocked by policy on the one screen they cannot return to  (5 failed of 2546, exit 1)
             └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ reveals it on a tick and takes it away again on an untick
+            └ withholds the affordance by not rendering it, not by disabling it
             └ adds no route and leaves the visitor where the codes are
             └ is operable from the keyboard
             └ is not required before acknowledging, and does not acknowledge by itself
@@ -135,8 +136,8 @@ baseline failing cases (excluded from every attribution below): []
      THE FIRST VERSION OF THIS ROW SURVIVED, and what it taught is sharper than the row: AC14 was pinning T69's case NAME, and a title is a promise while the assertion is the instrument. The row now mutates the assertion, and AC14 pins the assertion  (2 failed of 2546, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ is the only clipboard caller in the tree, and T69 still says so
-  KILLED    own            TR-T70-34 T68's narrowed case is reverted to asserting the screen has no checkbox, which is now false - the shape a later task takes when it 'fixes' a failing predecessor by restoring its old text  (4 failed of 2546, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+  KILLED    own            TR-T70-34 T68's narrowed case is reverted to asserting the screen has no checkbox, which is now false - the shape a later task takes when it 'fixes' a failing predecessor by restoring its old text  (2 failed of 2546, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ still asserts the codes are not themselves gated, and cites this task for the gate
   KILLED    own            TR-T70-36 a `beforeunload` handler is registered, which is the obvious reading of 'require an acknowledgement' and the one this task refused: the browser words the dialog, it fires when the codes are already lost, and it turns a deliberateness device into a barrier that cannot be honest  (1 failed of 2546, exit 1)
             └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
