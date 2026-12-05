@@ -112,6 +112,21 @@ export function MfaEnrollmentScreen() {
   const codeRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   /*
+   * **A REF, BECAUSE `status` CANNOT SEE A SECOND CLICK INSIDE ONE REACT BATCH** - found by T71's suite,
+   * not by reading this file.
+   *
+   * `if (status === 'disabling') return;` reads a RENDER value. Two clicks dispatched before React commits
+   * the first `setStatus` both see `'offering'`, both pass the guard, and two removals leave for one
+   * action - which the suite measured. A ref is written synchronously, so the second click sees it.
+   *
+   * It matters more here than for a retry: the first call destroys the enrollment, so the second is sent
+   * against something that no longer exists and comes back a failure. The visitor would see one action
+   * produce a success and then a failure, with the failure arriving last.
+   *
+   * `confirm` below has the same shape and the same hole; it is T67's, and T71 does not reach into it.
+   */
+  const removing = useRef(false);
+  /*
    * ONE FLAT STATUS, NOT A STATUS PER STEP. Two unions - one for begin, one for confirm - would have made
    * every render branch ask two questions and would have left the illegal combinations expressible
    * ('ready' while 'confirmed'). The step a failure belongs to is held separately because the two failures
@@ -346,9 +361,10 @@ export function MfaEnrollmentScreen() {
    * knows what is missing.
    */
   function disable(): void {
-    // One request per action, as `confirm` does, and for a sharper reason here: a double submit whose
-    // first call succeeds would send the second against an enrollment that no longer exists.
-    if (status === 'disabling') return;
+    // One request per action. The ref is the guard - see its declaration for why `status` is not. It is
+    // raised AFTER the completeness check below, not here: a local refusal sends nothing, so latching the
+    // ref on it would wedge the form shut for the rest of the screen's life. The suite caught that too.
+    if (removing.current) return;
     /*
      * **THE PASSWORD IS NOT TRIMMED AND THE CODE IS**, and the asymmetry is not an oversight.
      *
@@ -367,6 +383,7 @@ export function MfaEnrollmentScreen() {
       setStatus('failure');
       return;
     }
+    removing.current = true;
     setFailureContext('disable');
     setStatus('disabling');
     void createAuthApi(tabSessionBoundary(navigate))
@@ -383,6 +400,7 @@ export function MfaEnrollmentScreen() {
         parseAs: 'stream',
       })
       .then(({ response }) => {
+        removing.current = false;
         if (response.status === 204) {
           setStatus('disabled');
           /*
@@ -400,6 +418,7 @@ export function MfaEnrollmentScreen() {
           response.status === 400 ? 'password' : response.status === 401 ? 'code' : 'unknown');
         setStatus('failure');
       }, () => {
+        removing.current = false;
         // A transport failure reaches no server, so no credential was judged.
         setDisableRejection('unknown');
         setStatus('failure');
