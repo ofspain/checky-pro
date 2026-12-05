@@ -39,7 +39,9 @@
  *
  * NOT this task's, and asserted here only where T22's own claims met it: deleting the three L16 items at callback (task 23, which is also
  * the expected next entrant in the storage allowlist below), the full L16 inventory and R29's TTL (task 26),
- * recovery codes (69), receipts and the Cache Storage runtime (116), and the authorization `code` SAS leaves in
+ * recovery codes - which `features/mfa/recoveryCodesNeverPersistedClientSide` (task 69) owns, and which it
+ * is the first suite in the tree to sweep for with codes a real flow actually produced - receipts and the
+ * Cache Storage runtime (116), and the authorization `code` SAS leaves in
  * the callback URL - which is a one-time credential rather than a token, was placed there by the authorization
  * server rather than by the SPA, and belongs to task 24, which owns the post-login destination (T22-D3, T22-D9).
  */
