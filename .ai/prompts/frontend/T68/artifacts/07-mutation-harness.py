@@ -64,7 +64,7 @@ OWN_TESTS = [
 ]
 
 CANARIES = {"TR-T68-24"}
-UNFALSIFIABLE = {"TR-T68-7"}
+UNFALSIFIABLE = set()
 
 FILES = []
 KNOWN_ENVIRONMENTAL_FAILURES = set()
@@ -119,16 +119,16 @@ MUTANTS = [
      SCREEN, "  const codesMissing = status === 'confirmed' && recoveryCodes.length === 0;",
      "  const codesMissing = recoveryCodes.length === 0;", "own"),
 
-    # DECLARED UNFALSIFIABLE AFTER MEASUREMENT, and the first run is what settled it. The row keeps a
-    # stale array across a failure, which needs a SUCCESS followed by a FAILURE to observe - and D7
-    # unmounts the form the moment the status is `confirmed`, so no second submit exists to fail. The
-    # guard that actually holds the claim is TR-T68-8: while the list renders only in `confirmed`, a
-    # stale array has nowhere to appear. The row stays as the alarm for a future task that relaxes D7.
+    # ITS KILL MEASURES NOTHING, AND IT IS RECORDED AS `inherited` RATHER THAN BANKED AS A WIN. The two
+    # cases that fail are `loginChallenge`'s permitted-HIT-COUNT scans, which move because the mutated
+    # source spells `recoveryCodes` a different number of times - a source-accounting kill for a
+    # behavioural claim, which is exactly this project's "a killed mutant can measure nothing".
     #
-    # ITS FIRST RUN SCORED IT KILLED/inherited AND THAT KILL MEASURED NOTHING: the two cases that failed
-    # were `loginChallenge`'s permitted-HIT-COUNT scans, which moved because the mutated source spells
-    # `recoveryCodes` a different number of times. A source-accounting kill for a behavioural claim is
-    # exactly this project's "a killed mutant can measure nothing".
+    # NO BEHAVIOURAL CASE CAN EXIST WHILE D7 HOLDS. Keeping a stale array across a failure needs a SUCCESS
+    # followed by a FAILURE, and D7 unmounts the form the moment the status is `confirmed`, so there is no
+    # second submit to fail. What actually holds the claim is TR-T68-8: while the list renders only in
+    # `confirmed`, a stale array has nowhere to appear. Declaring this row unfalsifiable was tried and is
+    # wrong - a test really does fail - so it stays `inherited` with the kill's worthlessness written down.
     ("TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state - "
      "unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that "
      "relaxes D7",

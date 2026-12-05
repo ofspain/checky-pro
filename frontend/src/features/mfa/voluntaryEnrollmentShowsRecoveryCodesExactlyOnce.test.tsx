@@ -501,7 +501,22 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       expect(code.match(/useState<readonly string\[\]>/g) ?? []).toHaveLength(1);
       expect(code, 'the empty case is stored in its own state, which can contradict the array')
         .not.toMatch(/useState(<[^>]*>)?\(\s*(false|true)\s*\)/);
-      expect(code, 'the empty case is not derived from the array').toMatch(/recoveryCodes\.length === 0/);
+      /*
+       * THE WHOLE EXPRESSION IS PINNED, INCLUDING THE STATUS TERM, AND THAT TERM IS WHY THIS IS A SOURCE
+       * CLAIM RATHER THAN A BEHAVIOURAL ONE. `codesMissing` is read in exactly one place - inside the
+       * `status === 'confirmed' ?` branch - so dropping `status === 'confirmed' &&` from the derivation
+       * changes NOTHING a visitor or a render can observe. TR-T68-6 does exactly that and survived a
+       * behavioural case written specifically for it, because the term is structurally redundant with the
+       * render guard.
+       *
+       * It is kept, and pinned, for the reason belt-and-braces is ever worth keeping: the predicate is
+       * then TRUE ON ITS OWN, so a later task that reads `codesMissing` anywhere else - a second render
+       * site, an effect, a log line - inherits a correct value instead of one that silently depends on
+       * where it is used. A source pin is the only instrument that can protect a claim with no
+       * observable effect, which is also why the harness row for it expects to die here and nowhere else.
+       */
+      expect(code, 'the empty case is not derived from the array, status and all')
+        .toMatch(/const codesMissing = status === 'confirmed' && recoveryCodes\.length === 0;/);
     });
   });
 
