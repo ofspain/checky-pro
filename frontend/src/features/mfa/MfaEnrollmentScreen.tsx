@@ -145,6 +145,13 @@ export function MfaEnrollmentScreen() {
       .then(({ response }) => {
         setFailureContext('confirm');
         setStatus(response.ok ? 'confirmed' : 'failure');
+        // F1, accepted in Phase 9. The code has been spent - `confirmIfUnconfirmed` is a one-shot
+        // transition, so a replay answers 409 - and the step it belonged to has rolled. Holding it after
+        // that is the same shape D4 unmounts the provisioning URI for: a secret with no remaining use
+        // should not stay in the page. NOT cleared on failure, which is the whole point of the
+        // asymmetry: a rejected code is usually one wrong digit, and clearing it would make the visitor
+        // retype a string they can still see and correct.
+        if (response.ok) setCode('');
       }, () => {
         // A transport failure never reached the server, so there is no verdict on the code - the same one
         // line covers it, which is why that line asserts nothing about the code.

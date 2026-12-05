@@ -635,6 +635,33 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       globalThis.sessionStorage.removeItem('control');
     });
 
+    it('clears the code once it has been spent, and KEEPS it when the attempt failed', async () => {
+      /*
+       * F1, FROM PHASE 7's SELF-REVIEW - AND THIS CASE CANNOT SEE HALF OF WHAT IT ASSERTS, WHICH IS
+       * WORTH SAYING OUT LOUD RATHER THAN DRESSING UP.
+       *
+       * On success the form unmounts (D4), so the field is gone and React state is not reachable from
+       * jsdom: there is no DOM, no storage and no transport consequence to the code being cleared. The
+       * honest instrument for the positive half is therefore a SOURCE SCAN, in the same shape AC12 uses
+       * for `parseAs`, and TR-T67-30 is the row that keeps it from being decorative. A behavioural
+       * assertion was looked for and does not exist - the one render that would show the field after
+       * success is itself a mutant (TR-T67-22).
+       *
+       * The NEGATIVE half is fully observable, and it is the half a careless fix would break: clearing
+       * on failure as well would make a visitor retype a code whose single wrong digit is still on
+       * screen, which is worse than the leak being closed.
+       */
+      const source = stripComments(await read(SCREEN));
+      expect(source, "the code is never cleared, so a spent one is held for the tab's life")
+        .toMatch(/if \(response\.ok\) setCode\(''\)/);
+      expect(source.match(/setCode\(''\)/g) ?? [], 'the code is cleared on a path other than success')
+        .toHaveLength(1);
+
+      const { container } = await confirmWith(problem(401, 'mfa-invalid-code', 'TOTP code is invalid'));
+      expect(field(container)?.value, 'a rejected code was wiped, so the visitor must retype all of it')
+        .toBe(LIVE_CODE);
+    });
+
     it('names no persistence API in the production sources this task added', async () => {
       for (const file of [SCREEN, FIELD]) {
         const code = stripComments(await read(file));

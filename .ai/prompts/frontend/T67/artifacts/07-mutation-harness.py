@@ -243,6 +243,16 @@ MUTANTS = [
      "labelled to a sighted reader and is anonymous to a screen reader",
      FIELD, "      <label htmlFor={id} className=", "      <label className=", "own"),
 
+    ("TR-T67-30 the spent code is never cleared, so it sits in React state for the tab's life - F1 "
+     "from Phase 7, reverted. Killed by a SOURCE SCAN and not by behaviour, because the form unmounts "
+     "on success and jsdom can reach neither the field nor the state; that limitation is written into "
+     "the case rather than left for a reader to discover",
+     SCREEN, "        if (response.ok) setCode('');\n", "", "own"),
+
+    ("TR-T67-31 the code is cleared on EVERY confirm reply, including a rejection - the careless half "
+     "of F1's fix, which makes a visitor retype a code whose one wrong digit is still on screen",
+     SCREEN, "        if (response.ok) setCode('');", "        setCode('');", "own"),
+
     # --- THE COPY ----------------------------------------------------------------------------------
     ("TR-T67-28 CANARY: the submit control renders the HEADING's words instead of the confirm action's. "
      "A surviving canary means the instrument is inert. REPLACED AFTER THE FIRST RUN: the original "
