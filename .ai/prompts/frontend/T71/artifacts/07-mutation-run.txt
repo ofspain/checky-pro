@@ -96,8 +96,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T71-8 any non-ok answer means enrolled, so a 500 offers a disable form. The visitor types their password and a live code into a screen that reached no conclusion about their account  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
             └ shows the begin failure on any other answer, which T66 still owns
-  KILLED    own            TR-T71-9 THE BUG THE SUITE FOUND, PUT BACK: the guard reads `status`, a RENDER value, so two clicks dispatched before React commits the first `setStatus` both pass it. Two removals leave for one action, the second against an enrollment that no longer exists, and the FAILURE arrives last  (1 failed of 2598, exit 1)
-            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-9 THE BUG THE SUITE FOUND, PUT BACK: the guard reads `status`, a RENDER value, so two clicks dispatched before React commits the first `setStatus` both pass it. Two removals leave for one action, the second against an enrollment that no longer exists, and the FAILURE arrives last  (2 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ refuses a second submit while the first is in flight
   KILLED    own            TR-T71-10 THE BUG MY FIRST FIX INTRODUCED, PUT BACK: the ref is raised before the completeness check, so one local refusal latches it and the form is wedged shut for the rest of the screen's life - a visitor who submits early can never disable anything  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
@@ -156,8 +156,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T71-23 an incomplete form moves focus nowhere, so a keyboard visitor is told something is missing and left wherever they were  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ focuses the password field when the form was incomplete, where the visitor starts
-  KILLED    own            TR-T71-24 the heading effect loses `offering`, so the screen silently becomes a DIFFERENT screen - a form that turns protection off - with focus left where the previous view had it  (2 failed of 2598, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-24 the heading effect loses `offering`, so the screen silently becomes a DIFFERENT screen - a form that turns protection off - with focus left where the previous view had it  (1 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ moves focus to the heading when the screen becomes a disable screen
   KILLED    own            TR-T71-25 both fields are marked invalid on any rejection, so the one the server ACCEPTED is announced as wrong - and a screen reader user corrects the credential that was right  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
@@ -207,8 +207,8 @@ baseline failing cases (excluded from every attribution below): []
             └ offers the disable form, with both credentials and the words that explain them
             └ renders no sentence the catalogue does not declare
             └ renders no element of its own: every control comes from the design system
-  KILLED    own            TR-T71-37 T66's scan forbids `/\bdisable\b/i` on the screen again, so this task's implementation and a sibling suite now contradict each other. AC11 is the only thing that states the union  (3 failed of 2598, exit 1)
-            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+  KILLED    own            TR-T71-37 T66's scan forbids `/\bdisable\b/i` on the screen again, so this task's implementation and a sibling suite now contradict each other. AC11 is the only thing that states the union  (4 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
             └ no predecessor still forbids the three words R12 requires
   KILLED    own            TR-T71-38 every predecessor stops forbidding T72's words, so the NEXT task's endpoint could arrive on this screen with nothing to say so. The both-directions half of AC11  (2 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
@@ -225,8 +225,34 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T71-42 the header's statement that the 409 is the only enrollment signal this client has is deleted. Nothing about the screen changes; a reader of the suite is left to assume it proves the visitor is enrolled, which is the one thing it cannot do  (1 failed of 2598, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ quotes R12 and records what the client cannot know
+  KILLED    own            TR-T71-43 THIS SUITE'S OWN 409 fixture drifts back to the string the server never sent, with the status left alone. Every behavioural case still passes - they branch on 409 - so only the fixture guard can see it, and without that guard the screen could be built against a fiction  (1 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ FIXTURE: the 409 carries the shape the server was measured sending
+  KILLED    own            TR-T71-44 the status test is dropped and the offer is unconditional, so an UNENROLLED visitor who was just handed a provisioning URI is asked for a code to turn off an enrollment they do not have  (104 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ still shows the enrollment flow on a 201, which is the other half of the branch
+            └ shows the begin failure on any other answer, which T66 still owns
+  KILLED    own            TR-T71-45 the success line stops saying what happens next time, leaving 'Two-factor authentication is off' - which does not tell the visitor whether they can still sign in  (1 failed of 2598, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ says what changes next time, not merely that something happened
+  KILLED    own            TR-T71-46 the screen writes a credential to session storage, which L16's carve-out excludes twice over. The behavioural spy and the source scan should BOTH see this one  (13 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ writes nothing to storage, and leaves nothing in either store
+            └ names no storage API on the path at all, which the DOM scan cannot see
+  KILLED    own            TR-T71-47 a user-facing sentence is spelled in the screen instead of the catalogue, so no translation will ever reach it and no copy scan will ever see it  (2 failed of 2598, exit 1)
+            └ in: ['src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ spells no user-facing sentence in the screen itself
+  KILLED    own            TR-T71-48 a hand-written `fetch` appears beside the generated client. L6 exists because a raw fetch carries no session boundary, no final-401 rule and no generated path type  (4 failed of 2598, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ calls the operation through the generated client, never a hand-written fetch
+  KILLED    own            TR-T71-49 the screen calls T72's regenerate endpoint, which mints a DIFFERENT ten codes behind the same two credentials. R13 is a later task and this is the call that would silently invalidate the codes a visitor just saved  (11 failed of 2598, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ the screen really does not reach into T72
+  KILLED    own            TR-T71-50 the L2 credential budget permits TWO forms on this screen, so the gate that keeps a second credential-collecting form out of this file stops being a gate. Nothing about the screen changes - which is the point: the BUDGET is the thing being measured  (2 failed of 2598, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ is still permitted exactly one form in the budget that counts them
 
-regressions: 41/41 killed
+regressions: 49/49 killed
 canaries:    ['TR-T71-41'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
 survivors:   none
 broken:      none
@@ -260,7 +286,7 @@ broken:      none
   TR-T71-32 expected own           got KILLED/own       as expected
   TR-T71-33 expected own           got KILLED/own       as expected
   TR-T71-34 expected own           got KILLED/own       as expected
-  TR-T71-35 expected inherited     got KILLED/own       DISAGREES - this task's own files caught it too (stronger than claimed)
+  TR-T71-35 expected own           got KILLED/own       as expected
   TR-T71-36 expected own           got KILLED/own       as expected
   TR-T71-37 expected own           got KILLED/own       as expected
   TR-T71-38 expected own           got KILLED/own       as expected
@@ -269,11 +295,19 @@ broken:      none
   TR-T71-40 expected own           got KILLED/own       as expected
   TR-T71-41 expected own           got KILLED/own       as expected
   TR-T71-42 expected own           got KILLED/own       as expected
+  TR-T71-43 expected own           got KILLED/own       as expected
+  TR-T71-44 expected own           got KILLED/own       as expected
+  TR-T71-45 expected own           got KILLED/own       as expected
+  TR-T71-46 expected own           got KILLED/own       as expected
+  TR-T71-47 expected own           got KILLED/own       as expected
+  TR-T71-48 expected own           got KILLED/own       as expected
+  TR-T71-49 expected own           got KILLED/own       as expected
   TR-T71-5 expected own           got KILLED/own       as expected
+  TR-T71-50 expected own           got KILLED/own       as expected
   TR-T71-6 expected own           got KILLED/own       as expected
   TR-T71-7 expected own           got KILLED/own       as expected
   TR-T71-8 expected own           got KILLED/own       as expected
   TR-T71-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T71-35']
+disagreements: none
 EXIT=0
