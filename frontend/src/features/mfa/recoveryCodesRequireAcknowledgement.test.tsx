@@ -1059,7 +1059,19 @@ describe('recoveryCodesRequireAcknowledgement', () => {
 
     it('is counted in the design-system census, not merely added to the layer', async () => {
       const census = await read('app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx');
-      expect(census, 'the primitive list does not name it').toMatch(/'Checkbox',/);
+      /*
+       * **SLICED TO THE LIST, AND THE own/inherited COLUMN IS WHAT CAUGHT THIS.** `TR-T70-30` misspells
+       * the entry in `PRIMITIVES` and came back KILLED/**inherited**: the census suite caught it and this
+       * case did not, because `/'Checkbox',/` also matches the `FOCUSABLE` list further down the same
+       * file - which T70 itself added. A file-scoped needle for a claim about one list, which is the
+       * FOURTH instance of that defect class in this task alone, and the kill count could not see it.
+       */
+      const primitives = census.slice(census.indexOf('const PRIMITIVES = ['));
+      expect(primitives.slice(0, primitives.indexOf('] as const')),
+        'the primitive list does not name it, so nothing counts the seventeenth primitive')
+        .toMatch(/'Checkbox',/);
+      expect(census, 'the focus-ring list does not name it, so nothing asserts the one control standing '
+        + 'between a visitor and a secret shown once has a visible ring').toMatch(/'ActionButton', 'Checkbox'/);
       expect(census, 'the element-count exception table does not name it')
         .toMatch(/'app\/ui\/Checkbox\.tsx': 2,/);
       expect(census, 'the labelled-pair order case does not cover it')
