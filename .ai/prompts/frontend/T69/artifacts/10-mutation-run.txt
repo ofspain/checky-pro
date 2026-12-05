@@ -78,8 +78,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T69-18 the flow driver stops asserting the codes RENDERED. Every sweep then searches a screen that may never have shown a code, and a suite of thirteen blocks passes on an empty page. This is the vacuity this task is most exposed to, because every claim here is a negative  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ asserts every code reached the screen before any sweep looks for it
-  KILLED    own            TR-T69-19 AC8's pin goes back to searching the WHOLE of task 26 for `/recovery/i` - the file-scoped mistake this task committed and fixed. It fails on that suite's honest prose and its own needle, so the row proves the scoping is load-bearing rather than tidy  (1 failed of 2505, exit 1)
-            └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+  KILLED    own            TR-T69-19 AC8's pin goes back to searching the WHOLE of task 26 for `/recovery/i` - the file-scoped mistake this task committed and fixed. It fails on that suite's honest prose and its own needle, so the row proves the scoping is load-bearing rather than tidy  (2 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ adds no writer to T22 storage allowlist and no key to the L16 carve-out
   KILLED    own            TR-T69-20 T22's deferral goes back to naming a TASK NUMBER instead of this suite. A sentence erodes silently - which is the whole reason `FU-T68-2` exists for the MFA suites  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
