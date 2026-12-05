@@ -37,9 +37,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T69-8 the codes are written into the document title, which lands in the history entry and the tab, and is read by screen readers announcing the page  (3 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ writes no code into the document title
-  KILLED    inherited      TR-T69-9 the codes are cached in MODULE SCOPE and read back on the next mount, so a second visitor to this screen in the same tab is shown the FIRST visitor's recovery codes. Persistence with no storage API involved: every sweep in AC1 to AC6 reports clean, because nothing was ever stored. AC7 CANNOT see it, which two runs proved: the codes render is gated on `status === 'confirmed'` and status resets on every mount, so a cache read back into `useState` renders nothing on arrival and is overwritten by the time the second confirm settles. `auth/signOutClearsMemoryAndEndsSasSession.test.tsx:670` already owns this surface package-wide and is what kills this row - cited, not restated  (4 failed of 2505, exit 1)
+  KILLED    inherited      TR-T69-9 the codes are cached in MODULE SCOPE and read back on the next mount, so a second visitor to this screen in the same tab is shown the FIRST visitor's recovery codes. Persistence with no storage API involved: every sweep in AC1 to AC6 reports clean, because nothing was ever stored. AC7 CANNOT see it, which two runs proved: the codes render is gated on `status === 'confirmed'` and status resets on every mount, so a cache read back into `useState` renders nothing on arrival and is overwritten by the time the second confirm settles. `auth/signOutClearsMemoryAndEndsSasSession.test.tsx:670` already owns this surface package-wide and is what kills this row - cited, not restated  (3 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx']
-            └ adds no second hand-over and no fifth stored key when the button is clicked twice
             └ no production module names a second factor, beyond the one route path that has no element
             └ the permitted-hit table is exact: every row is still real, and none is spare
             └ finds mutable state only where sign-out clears it or this list excuses it
@@ -94,6 +93,9 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T69-24 the comment naming the storage APIs is tidied away. AC9 then passes trivially: there is no longer any prose for `stripComments` to remove, so the one thing proving that scan looks past documentation is silently inert, and the next person to add such a comment gets a false leak report  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ is reading past a comment that names those very APIs, not past an empty file
+  KILLED    own            TR-T69-25 the screen posts the codes to sibling tabs over a `BroadcastChannel`. A keyless surface: no key for task 26's inventory to reject, no `setItem` for T22's allowlist to catch, and jsdom has no such API, so NO runtime sweep anywhere could have seen it. AC9's channel scan is the only instrument standing here  (3 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ leaves both MFA production files naming no storage API at all
   KILLED    own            TR-T69-23 CANARY. The confirm reply carries no codes at all, so the flow reaches the confirmed screen with nothing on it. Every sweep in this suite then finds nothing and reports clean - so ONLY the flow driver's rendered-assertion stands between this suite and a page of meaningless green. A surviving canary means the vacuity guard is inert  (29 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ writes no code through setItem, in the argument of any call, either store
@@ -106,7 +108,7 @@ baseline failing cases (excluded from every attribution below): []
             └ writes no code into the document title
             └ shows no code on a fresh mount after the tree carrying them is gone
 
-regressions: 23/23 killed
+regressions: 24/24 killed
 canaries:    ['TR-T69-23'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
 survivors:   none
 broken:      none
@@ -129,6 +131,7 @@ broken:      none
   TR-T69-22 expected own           got KILLED/own       as expected
   TR-T69-23 expected own           got KILLED/own       as expected
   TR-T69-24 expected own           got KILLED/own       as expected
+  TR-T69-25 expected own           got KILLED/own       as expected
   TR-T69-3 expected own           got KILLED/own       as expected
   TR-T69-4 expected own           got KILLED/own       as expected
   TR-T69-5 expected own           got KILLED/own       as expected
