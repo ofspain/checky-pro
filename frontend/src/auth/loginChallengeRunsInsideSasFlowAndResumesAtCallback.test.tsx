@@ -252,11 +252,25 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'mfa',
     // TASK 67 raised this from 8 to 22 by adding the confirm step: five more catalogue keys, a second
-    // contract path, and the id tying the failure line to the field. Counted with this scan's own regex
-    // over the stripped source, never estimated. Still behind the session gate, still no login challenge.
-    count: 22,
+    // contract path, and the id tying the failure line to the field. TASK 68 raises it to 28 with four
+    // more catalogue keys and the `mfa-recovery-warning` id that ties the warning to the list. Counted
+    // with this scan's own regex over the stripped source, never estimated. Still behind the session gate,
+    // still no login challenge.
+    count: 28,
     why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
       + 'Behind the session gate, with no credential input and no challenge.',
+  },
+  {
+    file: 'features/mfa/MfaEnrollmentScreen.tsx',
+    hit: 'recovery',
+    count: 14,
+    why: 'TASK 68 - R11 clause 3, and the single largest addition this table has taken from one task. '
+      + 'Fourteen is the state, the derived emptiness flag, the four catalogue keys, the primitive, the '
+      + 'warning id and the describedby that points at it. NONE OF IT IS A FACTOR OR A CHALLENGE, which '
+      + 'is the only question this scan asks: a recovery code is what gets you back IN when your factor '
+      + 'is gone, and this screen shows them once at the end of an enrollment the visitor chose, behind '
+      + 'the session gate. The sign-in path still has no second-factor step and still cannot reach a '
+      + 'recovery code - T73 is where that would be built, and it is not.',
   },
   {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
@@ -283,11 +297,23 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     hit: 'authenticator',
     // TASK 67 adds three: the code field's label, the confirm failure line and the success line. Same
     // reason as task 66's three - the visitor has to be told which app to open, and then that it worked.
-    count: 6,
+    // TASK 68 adds one: the missing-codes line, which names the app to say the setup DID work. The
+    // warning and the heading name no app at all.
+    count: 7,
     why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
       + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
       + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
       + 'claim this file exists to hold.',
+  },
+  {
+    file: 'i18n/catalogue.ts',
+    hit: 'recovery',
+    count: 7,
+    why: 'TASK 68: four KEYS, whose grammar this scan reads and no visitor does, plus three in the VALUES '
+      + '- the heading ("Your recovery codes"), the missing line and nothing else. The warning deliberately '
+      + 'does not use the word: it says "Save these now. This is the only time they are shown, and each '
+      + 'one works once." The values are the half that matters and they describe what the visitor is '
+      + 'looking at, not a step in signing in.',
   },
   {
     file: 'i18n/catalogue.ts',
@@ -316,6 +342,22 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     hit: 'totp',
     count: 1,
     why: 'task 67: the same single string, counted once per needle.',
+  },
+  {
+    file: 'app/ui/RecoveryCodeList.tsx',
+    hit: 'recovery',
+    count: 2,
+    why: "task 68: the primitive's own name, in its `export const` and its function name - the same two "
+      + 'hits `TotpCodeField` below takes, for the same reason. A `<ul>` of strings implements no factor; '
+      + 'it is named for what it shows because a list named for nothing would be worse than this scan is '
+      + 'good.',
+  },
+  {
+    file: 'app/ui/index.ts',
+    hit: 'recovery',
+    count: 2,
+    why: 'task 68: the barrel exports `RecoveryCodeList` from `./RecoveryCodeList`. Two hits, one per '
+      + 'spelling, exactly as the `totp` row below.',
   },
   {
     file: 'app/ui/TotpCodeField.tsx',
@@ -1665,6 +1707,13 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.confirming', why: 'task 67: flagged on the KEY grammar; the value names no factor.' },
     { key: 'mfa.confirmFailureMessage', why: 'task 67: one line for four server failures; names the app to re-check.' },
     { key: 'mfa.confirmSuccessMessage', why: 'task 67: the whole outcome, with no recovery code in it - T68 owns those.' },
+    // TASK 68's four (R11 clause 3), and T67's line above said this task was coming. Three of the four are
+    // flagged on the key grammar alone; the heading is the only one whose VALUE names a recovery code, and
+    // naming the thing on the screen is the point of a heading.
+    { key: 'mfa.recoveryCodesHeading', why: 'task 68: "Your recovery codes" names the list it heads.' },
+    { key: 'mfa.recoveryCodesWarning', why: 'task 68: flagged on the KEY grammar; the value names no factor and no code - it says these are shown once.' },
+    { key: 'mfa.recoveryCodesAccessibleName', why: 'task 68: what a screen reader reads in place of the list.' },
+    { key: 'mfa.recoveryCodesMissingMessage', why: 'task 68: flagged on the KEY grammar; the value says the setup worked and the codes could not be shown.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

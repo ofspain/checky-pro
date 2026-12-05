@@ -54,6 +54,23 @@ const read = (relativePath: string) => readFile(join(srcDir, relativePath), 'utf
 const stripComments = (code: string) =>
   code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
 
+/**
+ * Lowercase JSX tags, with the two guards this file's first version left out.
+ *
+ * FIXED BY TASK 68, WHICH TRIPPED IT. AC14's scans were written here as a bare
+ * `/<([a-z][a-zA-Z0-9-]*)/g`, and T68 added `useState<readonly string[]>` to the screen - so the scan
+ * reported the screen as rendering a bare `<readonly>` element and AC14 failed on correct code. The
+ * canonical scanner in `app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx:235` already had both
+ * guards and records that IT found them by measurement too (`Promise<string>` and `Set<string>` had put two
+ * JSX-free files into its derived set). This copy was weaker than an instrument that already existed:
+ *
+ *   - `(?<![A-Za-z0-9_$])` - a JSX tag's `<` is never preceded by an identifier character; a generic's
+ *     always is.
+ *   - `(?=[\s/>])` - a tag name is followed by whitespace, a slash or a closing angle bracket.
+ */
+const lowercaseJsxTags = (code: string) =>
+  [...code.matchAll(/(?<![A-Za-z0-9_$])<([a-z][a-zA-Z0-9-]*)(?=[\s/>])/g)].map((m) => m[1]!);
+
 const SCREEN = 'features/mfa/MfaEnrollmentScreen.tsx';
 const FIELD = 'app/ui/TotpCodeField.tsx';
 const TOKEN = 'a-token-this-tab-holds';
@@ -832,8 +849,30 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
   });
 
   // =================================================================================================
-  describe('AC12 the ten recovery codes are T68\'s, and T67 does not spend them', () => {
-    it('renders none of them, stores none of them, and still reaches the confirmed state', async () => {
+  /*
+   * AC12, AS NARROWED BY TASK 68 - AND WHAT WENT IS THE RECORD OF WHAT T68 WAS ALLOWED TO DO.
+   *
+   * This describe used to be called "the ten recovery codes are T68's, and T67 does not spend them", and it
+   * held two cases whose entire subject was T67's restraint: one asserting no code reached the DOM, one
+   * asserting the body was never parsed (`parseAs: 'stream'`, no `data` binding, `/recovery/i` forbidden in
+   * the screen). **R11 clause 3 is the task that spends that restraint**, so both subjects no longer exist:
+   * the codes ARE rendered now and the body IS parsed. Keeping either case would be asserting that T68 was
+   * never built.
+   *
+   * WHAT REPLACED THEM, so this is a narrowing and not a deletion:
+   *   - the storage half, which is still T67's to want and still true, survives below as its own case;
+   *   - everything about SHOWING them moved to `voluntaryEnrollmentShowsRecoveryCodesExactlyOnce`, which
+   *     owns it in far more detail than these two cases did - including that every code in the response is
+   *     rendered, that no second showing is reachable, and that nothing reaches `console`;
+   *   - AC15's unmount case below is untouched, because the provisioning URI is still secret material with
+   *     no remaining use after confirmation.
+   *
+   * This is the THIRD consecutive MFA task to narrow its predecessor's scope-exclusion scan over the file
+   * they share, which is why T68's Phase 13 carries the observation that such a scan is a standing
+   * liability rather than three accidents.
+   */
+  describe('AC12 the confirm reply carries secrets, and T67 writes none of them down', () => {
+    it('writes no recovery code to storage or a cookie, and still reaches the confirmed state', async () => {
       const setItem = vi.spyOn(Storage.prototype, 'setItem');
       const { container } = await confirmWith({
         status: 200,
@@ -841,38 +880,15 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
         headers: { 'Content-Type': 'application/json' },
       });
 
-      const text = container.textContent ?? '';
-      for (const recovery of RECOVERY_CODES) {
-        expect(text, 'a recovery code reached the screen, spending T68\'s one showing').not.toContain(recovery);
-      }
+      // THE DOM ASSERTION IS GONE AND THE STORAGE ONES ARE NOT, which is exactly the T68 boundary: showing
+      // the codes is R11 clause 3, and persisting them is forbidden by L16 whoever renders them. T69 owns
+      // the full enumeration; this is the half T67 can still honestly claim.
       expect(JSON.stringify(setItem.mock.calls)).not.toContain('ZZQX');
       expect(document.cookie).not.toContain('ZZQX');
 
       // PAIRED WITH THE POSITIVE, in the same render. A negative alone passes when nothing renders at all,
       // which is the freeze's named risk for this case.
       expect(region(container)?.textContent).toContain(en.mfa.confirmSuccessMessage);
-    });
-
-    it('does not read the response body at all, which is stronger than not rendering it', async () => {
-      const code = stripComments(await read(SCREEN));
-      // `parseAs: 'stream'` on the confirm call means `openapi-fetch` never parses the 200 - required by
-      // `generatedClientCallsDoNotParseBodiesTheyNeverRead`, and it makes the codes unparsed rather than
-      // merely unread. The destructure is `{ response }`: no `data` binding exists on this path.
-      expect(code).toMatch(/parseAs: 'stream'/);
-      /*
-       * COUNTED, NOT PROXIMITY-MATCHED. The first draft forbade `{ response, data }` within 400 characters
-       * of the word `confirm`, and it fired on the screen as written - because `'confirming'` is a member
-       * of the status union, which sits above the BEGIN call's own legitimate `{ response, data }`. A
-       * proximity needle cannot tell which call it is near. There is exactly one `data` binding in this
-       * file and it belongs to begin, whose 201 carries `provisioningUri`; the confirm call takes
-       * `{ response }` alone.
-       */
-      expect(code.match(/\{ response, data \}/g) ?? [], 'a second call started reading its body')
-        .toHaveLength(1);
-      expect(code, 'the confirm call does not take response alone').toMatch(/\.then\(\(\{ response \}\)/);
-      for (const forbidden of [/recoveryCodes/, /recovery/i, /acknowledge/i]) {
-        expect(code, 'the screen reaches into T68, T69 or T70').not.toMatch(forbidden);
-      }
     });
 
     it('unmounts the QR and the provisioning URI once confirmed, so a secret stops being displayed',
@@ -959,14 +975,13 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       expect(barrel).toContain("export { TotpCodeField } from './TotpCodeField';");
 
       const code = stripComments(await read(FIELD));
-      const tags = [...code.matchAll(/<([a-z][a-zA-Z0-9-]*)/g)].map((m) => m[1]!);
-      expect(tags).toEqual(['label', 'input']);
+      expect(lowercaseJsxTags(code)).toEqual(['label', 'input']);
     });
 
     it('is rendered by the screen, which spells no lowercase element of its own', async () => {
       const code = stripComments(await read(SCREEN));
       expect(code).toContain('<TotpCodeField');
-      expect([...code.matchAll(/<([a-z][a-zA-Z0-9-]*)/g)].map((m) => m[1]!),
+      expect(lowercaseJsxTags(code),
         'the feature renders a bare element, which app/ui/index.ts forbids').toEqual([]);
     });
 
@@ -987,7 +1002,8 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
      * suite dropped it from the equivalent list for the same reason.
      */
     const EXCLUDED: readonly [number, string][] = [
-      [68, 'voluntaryEnrollmentShowsRecoveryCodesExactlyOnce'],
+      // TASK 68 LEFT THIS LIST BY BEING BUILT, exactly as task 67 left T66's. The row is not loosened,
+      // it is spent: R11 clause 3 is now `voluntaryEnrollmentShowsRecoveryCodesExactlyOnce`'s to verify.
       [69, 'recoveryCodesNeverPersistedClientSide'],
       [70, 'recoveryCodesRequireAcknowledgement'],
       [71, 'disableMfaRequiresPasswordAndCode'],
@@ -1004,7 +1020,10 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
 
     it('builds none of what those tasks own', async () => {
       const code = stripComments(await read(SCREEN));
-      for (const forbidden of [/recovery/i, /acknowledge/i, /\bdisable\b/i, /regenerate/i,
+      // TASK 68 REMOVED `/recovery/i`, and which needle went is the record of what it was allowed to add.
+      // Everything T69 to T72 own is still forbidden: `/acknowledge/i` is T70's gate, `/\bdisable\b/i` is
+      // T71's, `/regenerate/i` is T72's, and the two password needles are T71's as well.
+      for (const forbidden of [/acknowledge/i, /\bdisable\b/i, /regenerate/i,
         /currentPassword/, /PasswordField/]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }

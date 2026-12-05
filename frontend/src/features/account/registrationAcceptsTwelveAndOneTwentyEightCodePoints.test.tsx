@@ -612,9 +612,31 @@ describe('AC7 the screen renders no element of its own, and the pinned lists nam
     // acknowledgement composes existing primitives and adds none.
     // AND THEY MOVED AGAIN WITH TASK 50, for the same reason and with the same exception: a render site was
     // added and no primitive, so the first and third move and the middle one does not.
-    expect(only, 'the render-site count no longer says fourteen').toMatch(/toHaveLength\(14\)/);
-    expect(only, 'the primitive count no longer says thirteen').toMatch(/toHaveLength\(13\)/);
-    expect(only, 'the union pin no longer says thirty').toMatch(/\.toBe\(30\)/);
+    /*
+     * TASK 68 FOUND ALL THREE OF THESE MEASURING SOMETHING ELSE, and one of them satisfied by a COMMENT.
+     *
+     * They were bare `toMatch(/toHaveLength\(n\)/)` against the whole file, so each matched any occurrence
+     * of its number anywhere in it. What they were actually witnessing:
+     *
+     *   - "the render-site count no longer says fourteen" matched the DERIVED-BEARERS pin, which happened
+     *     to be 14 while the render-site count was 15.
+     *   - "the primitive count no longer says thirteen" matched a SENTENCE IN A COMMENT on line 13 of that
+     *     file - `AC2. expect(derived).toHaveLength(13) fails` - prose about a hypothetical, while the real
+     *     primitive count had been 14 since T67 and 13 before that. This is the project's recorded "scans
+     *     must strip comments" failure, in a scan that asserts another file's assertions.
+     *   - the union pin was the loose regex T67 fixed in one sibling copy and left in two.
+     *
+     * So this trio was green while witnessing none of the three numbers it named. T67 fixed the same three
+     * lines in `unauthenticatedRoutesRedirectToSignIn` and did not look for other copies; T68 found two
+     * more, here and in `homeRouteRendersLandingScreenAndManagesFocus`. Each is now anchored to the
+     * assertion it names, by that assertion's own message string, and the comment-matching case cannot
+     * recur because a message string is not prose anybody writes twice.
+     */
+    expect(only, 'the render-site count no longer says fifteen')
+      .toContain("'the render-site list changed size without the brief changing').toHaveLength(15)");
+    expect(only, 'the primitive count no longer says sixteen')
+      .toContain("'the primitive list changed size without the brief changing').toHaveLength(16)");
+    expect(only, 'the union pin no longer says thirty-one').toContain("'the union of the two pinned lists is no longer thirty-one').toBe(31)");
   });
 
   it('is named in the credential table that task 16 built, with the reason', async () => {

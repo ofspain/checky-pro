@@ -985,11 +985,20 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // pins went unwitnessed. Both labels passed because SOME pin happened to carry the number, which is
       // the loosest way an instrument can be green. They are now anchored to the assertion each one names,
       // by its own message string, so a number moving in the wrong pin cannot satisfy the other.
+      //
+      // TASK 68 ANCHORED THE THIRD, which T67 left as a bare regex while fixing the two above it. A
+      // `.toBe(30)` could be satisfied by any `toBe(30)` in the file, and the same loose-match failure T67
+      // described in the paragraph above applies to it unchanged - it was simply the pin whose number did
+      // not move that task. T68's does move it, so it is anchored now too.
+      //
+      // T68 RAISED THE PRIMITIVE AND UNION NUMBERS AND LEFT THE RENDER-SITE ONE ALONE, which is the shape
+      // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
+      // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says fifteen')
         .toContain("'the render-site list changed size without the brief changing').toHaveLength(15)");
-      expect(only, 'the primitive count no longer says fifteen')
-        .toContain("'the primitive list changed size without the brief changing').toHaveLength(15)");
-      expect(only, 'the union pin no longer says thirty').toMatch(/\.toBe\(30\)/);
+      expect(only, 'the primitive count no longer says sixteen')
+        .toContain("'the primitive list changed size without the brief changing').toHaveLength(16)");
+      expect(only, 'the union pin no longer says thirty-one').toContain("'the union of the two pinned lists is no longer thirty-one').toBe(31)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

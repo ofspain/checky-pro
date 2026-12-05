@@ -320,6 +320,20 @@ export const en = {
     // referring to them, or it would either leak T68's subject or promise something this screen does not
     // deliver.
     confirmSuccessMessage: 'Your authenticator app is set up.',
+    // TASK 68's four (R11 clause 3). The codes themselves are NOT keys - they are server-issued secret
+    // material shown verbatim, exactly as the provisioning URI is, which is why only their heading, their
+    // accessible name and the warning appear here.
+    recoveryCodesHeading: 'Your recovery codes',
+    // THE ONE-TIME FACT, AND IT OFFERS NO REMEDY, BECAUSE THERE IS NONE. If the visitor loses this render
+    // the codes are gone: the server stored only their SHA-256 hashes, and T72's regenerate mints a
+    // DIFFERENT set and needs both a password and a live code to do it. Copy saying "you can get them
+    // again" would be false, and "contact support" would be a promise this product has not made.
+    recoveryCodesWarning: 'Save these now. This is the only time they are shown, and each one works once.',
+    recoveryCodesAccessibleName: 'Recovery codes',
+    // D6. The enrollment IS confirmed - the server said so - so this is not a failure line and must not
+    // read like one. Reporting a failure would be false and would invite a retry that answers 409.
+    recoveryCodesMissingMessage: 'Your authenticator app is set up, but we could not show your recovery '
+      + 'codes.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

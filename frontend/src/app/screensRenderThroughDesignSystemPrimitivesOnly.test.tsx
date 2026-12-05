@@ -59,7 +59,7 @@ import { RateLimitNotice } from './RateLimitNotice';
 import {
   ActionButton, Banner, EmailField, FocusHolder, Form, Heading, PasswordField, Screen, StatusRegion,
   TotpCodeField,
-  QrSymbol, SubmitButton, Surface, Text, TextLink,
+  QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
 
 // The exchange is stubbed to a promise that never settles, so `CallbackScreen` STAYS on its working state and
@@ -163,6 +163,13 @@ const PRIMITIVES = [
   // install it with a real consumer". T66's first draft rendered the <svg> inside features/mfa/ and THIS
   // suite rejected it by name, which is the half of the layer's contract no type can hold.
   'QrSymbol',
+  // TASK 68 - the SIXTEENTH, the third this one screen has needed, and the first in the layer that is a
+  // LIST. Every primitive before it renders one thing; this one renders one `<li>` per code it is given,
+  // and R11's third clause is what required it: ten `Text` elements are ten `<p>` elements, which announce
+  // as ten unrelated paragraphs, so a visitor who cannot see the screen cannot tell how many codes there
+  // are or when the set ends. `<ul>` announces "list, N items". It sorts here because 'QrSymbol' <
+  // 'RecoveryCodeList' < 'Screen'.
+  'RecoveryCodeList',
   'Screen',
   'StatusRegion',
   'SubmitButton',
@@ -191,8 +198,20 @@ const DELEGATES_ITS_ELEMENT = 'app/ui/TextLink.tsx';
  * per file rather than loosened to "one or two": a third element appearing in either is a change somebody
  * should have to come here and justify.
  *
- * The table's SIZE is pinned too. Three rows is the whole set of primitives that are not one element, and a
- * fourth is a deliberate edit rather than a quiet one.
+ * The table's SIZE is pinned too, so a new row is a deliberate edit rather than a quiet one - which is the
+ * point of the pin and is why it has now been edited three times.
+ *
+ * TASK 68 FOUND THE SENTENCE THAT USED TO BE HERE STALE: it said "Three rows is the whole set", written
+ * when there were three, while tasks 66 and 67 had since taken it to five without updating it. The pin
+ * below was always right; the prose describing it had drifted two rows behind, which is the failure mode
+ * this project has recorded as "recited tables are wrong". The number now lives in exactly one place - the
+ * assertion - and this paragraph does not repeat it.
+ *
+ * TASK 68 ALSO SETTLED WHAT THIS TABLE COUNTS, because the Phase 3 challenge got it wrong: it argued that
+ * a list primitive rendering a variable number of `<li>` elements could not be pinned here at all. The
+ * count is over `new Set(lowercaseJsxTags(source))` - DISTINCT TAGS IN THE SOURCE TEXT - so a `.map()`
+ * rendering a hundred items spells `<li` once and `RecoveryCodeList` is an ordinary two-tag row. Nothing
+ * in this table has ever counted rendered elements.
  */
 const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   [DELEGATES_ITS_ELEMENT]: 0,
@@ -206,6 +225,11 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   // pair. `TotpCodeField` is a `<label>` and an `<input>` for exactly the reason the two password-era
   // fields are: the association is `htmlFor`/`id`, which rule 2 keeps inside the primitive.
   'app/ui/TotpCodeField.tsx': 2,
+  // TASK 68 - the SIXTH, and the first that is neither a labelled control nor a structural pair. A `<ul>`
+  // cannot be a list without an `<li>`, which is the same kind of claim as `QrSymbol`'s: the container and
+  // the thing it contains are one semantic unit, and splitting them would produce a primitive that
+  // announces "list, 0 items".
+  'app/ui/RecoveryCodeList.tsx': 2,
 };
 
 /**
@@ -319,7 +343,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // FOURTEEN at task 55, which attached the first authenticated screen.
     expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(15);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(15);
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(16);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -327,7 +351,12 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     expect(both, 'a file is in both lists, so the sweep below cannot say which rule applies').toEqual([]);
   });
 
-  it('finds exactly twelve files bearing a lowercase tag, in all of src/ — not twenty-one (§6e(2), I7, F2)', async () => {
+  // TASK 68 TOOK THE NUMBER OUT OF THIS TITLE. It said "exactly twelve" while the assertion inside said
+  // fourteen - stale since T66 added the thirteenth primitive and T67 the fourteenth, because a count
+  // written into a sentence has nothing to make it move. The count now appears once, in the assertion that
+  // enforces it. "Not twenty-one" stays, because that is the number of production files and the point of
+  // the case is that only a minority of them may bear an element.
+  it('finds exactly the primitives bearing a lowercase tag, in all of src/ — not twenty-one (§6e(2), I7, F2)', async () => {
     const files = await productionFiles();
     const bearing: string[] = [];
     for (const file of files) {
@@ -341,8 +370,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // element. The count is pinned rather than derived so that a primitive quietly delegating its element -
     // the way TextLink does, legitimately - cannot pass unnoticed.
     // TASK 67 raises it to 14 with `TotpCodeField`, which bears its own `<label>` and `<input>`.
+    // TASK 68 raises it to 15 with `RecoveryCodeList`, which bears a `<ul>` and an `<li>`.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(14);
+      .toHaveLength(15);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -352,6 +382,11 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // (b) and no render site is in it. This is the half a `toHaveLength` on the derived set silently drops.
     expect(bearing.filter((file) => (RENDER_SITES as readonly string[]).includes(file)),
       'a render site renders a bare element').toEqual([]);
+    // TASK 68 TOOK THIS TO 31, NOT 34, AND THE FREEZE PREDICTED 34. The error was reading "the union of
+    // the two pinned lists" as the two CATALOGUE lists and adding T68's four keys. It is RENDER_SITES
+    // union PRIMITIVE_FILES: fifteen render sites, which T68 does not change because MfaEnrollmentScreen
+    // has been one since T66, plus sixteen primitives. One new primitive, one more file in the union. The
+    // third site in this suite the freeze named wrongly, and the third found in a second by running it.
     // (c) and the union of THE TWO PINNED LISTS is the thirteen the brief names. Not the union involving
     // `bearing`: that is 12, because `TextLink` bears no tag. I7's trap has a second floor, and I fell
     // through it writing the case that disarms the first - thirteen is a statement about what the two lists
@@ -368,7 +403,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // counts declarations. A task that bumped both numbers together would have broken the distinction the
     // comment above exists to protect.
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
-      'the union of the two pinned lists is no longer thirty').toBe(30);
+      'the union of the two pinned lists is no longer thirty-one').toBe(31);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -482,7 +517,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // nothing while reading as though it excused something.
     expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS).sort(), 'the exception table names a file that is not a primitive')
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(5);
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(6);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
@@ -667,6 +702,22 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
   // paired `bg-white` with `fill="currentColor"` and would have drawn LIGHT modules on white under the dark
   // theme - a code that renders perfectly and scans nowhere, which no colour-token rule would have caught.
   QrSymbol: ['bg-white', 'text-black', 'mx-auto'],
+  /*
+   * TASK 68. BOTH OF THESE ARE CORRECTNESS CLAIMS, NOT STYLE ONES, which is why this row is modelled on
+   * `QrSymbol`'s above rather than on a field's - copying `['text-step-0', 'text-text', 'bg-surface']`
+   * would have measured nothing about what this primitive is for.
+   *
+   * `font-mono`: a recovery code is base64url (`MfaService` encodes 32 `SecureRandom` bytes with
+   * `getUrlEncoder().withoutPadding()`), so it can contain `l`, `I`, `1`, `0` and `O`. In a proportional
+   * face those are indistinguishable. The whole point of showing a code is that the visitor writes it
+   * down, and a mis-transcribed character locks them out of their own account months later with no way to
+   * tell which one was wrong - and no way to ask for the code again.
+   *
+   * `break-all`: each code is 43 characters with NO SPACES, and normal word-breaking does not break an
+   * unbroken token. Without this the list overflows a phone viewport horizontally, which L11's reflow
+   * expectations forbid and which no desktop layout would ever reveal.
+   */
+  RecoveryCodeList: ['font-mono', 'break-all', 'text-step-0', 'text-text'],
   Screen: ['mx-auto', 'max-w-prose'],
   // TASK 42. The banner owns no colour token and no type step - it holds a control that carries its own -
   // so what it owes is the one visual claim its own header makes: the chrome and the screen below it share
@@ -849,7 +900,7 @@ describe('T173 AC5: one landmark, one level-one heading, and announced regions',
  * outside this task's files.
  */
 describe('T173 AC6: every primitive forwards its ref to the element it renders', () => {
-  it('hands back the real DOM node for all fifteen', async () => {
+  it('hands back the real DOM node for all sixteen', async () => {
     const refs = Object.fromEntries(PRIMITIVES.map((name) => [name, createRef<HTMLElement>()])) as
       Record<(typeof PRIMITIVES)[number], React.RefObject<HTMLElement | null>>;
 
@@ -890,6 +941,13 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
         {/* TASK 66. A real 1-byte matrix, because QrSymbol takes computed geometry rather than children -
             the first primitive whose prop is neither copy nor a callback. */}
         <QrSymbol ref={refs.QrSymbol as React.Ref<SVGSVGElement>} matrix={encodeQr('x')} label="qr" />
+        {/* TASK 68. TWO codes, not one: a single-item list cannot tell a `.map()` from a hard-coded `<li>`,
+            and the ref claim is about the `<ul>` the items hang from. */}
+        <RecoveryCodeList
+          ref={refs.RecoveryCodeList as React.Ref<HTMLUListElement>}
+          codes={['code-one', 'code-two']}
+          label="codes"
+        />
         <Form onSubmit={() => undefined}>
           <SubmitButton>submit</SubmitButton>
         </Form>
@@ -900,6 +958,9 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       ActionButton: 'BUTTON',
       // TASK 66. Lowercase because SVG elements keep their case in `nodeName`, unlike every HTML tag above.
       QrSymbol: 'svg',
+      // TASK 68. The `<ul>` itself, not an `<li>`: the list is the thing a caller would want to focus or
+      // measure, and the items have no identity outside it.
+      RecoveryCodeList: 'UL',
       // TASK 42. `HEADER` is the whole point of the ninth primitive: a `<div>` would have been one fewer
       // file and no landmark at all.
       Banner: 'HEADER',
@@ -1123,6 +1184,13 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'mfa.manualEntryHint',
       'mfa.provisioningUriLabel',
       'mfa.qrAccessibleName',
+      // TASK 68's four (R11 clause 3). The CODES are not keys, for exactly the reason T66 recorded about
+      // the provisioning URI: they are server-issued secret material shown verbatim. They sort here
+      // because 'r' follows 'q' and precedes 's'.
+      'mfa.recoveryCodesAccessibleName',
+      'mfa.recoveryCodesHeading',
+      'mfa.recoveryCodesMissingMessage',
+      'mfa.recoveryCodesWarning',
       'mfa.submitting',
       'mfa.totpCodeLabel',
       'passwordReset.failureAction',

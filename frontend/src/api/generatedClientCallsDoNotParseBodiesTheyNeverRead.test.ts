@@ -254,13 +254,21 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.
       { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: false },
-      // TASK 67 - THE SAME FILE'S SECOND CALL, and the two rows differ in both columns, which is the whole
-      // value of this census. The confirm call's 200 carries ten recovery codes that are T68's to show
-      // exactly once, so this screen deliberately does NOT read them - which makes it a non-reader, which
-      // makes `parseAs: 'stream'` mandatory under the invariant below. T67's implementation did not have it
-      // and this scan is what said so: without it, a 200 whose body was not valid JSON would have reached
-      // the failure arm and told a visitor their enrollment failed after the server had confirmed it.
-      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 68 FLIPPED THIS ROW IN BOTH COLUMNS, AND THE ARGUMENT FOR THE OLD VALUE IS WORTH KEEPING
+      // BECAUSE IT WAS RIGHT AT THE TIME. T67 added this row as `non-reader` / `streams: true`: its confirm
+      // call's 200 carried ten recovery codes that were "T68's to show, exactly once", so the screen
+      // deliberately did not read them - which made `parseAs: 'stream'` mandatory under the invariant
+      // below, and T67's first implementation lacked it. This scan is what said so: without it, a 200 whose
+      // body was not valid JSON would have reached the failure arm and told a visitor their enrollment
+      // failed after the server had confirmed it.
+      //
+      // T68 IS THAT TASK. The call reads `data.recoveryCodes` now, so it is a reader and the option came
+      // off. THE OLD FAILURE MODE DOES NOT COME BACK WITH IT, which is the part worth being explicit
+      // about: an unparseable 200 now arrives as `response.ok` with `data === undefined`, and the screen
+      // routes that to the SAME branch as an empty array - "set up, but we could not show your codes" -
+      // which is true, rather than "your enrollment failed", which is what streaming was protecting
+      // against. The invariant below is satisfied by reading the body, not by working around it.
+      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: false },
       { file: 'profile/readAccount.ts', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readProfile.ts', method: 'GET', kind: 'reader', streams: false },
     ]);

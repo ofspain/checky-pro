@@ -247,6 +247,21 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.confirming', why: 'task 67: the key is in the mfa. group; its VALUE names no factor.' },
   { key: 'mfa.confirmFailureMessage', why: 'task 67: one line for four server failures; it names the app to re-check and blames no code.' },
   { key: 'mfa.confirmSuccessMessage', why: 'task 67: "Your authenticator app is set up." No recovery code in it - T68 owns those.' },
+  /*
+   * TASK 68's four (R11 clause 3), and the row above predicted them. THIS TABLE'S CLAIM IS THE NARROW ONE
+   * AND IT STILL HOLDS: no string a visitor sees while being REFUSED A SIGN-IN may mention enrollment, a
+   * factor, a code or a lockout, because a refusal that says why tells an attacker which accounts are
+   * privileged. These four are read at the end of a voluntary enrollment the visitor started, behind the
+   * session gate, after a password and a live code have already succeeded. Nobody being refused can reach
+   * them.
+   *
+   * Three are flagged on the KEY grammar, which no visitor reads. The one whose VALUE names a recovery
+   * code is the heading, and a heading that does not name the thing beneath it is not a heading.
+   */
+  { key: 'mfa.recoveryCodesHeading', why: 'task 68: "Your recovery codes" - names the list it heads, at the end of a voluntary enrollment.' },
+  { key: 'mfa.recoveryCodesWarning', why: 'task 68: the key is in the mfa. group; its VALUE names neither a factor nor a code - it says these are shown once.' },
+  { key: 'mfa.recoveryCodesAccessibleName', why: 'task 68: what a screen reader reads in place of the list. Never rendered on a refusal path.' },
+  { key: 'mfa.recoveryCodesMissingMessage', why: 'task 68: the key is in the mfa. group; its VALUE says the setup worked and the codes could not be shown.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {

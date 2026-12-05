@@ -46,6 +46,13 @@
  *
  * `screensRenderThroughDesignSystemPrimitivesOnly` is what holds the other half: that no screen reaches past
  * this layer to an element of its own.
+ *
+ * TASK 68 IS THE SAME SCREEN AGAIN, AND THIS TIME THE ANSWER ARRIVES. `RecoveryCodeList` is the
+ * sixteenth, and the first primitive whose justification is what a screen reader SAYS rather than what
+ * this layer's rule forbids: ten `Text` elements are ten `<p>` elements, which announce as ten
+ * unrelated paragraphs, so a visitor who cannot see the screen cannot tell how many codes there are or
+ * when the set ends. Nothing in this layer rendered a list before, which is why one had to be added
+ * rather than assembled.
  */
 export { ActionButton } from './ActionButton';
 export { Banner } from './Banner';
@@ -55,6 +62,7 @@ export { Form } from './Form';
 export { Heading } from './Heading';
 export { PasswordField } from './PasswordField';
 export { QrSymbol, QUIET_ZONE_MODULES } from './QrSymbol';
+export { RecoveryCodeList } from './RecoveryCodeList';
 export { Screen } from './Screen';
 export { StatusRegion } from './StatusRegion';
 export { SubmitButton } from './SubmitButton';

@@ -1164,12 +1164,18 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * `parseAs: 'stream'` on any call that ignores its body, or a 200 with a non-JSON body would reach
        * the failure arm. Both rules are right; only this needle's scope was wrong.
        *
-       * So the claim is now positional: exactly one `parseAs` in the file, and it is not in the begin
-       * call's options. The begin call is matched up to its closing brace, which is enough because these
-       * option objects are one line deep.
+       * So the claim became positional: exactly one `parseAs` in the file, and not in the begin call's
+       * options.
+       *
+       * AND TASK 68 TOOK IT BACK TO ZERO, which is worth recording because it is not a loosening. T68 is
+       * the task that shows the ten codes, so the confirm call reads its body now and the option came off
+       * the only call that had it. The needle is back to T66's original file-level shape - NEITHER call
+       * streams - and arrived there by the opposite route: not because no call ignores its body, but
+       * because no call does any more. The positional half is kept rather than deleted, because it is
+       * still the thing that would catch a regression on the begin call specifically.
        */
-      expect(code.match(/parseAs/g) ?? [], 'a second call started streaming, or the begin call did')
-        .toHaveLength(1);
+      expect(code.match(/parseAs/g) ?? [], 'a call started streaming a body it is supposed to read')
+        .toHaveLength(0);
       expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent from BEGIN')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',\s*\{[^}]*parseAs/);
     });
@@ -1224,12 +1230,15 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
 
     it('builds none of what those tasks own', async () => {
       const code = stripComments(await read(SCREEN));
-      // TASK 67 REMOVED TWO NEEDLES, and which two is the record of what it was allowed to add.
-      // `/\bconfirm\b/i` and `/\bcode\b.*input/i` are gone because R11 clause 2 IS a confirm step with a
-      // code input; everything T68-T72 own is still forbidden, and `/recovery/i` is the needle that
-      // matters most, because T67's own 200 response carries the ten codes T68 must show exactly once.
+      // TASK 67 REMOVED TWO NEEDLES AND TASK 68 REMOVED THE THIRD, and which ones went is the record of
+      // what each was allowed to add. T67 dropped `/\bconfirm\b/i` and `/\bcode\b.*input/i` because R11
+      // clause 2 IS a confirm step with a code input, and left a comment here saying `/recovery/i` was
+      // "the needle that matters most, because T67's own 200 response carries the ten codes T68 must show
+      // exactly once". T68 IS THAT TASK, so this edit is the one that comment predicted. What is left is
+      // everything T69 to T72 own, and none of it is built: no acknowledgement gate, no disable, no
+      // regenerate.
       for (const forbidden of [
-        /recovery/i, /acknowledge/i, /\bdisable\b/i, /regenerate/i,
+        /acknowledge/i, /\bdisable\b/i, /regenerate/i,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }

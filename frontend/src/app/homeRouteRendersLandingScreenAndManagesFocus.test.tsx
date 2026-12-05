@@ -351,8 +351,16 @@ describe('AC7 the instruments this task was obliged to grow', () => {
     // GROWN AGAIN BY TASK 50, which added one render site and no primitive, so the union moved by one to 24
     // - and this is one of FOUR files holding that number, which is why a task bumping it in only some of
     // them leaves the rest failing rather than silently stale. That is the pin working.
-    expect(source, 'the union pin no longer says thirty, so a render site or a primitive is unpinned')
-      .toMatch(/\.toBe\(30\)/);   // TASK 55 - one render site, no primitive: 14 + 13 = 27.
+    // TASK 68 - 15 render sites + 16 primitives = 31. One new primitive and no new render site, because
+    // the screen that renders it has been in the list since T66.
+    //
+    // AND T68 ANCHORED THIS PIN TO THE ASSERTION IT NAMES. It was a bare `toMatch(/\.toBe\(30\)/)` against
+    // the whole file, so ANY `toBe(30)` anywhere in it would have satisfied a claim about the union - the
+    // same loose-match defect T67 found and fixed in `unauthenticatedRoutesRedirectToSignIn`'s copy of
+    // this trio, and which T68 found still live here and in task 43's suite. Matching the assertion's own
+    // message string means a number moving in some other pin cannot stand in for this one.
+    expect(source, 'the union pin no longer says thirty-one, so a render site or a primitive is unpinned')
+      .toContain("'the union of the two pinned lists is no longer thirty-one').toBe(31)");
   });
 
   it('names home in the attached-element pin, which is read from the route table itself', () => {

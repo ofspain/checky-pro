@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
 import {
-  Form, Heading, QrSymbol, Screen, StatusRegion, SubmitButton, Text, TotpCodeField,
+  Form, Heading, QrSymbol, RecoveryCodeList, Screen, StatusRegion, SubmitButton, Text, TotpCodeField,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { encodeQr } from './qr/encodeQr';
@@ -54,11 +54,32 @@ import { encodeQr } from './qr/encodeQr';
  * `api/client.ts`'s `AUTH_FINAL_401_OPERATIONS` and the mechanism in `api/sessionBoundary.ts`'s
  * `isFinal401`. This screen sees `response.ok` and knows nothing about renewal, which is the point.
  *
- * **THE RECOVERY CODES IN THE 200 ARE NOT READ.** `RecoveryCodesResponse` carries ten of them, "Returned
- * exactly once and never retrievable again" - and showing them exactly once is **T68**, not persisting them
- * **T69**, acknowledging them **T70**. So `data` is not destructured, not inspected and not passed
- * anywhere on the confirm path: success is `response.ok`. Reading it here would be the first step toward
- * spending the one showing `agents.md:58` grants T68.
+ * **T68 READS THE RECOVERY CODES, AND THAT IS A DELIBERATE REVERSAL OF WHAT THIS HEADER USED TO SAY.** Until
+ * now this paragraph recorded that `data` was not destructured, not inspected and not passed anywhere on the
+ * confirm path, because `RecoveryCodesResponse`'s ten codes were "T68's to show, once". T68 is that task, so
+ * the confirm call now parses its body and the codes are rendered in the `confirmed` state. What is still
+ * true, and still enforced elsewhere, is the division: **showing them is T68, not persisting them is T69,
+ * requiring an acknowledgement is T70, and regenerating them is T72.** None of those three is built here.
+ *
+ * **THE SERVER HAS NO BACKSTOP FOR "EXACTLY ONCE", WHICH IS WHY THIS SCREEN CARRIES THE WHOLE RULE.**
+ * `MfaService.confirm` persists only `Hashing.sha256(rawCode)` for each code, mints them only on the atomic
+ * unconfirmed-to-confirmed transition, and overrides `ConfirmResult.toString()` to `"[REDACTED]"`. So the
+ * server cannot show a code twice and cannot show one again - and it cannot un-show what this render
+ * displayed. `agents.md:58` ("Recovery codes are shown exactly once.") is the only rule in the package with
+ * no server half, and `agents.md:82` ("Never log or send to analytics: tokens, PINs, recovery codes, ...")
+ * is the only one that names this screen's subject outright.
+ *
+ * **WHICH MEANS "ONCE" HAS TWO HALVES PULLING AGAINST EACH OTHER.** Not a second time - and not zero times.
+ * If the visitor reloads, this screen remounts, calls begin, is told an enrollment already exists, and shows
+ * a begin failure; the codes are gone, and nothing the client or the server can do will bring them back
+ * (T72's regenerate mints a DIFFERENT set and needs a password and a live code). That is what
+ * `mfa.recoveryCodesWarning` exists for, and why it promises no remedy. The warning is T68's; the GATE that
+ * makes a visitor act on it is T70's.
+ *
+ * **THE COUNT IS THE SERVER'S, NOT THIS SCREEN'S.** `RecoveryCodesResponse` is an array of string with no
+ * `minItems` and no `maxItems`, so "ten" is `MfaService:38`'s constant rather than a contract promise.
+ * Nothing here slices, counts or lays out for ten - the same restraint `TotpCodeField` shows about the
+ * contract's silence on a code's length.
  */
 export function MfaEnrollmentScreen() {
   const { t } = useTranslation();
@@ -76,6 +97,16 @@ export function MfaEnrollmentScreen() {
     'submitting' | 'ready' | 'confirming' | 'confirmed' | 'failure'>('submitting');
   const [failureContext, setFailureContext] = useState<'begin' | 'confirm'>('begin');
   const [provisioningUri, setProvisioningUri] = useState('');
+  /*
+   * D3. BESIDE THE STATUS, NOT INSIDE IT, for the reason the status was flattened in the first place: a
+   * payload on one arm of the union would make every render branch ask two questions again. And it is
+   * initialised from the confirm response ONLY - never from props, never from storage, and with no default
+   * but `[]`. L16's carve-out is `state`/`nonce`/`code_verifier`/return target and non-sensitive form
+   * input, and says "This list is the entire carve-out"; recovery codes are in neither bucket and the
+   * second excludes them twice over. React state is the only place they may live, and T69 exists to assert
+   * it stayed the only one.
+   */
+  const [recoveryCodes, setRecoveryCodes] = useState<readonly string[]>([]);
   const [code, setCode] = useState('');
 
   useEffect(() => {
@@ -132,20 +163,24 @@ export function MfaEnrollmentScreen() {
     void createAuthApi(tabSessionBoundary(navigate))
       // THE TRIMMED VALUE, not the raw one: it is what the guard above inspected, and sending a value no
       // guard looked at is how a form comes to reject something it then submits anyway.
-      // `parseAs: 'stream'` IS NOT OPTIONAL HERE, and a house scan is what said so rather than this task
-      // noticing. T175's invariant - `api/generatedClientCallsDoNotParseBodiesTheyNeverRead` - is that a
-      // call which never reads the body must not let `openapi-fetch` parse it, because a 200 whose body is
-      // not valid JSON would then reach the FAILURE arm and the visitor would be told the request failed
-      // when it succeeded. This call never reads the body by design (see the header), so it is exactly the
-      // shape that invariant watches for. It also makes D11 stronger than intended: the ten recovery codes
-      // are not merely unread, they are never parsed.
-      .POST('/accounts/me/mfa/totp/confirm', { body: { code: trimmed }, parseAs: 'stream' })
-      // `data` IS NOT IN THIS DESTRUCTURE, and its absence is the assertion. See the header: the ten
-      // recovery codes it would carry are T68's to show, once.
-      .then(({ response }) => {
+      // T68 REMOVED `parseAs: 'stream'`, AND THE REASON IT WAS THERE STILL MATTERS. T67 added it because a
+      // house scan - `api/generatedClientCallsDoNotParseBodiesTheyNeverRead`, T175's invariant - requires
+      // that a call which never reads its body must not let `openapi-fetch` parse it: a 200 whose body is
+      // not valid JSON would otherwise reach the FAILURE arm and tell the visitor their enrollment failed
+      // after the server had confirmed it. That call read nothing; this one reads the codes, so the row in
+      // that census flips from non-reader to reader and the option comes off. The old failure mode does not
+      // return: an unparseable 200 arrives here as `response.ok` with `data === undefined`, which is the
+      // SAME branch as an empty array (D6) and says the codes could not be shown - which is true - rather
+      // than that the enrollment failed, which would not be.
+      .POST('/accounts/me/mfa/totp/confirm', { body: { code: trimmed } })
+      .then(({ response, data }) => {
         setFailureContext('confirm');
         setStatus(response.ok ? 'confirmed' : 'failure');
-        // F1, accepted in Phase 9. The code has been spent - `confirmIfUnconfirmed` is a one-shot
+        // D2. Optional-chained twice over: `data` is undefined on any non-2xx AND on a 200 whose body did
+        // not parse. On a failure the codes are set back to `[]` rather than left alone, so no earlier
+        // response can survive into a later state.
+        setRecoveryCodes(response.ok ? (data?.recoveryCodes ?? []) : []);
+        // F1, from T67's Phase 9. The code has been spent - `confirmIfUnconfirmed` is a one-shot
         // transition, so a replay answers 409 - and the step it belonged to has rolled. Holding it after
         // that is the same shape D4 unmounts the provisioning URI for: a secret with no remaining use
         // should not stay in the page. NOT cleared on failure, which is the whole point of the
@@ -161,6 +196,15 @@ export function MfaEnrollmentScreen() {
   }
 
   const confirmFailed = status === 'failure' && failureContext === 'confirm';
+  /*
+   * D4. DERIVED, NOT STORED. Phase 3 proposed a second `useState` so that an absent `recoveryCodes` field
+   * and an empty array could be told apart in code; the freeze rejected it. They are indistinguishable to
+   * the visitor - both mean "confirmed, and there are no codes to show" - the copy is identical and no
+   * behaviour forks. What a second state WOULD add is the ability to contradict the first (`missing` false
+   * while the array is empty), which is exactly the class of illegal state the status union was flattened
+   * to make unrepresentable. A derived value cannot disagree with what it is derived from.
+   */
+  const codesMissing = status === 'confirmed' && recoveryCodes.length === 0;
 
   return (
     <Screen>
@@ -202,6 +246,30 @@ export function MfaEnrollmentScreen() {
                 `confirm`, which is where it has to be anyway: a marked button is still pressable. */}
             <SubmitButton>{t('mfa.confirmAction')}</SubmitButton>
           </Form>
+        </>
+      ) : null}
+      {status === 'confirmed' ? (
+        <>
+          <Text>{t('mfa.recoveryCodesHeading')}</Text>
+          {codesMissing ? <Text>{t('mfa.recoveryCodesMissingMessage')}</Text> : (
+            <>
+              {/* THE WARNING COMES BEFORE THE LIST IN DOCUMENT ORDER, AND THE LIST POINTS BACK AT IT.
+                  Phase 3 wanted this sentence inside `StatusRegion` so a live region would announce it. The
+                  freeze refused: that region is `text-step--1 text-muted`, the smallest step and the muted
+                  colour, deliberately quiet because its job is transient async chatter - so the most
+                  consequential sentence on this screen would have rendered in the quietest style the design
+                  system has. It is content, not status. But Phase 3's CONCERN was right: a visitor
+                  navigating by rotor or landmark can land on the list without passing the warning, so the
+                  list is `aria-describedby` this `Text` and the warning is announced at exactly the moment
+                  it would otherwise have been skipped. T67 established that pattern on this same screen. */}
+              <Text id="mfa-recovery-warning">{t('mfa.recoveryCodesWarning')}</Text>
+              <RecoveryCodeList
+                codes={recoveryCodes}
+                label={t('mfa.recoveryCodesAccessibleName')}
+                aria-describedby="mfa-recovery-warning"
+              />
+            </>
+          )}
         </>
       ) : null}
     </Screen>
