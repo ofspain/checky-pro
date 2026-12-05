@@ -244,12 +244,20 @@ MUTANTS = [
      "  'aria-describedby'?: string;\n  className?: string;\n}>(function Checkbox({ label, checked, onChange, 'aria-describedby': describedBy }, ref) {", "own"),
 
     ("TR-T70-29 the box drops below the 24px target the whole row in the token table argues for - on the "
-     "one control standing between a visitor and a secret shown once",
-     BOX, "        className=\"h-6 w-6 shrink-0", "        className=\"h-3 w-3 shrink-0", "own"),
+     "one control standing between a visitor and a secret shown once. EXPECTED INHERITED, and that is the "
+     "right answer rather than a gap: the design-system suite's per-primitive utility table is where a "
+     "rendered className is already asserted, so a second copy here would be the decoration this project "
+     "calls 'nothing asserts this vs HERE'. T70's AC17 cites that row by name instead",
+     BOX, "        className=\"h-6 w-6 shrink-0", "        className=\"h-3 w-3 shrink-0", "inherited"),
 
-    ("TR-T70-30 the seventeenth primitive is quietly dropped from the census list, so nothing counts it and "
-     "the next primitive lands in a census that is already wrong",
-     CENSUS, "  'Checkbox',\n", "", "own"),
+    ("TR-T70-30 the seventeenth primitive is MISSPELLED in the census list, so nothing counts the real one "
+     "and the next primitive lands in a census that is already wrong.\n"
+     "     A RENAME RATHER THAN A DELETION, AND THE FIRST RUN IS WHY. Deleting the row printed BROKEN - "
+     "'2541 of 2542 ran, a file did not LOAD' - which was WRONG: `it.each(PRIMITIVES)` at the census "
+     "suite's line 815 generates one test per primitive, so removing one removed one TEST. The heuristic "
+     "that a dropped total means a file failed to collect has a second cause nobody had met: a "
+     "table-driven case whose table shrank. A rename keeps the count identical and the kill real",
+     CENSUS, "  'Checkbox',", "  'Chekbox',", "own"),
 
     # --- THE INSTRUMENTS --------------------------------------------------------------------------
     ("TR-T70-31 `/acknowledge/i` is put back into T66's scope scan. `FU-T68-2` exists because T68's "
@@ -268,10 +276,12 @@ MUTANTS = [
       "    .not.toBeNull();\n"),
      ("", ""), "own"),
 
-    ("TR-T70-33 T69's clipboard scan is narrowed back to a snapshot of nothing, which would make the "
-     "tree-wide half of the claim vacuous the moment a second caller appeared",
-     T69SUITE, "        'a production file other than the MFA enrollment screen now calls a clipboard API. T70 built ONE '",
-     "        'UNUSED MESSAGE '", "own"),
+    ("TR-T70-33 T69's clipboard scan is gutted - the tree-wide sweep is replaced by an empty list - while "
+     "its case TITLE stays exactly as it was.\n"
+     "     THE FIRST VERSION OF THIS ROW SURVIVED, and what it taught is sharper than the row: AC14 was "
+     "pinning T69's case NAME, and a title is a promise while the assertion is the instrument. The row now "
+     "mutates the assertion, and AC14 pins the assertion",
+     T69SUITE, "      expect(callers.map(({ path }) => path),", "      expect([].map((path) => path),", "own"),
 
     ("TR-T70-34 T68's narrowed case is reverted to asserting the screen has no checkbox, which is now "
      "false - the shape a later task takes when it 'fixes' a failing predecessor by restoring its old text",

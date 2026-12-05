@@ -792,9 +792,40 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
  * found by asking what an `<input>` owes that a `<div>` does not. A field is focusable by default, so it is
  * exactly the kind of element whose ring is easy to leave to the browser's - and the browser's is what
  * `focus-visible:outline-*` replaces. Three of the six rows here are task 43's.
+ *
+ * **TASK 70 ADDS `Checkbox`, AND THIS LIST IS THE SITE NOTHING MADE IT JOIN.** Every other pin a new
+ * primitive trips is a COUNT or a SET EQUALITY, so the suite goes red the moment the primitive lands.
+ * This one is a hardcoded list with no pin against `PRIMITIVES`, so a focusable control could be added to
+ * the layer with no focus ring and nothing would say so - which is the `I3`/`F3` defect recorded two cases
+ * below, in a list that reads as though it covered every focusable primitive. T70 found it by mutating its
+ * own primitive's utilities and watching which case objected.
+ *
+ * It is NOT pinned against `PRIMITIVES` even so, because most primitives are not focusable and a derived
+ * list would have to carry an exception table larger than this list. The guard is the case below it.
  */
-const FOCUSABLE = ['ActionButton', 'EmailField', 'FocusHolder', 'PasswordField', 'TotpCodeField', 'SubmitButton',
-  'TextLink'] as const;
+const FOCUSABLE = ['ActionButton', 'Checkbox', 'EmailField', 'FocusHolder', 'PasswordField', 'TotpCodeField',
+  'SubmitButton', 'TextLink'] as const;
+
+/**
+ * **THE GUARD THAT MAKES THE HARDCODED LIST ABOVE SAFE**, added by T70 after finding that nothing made its
+ * own primitive join it. Any primitive whose source renders a `<button>`, an `<a>`, an `<input>` or a
+ * `tabIndex` is focusable, and must be in `FOCUSABLE`. Derived from the files, so a NINTH focusable
+ * primitive cannot be added without either joining the list or appearing here as a failure.
+ */
+const FOCUSABLE_TAGS = /<(button|a|input)[\s>]|<Link\s|tabIndex=/;
+
+/**
+ * The one primitive that is focusable and owes NO ring, with the reason - because the derivation above
+ * cannot tell it from `FocusHolder`, which has the same `tabIndex={-1}` and does owe one.
+ *
+ * `Heading` is focused PROGRAMMATICALLY on every route change and on every MFA step, so a visible ring
+ * would draw a box around the heading of every screen the visitor ever reaches - including with a mouse.
+ * `FocusHolder`'s contract is the opposite: focusable-but-not-tabbable so a keyboard user can be PUT
+ * somewhere deliberately, and then they must be able to see where they are.
+ */
+const RING_EXEMPT: Readonly<Record<string, string>> = {
+  Heading: 'focused on every route change, so a ring would box the heading of every screen, mouse or not',
+};
 
 /**
  * A catalogue sentence as it would appear if a primitive SPELLED it: between quotes, or as JSX text. Never as
@@ -847,6 +878,26 @@ describe('T173 AC1: every primitive applies the tokens it exists to apply', () =
     expect(classes, `${name} has no focus ring width`).toContain('focus-visible:outline-2');
     expect(classes, `${name} has no focus ring colour, so the ring is the browser default`)
       .toContain('focus-visible:outline-focus');
+  });
+
+  it('names every focusable primitive in the list that pins their rings (T70)', async () => {
+    const focusable: string[] = [];
+    for (const name of PRIMITIVES) {
+      if (RING_EXEMPT[name] !== undefined) continue;
+      if (FOCUSABLE_TAGS.test(withoutComments(await read(`app/ui/${name}.tsx`)))) focusable.push(name);
+    }
+    // The exemption table is exact in both directions: a row for a primitive that is no longer focusable
+    // would excuse nothing while reading as though it excused something (the element-count table's lesson).
+    for (const [name, why] of Object.entries(RING_EXEMPT)) {
+      expect(PRIMITIVES, `${name} is exempted from the ring pin but is not a primitive`).toContain(name);
+      expect(FOCUSABLE_TAGS.test(withoutComments(await read(`app/ui/${name}.tsx`))),
+        `${name} is exempted from the ring pin but renders nothing focusable, so the row excuses nothing`)
+        .toBe(true);
+      expect(why.length, `${name} is exempted with no reason recorded`).toBeGreaterThan(30);
+    }
+    expect(focusable.length, 'nothing matched, so the derivation measures nothing').toBeGreaterThan(5);
+    expect(focusable.sort(), 'a primitive renders a focusable element and is not in FOCUSABLE, so nothing '
+      + 'asserts it has a visible focus ring').toEqual([...FOCUSABLE].sort());
   });
 
   it('CONTROL: the utility check is not vacuous — a missing class is caught, a present one is seen', () => {

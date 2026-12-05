@@ -363,6 +363,29 @@ describe('recoveryCodesRequireAcknowledgement', () => {
         + 'as an instruction rather than a claim they are making').toBe(true);
     });
 
+    /**
+     * **THE SAME DEFECT, ONE CASE LATER, AND THE HARNESS FOUND IT WHERE I HAD ALREADY FIXED IT ONCE.**
+     * `TR-T70-21` was the row with nothing to kill - a catalogue edit moves both sides of a rendered
+     * comparison - and the answer was a claim about the acknowledgement's words. `TR-T70-23` relabels the
+     * onward link 'Finish' and SURVIVED, because I had applied the lesson to one of the two strings I
+     * added that a reader acts on, and not to the other.
+     *
+     * **'Finish' IS THE MUTATION THAT MATTERS**, and it is the obvious wording. The enrollment finished
+     * when the server confirmed it, before these codes were ever rendered. A control that claims to
+     * complete something already complete invites the belief that it is the SAVE, and therefore that the
+     * codes can be fetched again afterwards - the one belief this screen must not leave behind.
+     */
+    it('labels the way onward with its destination, not with completion', () => {
+      const label = en.mfa.accountLinkLabel;
+      for (const completion of [/^finish/i, /^done/i, /^complete/i, /^save\b/i, /^continue$/i, /^next$/i,
+        /^ok$/i]) {
+        expect(label, `the way onward claims to complete the enrollment the server already completed: `
+          + `"${label}"`).not.toMatch(completion);
+      }
+      expect(label, 'the label does not name where it goes, so a visitor cannot tell what it will cost them')
+        .toMatch(/account/i);
+    });
+
     /** The gate has nothing to gate when the 200 carried no codes, and must not ask for a claim about them. */
     it('renders no gate when the reply carried no codes', async () => {
       installTransport([]);
@@ -614,6 +637,18 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       const screen = stripComments(await read(SCREEN));
       expect(screen, 'the screen autofocuses something, which takes the visitor\'s position away')
         .not.toMatch(/autoFocus/);
+      /*
+       * **THE PRIMITIVE TOO, AND `TR-T70-24` IS WHY.** That row put `autoFocus` on the `<input>` inside
+       * `Checkbox` and SURVIVED: the box does seize focus on mount, and then the heading effect takes it
+       * back on the same commit, so by the time any case looks the activeElement is correct again. The
+       * theft is real and invisible at rest - a screen reader announces the box, then the heading - and
+       * only a claim about the two files' source can see it.
+       *
+       * It is also a layer claim: WHOSE focus it is belongs to the screen, exactly as `role` and `type` do
+       * (rule 2). A primitive that focuses itself has taken a decision no consumer can undo.
+       */
+      expect(stripComments(await read(BOX)), 'the primitive seizes focus for itself, which is a decision '
+        + 'the screen cannot undo and which no case can see at rest').not.toMatch(/autoFocus/);
       expect((screen.match(/\.focus\(\)/g) ?? []).length,
         'a third focus call was added; the two are the heading on arrival and the field on a rejected code')
         .toBe(2);
@@ -772,10 +807,18 @@ describe('recoveryCodesRequireAcknowledgement', () => {
      * witness.
      */
     it('is the only clipboard caller in the tree, and T69 still says so', async () => {
-      const t69 = await read(T69_SUITE);
-      expect(t69, 'T69 stopped scanning the tree for clipboard callers, so nothing holds the structural '
-        + 'half of this claim any more').toMatch(/permits exactly one clipboard caller/);
-      expect(stripComments(t69), 'T69 no longer names the one file permitted to call it').toContain(SCREEN);
+      /*
+       * **THE CASE TITLE IS NOT THE CLAIM, AND `TR-T70-33` PROVED IT.** This read
+       * `.toMatch(/permits exactly one clipboard caller/)` - T69's case NAME - and survived a mutant that
+       * gutted the case while leaving its title in place. A title is a promise; the assertion is the
+       * instrument. So what is pinned now is the assertion itself, over the stripped source so T69's own
+       * prose about the narrowing cannot satisfy it.
+       */
+      const t69 = stripComments(await read(T69_SUITE));
+      expect(t69, 'T69 stopped asserting which files may call the clipboard, so nothing holds the '
+        + 'tree-wide half of this claim any more')
+        .toMatch(/expect\(callers\.map\(\(\{ path \}\) => path\),[\s\S]*?\.toEqual\(\[SCREEN\]\);/);
+      expect(t69, 'T69 no longer names the one file permitted to call it').toContain(SCREEN);
       const screen = stripComments(await read(SCREEN));
       expect(screen.match(/writeText\(/g) ?? [],
         'the screen makes more than one clipboard write').toHaveLength(1);

@@ -1,0 +1,175 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2542, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T70-1 the box arrives already ticked, which acknowledges on the visitor's behalf. R11's word is EXPLICIT, and this is the cheapest way to satisfy a screenshot and nothing else  (8 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ renders the codes, the warning and the acknowledgement control in one render
+            └ offers no onward affordance until the visitor acts
+            └ reveals it on a tick and takes it away again on an untick
+            └ withholds the affordance by not rendering it, not by disabling it
+            └ adds no route and leaves the visitor where the codes are
+            └ remembers no acknowledgement across a remount, and shows no codes either
+            └ is operable from the keyboard
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-2 the way onward is rendered unconditionally, so the gate is decoration: the box is there, it ticks, and it governs nothing  (4 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ offers no onward affordance until the visitor acts
+            └ reveals it on a tick and takes it away again on an untick
+            └ withholds the affordance by not rendering it, not by disabling it
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-3 ticking latches: `onChange` ignores its argument and sets true, so unticking the box leaves the way onward in place. The acknowledgement becomes an ACTION rather than a STATE  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reveals it on a tick and takes it away again on an untick
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-4 the primitive hands back the VALUE rather than the checked state, so every toggle is the truthy string 'on' and the gate can never close again  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reveals it on a tick and takes it away again on an untick
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-5 acknowledging clears the list. THE MOST DAMAGING ROW IN THE TABLE and the most plausible implementation: a tidy-minded author hides a secret once the visitor says they have it. There is no way back - the server kept only SHA-256 hashes  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ leaves every code on screen after the acknowledgement
+  KILLED    own            TR-T70-6 copying clears the list, so a visitor whose clipboard was silently blocked by policy has lost ten codes and cannot know it  (6 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ leaves every code on screen after a copy, too
+            └ makes exactly the two requests the enrollment needs, and none for the acknowledgement
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-7 the gate is rendered for the no-codes branch too, so a visitor whose 200 carried nothing is asked to confirm they saved codes that were never shown  (4 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ renders no gate when the reply carried no codes
+  KILLED    own            TR-T70-8 THE BUG THE SUITE FOUND IN THIS TASK'S OWN IMPLEMENTATION, put back. `to="account"` is relative, so react-router resolves it against this screen and produces `/app/account/mfa/account` - a route that does not exist, reached from the one screen whose content cannot be recovered  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ adds no route and leaves the visitor where the codes are
+  KILLED    own            TR-T70-9 the copy writes only the FIRST code. Nine codes silently absent from a clipboard the application can never read back to check - and the screen reports success  (5 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ writes every code exactly once, in a single call
+            └ is the only clipboard caller in the tree, and T69 still says so
+  KILLED    own            TR-T70-10 a code is written twice, which is what a `map` with an off-by-one or a stray concatenation produces. Pasting it looks right and is not the set the server minted  (7 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ writes every code exactly once, in a single call
+            └ is the only clipboard caller in the tree, and T69 still says so
+  KILLED    own            TR-T70-11 the copy reads the rendered DOM instead of the codes in state, so the clipboard carries the heading and the one-time warning as well - and whatever a stale render was showing  (10 failed of 2542, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ writes every code exactly once, in a single call
+            └ reports the outcome, and reports failure when the write rejects
+            └ reports nothing at all until the write settles
+            └ reports success when the write resolves
+            └ is the only clipboard caller in the tree, and T69 still says so
+  KILLED    own            TR-T70-12 the codes are joined by spaces rather than newlines, so a paste is one 440-character line and the visitor cannot tell where one code ends  (5 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ writes every code exactly once, in a single call
+            └ is the only clipboard caller in the tree, and T69 still says so
+  KILLED    own            TR-T70-13 success is reported OPTIMISTICALLY, before the promise settles. A rejected write then shows both lines, and the first thing the visitor reads is the false one  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reports nothing at all until the write settles
+  KILLED    own            TR-T70-14 a REJECTED write is reported as a success. The one thing this line must never say, and the realistic cause is a permissions policy the visitor cannot see  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reports the outcome, and reports failure when the write rejects
+  KILLED    own            TR-T70-15 an ABSENT clipboard API is reported as a success. jsdom is that case, and so is any non-secure context: the visitor is told their codes were copied to a clipboard that does not exist  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reports failure when the browser provides no clipboard at all
+  KILLED    own            TR-T70-16 a SUCCESSFUL write is reported as a failure, which sends a visitor who is now safe off to transcribe ten 43-character strings by hand  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reports nothing at all until the write settles
+            └ reports success when the write resolves
+  KILLED    own            TR-T70-17 copying ticks the box. The acknowledgement stops being the visitor's own claim and becomes an inference from an action - which is exactly what R11's word EXPLICIT rules out  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-18 the gate refuses to open until the codes have been copied, which traps every visitor whose clipboard is blocked by policy on the one screen they cannot return to  (4 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reveals it on a tick and takes it away again on an untick
+            └ adds no route and leaves the visitor where the codes are
+            └ is operable from the keyboard
+            └ is not required before acknowledging, and does not acknowledge by itself
+  KILLED    own            TR-T70-19 the acknowledgement is POSTed. There is no operation for it in the contract, so this invents one - and it is the first thing a reader looks for, which is why the absence is asserted  (9 failed of 2542, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ makes exactly the two requests the enrollment needs, and none for the acknowledgement
+  KILLED    own            TR-T70-20 the acknowledgement is written to sessionStorage so it survives a reload the CODES cannot. T69's sweep and task 26's inventory should both catch this as well, which is what the own/inherited column is for  (9 failed of 2542, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ writes nothing to either store while the gate is used, and keeps T69 as the owner of the sweep
+  KILLED    own            TR-T70-21 the label becomes 'I understand.' - THE ROW WITH NOTHING TO KILL WHEN THIS TABLE WAS WRITTEN. Every case compared the rendered label against the catalogue value, so a catalogue edit moved both sides and nothing failed. Understanding is not saving, and R11 asks about an act  (2 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ asks the visitor to claim they SAVED the codes, not that they understood something
+  KILLED    own            TR-T70-22 the failure line is replaced by the success line, so a write that did not happen reads as one that did. A catalogue mutation that moves both sides of a render assertion at once  (3 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ reports the outcome, and reports failure when the write rejects
+            └ reports failure when the browser provides no clipboard at all
+            └ reports success when the write resolves
+  SURVIVED  -              TR-T70-23 the onward link is labelled 'Finish', which claims to complete something the server completed before the codes were ever rendered - and invites the belief that they can be fetched again  (0 failed of 2542, exit 0)
+  SURVIVED  -              TR-T70-24 the box takes focus when it renders, which skips the one-time warning the acknowledgement is ABOUT and takes the visitor's position away from them twice in one render  (0 failed of 2542, exit 0)
+  KILLED    own            TR-T70-25 the acknowledgement is rendered BEFORE the codes it is about, so a visitor tabbing down is asked to confirm they saved something they have not reached yet  (4 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ names what is acknowledged, in the accessible name, and points at the one-time warning
+            └ puts the control after the codes it is about, in document order
+  KILLED    own            TR-T70-26 the checkbox stops pointing at the one-time warning, so a visitor who arrives at it by rotor is asked to confirm they saved something with no idea why it cannot be shown again  (2 failed of 2542, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ names what is acknowledged, in the accessible name, and points at the one-time warning
+  KILLED    own            TR-T70-27 the label is no longer associated with the control, so it announces as an unnamed checkbox and the accessible name R11's 'explicit' depends on is gone  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ names what is acknowledged, in the accessible name, and points at the one-time warning
+            └ takes no className, no style, and sets its own type and association
+  KILLED    own            TR-T70-28 the primitive accepts a className, which is rule 1 of the design-system layer and the one a type is supposed to make unrepresentable  (2 failed of 2542, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ takes no className, no style, and sets its own type and association
+  KILLED    inherited      TR-T70-29 the box drops below the 24px target the whole row in the token table argues for - on the one control standing between a visitor and a secret shown once  (1 failed of 2542, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx']
+            └ gives Checkbox the colour and type utilities it owns
+  BROKEN    2541 of 2542 ran  TR-T70-30 the seventeenth primitive is quietly dropped from the census list, so nothing counts it and the next primitive lands in a census that is already wrong  -> 1 tests never ran: a file did not LOAD, so nothing measured it
+  KILLED    own            TR-T70-31 `/acknowledge/i` is put back into T66's scope scan. `FU-T68-2` exists because T68's equivalent row SURVIVED: a needle can be added to or removed from one of three lists and the other two make the change invisible, because the UNION is what holds  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ pins every predecessor to exactly the union, in both directions
+  KILLED    own            TR-T70-32 CANARY: the driver stops asserting that the codes and the gate rendered. Nothing about the application changes, and every negative claim in the file - no request, no storage, no focus move, no onward affordance - becomes free. `TR-T69-18` is why this is pinned by source  (1 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ keeps the driver asserting that the codes and the gate rendered
+  SURVIVED  -              TR-T70-33 T69's clipboard scan is narrowed back to a snapshot of nothing, which would make the tree-wide half of the claim vacuous the moment a second caller appeared  (0 failed of 2542, exit 0)
+  KILLED    own            TR-T70-34 T68's narrowed case is reverted to asserting the screen has no checkbox, which is now false - the shape a later task takes when it 'fixes' a failing predecessor by restoring its old text  (2 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ still asserts the codes are not themselves gated, and cites this task for the gate
+  KILLED    own            TR-T70-35 a later task's word is added to the screen, which is what AC12's union exists to catch - and the only instrument in the tree that now states that union rather than a third of it  (4 failed of 2542, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ applies the union to the screen, which is the rule no single predecessor states
+
+regressions: 30/34 killed  (1 BROKEN, not counted as killed)
+canaries:    ['TR-T70-32'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T70-23', 'TR-T70-24', 'TR-T70-33']
+broken:      ['TR-T70-30 the seventeenth primitive is quietly dropped from the census list, so nothing counts it and the next primitive lands in a census that is already wrong']
+
+--- expectation vs outcome ---
+  TR-T70-1 expected own           got KILLED/own       as expected
+  TR-T70-10 expected own           got KILLED/own       as expected
+  TR-T70-11 expected own           got KILLED/own       as expected
+  TR-T70-12 expected own           got KILLED/own       as expected
+  TR-T70-13 expected own           got KILLED/own       as expected
+  TR-T70-14 expected own           got KILLED/own       as expected
+  TR-T70-15 expected own           got KILLED/own       as expected
+  TR-T70-16 expected own           got KILLED/own       as expected
+  TR-T70-17 expected own           got KILLED/own       as expected
+  TR-T70-18 expected own           got KILLED/own       as expected
+  TR-T70-19 expected own           got KILLED/own       as expected
+  TR-T70-2 expected own           got KILLED/own       as expected
+  TR-T70-20 expected own           got KILLED/own       as expected
+  TR-T70-21 expected own           got KILLED/own       as expected
+  TR-T70-22 expected own           got KILLED/own       as expected
+  TR-T70-23 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T70-24 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T70-25 expected own           got KILLED/own       as expected
+  TR-T70-26 expected own           got KILLED/own       as expected
+  TR-T70-27 expected own           got KILLED/own       as expected
+  TR-T70-28 expected own           got KILLED/own       as expected
+  TR-T70-29 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T70-3 expected own           got KILLED/own       as expected
+  TR-T70-30 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
+  TR-T70-31 expected own           got KILLED/own       as expected
+  TR-T70-32 expected own           got KILLED/own       as expected
+  TR-T70-33 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T70-34 expected own           got KILLED/own       as expected
+  TR-T70-35 expected own           got KILLED/own       as expected
+  TR-T70-4 expected own           got KILLED/own       as expected
+  TR-T70-5 expected own           got KILLED/own       as expected
+  TR-T70-6 expected own           got KILLED/own       as expected
+  TR-T70-7 expected own           got KILLED/own       as expected
+  TR-T70-8 expected own           got KILLED/own       as expected
+  TR-T70-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T70-23', 'TR-T70-24', 'TR-T70-29', 'TR-T70-30', 'TR-T70-33']
