@@ -80,7 +80,8 @@ Checked for vacuity-by-construction and found sound, each already carrying its o
 | **Whole suite** | **2546 / 2546**, 55 files |
 | `tsc --noEmit` | exit 0 |
 | `oxlint src` | exit 0 |
-| **Harness** | re-run after these edits — `10-mutation-run.txt` |
+| **Harness** | **42 / 42 killed**, 1 canary killed, **0 survivors**, **0 broken**, **0 disagreements** — unchanged |
+| **per-case coverage** | **38 / 38** |
 | **Production code changed by this phase** | **none** |
 
 **No test was added.** Two were made able to fail. That distinction is the whole of this phase: T67's
