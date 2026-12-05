@@ -857,15 +857,18 @@ describe('recoveryCodesRequireAcknowledgement', () => {
      * predecessor's row in both directions**. That is stronger than each suite asserting its own row,
      * because a suite cannot state a union it does not hold.
      */
-    const LATER_TASKS: ReadonlyArray<{ task: string; needles: readonly string[]; why: string }> = [
+    const LATER_TASKS: ReadonlyArray<
+      { task: string; verifies: string; needles: readonly string[]; why: string }> = [
       {
         task: 'T71 - disable MFA, which needs the password step',
+        verifies: 'disableMfaRequiresPasswordAndCode',
         needles: ['/\\bdisable\\b/i', '/currentPassword/', '/PasswordField/'],
         why: 'R12. Disabling an enrollment re-authenticates with a password and a live code, so the '
           + 'password field arriving on this screen early is the tell.',
       },
       {
         task: 'T72 - regenerate the recovery codes',
+        verifies: 'regenerateRecoveryCodesShowsOnce',
         needles: ['/regenerate/i', '/recovery-codes/'],
         why: 'R13 and `auth.yaml:246`. `POST /accounts/me/mfa/recovery-codes` mints a DIFFERENT ten and '
           + 'requires `PasswordAndTotpRequest`; this screen must never call it.',
@@ -929,13 +932,27 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       }
     });
 
-    /** The table may not rot: each row must still name a task the spec has not reached. */
-    it('cites later tasks that still exist and are still unbuilt', async () => {
+    /**
+     * The table may not rot: each row must still name a task the spec has not reached.
+     *
+     * **A NUMBER THAT EXISTS IS NOT THE RIGHT TASK, AND `TR-T70-42` PROVED IT.** That row changes `T71` to
+     * `T99` and SURVIVED the first version of this case, which asserted only that a line beginning `99. `
+     * exists in `tasks.md` - and it does: task 99 is `invoiceAmountRenderedAsDecimalStringOnly`. A
+     * citation check that counts rather than reads will accept any number the spec happens to have.
+     *
+     * So each row now carries the VERIFICATION NAME the spec gives its task, which is the identifier
+     * `package.md` keys on, and the row is checked against the line for its own number. T68's AC14 learned
+     * the same thing - it caught three verification names written from memory incorrectly.
+     */
+    it('cites later tasks that still exist, by the verification name the spec gives them', async () => {
       const tasks = await readFile(join(srcDir, '../../spec/frontend/tasks.md'), 'utf8');
       for (const row of LATER_TASKS) {
-        const number = row.task.slice(1, row.task.indexOf(' '));
-        expect(tasks, `task ${number} is not in the spec, so this row guards a task nobody will build`)
-          .toMatch(new RegExp(`^${number}\\. `, 'm'));
+        const number = Number(row.task.slice(1, row.task.indexOf(' ')));
+        expect(tasks, `task ${number} no longer verifies \`${row.verifies}\`, so this row either cites `
+          + 'the wrong task or guards one nobody will build')
+          .toMatch(new RegExp(`^${number}\\. \\*\\*.*\\\`${row.verifies}\\\``, 'm'));
+        expect(number, `${row.task} is not AFTER this task, so the needles guard something already built`)
+          .toBeGreaterThan(70);
         expect(row.why.length, `${row.task} has no reason recorded`).toBeGreaterThan(40);
       }
       expect(LATER_TASKS.map((row) => row.task.slice(0, 3)), 'the table names T70, which is this task')

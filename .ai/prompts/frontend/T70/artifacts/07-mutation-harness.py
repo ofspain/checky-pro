@@ -333,8 +333,12 @@ MUTANTS = [
      SUITE, 'show the ten recovery codes exactly once "with an explicit acknowledgement".**',
      'show the ten recovery codes exactly once.**', "own"),
 
-    ("TR-T70-42 the scope table cites a task number the spec does not have, so a row guards a task nobody "
-     "will ever build and the union it contributes to protects nothing",
+    ("TR-T70-42 the scope table cites T99 where it means T71.\n"
+     "     IT SURVIVED THE FIRST RUN, and the reason is worth more than the row: AC12's citation check "
+     "asserted only that a line beginning `99. ` exists in tasks.md - and it does, "
+     "`invoiceAmountRenderedAsDecimalStringOnly`. A citation check that COUNTS rather than READS accepts "
+     "any number the spec happens to have. Each row now carries the verification name the spec gives its "
+     "task, which is the identifier package.md keys on",
      SUITE, "        task: 'T71 - disable MFA, which needs the password step',",
      "        task: 'T99 - disable MFA, which needs the password step',", "own"),
 
