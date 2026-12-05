@@ -422,6 +422,14 @@ MUTANTS = [
      "      <input\n        ref={ref}\n        id={id}\n        type=\"password\"",
      "      <input\n        tabIndex={0}\n        ref={ref}\n        id={id}\n        type=\"password\"",
      "own"),
+
+    ("TR-T71-53 the FALSE SENTENCE goes back into the L2 table's header - \"the SPA collects a password "
+     "exactly once, to create an account, and never to authenticate one\". It was false from task 55 and "
+     "nothing could fail over it, because a reason has no behaviour; this row is the whole point of "
+     "Phase 9's pin, and without it that pin is the last unexercised claim in the suite",
+     BUDGET, " *   - **Interactive login: never.**",
+     " * So the SPA collects a password exactly once, to create an account, and never to authenticate one.\n"
+     " *   - **Interactive login: never.**", "own"),
 ]
 
 
