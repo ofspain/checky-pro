@@ -73,6 +73,16 @@ import { createI18n } from '../../i18n/i18n';
  * annex T70's decision space, the mirror of the mistake T68 avoided by not building it. AC14 therefore
  * records today's ABSENCE as a snapshot for T70 to narrow, not as a ban.
  *
+ * **`FU-T69-1` - THE ONE SURFACE THIS SUITE FOUND AND DELIBERATELY DID NOT CLAIM.** `api/crossTabRenewal.ts`
+ * and `api/crossTabSignOut.ts` both construct a `BroadcastChannel` and `postMessage` to sibling tabs. That
+ * is the same keyless class as `window.name` - no key for an inventory to reject, no `setItem` for an
+ * allowlist to catch - and jsdom has no `BroadcastChannel` at all, so only a text claim is possible.
+ * **Nothing sweeps a channel's PAYLOAD for a recovery code:** T22 covers tokens there, and task 26's
+ * `A_RECOVERY_CODE` needle never drives MFA, so it has nothing to find. AC9 takes the narrow half that is
+ * R11 clause 5's - these two MFA files reach for no channel API - and the payload question belongs with
+ * T22's channel cases or with whoever next touches `crossTab*`. It is written HERE, in the code, rather
+ * than only in a phase artifact, because that is where the next person editing those modules will look.
+ *
  * **NO PRODUCTION CODE CHANGED FOR THIS TASK, and AC9 is why that is a finding rather than an assumption.**
  * Kimi's Phase 3 accepted the conclusion only on the condition that the suite prove it. AC9 is that proof.
  */
@@ -604,10 +614,15 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
   // =================================================================================================
   describe('AC12 the boundaries and the limits are written down', () => {
     it('states every surface it cannot see, so a page of green is not read as proof', async () => {
-      const header = (await read('features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx'))
-        .slice(0, 6000);
+      /** The header is everything above the harness banner - not a magic character count, which this
+       *  case outgrew the moment `FU-T69-1` was written in below it. */
+      const whole = await read('features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx');
+      const header = whole.slice(0, whole.indexOf('// ====='));
       for (const limit of [/does not build the bundle/, /Set-Cookie/, /httpOnly/,
-        /neither .indexedDB. nor .caches. nor .cookieStore./, /honest maximum/]) {
+        /neither .indexedDB. nor .caches. nor .cookieStore./, /honest maximum/,
+        // FU-T69-1. Pinned so the one surface this task found and did not claim cannot quietly vanish
+        // from the code and survive only in a phase artifact nobody reads while editing `crossTab*`.
+        /FU-T69-1/, /crossTabRenewal/, /Nothing sweeps a channel's PAYLOAD/]) {
         expect(header, `the header no longer states the limit ${limit}`).toMatch(limit);
       }
     });
@@ -653,8 +668,8 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
      * disappears into "it's all the same rule really", and then a suite is enforcing a line nobody wrote.
      */
     it('cites the clause it enforces and the one it only borrows a method from', async () => {
-      const header = (await read('features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx'))
-        .slice(0, 6000);
+      const whole = await read('features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx');
+      const header = whole.slice(0, whole.indexOf('// ====='));
       expect(header, 'the header no longer quotes R11 clause 5, which is the only thing this suite enforces')
         .toMatch(/SHALL NOT store them afterwards/);
       expect(header, 'the header no longer records that L3 is a TOKEN rule').toMatch(/Tokens in memory\s*\n?\s*\*? ?only/);
