@@ -263,9 +263,13 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'recovery',
-    count: 14,
+    // FIFTEEN, NOT FOURTEEN. The fourteenth count was measured before the parse fix: letting
+    // `openapi-fetch` parse the confirm body reported a failed enrollment on an unparseable 200, so the
+    // screen now clones the response and reads `body?.recoveryCodes` itself, which spells the word once
+    // more. Re-measured with this scan's own regex over the stripped source rather than adjusted by one.
+    count: 15,
     why: 'TASK 68 - R11 clause 3, and the single largest addition this table has taken from one task. '
-      + 'Fourteen is the state, the derived emptiness flag, the four catalogue keys, the primitive, the '
+      + 'Fifteen is the state, the derived emptiness flag, the four catalogue keys, the primitive, the '
       + 'warning id and the describedby that points at it. NONE OF IT IS A FACTOR OR A CHALLENGE, which '
       + 'is the only question this scan asks: a recovery code is what gets you back IN when your factor '
       + 'is gone, and this screen shows them once at the end of an enrollment the visitor chose, behind '

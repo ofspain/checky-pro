@@ -1148,9 +1148,27 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       // POSITIVE FIRST: deleting the branch would satisfy every forbidden-read assertion below.
       expect(code, 'the screen no longer consults response.ok, so it cannot report failure at all')
         .toMatch(/response\.ok/);
+      /*
+       * TASK 68 MADE `/\.json\(/` POSITIONAL, FOR THE SAME REASON T67 HAD TO DO IT TO `/parseAs/` ABOVE -
+       * and this is the second needle in this one case to be file-scoped when its claim was about a call.
+       *
+       * The claim is that THE BEGIN CALL reads no field the `201` does not declare. T68's confirm call
+       * parses its own body on purpose: `openapi-fetch` throws on an unparseable one, which would report a
+       * failed enrollment after an irreversible success, so the screen clones the response and parses it
+       * with a catch. That is a different call, a different contract and a different concern, and a
+       * file-level needle could not tell them apart - it would have forced the confirm call back into a
+       * shape that misreports a 200.
+       *
+       * So `.json(` is asserted to appear exactly once and NOT inside the begin call's handler. The other
+       * needles stay file-level because none of them is legitimate anywhere in this screen.
+       */
+      expect(code.match(/\.json\(/g) ?? [], 'a second call started parsing a body itself')
+        .toHaveLength(1);
+      expect(code, 'the BEGIN call parses its own body, which openapi-fetch already does for it')
+        .not.toMatch(/'\/accounts\/me\/mfa\/totp',[\s\S]{0,200}?\.json\(/);
       for (const forbidden of [
         /response\.status/, /\berror\b/, /error\.type/, /error\.title/, /error\.detail/,
-        /\.json\(/, /classifyRejection/, /ProblemDetail/,
+        /classifyRejection/, /ProblemDetail/,
       ]) {
         expect(code, 'the screen reads a response field this operation does not declare')
           .not.toMatch(forbidden);
@@ -1167,15 +1185,16 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * So the claim became positional: exactly one `parseAs` in the file, and not in the begin call's
        * options.
        *
-       * AND TASK 68 TOOK IT BACK TO ZERO, which is worth recording because it is not a loosening. T68 is
-       * the task that shows the ten codes, so the confirm call reads its body now and the option came off
-       * the only call that had it. The needle is back to T66's original file-level shape - NEITHER call
-       * streams - and arrived there by the opposite route: not because no call ignores its body, but
-       * because no call does any more. The positional half is kept rather than deleted, because it is
-       * still the thing that would catch a regression on the begin call specifically.
+       * TASK 68 LEFT IT AT ONE, and the near-miss is worth recording. T68 shows the ten codes, so its
+       * plan was to let `openapi-fetch` parse the confirm body and take this needle to zero. Measurement
+       * refused: `openapi-fetch` throws on an unparseable body, which would have shown the confirm FAILURE
+       * line on a 200 whose enrollment was already irreversibly confirmed. So the confirm call still
+       * streams and parses the clone itself, and the count stays exactly one - for a different reason than
+       * T67 had, which is why this positional claim is the right shape and a bare `not.toMatch(/parseAs/)`
+       * would have been wrong in both directions.
        */
-      expect(code.match(/parseAs/g) ?? [], 'a call started streaming a body it is supposed to read')
-        .toHaveLength(0);
+      expect(code.match(/parseAs/g) ?? [], 'a second call started streaming, or the begin call did')
+        .toHaveLength(1);
       expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent from BEGIN')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',\s*\{[^}]*parseAs/);
     });

@@ -163,23 +163,39 @@ export function MfaEnrollmentScreen() {
     void createAuthApi(tabSessionBoundary(navigate))
       // THE TRIMMED VALUE, not the raw one: it is what the guard above inspected, and sending a value no
       // guard looked at is how a form comes to reject something it then submits anyway.
-      // T68 REMOVED `parseAs: 'stream'`, AND THE REASON IT WAS THERE STILL MATTERS. T67 added it because a
-      // house scan - `api/generatedClientCallsDoNotParseBodiesTheyNeverRead`, T175's invariant - requires
-      // that a call which never reads its body must not let `openapi-fetch` parse it: a 200 whose body is
-      // not valid JSON would otherwise reach the FAILURE arm and tell the visitor their enrollment failed
-      // after the server had confirmed it. That call read nothing; this one reads the codes, so the row in
-      // that census flips from non-reader to reader and the option comes off. The old failure mode does not
-      // return: an unparseable 200 arrives here as `response.ok` with `data === undefined`, which is the
-      // SAME branch as an empty array (D6) and says the codes could not be shown - which is true - rather
-      // than that the enrollment failed, which would not be.
-      .POST('/accounts/me/mfa/totp/confirm', { body: { code: trimmed } })
-      .then(({ response, data }) => {
+      /*
+       * `parseAs: 'stream'` STAYS, AND THIS SCREEN PARSES THE BODY ITSELF - which is the opposite of what
+       * T68's own frozen brief said to do, and the reason is a measurement that contradicted it.
+       *
+       * The brief assumed `openapi-fetch` surfaces an unparseable body as `data === undefined` with
+       * `response.ok === true`, so that letting it parse would be safe and D6 would absorb the case. It
+       * does not: it awaits `response.json()`, which THROWS, and the whole call rejects. T68's own suite
+       * caught it - a 200 carrying `not json at all` rendered the confirm FAILURE line.
+       *
+       * THAT IS NOT AN ACCEPTABLE ANSWER FOR THIS OPERATION, AND IT IS WHY T67 USED A STREAM AT ALL.
+       * `confirmIfUnconfirmed` is an atomic one-shot transition: by the time any body is on the wire the
+       * enrollment IS confirmed, server-side, irreversibly. A visitor told it failed will try again, get a
+       * 409, see the begin failure, and never see a recovery code - and there is no second chance, because
+       * the server kept only SHA-256 hashes. A truncated response, or a proxy's 200-with-an-error-page, is
+       * the realistic way in. So an unparseable 200 must read as "set up, and we could not show your
+       * codes" (D6), which is true, and never as "your setup failed", which is not.
+       *
+       * `response.clone()` because the stream is handed back as `data` and must stay unread here;
+       * `.catch(() => undefined)` because a parse failure is exactly the case being handled, not an error.
+       * The census row for this call is `reader` / `streams: true` - the first in the tree - and the
+       * invariant that census enforces is about NON-readers that fail to stream, so this shape satisfies
+       * it rather than evading it.
+       */
+      .POST('/accounts/me/mfa/totp/confirm', { body: { code: trimmed }, parseAs: 'stream' })
+      .then(async ({ response }) => {
+        const body = response.ok
+          ? await response.clone().json().catch(() => undefined) as { recoveryCodes?: string[] } | undefined
+          : undefined;
         setFailureContext('confirm');
         setStatus(response.ok ? 'confirmed' : 'failure');
-        // D2. Optional-chained twice over: `data` is undefined on any non-2xx AND on a 200 whose body did
-        // not parse. On a failure the codes are set back to `[]` rather than left alone, so no earlier
-        // response can survive into a later state.
-        setRecoveryCodes(response.ok ? (data?.recoveryCodes ?? []) : []);
+        // D2. On a failure the codes are set back to `[]` rather than left alone, so no earlier response
+        // can survive into a later state.
+        setRecoveryCodes(body?.recoveryCodes ?? []);
         // F1, from T67's Phase 9. The code has been spent - `confirmIfUnconfirmed` is a one-shot
         // transition, so a replay answers 409 - and the step it belonged to has rolled. Holding it after
         // that is the same shape D4 unmounts the provisioning URI for: a secret with no remaining use

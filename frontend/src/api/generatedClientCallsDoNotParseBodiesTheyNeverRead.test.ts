@@ -98,15 +98,23 @@ function sitesIn(file: string, source: string): Site[] {
     const named = [...clientNames].some((n) => new RegExp(`\\b${n}\\s*\\.\\s*(?:POST|GET|PUT|PATCH|DELETE)\\s*\\(`).test(statement));
     if (!FACTORY.test(statement) && !named) continue;
 
-    // A READER binds the result or names `data` in a settle handler. BOTH SHAPES ARE NEEDED: all three
-    // readers in this bundle `await`, so a scan that only inspected `.then` callbacks would have called every
-    // one of them a non-reader and demanded the option on exactly the calls that must not have it.
+    // A READER binds the result, names `data` in a settle handler, or PARSES THE RESPONSE ITSELF. All
+    // THREE shapes are needed. The first two were here from the start because all three readers in this
+    // bundle `await`, so a scan that only inspected `.then` callbacks would have called every one of them a
+    // non-reader and demanded the option on exactly the calls that must not have it.
+    //
+    // TASK 68 ADDED THE THIRD, and it was wrong in the dangerous direction before that. A call that streams
+    // and then reads `response.clone().json()` is as much a reader as one that binds `data` - the body is
+    // read either way - but this scan saw only the `{ response }` destructure and classified it a
+    // NON-reader. The census row would then have had to claim `non-reader`, which is false, and a future
+    // task reading that row would conclude the screen ignores a body it depends on.
     const bound = /\b(?:const|let|var)\s+(?:\{[^}]*\}|\w+)\s*=\s*await\b/.test(statement);
     const namesData = /\.then\s*\(\s*(?:async\s*)?\(\s*\{[^}]*\bdata\b/.test(statement);
+    const parsesItself = /\bresponse(?:\.clone\(\))?\s*\.\s*(?:json|text|blob|arrayBuffer)\s*\(/.test(statement);
     sites.push({
       file: relative(SRC, file),
       method: call[1]!,
-      kind: bound || namesData ? 'reader' : 'non-reader',
+      kind: bound || namesData || parsesItself ? 'reader' : 'non-reader',
       streams: /parseAs:\s*'stream'/.test(statement),
     });
   }
@@ -262,13 +270,21 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // body was not valid JSON would have reached the failure arm and told a visitor their enrollment
       // failed after the server had confirmed it.
       //
-      // T68 IS THAT TASK. The call reads `data.recoveryCodes` now, so it is a reader and the option came
-      // off. THE OLD FAILURE MODE DOES NOT COME BACK WITH IT, which is the part worth being explicit
-      // about: an unparseable 200 now arrives as `response.ok` with `data === undefined`, and the screen
-      // routes that to the SAME branch as an empty array - "set up, but we could not show your codes" -
-      // which is true, rather than "your enrollment failed", which is what streaming was protecting
-      // against. The invariant below is satisfied by reading the body, not by working around it.
-      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: false },
+      // T68 IS THAT TASK, AND THIS IS THE FIRST ROW IN THE CENSUS THAT IS BOTH A READER AND A STREAMER.
+      // T68's plan was to flip it to `reader` / `streams: false` and let `openapi-fetch` parse. MEASUREMENT
+      // REFUSED THAT: `openapi-fetch` awaits `response.json()`, which THROWS on an unparseable body, so the
+      // whole call rejects and the screen shows its confirm FAILURE line on a 200. T68's suite caught it.
+      //
+      // For this one operation that answer is unacceptable, which is the same reason T67 streamed in the
+      // first place: `confirmIfUnconfirmed` is atomic and one-shot, so by the time a body exists the
+      // enrollment is confirmed irreversibly, and a visitor told it failed retries into a 409 and never
+      // sees a recovery code again. So the screen keeps the stream, clones the response and parses it with
+      // a catch, and an unparseable 200 reads as "set up, and we could not show your codes".
+      //
+      // THE INVARIANT BELOW IS SATISFIED, NOT EVADED. It forbids a NON-READER that does not stream - a call
+      // that ignores its body while letting the client parse it. A reader that streams and parses
+      // defensively is the opposite failure mode and is the only shape that gets this operation right.
+      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: true },
       { file: 'profile/readAccount.ts', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readProfile.ts', method: 'GET', kind: 'reader', streams: false },
     ]);

@@ -1,0 +1,714 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_BASENAME, appRoutes, MFA_PATH } from '../../app/routes';
+import { retainAccessToken } from '../../auth/accessToken';
+import { resetTabSessionBoundary } from '../../auth/tabSession';
+import { en } from '../../i18n/catalogue';
+import { createI18n } from '../../i18n/i18n';
+
+/**
+ * T68 - R11, clause 3: **the recovery codes are shown exactly once.**
+ *
+ * **"EXACTLY ONCE" HAS TWO HALVES PULLING AGAINST EACH OTHER, AND ONLY ONE OF THEM IS OBVIOUS.** Not twice
+ * is the half everybody writes a test for. Not ZERO times is the half that loses a visitor their account,
+ * and it is the harder one, because every way of being careful with a secret - clearing it, unmounting it,
+ * refusing to re-render it - pushes toward showing it less. AC1, AC2 and AC6 are the not-zero half; AC4 is
+ * the not-twice half.
+ *
+ * **THE SERVER HAS NO BACKSTOP HERE, WHICH IS WHY THIS SUITE IS THE WHOLE ENFORCEMENT.** Measured in
+ * `services/auth/src/main/java/com/themistra/auth/mfa/MfaService.java`:
+ *
+ *   - `:302` mints a code as 32 `SecureRandom` bytes through `Base64.getUrlEncoder().withoutPadding()`;
+ *   - `confirm` persists only `Hashing.sha256(rawCode)`, so the raw code exists nowhere after the response;
+ *   - codes are minted only on the atomic `confirmIfUnconfirmed` transition, and a second attempt throws
+ *     `MfaAlreadyEnrolledException` (`:133`) **before any code is generated**;
+ *   - `ConfirmResult.toString()` is overridden to `"ConfirmResult[REDACTED]"`.
+ *
+ * So the server cannot show a code twice and can never show one again. It also cannot un-show what this
+ * render displayed. `agents.md:58` is the only standing rule in the package with no server half, and
+ * `agents.md:82` - "Never log or send to analytics: tokens, PINs, **recovery codes**, ..." - is the only
+ * one that names this task's subject outright. AC7 is that rule, and Phase 3's AC list dropped it.
+ *
+ * **THE COUNT IS NOT TEN AS FAR AS THIS CLIENT IS CONCERNED.** `contracts/api/auth.yaml:244`'s
+ * `RecoveryCodesResponse` is `required: [recoveryCodes]`, an array of string, with **no `minItems`, no
+ * `maxItems`, no `pattern` and no `format`**. Ten is `MfaService:38`'s constant and the prose of the `200`'s
+ * description; it is not a promise the schema makes. AC2 is what stops this screen asserting it - with 1,
+ * 10 and 17 codes, all rendered in full.
+ *
+ * **AND A 200 CAN CARRY NO CODES AT ALL**, which is not a hypothetical: `openapi-fetch` surfaces an
+ * unparseable body as `data === undefined` with `response.ok === true`, and the field is only `required` in
+ * a schema the server might violate. The visitor is then told the enrollment worked and the codes could not
+ * be shown - which is true - rather than that the enrollment failed, which would not be. AC6 enumerates all
+ * three ways in.
+ */
+const srcDir = dirname(dirname(dirname(expect.getState().testPath as string)));
+const read = (relativePath: string) => readFile(join(srcDir, relativePath), 'utf8');
+
+/** Scans assert what code DOES, so the comments explaining it must not satisfy them (T56's three cases). */
+const stripComments = (code: string) =>
+  code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
+
+/**
+ * The canonical shape, not a fourth hand-rolled copy. T68 found T67's copy of this scan reporting
+ * `useState<readonly string[]>` as a bare `<readonly>` element, because it lacked both guards that
+ * `app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx:235` records finding by measurement.
+ */
+const lowercaseJsxTags = (code: string) =>
+  [...code.matchAll(/(?<![A-Za-z0-9_$])<([a-z][a-zA-Z0-9-]*)(?=[\s/>])/g)].map((m) => m[1]!);
+
+const SCREEN = 'features/mfa/MfaEnrollmentScreen.tsx';
+const LIST = 'app/ui/RecoveryCodeList.tsx';
+const TOKEN = 'a-token-this-tab-holds';
+const BEGIN_PATH = '/accounts/me/mfa/totp';
+const CONFIRM_PATH = '/accounts/me/mfa/totp/confirm';
+const LIVE_CODE = '123456';
+const URI = 'otpauth://totp/Themistra:5f4d3c2b-1a09-4877-8e65-d4c3b2a19087'
+  + '?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Themistra&algorithm=SHA1&digits=6&period=30';
+
+/**
+ * Codes shaped like the real thing: 43 characters of `[A-Za-z0-9_-]`, which is what 32 bytes of
+ * `SecureRandom` become under `Base64.getUrlEncoder().withoutPadding()`.
+ *
+ * **EVERY ONE CONTAINS THE CONFUSABLE SET `I l 1 O 0` ON PURPOSE** (freeze risk 4). Base64url really can
+ * emit all five, and they are indistinguishable in a proportional face - which is why the primitive owes
+ * `font-mono` and why AC9 asserts it. A fixture of short, speakable placeholders would let a case pass that
+ * depended on a code being readable, and would let the monospace claim be true about nothing.
+ *
+ * `ZQXJ` leads each one so no assertion over them can match anything else in the tree by accident.
+ */
+const CODES = Array.from({ length: 10 }, (_, i) =>
+  `ZQXJ${i}lI1O0_-${'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMN'}`.slice(0, 43));
+
+/** The three claims about a fixture that a case could otherwise depend on without saying so. */
+it('uses fixtures shaped like real recovery codes, which several cases depend on', () => {
+  for (const code of CODES) {
+    expect(code, `${code} is not 43 characters, so no case may reason about a code's length`)
+      .toHaveLength(43);
+    expect(code, `${code} is not base64url`).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(code, `${code} carries none of the confusable characters the monospace claim is about`)
+      .toMatch(/[lI1O0]/);
+  }
+  expect(new Set(CODES).size, 'two fixtures are equal, so a per-code assertion could pass twice over')
+    .toBe(CODES.length);
+});
+
+// ===================================================================================================
+// THE HARNESS
+// ===================================================================================================
+
+let mounted: { root: Root; container: HTMLElement } | undefined;
+let router: ReturnType<typeof createMemoryRouter> | undefined;
+
+/** Node's `Request` rejects a relative URL; a browser resolves it against the document (task 49's T05). */
+function installBrowserRequest(): void {
+  const NodeRequest = globalThis.Request;
+  vi.stubGlobal('Request', class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    }
+  });
+}
+
+type Sent = { path: string; method: string; body: string };
+type Answer = { status: number; body?: string; headers?: Record<string, string> } | 'reject';
+
+/**
+ * The NINTH copy of this transport helper (FU-T43-2, still open), and the first that has to answer the
+ * BEGIN call differently per case - because AC4's not-twice half is a remount, and what a remount gets back
+ * from begin is the whole point of it.
+ */
+function installTransport(confirm: Answer, begin?: Answer): { sent: Sent[] } {
+  const sent: Sent[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    sent.push({ path, method: request.method, body: await request.clone().text() });
+    const answer = path === BEGIN_PATH
+      ? begin ?? { status: 201, body: JSON.stringify({ provisioningUri: URI }),
+        headers: { 'Content-Type': 'application/json' } }
+      : confirm;
+    if (answer === 'reject') throw new TypeError('Failed to fetch');
+    return new Response(answer.body ?? null, { status: answer.status, headers: answer.headers ?? {} });
+  }));
+  return { sent };
+}
+
+/** A 200 carrying exactly these codes, as the server sends one. */
+const codesReply = (codes: readonly string[]) => ({
+  status: 200,
+  body: JSON.stringify({ recoveryCodes: codes }),
+  headers: { 'Content-Type': 'application/json' },
+});
+
+/** An RFC 9457 document, as the application sends one. `MfaAlreadyEnrolledException` is a 409. */
+const problem = (status: number, type: string, title: string) => ({
+  status,
+  body: JSON.stringify({ type, title, status }),
+  headers: { 'Content-Type': 'application/problem+json' },
+});
+const ALREADY_ENROLLED = problem(409, 'urn:themistra:mfa-already-enrolled', 'MFA already enrolled');
+
+const settle = () => act(async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+});
+
+/** `useEffect` is passive, so a committed render can be a tick behind a settled promise (FU-T42-1). */
+async function settleUntil(ready: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 50 && !ready(); attempt += 1) await settle();
+}
+
+/** Mounts the REAL route table at an `/app` location, so no case can pass on an unreachable screen. */
+async function arrive(path: string): Promise<HTMLElement> {
+  const container = document.createElement('div');
+  document.body.append(container);
+  router = createMemoryRouter(appRoutes, {
+    basename: APP_BASENAME,
+    initialEntries: [`${APP_BASENAME}/${path}`],
+  });
+  const root = createRoot(container);
+  mounted = { root, container };
+  await act(async () => {
+    root.render(
+      <I18nextProvider i18n={createI18n()}>
+        <RouterProvider router={router!} />
+      </I18nextProvider>,
+    );
+  });
+  await settle();
+  return container;
+}
+
+async function unmount(): Promise<void> {
+  if (!mounted) return;
+  const { root, container } = mounted;
+  await act(async () => {
+    root.unmount();
+  });
+  container.remove();
+  mounted = undefined;
+}
+
+const field = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[autocomplete="one-time-code"]');
+const submitControl = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>('button[type="submit"]');
+const region = (container: HTMLElement) => container.querySelector('[role="status"]');
+const heading = (container: HTMLElement) => container.querySelector('h1');
+const list = (container: HTMLElement) => container.querySelector<HTMLUListElement>('ul');
+const items = (container: HTMLElement) => [...container.querySelectorAll('li')];
+const text = (container: HTMLElement) => container.textContent ?? '';
+
+/** `await`ed, or every arm after the first throws "'set value' called on an object that is not a valid
+ *  instance of HTMLInputElement" (T51). */
+async function type(input: HTMLInputElement, value: string): Promise<void> {
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+/** Arrive signed in, wait for the confirm form, type a code and submit it. */
+async function enrol(confirm: Answer, begin?: Answer): Promise<{ container: HTMLElement; sent: Sent[] }> {
+  const { sent } = installTransport(confirm, begin);
+  const container = await arrive(MFA_PATH);
+  await settleUntil(() => field(container) !== null);
+  await type(field(container)!, LIVE_CODE);
+  await act(async () => {
+    submitControl(container)!.click();
+  });
+  await settle();
+  await settle();
+  return { container, sent };
+}
+
+beforeEach(() => {
+  installBrowserRequest();
+  retainAccessToken(TOKEN);
+});
+
+afterEach(async () => {
+  await unmount();
+  resetTabSessionBoundary();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+// ===================================================================================================
+describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
+  // =================================================================================================
+  describe('AC1 every code the server sent is on the screen', () => {
+    it('renders all ten, compared against the response rather than against a constant', async () => {
+      const { container } = await enrol(codesReply(CODES));
+
+      // COMPARED AGAINST THE RESPONSE. The loop is over the array the stub answered with, so a screen that
+      // rendered nine of ten, or the first five, fails here - which `toContain` on a joined string would
+      // not reliably catch, and which a hard-coded expected count would stop measuring the moment the
+      // fixture changed.
+      for (const code of CODES) {
+        expect(text(container), `the server sent ${code} and the visitor cannot see it`).toContain(code);
+      }
+      expect(items(container).map((item) => item.textContent)).toEqual([...CODES]);
+
+      // PAIRED WITH THE OUTCOME, in the same render: the enrollment is confirmed, not merely un-failed.
+      expect(region(container)?.textContent).toContain(en.mfa.confirmSuccessMessage);
+    });
+
+    it('renders the warning, which is the only thing telling the visitor this will not happen again',
+      async () => {
+        const { container } = await enrol(codesReply(CODES));
+        expect(text(container)).toContain(en.mfa.recoveryCodesWarning);
+        expect(text(container)).toContain(en.mfa.recoveryCodesHeading);
+      });
+  });
+
+  // =================================================================================================
+  describe('AC2 the client asserts no count', () => {
+    it.each([1, 10, 17])('renders all %i of them, because the contract declares no bound', async (count) => {
+      const codes = Array.from({ length: count }, (_, i) => `${CODES[i % CODES.length]}${i}`);
+      const { container } = await enrol(codesReply(codes));
+
+      expect(items(container), `the screen rendered a number other than the ${count} it was sent`)
+        .toHaveLength(count);
+      for (const code of codes) expect(text(container)).toContain(code);
+    });
+
+    it('declares no count anywhere in the screen or the primitive', async () => {
+      for (const file of [SCREEN, LIST]) {
+        const code = stripComments(await read(file));
+        // `.slice(` would truncate, `length === 10` would reject, and a literal 10 in a layout would size
+        // for a count the schema does not promise. `RecoveryCodesResponse` has no `minItems`/`maxItems`.
+        for (const forbidden of [/\.slice\(/, /length\s*[=<>!]==?\s*10/, /\bten\b/i, /\b10\b/]) {
+          expect(code, `${file} asserts a recovery-code count the contract does not declare`)
+            .not.toMatch(forbidden);
+        }
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC3 the codes are absent until the server sends them', () => {
+    it('shows none before the code is submitted, while the form is still on screen', async () => {
+      installTransport(codesReply(CODES));
+      const container = await arrive(MFA_PATH);
+      await settleUntil(() => field(container) !== null);
+
+      // THE POSITIVE FIRST, so the negative cannot pass on an empty render: the form IS up.
+      expect(field(container), 'the confirm form never rendered, so this case measures nothing').not.toBeNull();
+      expect(list(container)).toBeNull();
+      for (const code of CODES) expect(text(container)).not.toContain(code);
+    });
+
+    it.each([
+      ['a wrong code', problem(401, 'about:blank', 'Unauthorized')],
+      ['no pending enrollment', problem(404, 'about:blank', 'Not Found')],
+      ['an already-confirmed enrollment', ALREADY_ENROLLED],
+      ['a malformed request', problem(400, 'about:blank', 'Bad Request')],
+      ['a transport failure', 'reject' as const],
+    ])('shows none when the confirm fails with %s', async (_label, answer) => {
+      const { container } = await enrol(answer);
+
+      // THE POSITIVE: the failure line is up, so the screen did reach a decision.
+      expect(region(container)?.textContent, 'no failure was reported, so this case measures nothing')
+        .toContain(en.mfa.confirmFailureMessage);
+      expect(list(container)).toBeNull();
+      expect(text(container)).not.toContain(en.mfa.recoveryCodesWarning);
+      for (const code of CODES) expect(text(container)).not.toContain(code);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC4 there is no second showing', () => {
+    /*
+     * THE STRONGER TEST, AND PHASE 3 IS WHY IT IS THIS ONE. The brief proposed asserting that no second
+     * request for the codes is made. That measures the client's restraint and nothing about the visitor:
+     * it would pass equally if the codes were kept in a module variable and re-rendered from memory. So
+     * this case REMOUNTS the screen as a reload would, lets begin answer what the real server answers once
+     * an enrollment is confirmed - `MfaAlreadyEnrolledException`, a 409 (`MfaService:90`) - and asserts the
+     * codes are gone from the second render. That is what the visitor experiences, and it is true for every
+     * mechanism rather than for the one the implementation happens to use.
+     */
+    it('shows nothing on a remount, because a confirmed enrollment cannot be begun again', async () => {
+      const { container: first } = await enrol(codesReply(CODES));
+      expect(text(first), 'the first showing did not happen, so the second cannot be the absent one')
+        .toContain(CODES[0]!);
+      await unmount();
+
+      installTransport(codesReply(CODES), ALREADY_ENROLLED);
+      const second = await arrive(MFA_PATH);
+      await settleUntil(() => region(second)?.textContent?.includes(en.mfa.beginFailureMessage) === true);
+
+      expect(list(second)).toBeNull();
+      expect(text(second)).not.toContain(en.mfa.recoveryCodesWarning);
+      for (const code of CODES) {
+        expect(text(second), `${code} survived a remount, so it was shown twice`).not.toContain(code);
+      }
+    });
+
+    it('asks for nothing on the second visit beyond the begin call every mount makes', async () => {
+      const { container: first } = await enrol(codesReply(CODES));
+      expect(text(first)).toContain(CODES[0]!);
+      await unmount();
+
+      const { sent } = installTransport(codesReply(CODES), ALREADY_ENROLLED);
+      await arrive(MFA_PATH);
+      await settle();
+
+      // ONE call, and it is begin. A screen reaching for the codes again - a GET of a recovery-codes
+      // endpoint, a replayed confirm - would show here, and T72's regenerate is a later task's.
+      expect(sent.map((call) => `${call.method} ${call.path}`)).toEqual([`POST ${BEGIN_PATH}`]);
+    });
+
+    it('is reachable only through the confirm reply: no storage read puts a code back on screen', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      expect(text(container)).toContain(CODES[0]!);
+
+      // Seed BOTH stores with the codes, then remount. If the screen ever read them back, this is the
+      // render where they would reappear - and seeding is the only way to tell "does not read" from
+      // "nothing was written", which AC8's spies cannot distinguish on their own.
+      localStorage.setItem('recoveryCodes', JSON.stringify(CODES));
+      sessionStorage.setItem('recoveryCodes', JSON.stringify(CODES));
+      await unmount();
+
+      installTransport(codesReply(CODES), ALREADY_ENROLLED);
+      const second = await arrive(MFA_PATH);
+      await settleUntil(() => region(second)?.textContent?.includes(en.mfa.beginFailureMessage) === true);
+      for (const code of CODES) expect(text(second)).not.toContain(code);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC5 the confirm request is still sent exactly once', () => {
+    it('sends one confirm and one begin, across the change from a streamed body to a parsed one', async () => {
+      const { sent } = await enrol(codesReply(CODES));
+      expect(sent.map((call) => call.path)).toEqual([BEGIN_PATH, CONFIRM_PATH]);
+      expect(sent.filter((call) => call.path === CONFIRM_PATH)).toHaveLength(1);
+      expect(JSON.parse(sent[1]!.body)).toEqual({ code: LIVE_CODE });
+    });
+  });
+
+  // =================================================================================================
+  describe('AC6 a 200 with no codes is a success with nothing to show', () => {
+    it.each([
+      ['an empty array', codesReply([])],
+      ['no recoveryCodes field', { status: 200, body: JSON.stringify({}),
+        headers: { 'Content-Type': 'application/json' } }],
+      ['a body that is not JSON', { status: 200, body: 'not json at all',
+        headers: { 'Content-Type': 'application/json' } }],
+    ])('reports the enrollment as confirmed, and the codes as unshowable, for %s', async (_label, answer) => {
+      const { container } = await enrol(answer);
+
+      // THE SUCCESS LINE, NOT THE FAILURE LINE. The server confirmed the enrollment; saying otherwise
+      // would be false and would invite a retry that answers 409.
+      expect(region(container)?.textContent).toContain(en.mfa.confirmSuccessMessage);
+      expect(region(container)?.textContent).not.toContain(en.mfa.confirmFailureMessage);
+      expect(text(container)).toContain(en.mfa.recoveryCodesMissingMessage);
+      // and NO list, not an empty one: a `<ul>` announcing "list, 0 items" is worse than none.
+      expect(list(container)).toBeNull();
+      expect(text(container)).not.toContain(en.mfa.recoveryCodesWarning);
+    });
+
+    it('shows the warning and no missing line when codes DO arrive, which is the other half', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      expect(text(container)).toContain(en.mfa.recoveryCodesWarning);
+      expect(text(container), 'the missing line is showing while codes are on screen')
+        .not.toContain(en.mfa.recoveryCodesMissingMessage);
+    });
+
+    it('derives the empty case rather than storing it, so the two cannot disagree', async () => {
+      const code = stripComments(await read(SCREEN));
+      // D4, and Phase 3 proposed the opposite. A second `useState` could hold `missing === false` while the
+      // array is empty; a derived value cannot. There is exactly one state for the codes.
+      expect(code.match(/useState<readonly string\[\]>/g) ?? []).toHaveLength(1);
+      expect(code, 'the empty case is stored in its own state, which can contradict the array')
+        .not.toMatch(/useState(<[^>]*>)?\(\s*(false|true)\s*\)/);
+      expect(code, 'the empty case is not derived from the array').toMatch(/recoveryCodes\.length === 0/);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC7 no code reaches the console (agents.md:82)', () => {
+    it('logs nothing on the happy path, and the spy is proven to intercept', async () => {
+      const spies = (['log', 'info', 'warn', 'error', 'debug'] as const)
+        .map((name) => vi.spyOn(console, name).mockImplementation(() => undefined));
+
+      const { container } = await enrol(codesReply(CODES));
+      expect(text(container), 'the codes never rendered, so nothing could have been logged')
+        .toContain(CODES[0]!);
+
+      const logged = JSON.stringify(spies.map((spy) => spy.mock.calls));
+      for (const code of CODES) {
+        expect(logged, `${code} was written to the console, which agents.md:82 forbids outright`)
+          .not.toContain(code);
+      }
+      expect(logged, 'a fragment of a code was logged').not.toContain('ZQXJ');
+
+      // THE CONTROL. A spy that intercepts nothing makes every assertion above vacuous, and this is the
+      // only way to tell "nothing was logged" from "nothing was watched".
+      console.warn('ZQXJ-control');
+      expect(JSON.stringify(spies.map((spy) => spy.mock.calls)), 'the console spies intercept nothing')
+        .toContain('ZQXJ-control');
+    });
+
+    it('names no logging or analytics call in either new file', async () => {
+      for (const file of [SCREEN, LIST]) {
+        const code = stripComments(await read(file));
+        for (const forbidden of [/console\./, /\bgtag\b/, /analytics/i, /\btrack\(/, /Sentry/]) {
+          expect(code, `${file} reaches for a log or an analytics sink`).not.toMatch(forbidden);
+        }
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC8 the codes reach no storage API', () => {
+    it('writes no code to localStorage, sessionStorage, a cookie or IndexedDB', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      const { container } = await enrol(codesReply(CODES));
+      expect(text(container), 'the codes never rendered, so nothing could have been stored')
+        .toContain(CODES[0]!);
+
+      const written = JSON.stringify(setItem.mock.calls);
+      for (const code of CODES) expect(written).not.toContain(code);
+      expect(written).not.toContain('ZQXJ');
+      expect(document.cookie).not.toContain('ZQXJ');
+      expect(JSON.stringify(localStorage)).not.toContain('ZQXJ');
+      expect(JSON.stringify(sessionStorage)).not.toContain('ZQXJ');
+
+      // THE CONTROL, for the same reason AC7 has one.
+      sessionStorage.setItem('control', 'ZQXJ-control');
+      expect(JSON.stringify(sessionStorage)).toContain('ZQXJ-control');
+    });
+
+    it('names no persistence API in either new file, which T69 will own in full', async () => {
+      for (const file of [SCREEN, LIST]) {
+        const code = stripComments(await read(file));
+        for (const forbidden of [/localStorage/, /sessionStorage/, /document\.cookie/, /indexedDB/i]) {
+          expect(code, `${file} names a persistence API, which L16's carve-out does not cover`)
+            .not.toMatch(forbidden);
+        }
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC9 the codes are a real list, described by the warning', () => {
+    it('is a ul with one li per code and an accessible name from the catalogue', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      const ul = list(container);
+
+      expect(ul, 'the codes are not in a list, so a screen reader announces unrelated paragraphs')
+        .not.toBeNull();
+      expect(ul!.getAttribute('aria-label')).toBe(en.mfa.recoveryCodesAccessibleName);
+      expect(items(container)).toHaveLength(CODES.length);
+      // every item is INSIDE that list, not merely in the document
+      expect([...ul!.querySelectorAll('li')]).toHaveLength(CODES.length);
+    });
+
+    it('points aria-describedby at the element that renders the warning, not at a missing id', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      const described = list(container)!.getAttribute('aria-describedby');
+
+      expect(described, 'the list carries no description, so a rotor user can skip the warning')
+        .not.toBeNull();
+      const target = container.querySelector(`#${described!}`);
+      expect(target, `aria-describedby points at #${described}, which nothing renders`).not.toBeNull();
+      expect(target!.textContent, 'the description is not the one-time warning')
+        .toBe(en.mfa.recoveryCodesWarning);
+    });
+
+    it('renders each code in a monospace, breakable item, which is a correctness claim', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      for (const item of items(container)) {
+        // base64url contains l, I, 1, O and 0 - indistinguishable in a proportional face, and a visitor
+        // who mis-transcribes one is locked out with no way to learn which character was wrong.
+        expect(item.className, 'a recovery code is rendered in a proportional face').toContain('font-mono');
+        // 43 characters with no spaces do not wrap without this, and overflow a phone viewport.
+        expect(item.className, 'a 43-character unbroken token will overflow a narrow viewport')
+          .toContain('break-all');
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC10 focus and reading order', () => {
+    it('leaves focus on the heading, so the codes are read from the top', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      expect(document.activeElement, 'focus moved off the heading, so the warning can be missed')
+        .toBe(heading(container));
+    });
+
+    it('puts the warning before the list in document order', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      const warning = container.querySelector(`#${list(container)!.getAttribute('aria-describedby')}`)!;
+      // `DOCUMENT_POSITION_FOLLOWING` on the warning means the list comes after it in reading order.
+      expect(warning.compareDocumentPosition(list(container)!)
+        & Node.DOCUMENT_POSITION_FOLLOWING, 'the list is read before the warning that explains it')
+        .toBeTruthy();
+    });
+
+    it('unmounts the field, the QR and the provisioning URI, which T67 made exclusive', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      expect(field(container), 'the confirm form is still up beside the codes').toBeNull();
+      expect(container.querySelector('svg[role="img"]')).toBeNull();
+      expect(text(container)).not.toContain(URI);
+      expect(list(container), 'nothing rendered at all, so these absences mean nothing').not.toBeNull();
+    });
+  });
+
+  // =================================================================================================
+  describe('AC11 every word comes from the catalogue', () => {
+    it('declares exactly the mfa keys the screen uses, in both directions', async () => {
+      const code = await read(SCREEN);
+      const used = new Set([...code.matchAll(/t\('(mfa\.[A-Za-z]+)'\)/g)].map((m) => m[1]!));
+      const declared = new Set(Object.keys(en.mfa).map((key) => `mfa.${key}`));
+
+      expect([...used].sort(), 'the screen reads a key the catalogue does not declare')
+        .toEqual([...used].filter((key) => declared.has(key)).sort());
+      expect([...declared].sort(), 'the catalogue declares an mfa key nothing renders')
+        .toEqual([...declared].filter((key) => used.has(key)).sort());
+      for (const key of ['mfa.recoveryCodesHeading', 'mfa.recoveryCodesWarning',
+        'mfa.recoveryCodesAccessibleName', 'mfa.recoveryCodesMissingMessage']) {
+        expect(used, `${key} is declared but never read`).toContain(key);
+      }
+    });
+
+    it('spells no catalogue sentence in either new file, as a string OR as JSX text', async () => {
+      /*
+       * BOTH SHAPES, which is T67's Phase 10 lesson: its first version of this scan matched only quoted
+       * sentences, so `<Text>Your recovery codes</Text>` - the likeliest way copy drifts out of the
+       * catalogue - went straight through it and a mutation row survived. The lookarounds stop a sentence
+       * matching inside a longer identifier.
+       */
+      const spelled = (sentence: string) => new RegExp(
+        `(?<![A-Za-z0-9_$])${sentence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_$])`);
+      for (const file of [SCREEN, LIST]) {
+        const code = stripComments(await read(file));
+        for (const sentence of Object.values(en.mfa)) {
+          expect(code, `${file} spells "${sentence}" instead of reading it from the catalogue`)
+            .not.toMatch(spelled(sentence));
+        }
+      }
+    });
+
+    it('keeps the codes themselves out of the catalogue, as the provisioning URI is', () => {
+      for (const sentence of Object.values(en.mfa)) {
+        expect(sentence, 'a recovery code is in the catalogue, which is server-issued secret material')
+          .not.toMatch(/^[A-Za-z0-9_-]{40,}$/);
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC12 the list is a design-system primitive', () => {
+    it('is exported from the barrel and renders exactly a ul and an li', async () => {
+      const barrel = await read('app/ui/index.ts');
+      expect(barrel).toContain("export { RecoveryCodeList } from './RecoveryCodeList';");
+      expect([...new Set(lowercaseJsxTags(stripComments(await read(LIST))))].sort())
+        .toEqual(['li', 'ul']);
+    });
+
+    it('is rendered by the screen, which spells no lowercase element of its own', async () => {
+      const code = stripComments(await read(SCREEN));
+      expect(code).toContain('<RecoveryCodeList');
+      expect(lowercaseJsxTags(code), 'the feature renders a bare element, which app/ui forbids')
+        .toEqual([]);
+    });
+
+    it('takes no className and no style, so a consumer cannot restyle a secret', async () => {
+      const code = await read(LIST);
+      for (const forbidden of [/className\??:/, /style\??:/]) {
+        expect(code, 'the primitive accepts styling from its caller, which rule 2 forbids')
+          .not.toMatch(forbidden);
+      }
+      // POSITIVE: the three props it DOES take.
+      expect(code).toMatch(/codes: readonly string\[\]/);
+      expect(code).toMatch(/label: string/);
+      expect(code).toMatch(/'aria-describedby'\?: string/);
+    });
+
+    it('keys each item by the code, not by its index', async () => {
+      const code = stripComments(await read(LIST));
+      expect(code, 'items are keyed by index, so two renders of different sets share DOM nodes')
+        .toMatch(/key=\{code\}/);
+      expect(code).not.toMatch(/key=\{(i|index|idx)\}/);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC13 nothing new is reached for', () => {
+    it('adds no route, and the screen is still the one the route table attaches', async () => {
+      const routes = stripComments(await read('app/routes.tsx'));
+      for (const forbidden of [/recovery/i, /backup/i]) {
+        expect(routes, 'a route was added for something that is part of the enrollment screen')
+          .not.toMatch(forbidden);
+      }
+      const { container } = await enrol(codesReply(CODES));
+      expect(list(container), 'the codes did not render through the real route table').not.toBeNull();
+    });
+
+    it('calls nothing off-origin, and names no absolute URL in either new file', async () => {
+      const { sent } = await enrol(codesReply(CODES));
+      expect(sent.map((call) => call.path)).toEqual([BEGIN_PATH, CONFIRM_PATH]);
+      for (const file of [SCREEN, LIST]) {
+        expect(stripComments(await read(file)), `${file} names an absolute URL`)
+          .not.toMatch(/https?:\/\//);
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC14 the task claims nothing T69 to T72 own', () => {
+    const EXCLUDED: readonly [number, string][] = [
+      // READ FROM `spec/frontend/tasks.md:135-138`, NOT RECALLED - and the case below is what forced that.
+      // Three of these four were written from memory first and three were wrong: T70 as
+      // `recoveryCodeAcknowledgementGatesCompletion`, T71 as `mfaDisableRequiresPasswordAndCode` (the two
+      // words swapped), T72 as `recoveryCodeRegenerationInvalidatesOldCodes`. Only T69's was right. This
+      // is the project's "recited tables are wrong" failure in its purest form, and it is the reason this
+      // exclusion list is asserted against the spec file rather than merely written down.
+      [69, 'recoveryCodesNeverPersistedClientSide'],
+      [70, 'recoveryCodesRequireAcknowledgement'],
+      [71, 'disableMfaRequiresPasswordAndCode'],
+      [72, 'regenerateRecoveryCodesShowsOnce'],
+    ];
+
+    it('CITES each later task by the verification name the spec gives it', async () => {
+      const tasks = await readFile(join(srcDir, '../../spec/frontend/tasks.md'), 'utf8');
+      for (const [number, verification] of EXCLUDED) {
+        expect(tasks, `task ${number} no longer carries the verification this exclusion cites`)
+          .toMatch(new RegExp(`^${number}\\. \\*\\*.*\`${verification}\``, 'm'));
+      }
+    });
+
+    it('builds none of what those tasks own', async () => {
+      const code = stripComments(await read(SCREEN));
+      // `/recovery/i` IS NOT HERE AND CANNOT BE: it is this task's own subject, which is exactly why T66
+      // and T67 both carried it and why both dropped it now. What is left is the four later tasks.
+      for (const forbidden of [
+        /acknowledge/i, /\bdisable\b/i, /regenerate/i, /currentPassword/, /PasswordField/,
+        /recovery-codes/,
+      ]) {
+        expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
+      }
+      // TWO posts, still: begin and confirm. A third would be a later task's call.
+      expect(code.match(/\.POST\(/g) ?? [], 'a third request was added to this screen').toHaveLength(2);
+    });
+
+    it('gates completion on nothing, which is T70\'s to add and not T68\'s', async () => {
+      const { container } = await enrol(codesReply(CODES));
+      // No checkbox, no "I have saved these" control, no second submit. The warning informs; it does not
+      // block. T70 is the task that makes the visitor act on it.
+      expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(submitControl(container), 'a control is still awaiting the visitor after confirmation')
+        .toBeNull();
+      expect(list(container), 'nothing rendered, so these absences mean nothing').not.toBeNull();
+    });
+  });
+});
