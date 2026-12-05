@@ -724,6 +724,36 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       expect(text(container)).toContain(en.mfa.recoveryCodesCopyFailedMessage);
     });
 
+    /**
+     * **THE ROW THAT SURVIVED THE FIRST HARNESS RUN, AND WHY IT COULD.** `TR-T70-13` reports success
+     * OPTIMISTICALLY - `setCopyOutcome('copied')` before the promise settles - and every case above it
+     * passed, because the rejection arm then overwrites the state and the FINAL render is identical. The
+     * lie is only visible in the window between the click and the settle, so this is the one case here
+     * that deliberately does **not** settle: a synchronous `act` flushes the click's own state update and
+     * leaves the clipboard promise's microtask unrun.
+     *
+     * It matters beyond the mutant. A real clipboard write is asynchronous and can take a visible moment
+     * behind a permissions prompt, and "Your recovery codes were copied." shown while the prompt is still
+     * open is a sentence the visitor acts on - they navigate away - before it is true.
+     */
+    it('reports nothing at all until the write settles', async () => {
+      installClipboard();
+      const { container } = await enrolAndShowCodes();
+
+      act(() => {
+        copyControl(container)!.click();
+      });
+
+      expect(text(container), 'success was reported before the clipboard write settled, so the visitor '
+        + 'may act on a sentence that is not yet true').not.toContain(en.mfa.recoveryCodesCopiedMessage);
+      expect(text(container), 'failure was reported before the write settled')
+        .not.toContain(en.mfa.recoveryCodesCopyFailedMessage);
+
+      await settle();
+      expect(text(container), 'the outcome never arrived, so the case above measured a screen that never '
+        + 'reports anything').toContain(en.mfa.recoveryCodesCopiedMessage);
+    });
+
     it('reports success when the write resolves', async () => {
       installClipboard();
       const { container } = await enrolAndShowCodes();

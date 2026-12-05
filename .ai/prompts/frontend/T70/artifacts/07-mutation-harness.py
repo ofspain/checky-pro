@@ -231,8 +231,8 @@ MUTANTS = [
     # --- THE PRIMITIVE ------------------------------------------------------------------------------
     ("TR-T70-26 the checkbox stops pointing at the one-time warning, so a visitor who arrives at it by "
      "rotor is asked to confirm they saved something with no idea why it cannot be shown again",
-     SCREEN, "                aria-describedby=\"mfa-recovery-warning\"\n              />",
-     "              />", "own"),
+     SCREEN, "shown again. */\n                aria-describedby=\"mfa-recovery-warning\"\n              />",
+     "shown again. */\n              />", "own"),
 
     ("TR-T70-27 the label is no longer associated with the control, so it announces as an unnamed checkbox "
      "and the accessible name R11's 'explicit' depends on is gone",
