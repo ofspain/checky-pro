@@ -518,6 +518,32 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       expect(code, 'the empty case is not derived from the array, status and all')
         .toMatch(/const codesMissing = status === 'confirmed' && recoveryCodes\.length === 0;/);
     });
+
+    /*
+     * THE RESET IS UNCONDITIONAL, AND THIS PIN EXISTS BECAUSE PHASE 8 SAID IT ALREADY DID.
+     *
+     * Kimi's I14 credited "the source pin for `setRecoveryCodes(body?.recoveryCodes ?? [])`" as the real
+     * protection for TR-T68-7. There was no such pin - not in this suite and not anywhere in the tree.
+     * The claim was invented, and it is the kind of invention worth acting on rather than only correcting:
+     * TR-T68-7's only killer was `loginChallenge`'s permitted-HIT-COUNT scans moving because the mutated
+     * source spells `recoveryCodes` a different number of times, which measures nothing about behaviour.
+     *
+     * NO BEHAVIOURAL CASE CAN REPLACE IT WHILE D7 HOLDS: keeping a stale array across a failure needs a
+     * success followed by a failure, and the form unmounts the moment the status is `confirmed`, so there
+     * is no second submit to fail. A source pin is therefore the only honest instrument available - the
+     * same conclusion the derivation pin above reached, for the same reason.
+     *
+     * What it pins is that the assignment is a STATEMENT and not a guarded one. `if (body?.recoveryCodes)`
+     * would leave the previous array in place on a response that carried none, which is the whole defect.
+     */
+    it('resets the codes on every settled confirm, not only when the reply carried some', async () => {
+      const code = stripComments(await read(SCREEN));
+      expect(code, 'the reset is guarded, so a response with no codes leaves the previous array in place')
+        .toMatch(/\n\s*setRecoveryCodes\(body\?\.recoveryCodes \?\? \[\]\);/);
+      expect(code, 'the assignment became conditional').not.toMatch(/if\s*\([^)]*\)\s*setRecoveryCodes/);
+      expect(code.match(/setRecoveryCodes\(/g) ?? [], 'a second assignment site appeared')
+        .toHaveLength(1);
+    });
   });
 
   // =================================================================================================

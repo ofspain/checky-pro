@@ -119,7 +119,12 @@ MUTANTS = [
      SCREEN, "  const codesMissing = status === 'confirmed' && recoveryCodes.length === 0;",
      "  const codesMissing = recoveryCodes.length === 0;", "own"),
 
-    # ITS KILL MEASURES NOTHING, AND IT IS RECORDED AS `inherited` RATHER THAN BANKED AS A WIN. The two
+    # PHASE 8 GAVE THIS ROW A REAL WITNESS BY GETTING IT WRONG. Kimi's I14 credited "the source pin for
+    # `setRecoveryCodes(body?.recoveryCodes ?? [])`" as this row's protection; no such pin existed anywhere
+    # in the tree. One does now, so the expectation is `own` rather than `inherited` and the paragraph
+    # below records what the kill used to be worth.
+    #
+    # ITS KILL USED TO MEASURE NOTHING, AND WAS RECORDED RATHER THAN BANKED AS A WIN. The two
     # cases that fail are `loginChallenge`'s permitted-HIT-COUNT scans, which move because the mutated
     # source spells `recoveryCodes` a different number of times - a source-accounting kill for a
     # behavioural claim, which is exactly this project's "a killed mutant can measure nothing".
@@ -133,7 +138,7 @@ MUTANTS = [
      "unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that "
      "relaxes D7",
      SCREEN, "        setRecoveryCodes(body?.recoveryCodes ?? []);",
-     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "inherited"),
+     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "own"),
 
     ("TR-T68-8 the list renders in EVERY state, not only `confirmed`. Harmless-looking - the array is "
      "empty until a 200 - but it puts a `<ul>` announcing 'list, 0 items' on the screen from the first "
