@@ -312,7 +312,20 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
     });
 
     it('does not set the session-ended notice, which would state something false', async () => {
-      await confirmWith(WRONG_CODE);
+      /*
+       * THE STORE ALONE CANNOT CARRY THIS CLAIM, and the mutation harness is what proved it. The first
+       * version asserted only `takeSignInNotice() === null`, and it PASSED under every mutant that
+       * restores the wrong sign-out - because `takeSignInNotice` is SINGLE-READ and the sign-in screen
+       * the broken path navigates to consumes the notice to render its own copy. So the store is empty
+       * either way, and the case was vacuous in exactly the direction it existed to guard.
+       *
+       * It is the same trap AC4's first draft fell into, arriving in the mirror image: there the notice
+       * was expected and absent, here it was absent and meaningless. The observable that survives both
+       * is the one the visitor has - whether that sentence is on the screen.
+       */
+      const { container } = await confirmWith(WRONG_CODE);
+      expect(container.textContent, 'the visitor was told their session had ended, which is false')
+        .not.toContain(en.signIn.sessionEnded);
       expect(takeSignInNotice()).toBeNull();
     });
 

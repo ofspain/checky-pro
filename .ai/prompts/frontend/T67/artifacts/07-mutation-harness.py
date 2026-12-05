@@ -62,6 +62,8 @@ FIELD = "frontend/src/app/ui/TotpCodeField.tsx"
 SCREEN = "frontend/src/features/mfa/MfaEnrollmentScreen.tsx"
 CATALOGUE = "frontend/src/i18n/catalogue.ts"
 SUITE = "frontend/src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx"
+TOKENS = "frontend/src/auth/accessToken.ts"
+BARREL = "frontend/src/app/ui/index.ts"
 T66SUITE = "frontend/src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx"
 
 REVERT_PATHS = ["frontend/src"]
@@ -253,6 +255,78 @@ MUTANTS = [
      "of F1's fix, which makes a visitor retype a code whose one wrong digit is still on screen",
      SCREEN, "        if (response.ok) setCode('');", "        setCode('');", "own"),
 
+
+    # --- PHASE 10: ROWS FOR THE CASES NO ROW TARGETED --------------------------------------------
+    # The Phase 7 run scored 29/29 and 0 survivors, and a PER-CASE audit of its own output showed 17 of
+    # 43 cases targeted by nothing at all. A kill count answers "did every row die?"; it does not answer
+    # "is every case measured?". These rows close that, and writing them found a VACUOUS case (AC3's
+    # notice case - see the suite).
+
+    ("TR-T67-32 TWO EDITS AT ONCE, because one cannot reach this: the header term is inverted so the "
+     "wrong-code 401 renews, AND `renew()` resolves instead of rejecting. Only then does the boundary "
+     "re-send the 401'd request, and the visitor's one mistyped code is submitted and audited TWICE. "
+     "AC3's exactly-once case is the only thing in the tree that pins this, and until silent re-auth is "
+     "built it is unreachable by any single mutation",
+     (BOUNDARY, TOKENS),
+     ("      && !response.headers.has('www-authenticate');",
+      "    return Promise.reject(new Error(RENEWAL_NOT_BUILT));"),
+     ("      && response.headers.has('www-authenticate');",
+      "    return Promise.resolve(held ?? 'renewed');"), "own"),
+
+    ("TR-T67-33 the code is written to `sessionStorage` - L16, and the one thing AC8's spies exist for",
+     SCREEN, "        if (response.ok) setCode('');",
+     "        if (response.ok) setCode('');\n"
+     "        globalThis.sessionStorage.setItem('mfa-code', trimmed);", "own"),
+
+    ("TR-T67-34 the QR is fetched from an off-origin image service instead of being encoded locally - "
+     "which hands the provisioning URI, and so the TOTP secret, to a third party. L9 forbids exactly "
+     "this, and it is the most expensive single line anyone could write on this screen",
+     SCREEN, "          <QrSymbol matrix={encodeQr(provisioningUri)} label={t('mfa.qrAccessibleName')} />",
+     "          <img alt={t('mfa.qrAccessibleName')}\n"
+     "            src={`https://api.qrserver.com/v1/create-qr-code/?data=${provisioningUri}`} />", "own"),
+
+    ("TR-T67-35 the input becomes `readOnly`, so it renders, labels and focuses correctly and cannot be "
+     "typed into - a form that looks completely normal and accepts nothing",
+     FIELD, "        inputMode=\"numeric\"", "        inputMode=\"numeric\"\n        readOnly", "own"),
+
+    ("TR-T67-36 a sixth catalogue key is declared and never used. The HALF OF SET EQUALITY nothing else "
+     "measures: copy that no visitor can ever reach, which is how a renamed key leaves its predecessor "
+     "behind",
+     CATALOGUE, "    confirmSuccessMessage: 'Your authenticator app is set up.',",
+     "    confirmSuccessMessage: 'Your authenticator app is set up.',\n"
+     "    confirmHint: 'Open your authenticator app.',", "own"),
+
+    ("TR-T67-37 the screen spells a sentence of its own instead of reading one - the first step of copy "
+     "drifting out of the catalogue and out of reach of every translation",
+     SCREEN, "        {status === 'confirmed' ? <Text>{t('mfa.confirmSuccessMessage')}</Text> : null}",
+     "        {status === 'confirmed' ? <Text>Your authenticator app is set up now.</Text> : null}", "own"),
+
+    ("TR-T67-38 the primitive wraps its two elements in a `div`, so it renders three elements where the "
+     "layer's census says two - the shape that quietly turns a field into a layout component",
+     FIELD, ("    <>\n      <label htmlFor={id}", "      />\n    </>"),
+     ("    <div>\n      <label htmlFor={id}", "      />\n    </div>"), "own"),
+
+    ("TR-T67-39 the primitive accepts a `className`, handing the decision its own header calls rule 2's "
+     "prohibition back to every consumer",
+     FIELD, "  'aria-describedby'?: string;\n}>", "  'aria-describedby'?: string;\n  className?: string;\n}>", "own"),
+
+    ("TR-T67-40 a password field arrives on this screen - which is T71's (`disableMfaRequiresPasswordAndCode`) "
+     "and no part of enrollment. Two edits, because it needs the import as well as the render",
+     SCREEN,
+     ("  Form, Heading, QrSymbol, Screen, StatusRegion, SubmitButton, Text, TotpCodeField,",
+      "            <SubmitButton>{t('mfa.confirmAction')}</SubmitButton>"),
+     ("  Form, Heading, PasswordField, QrSymbol, Screen, StatusRegion, SubmitButton, Text, TotpCodeField,",
+      "            <PasswordField label={t('mfa.heading')} value={code} onChange={setCode} />\n"
+      "            <SubmitButton>{t('mfa.confirmAction')}</SubmitButton>"), "own"),
+
+    ("TR-T67-41 the screen fetches the recovery codes from T72's endpoint - "
+     "`regenerateRecoveryCodesShowsOnce` - which both annexes a later task and, because that endpoint "
+     "regenerates, would INVALIDATE the ten codes the confirm reply had just minted",
+     SCREEN, "        if (response.ok) setCode('');",
+     "        if (response.ok) setCode('');\n"
+     "        if (response.ok) void createAuthApi(tabSessionBoundary(navigate))\n"
+     "          .POST('/accounts/me/mfa/recovery-codes', {});", "own"),
+
     # --- THE COPY ----------------------------------------------------------------------------------
     ("TR-T67-28 CANARY: the submit control renders the HEADING's words instead of the confirm action's. "
      "A surviving canary means the instrument is inert. REPLACED AFTER THE FIRST RUN: the original "
@@ -283,7 +357,8 @@ for _required in ("os", "re", "signal", "subprocess", "sys", "Path", "REPO", "FR
                   "CANARIES", "UNFALSIFIABLE", "MUTANTS", "SCAN",
                   # TASK-SPECIFIC, and the list is per-copy on purpose: keeping last task's vocabulary
                   # would make the check fail on a copy that is CORRECT.
-                  "BOUNDARY", "CLIENT", "FIELD", "SCREEN", "CATALOGUE", "SUITE", "T66SUITE"):
+                  "BOUNDARY", "CLIENT", "FIELD", "SCREEN", "CATALOGUE", "SUITE", "T66SUITE",
+                  "TOKENS", "BARREL"):
     if _required not in dir():
         raise SystemExit(f"the copy lost `{_required}` - restore it before running anything")
 
