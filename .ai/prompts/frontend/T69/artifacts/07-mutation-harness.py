@@ -121,10 +121,27 @@ MUTANTS = [
      "        setRecoveryCodes(body?.recoveryCodes ?? []);\n        document.title = (body?.recoveryCodes ?? []).join(',');", "own"),
 
     # --- PERSISTENCE WITH NO STORAGE API AT ALL -----------------------------------------------------
-    ("TR-T69-9 the codes are kept in a MODULE-SCOPE array, so they outlive the tree with no storage API "
-     "involved - every sweep above would report clean. AC7 is the only instrument that can see this",
-     SCREEN, '        setRecoveryCodes(body?.recoveryCodes ?? []);',
-     '        setRecoveryCodes(body?.recoveryCodes ?? []);\n        (globalThis as Record<string, unknown>).__codes = body?.recoveryCodes ?? [];', "own"),
+    # Run 1 scored this row `inherited`, killed only by a hit-count table and an unrelated scan in
+    # `loginChallengeRunsInsideSasFlowAndResumesAtCallback` - accounting kills that measure nothing about
+    # persistence. The row's own text claimed AC7 was the only instrument that could see it, and that was
+    # FALSE: the first version only WROTE to a module-scope global, and a write nobody reads can never
+    # surface in a remount. A module-scope leak is a defect precisely when it is read BACK, so the row now
+    # does both, in three coherent edits - which is the only shape AC7 could ever have been about.
+    ("TR-T69-9 the codes are cached in MODULE SCOPE and read back on the next mount, so a second visitor "
+     "to this screen in the same tab is shown the FIRST visitor's recovery codes. Persistence with no "
+     "storage API involved: every sweep in AC1 to AC6 reports clean, because nothing was ever stored. "
+     "AC7 CANNOT see it, which two runs proved: the codes render is gated on `status === 'confirmed'` and "
+     "status resets on every mount, so a cache read back into `useState` renders nothing on arrival and is "
+     "overwritten by the time the second confirm settles. `auth/signOutClearsMemoryAndEndsSasSession.test"
+     ".tsx:670` already owns this surface package-wide and is what kills this row - cited, not restated",
+     SCREEN,
+     ("export function MfaEnrollmentScreen() {",
+      "  const [recoveryCodes, setRecoveryCodes] = useState<readonly string[]>([]);",
+      "        setRecoveryCodes(body?.recoveryCodes ?? []);"),
+     ("let cachedCodes: readonly string[] = [];\n\nexport function MfaEnrollmentScreen() {",
+      "  const [recoveryCodes, setRecoveryCodes] = useState<readonly string[]>(cachedCodes);",
+      "        setRecoveryCodes(body?.recoveryCodes ?? []);\n        cachedCodes = body?.recoveryCodes ?? [];"),
+     "inherited"),
 
     # --- THE THREE APIs jsdom DOES NOT HAVE: text claims, and they must behave like it ---------------
     ("TR-T69-10 an `indexedDB` call is added. jsdom has no such API, so NO runtime assertion anywhere "

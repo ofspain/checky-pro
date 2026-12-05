@@ -472,10 +472,24 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
   // =================================================================================================
   describe('AC7 no code survives in module scope', () => {
     /**
-     * T68's AC4 owns the visitor-facing half of this (a remount shows nothing). It is asserted here for a
-     * different reason: a module-scope binding is persistence with no storage API involved, so none of the
-     * storage instruments above would see it, and this suite's subject is every surface that outlives the
-     * tree - not only the ones with a `setItem`.
+     * **THIS BLOCK CLAIMED MORE THAN IT CAN DELIVER, AND THE HARNESS CAUGHT ME.** It first said AC7 was
+     * "the only instrument that can see" a module-scope cache of the codes. Measured, twice, it sees
+     * nothing of the kind:
+     *
+     * - **The codes render is gated on `status === 'confirmed'`** (`MfaEnrollmentScreen.tsx:267`), and
+     *   `status` is component state that resets on every mount. So a module-scope cache read back into
+     *   `useState` renders NOTHING on a fresh arrival, and by the time the second enrollment confirms, the
+     *   reply has overwritten it. The defect is invisible to any render assertion.
+     * - **`auth/signOutClearsMemoryAndEndsSasSession.test.tsx:670` already owns this claim** - "finds
+     *   mutable state only where sign-out clears it or this list excuses it" - as a package-wide scan, and
+     *   it is what actually kills `TR-T69-9`.
+     *
+     * So the row is recorded as `inherited` with that reason, and this block keeps the one claim it can
+     * honestly make: **the screen shows no code from a previous enrollment in the same tab.** That is a
+     * statement about what renders, which is this suite's business; the module-scope surface itself belongs
+     * to the scan that already sweeps for it. Citing an existing instrument beats restating it - and
+     * claiming sole ownership of a surface I could not reach would have been the decoration this whole
+     * task was built to avoid.
      */
     it('shows no code on a fresh mount after the tree carrying them is gone', async () => {
       await enrolAndShowCodes();

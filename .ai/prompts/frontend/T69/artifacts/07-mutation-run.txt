@@ -1,140 +1,134 @@
 REPO = /Users/macbookpro/personal/crypto-dispute
 
-baseline whole suite: 0 failed of 2503, exit 0
+baseline whole suite: 0 failed of 2505, exit 0
 baseline failing cases (excluded from every attribution below): []
 
-  KILLED    own            TR-T69-1 the codes are written to localStorage. The plain violation of R11 clause 5, and the one every reader expects a suite called `recoveryCodesNeverPersistedClientSide` to catch  (15 failed of 2503, exit 1)
+  KILLED    own            TR-T69-1 the codes are written to localStorage. The plain violation of R11 clause 5, and the one every reader expects a suite called `recoveryCodesNeverPersistedClientSide` to catch  (15 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
-            └ writes no code to localStorage, sessionStorage, a cookie or IndexedDB
-            └ names no persistence API in either new file, which T69 will own in full
-  KILLED    own            TR-T69-2 the codes are written to sessionStorage under a NEW key. Task 26's stranger sweep should catch this one too, so the expectation is shared - if T69's own suite misses it, the claim is not T69's to make  (15 failed of 2503, exit 1)
+            └ writes no code through setItem, in the argument of any call, either store
+            └ leaves no code sitting in either store once the codes are on the screen
+            └ leaves both MFA production files naming no storage API at all
+  KILLED    own            TR-T69-2 the codes are written to sessionStorage under a NEW key. Task 26's stranger sweep should catch this one too, so the expectation is shared - if T69's own suite misses it, the claim is not T69's to make  (15 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
-            └ writes no code to localStorage, sessionStorage, a cookie or IndexedDB
-            └ names no persistence API in either new file, which T69 will own in full
-  BROKEN    611 of 2503 ran  TR-T69-3 THE ROW THIS TASK EXISTS FOR. The codes are packed into the VALUE of a key the carve-out already permits. Task 26 passes - the key is in its inventory. T22 passes - `auth/returnTarget.ts` is a sanctioned writer and this is its key. T68 passes - no new key, and its sweep is its own flow. If AC1 does not kill this, nothing in the repository does  -> 1892 tests never ran: a file did not LOAD, so nothing measured it
-  KILLED    inherited      TR-T69-4 the codes are put into `history.state`. Measured before this task: NOTHING in the tree asserted on that surface, though it is serialised into the session history entry and readable by any later script in the origin  (4 failed of 2503, exit 1)
+            └ writes no code through setItem, in the argument of any call, either store
+            └ leaves no code sitting in either store once the codes are on the screen
+            └ leaves both MFA production files naming no storage API at all
+  KILLED    own            TR-T69-3 THE ROW THIS TASK EXISTS FOR. The codes are packed into the VALUE of a key the carve-out already permits. Task 26 passes - the key is in its inventory. T22 passes - `auth/returnTarget.ts` is a sanctioned writer and this is its key. T68 passes - no new key, and its sweep is its own flow. If AC1 does not kill this, nothing in the repository does  (15 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ writes no code through setItem, in the argument of any call, either store
+            └ leaves no code sitting in either store once the codes are on the screen
+            └ leaves both MFA production files naming no storage API at all
+  KILLED    own            TR-T69-4 the codes are put into `history.state`. Measured before this task: NOTHING in the tree asserted on that surface, though it is serialised into the session history entry and readable by any later script in the origin  (4 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
-            └ no production module names a second factor, beyond the one route path that has no element
-            └ the permitted-hit table is exact: every row is still real, and none is spare
             └ passes no code to pushState or replaceState during the whole flow
             └ leaves no code in history.state once the codes are on the screen
-  BROKEN    611 of 2503 ran  TR-T69-5 the codes are put into the URL's query string, where they reach the history entry, the Referer header and any server log on the next navigation  -> 1892 tests never ran: a file did not LOAD, so nothing measured it
-  BROKEN    611 of 2503 ran  TR-T69-6 the codes are written to a cookie, which is sent to the server on every same-origin request from then on  -> 1892 tests never ran: a file did not LOAD, so nothing measured it
-  KILLED    inherited      TR-T69-7 the codes are written to `window.name`, which survives a same-origin navigation and has no key and no inventory to appear in - so neither task 26 nor T22 could ever have caught it. This is the surface Kimi's Phase 3 added and the brief had missed  (5 failed of 2503, exit 1)
+  KILLED    own            TR-T69-5 the codes are put into the URL's query string, where they reach the history entry, the Referer header and any server log on the next navigation  (4 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ passes no code to pushState or replaceState during the whole flow
+            └ puts no code in the path, query or fragment at any point in the flow
+  KILLED    own            TR-T69-6 the codes are written to a cookie, which is sent to the server on every same-origin request from then on  (13 failed of 2505, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ writes no code to a cookie
+            └ reports a code planted in a cookie
+            └ leaves both MFA production files naming no storage API at all
+  KILLED    own            TR-T69-7 the codes are written to `window.name`, which survives a same-origin navigation and has no key and no inventory to appear in - so neither task 26 nor T22 could ever have caught it. This is the surface Kimi's Phase 3 added and the brief had missed  (5 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
-            └ no production module names a second factor, beyond the one route path that has no element
-            └ the permitted-hit table is exact: every row is still real, and none is spare
-            └ contains no a write to window.name, in any production file
-            └ leaves the five Error subclasses that name themselves alone (AC9)
             └ writes no code to window.name, which no key inventory could ever have caught
-  KILLED    inherited      TR-T69-8 the codes are written into the document title, which lands in the history entry and the tab, and is read by screen readers announcing the page  (3 failed of 2503, exit 1)
+  KILLED    own            TR-T69-8 the codes are written into the document title, which lands in the history entry and the tab, and is read by screen readers announcing the page  (3 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ writes no code into the document title
-            └ no production module names a second factor, beyond the one route path that has no element
-            └ the permitted-hit table is exact: every row is still real, and none is spare
-  KILLED    inherited      TR-T69-9 the codes are kept in a MODULE-SCOPE array, so they outlive the tree with no storage API involved - every sweep above would report clean. AC7 is the only instrument that can see this  (2 failed of 2503, exit 1)
+  KILLED    inherited      TR-T69-9 the codes are kept in a MODULE-SCOPE array, so they outlive the tree with no storage API involved - every sweep above would report clean. AC7 is the only instrument that can see this  (2 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx']
             └ no production module names a second factor, beyond the one route path that has no element
             └ the permitted-hit table is exact: every row is still real, and none is spare
-  KILLED    own            TR-T69-10 an `indexedDB` call is added. jsdom has no such API, so NO runtime assertion anywhere could catch this - AC6's source scan is the only thing standing here, which is exactly why it is labelled as text  (7 failed of 2503, exit 1)
+  KILLED    own            TR-T69-10 an `indexedDB` call is added. jsdom has no such API, so NO runtime assertion anywhere could catch this - AC6's source scan is the only thing standing here, which is exactly why it is labelled as text  (7 failed of 2505, exit 1)
             └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
-            └ names no persistence API in either new file, which T69 will own in full
-  KILLED    inherited      TR-T69-11 a Cache Storage call is added. `caches` is named in no scan anywhere else in the tree; task 116 owns the runtime  (5 failed of 2503, exit 1)
+            └ names no durable-storage API anywhere in production source
+            └ leaves both MFA production files naming no storage API at all
+  KILLED    own            TR-T69-11 a Cache Storage call is added. `caches` is named in no scan anywhere else in the tree; task 116 owns the runtime  (5 failed of 2505, exit 1)
             └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
-            └ names none of the six surfaces in live production code
             └ names no durable-storage API anywhere in production source
             └ leaves both MFA production files naming no storage API at all
-            └ names no persistence API at all, so there is nothing to reach for later
-            └ contains no the Cache Storage API, in any production file
-  KILLED    inherited      TR-T69-12 a `cookieStore` call is added - the modern cookie API, which `document.cookie` sweeps do not see and which nothing else in the tree names  (3 failed of 2503, exit 1)
+  KILLED    own            TR-T69-12 a `cookieStore` call is added - the modern cookie API, which `document.cookie` sweeps do not see and which nothing else in the tree names  (3 failed of 2505, exit 1)
             └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
-            └ names none of the six surfaces in live production code
             └ names no durable-storage API anywhere in production source
             └ leaves both MFA production files naming no storage API at all
-  KILLED    inherited      TR-T69-13 the codes are written to the clipboard. AC14 is a SNAPSHOT rather than a ban - T70 owns whether a copy affordance exists - so this row proves the snapshot is live, not that the clipboard is forbidden  (5 failed of 2503, exit 1)
+  KILLED    own            TR-T69-13 the codes are written to the clipboard. AC14 is a SNAPSHOT rather than a ban - T70 owns whether a copy affordance exists - so this row proves the snapshot is live, not that the clipboard is forbidden  (5 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ records that no production file calls a clipboard API today
-            └ names no persistence API in the production sources this task added
-            └ no production module names a second factor, beyond the one route path that has no element
-            └ the permitted-hit table is exact: every row is still real, and none is spare
-            └ names no persistence API at all, so there is nothing to reach for later
-  SURVIVED  -              TR-T69-14 the value sweep goes back to reading KEYS ONLY, which is what every pre-existing sweep in the tree does. AC1's control is the row that must notice; if the control is the only thing that dies, that is the control doing its whole job  (0 failed of 2503, exit 0)
-  KILLED    inherited      TR-T69-15 the sweep searches for the FIRST fixture only, so a leak of the other nine reports clean. Two distinct fixture sets (D10) exist to make this visible  (5 failed of 2503, exit 1)
+  KILLED    own            TR-T69-14 the value sweep goes back to reading KEYS ONLY, which is what every pre-existing sweep in the tree does. AC1's control is the row that must notice; if the control is the only thing that dies, that is the control doing its whole job  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ reports a code passed to setItem as a VALUE, which is the mapping the sweep depends on
+  KILLED    own            TR-T69-15 the sweep searches for the FIRST fixture only, so a leak of the other nine reports clean. Two distinct fixture sets (D10) exist to make this visible  (6 failed of 2505, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ reports a code passed to setItem as a VALUE, which is the mapping the sweep depends on
             └ reports a code planted under a PERMITTED-looking key, which is the shape nothing else catches
             └ reports a code planted in history.state
             └ reports a code planted in the query string
             └ reports a code planted in a cookie
             └ reports a code planted in window.name or the title
-  KILLED    inherited      TR-T69-16 the two fixture sets become identical, so AC7's module-scope case cannot tell a surviving code from a fresh one and passes while measuring nothing  (2 failed of 2503, exit 1)
-            └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+  KILLED    own            TR-T69-16 the two fixture sets become identical, so AC7's module-scope case cannot tell a surviving code from a fresh one and passes while measuring nothing  (3 failed of 2505, exit 1)
+            └ in: ['src/api/siblingTabsShareOneRenewal.test.ts', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ uses two distinct sets of fixtures shaped like real recovery codes
             └ shows no code on a fresh mount after the tree carrying them is gone
-  KILLED    inherited      TR-T69-17 `stripComments` is dropped from AC9, so the scan matches `MfaEnrollmentScreen.tsx:40` - T68's own prose documenting the absence - and reports a leak in the file that has none. The measured tripwire from the freeze  (1 failed of 2503, exit 1)
+  KILLED    own            TR-T69-17 `stripComments` is dropped from AC9, so the scan matches `MfaEnrollmentScreen.tsx:40` - T68's own prose documenting the absence - and reports a leak in the file that has none. The measured tripwire from the freeze  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ leaves both MFA production files naming no storage API at all
-  SURVIVED  -              TR-T69-18 the flow driver stops asserting the codes RENDERED. Every sweep then searches a screen that may never have shown a code, and a suite of thirteen blocks passes on an empty page. This is the vacuity this task is most exposed to, because every claim here is a negative  (0 failed of 2503, exit 0)
-  KILLED    inherited      TR-T69-19 AC8's pin goes back to searching the WHOLE of task 26 for `/recovery/i` - the file-scoped mistake this task committed and fixed. It fails on that suite's honest prose and its own needle, so the row proves the scoping is load-bearing rather than tidy  (1 failed of 2503, exit 1)
+  KILLED    own            TR-T69-18 the flow driver stops asserting the codes RENDERED. Every sweep then searches a screen that may never have shown a code, and a suite of thirteen blocks passes on an empty page. This is the vacuity this task is most exposed to, because every claim here is a negative  (1 failed of 2505, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ asserts every code reached the screen before any sweep looks for it
+  KILLED    own            TR-T69-19 AC8's pin goes back to searching the WHOLE of task 26 for `/recovery/i` - the file-scoped mistake this task committed and fixed. It fails on that suite's honest prose and its own needle, so the row proves the scoping is load-bearing rather than tidy  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ adds no writer to T22 storage allowlist and no key to the L16 carve-out
-  KILLED    inherited      TR-T69-20 T22's deferral goes back to naming a TASK NUMBER instead of this suite. A sentence erodes silently - which is the whole reason `FU-T68-2` exists for the MFA suites  (1 failed of 2503, exit 1)
+  KILLED    own            TR-T69-20 T22's deferral goes back to naming a TASK NUMBER instead of this suite. A sentence erodes silently - which is the whole reason `FU-T68-2` exists for the MFA suites  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ hands the claim to this file by name rather than to a task number
-  KILLED    inherited      TR-T69-21 the header's statement of what this suite CANNOT see is deleted. A page of green then reads as proof of something the instruments never measured - the bundle, `Set-Cookie`, `httpOnly`, and three APIs jsdom does not have  (1 failed of 2503, exit 1)
+  KILLED    own            TR-T69-21 the header's statement of what this suite CANNOT see is deleted. A page of green then reads as proof of something the instruments never measured - the bundle, `Set-Cookie`, `httpOnly`, and three APIs jsdom does not have  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ states every surface it cannot see, so a page of green is not read as proof
-  KILLED    inherited      TR-T69-22 the suite's authority silently becomes L3 rather than R11 clause 5. L3 is a TOKEN rule; `package.md:194` maps this name to R11 alone. A suite enforcing a line nobody wrote is the failure AC15 exists to prevent  (1 failed of 2503, exit 1)
+  KILLED    own            TR-T69-22 the suite's authority silently becomes L3 rather than R11 clause 5. L3 is a TOKEN rule; `package.md:194` maps this name to R11 alone. A suite enforcing a line nobody wrote is the failure AC15 exists to prevent  (1 failed of 2505, exit 1)
             └ in: ['src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
             └ cites the clause it enforces and the one it only borrows a method from
-  KILLED    own            TR-T69-23 CANARY. The confirm reply carries no codes at all, so the flow reaches the confirmed screen with nothing on it. Every sweep in this suite then finds nothing and reports clean - so ONLY the flow driver's rendered-assertion stands between this suite and a page of meaningless green. A surviving canary means the vacuity guard is inert  (29 failed of 2503, exit 1)
+  KILLED    own            TR-T69-23 CANARY. The confirm reply carries no codes at all, so the flow reaches the confirmed screen with nothing on it. Every sweep in this suite then finds nothing and reports clean - so ONLY the flow driver's rendered-assertion stands between this suite and a page of meaningless green. A surviving canary means the vacuity guard is inert  (29 failed of 2505, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
-            └ renders all ten, compared against the response rather than against a constant
-            └ renders the warning, which is the only thing telling the visitor this will not happen again
-            └ renders all 1 of them, because the contract declares no bound
-            └ renders all 10 of them, because the contract declares no bound
-            └ renders all 17 of them, because the contract declares no bound
-            └ shows nothing on a remount, because a confirmed enrollment cannot be begun again
-            └ asks for nothing on the second visit beyond the begin call every mount makes
-            └ is reachable only through the confirm reply: no storage read puts a code back on screen
-            └ shows the warning and no missing line when codes DO arrive, which is the other half
-            └ resets the codes on every settled confirm, not only when the reply carried some
-            └ logs nothing on the happy path, and the spy is proven to intercept
-            └ writes no code to localStorage, sessionStorage, a cookie or IndexedDB
-            └ is a ul with one li per code and an accessible name from the catalogue
-            └ points aria-describedby at the element that renders the warning, not at a missing id
-            └ puts the warning before the list in document order
-            └ unmounts the field, the QR and the provisioning URI, which T67 made exclusive
-            └ adds no route, and the screen is still the one the route table attaches
-            └ gates completion on nothing, which is T70's to add and not T68's
+            └ writes no code through setItem, in the argument of any call, either store
+            └ leaves no code sitting in either store once the codes are on the screen
+            └ passes no code to pushState or replaceState during the whole flow
+            └ leaves no code in history.state once the codes are on the screen
+            └ puts no code in the path, query or fragment at any point in the flow
+            └ writes no code to a cookie
+            └ writes no code to window.name, which no key inventory could ever have caught
+            └ writes no code into the document title
+            └ shows no code on a fresh mount after the tree carrying them is gone
 
-regressions: 17/22 killed  (3 BROKEN, not counted as killed)
+regressions: 22/22 killed
 canaries:    ['TR-T69-23'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
-survivors:   ['TR-T69-14', 'TR-T69-18']
-broken:      ['TR-T69-3 THE ROW THIS TASK EXISTS FOR. The codes are packed into the VALUE of a key the carve-out already permits. Task 26 passes - the key is in its inventory. T22 passes - `auth/returnTarget.ts` is a sanctioned writer and this is its key. T68 passes - no new key, and its sweep is its own flow. If AC1 does not kill this, nothing in the repository does', "TR-T69-5 the codes are put into the URL's query string, where they reach the history entry, the Referer header and any server log on the next navigation", 'TR-T69-6 the codes are written to a cookie, which is sent to the server on every same-origin request from then on']
+survivors:   none
+broken:      none
 
 --- expectation vs outcome ---
   TR-T69-1 expected own           got KILLED/own       as expected
   TR-T69-10 expected own           got KILLED/own       as expected
-  TR-T69-11 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-12 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-13 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-14 expected own           got SURVIVED         DISAGREES - nothing detects it
-  TR-T69-15 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-16 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-17 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-18 expected own           got SURVIVED         DISAGREES - nothing detects it
-  TR-T69-19 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T69-11 expected own           got KILLED/own       as expected
+  TR-T69-12 expected own           got KILLED/own       as expected
+  TR-T69-13 expected own           got KILLED/own       as expected
+  TR-T69-14 expected own           got KILLED/own       as expected
+  TR-T69-15 expected own           got KILLED/own       as expected
+  TR-T69-16 expected own           got KILLED/own       as expected
+  TR-T69-17 expected own           got KILLED/own       as expected
+  TR-T69-18 expected own           got KILLED/own       as expected
+  TR-T69-19 expected own           got KILLED/own       as expected
   TR-T69-2 expected own           got KILLED/own       as expected
-  TR-T69-20 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-21 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-22 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T69-20 expected own           got KILLED/own       as expected
+  TR-T69-21 expected own           got KILLED/own       as expected
+  TR-T69-22 expected own           got KILLED/own       as expected
   TR-T69-23 expected own           got KILLED/own       as expected
-  TR-T69-3 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
-  TR-T69-4 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-5 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
-  TR-T69-6 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
-  TR-T69-7 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
-  TR-T69-8 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T69-3 expected own           got KILLED/own       as expected
+  TR-T69-4 expected own           got KILLED/own       as expected
+  TR-T69-5 expected own           got KILLED/own       as expected
+  TR-T69-6 expected own           got KILLED/own       as expected
+  TR-T69-7 expected own           got KILLED/own       as expected
+  TR-T69-8 expected own           got KILLED/own       as expected
   TR-T69-9 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
 
-disagreements: ['TR-T69-11', 'TR-T69-12', 'TR-T69-13', 'TR-T69-14', 'TR-T69-15', 'TR-T69-16', 'TR-T69-17', 'TR-T69-18', 'TR-T69-19', 'TR-T69-20', 'TR-T69-21', 'TR-T69-22', 'TR-T69-3', 'TR-T69-4', 'TR-T69-5', 'TR-T69-6', 'TR-T69-7', 'TR-T69-8', 'TR-T69-9']
+disagreements: ['TR-T69-9']
