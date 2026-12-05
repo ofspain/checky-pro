@@ -64,7 +64,7 @@ OWN_TESTS = [
 ]
 
 CANARIES = {"TR-T68-24"}
-UNFALSIFIABLE = set()
+UNFALSIFIABLE = {"TR-T68-7"}
 
 FILES = []
 KNOWN_ENVIRONMENTAL_FAILURES = set()
@@ -119,11 +119,21 @@ MUTANTS = [
      SCREEN, "  const codesMissing = status === 'confirmed' && recoveryCodes.length === 0;",
      "  const codesMissing = recoveryCodes.length === 0;", "own"),
 
-    ("TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state. Only "
-     "observable after a success followed by a failure, which is why AC3's failure matrix is five statuses "
-     "and not one",
+    # DECLARED UNFALSIFIABLE AFTER MEASUREMENT, and the first run is what settled it. The row keeps a
+    # stale array across a failure, which needs a SUCCESS followed by a FAILURE to observe - and D7
+    # unmounts the form the moment the status is `confirmed`, so no second submit exists to fail. The
+    # guard that actually holds the claim is TR-T68-8: while the list renders only in `confirmed`, a
+    # stale array has nowhere to appear. The row stays as the alarm for a future task that relaxes D7.
+    #
+    # ITS FIRST RUN SCORED IT KILLED/inherited AND THAT KILL MEASURED NOTHING: the two cases that failed
+    # were `loginChallenge`'s permitted-HIT-COUNT scans, which moved because the mutated source spells
+    # `recoveryCodes` a different number of times. A source-accounting kill for a behavioural claim is
+    # exactly this project's "a killed mutant can measure nothing".
+    ("TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state - "
+     "unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that "
+     "relaxes D7",
      SCREEN, "        setRecoveryCodes(body?.recoveryCodes ?? []);",
-     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "own"),
+     "        if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes);", "unfalsifiable"),
 
     ("TR-T68-8 the list renders in EVERY state, not only `confirmed`. Harmless-looking - the array is "
      "empty until a 200 - but it puts a `<ul>` announcing 'list, 0 items' on the screen from the first "

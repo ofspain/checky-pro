@@ -334,6 +334,24 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       for (const code of CODES) expect(text(container)).not.toContain(code);
     });
 
+    it('never offers the missing-codes line before a confirmation has happened', async () => {
+      /*
+       * `codesMissing` IS `status === 'confirmed' && recoveryCodes.length === 0`, and the status term is
+       * the half that is easy to drop - the array is empty from the first paint, so a `codesMissing` that
+       * forgot the status would make "we could not show your codes" the screen's RESTING state, under a
+       * form the visitor has not submitted yet. TR-T68-6 does exactly that and was killed only by an
+       * unrelated control case in another suite, which is no measurement of this claim at all.
+       */
+      installTransport(codesReply(CODES));
+      const container = await arrive(MFA_PATH);
+      await settleUntil(() => field(container) !== null);
+
+      expect(field(container), 'the form never rendered, so this case measures nothing').not.toBeNull();
+      expect(text(container), 'the screen reports codes as unshowable before anything was confirmed')
+        .not.toContain(en.mfa.recoveryCodesMissingMessage);
+      expect(text(container)).not.toContain(en.mfa.recoveryCodesHeading);
+    });
+
     it.each([
       ['a wrong code', problem(401, 'about:blank', 'Unauthorized')],
       ['no pending enrollment', problem(404, 'about:blank', 'Not Found')],
@@ -441,6 +459,32 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       // and NO list, not an empty one: a `<ul>` announcing "list, 0 items" is worse than none.
       expect(list(container)).toBeNull();
       expect(text(container)).not.toContain(en.mfa.recoveryCodesWarning);
+    });
+
+    /*
+     * D8, AND NOTHING MEASURED IT UNTIL A MUTANT SURVIVED. `TR-T68-23` rewrites the warning to "Save these
+     * somewhere safe. You can always view them again later." - and every case in this suite passed, because
+     * they all compare the rendered text to `en.mfa.recoveryCodesWarning` and the mutation moves both sides
+     * together. A catalogue value can be assigned any sentence at all; set equality and render assertions
+     * cannot see the difference.
+     *
+     * The sentence is false in the direction that matters. `MfaService.confirm` persists only
+     * `Hashing.sha256(rawCode)`, so nothing can show a code again; T72's regenerate mints a DIFFERENT set
+     * and needs a password and a live code to do it. Copy promising a second look is an invitation not to
+     * bother saving them, which is precisely the harm `agents.md:58` exists to prevent.
+     */
+    it('promises no second look, because there is none to promise', () => {
+      const warning = en.mfa.recoveryCodesWarning;
+      for (const promise of [/\bagain\b/i, /\blater\b/i, /retrieve/i, /\bview\b/i, /\bsupport\b/i,
+        /\bre-?send\b/i, /\brecover them\b/i, /\banytime\b/i, /\bany time\b/i]) {
+        expect(warning, `the one-time warning offers a remedy that does not exist: "${warning}"`)
+          .not.toMatch(promise);
+      }
+      // POSITIVE, in the same case: it must actually SAY this is the only showing. A warning that merely
+      // avoids promising a remedy, while saying nothing about scarcity, passes the loop above and tells
+      // the visitor nothing.
+      expect(warning, 'the warning never says this is the only time the codes are shown')
+        .toMatch(/only time|\bonce\b/i);
     });
 
     it('shows the warning and no missing line when codes DO arrive, which is the other half', async () => {
@@ -727,6 +771,34 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       }
       // TWO posts, still: begin and confirm. A third would be a later task's call.
       expect(code.match(/\.POST\(/g) ?? [], 'a third request was added to this screen').toHaveLength(2);
+    });
+
+    /*
+     * THE THIRD CONSECUTIVE TASK HAS NOW NARROWED THE SAME SCAN, AND NOTHING WAS WATCHING THE REMAINDER.
+     * `TR-T68-27` deletes `/regenerate/i` from T66's forbidden list and SURVIVED - so a fourth task could
+     * have emptied that scan one needle at a time and no instrument would have noticed. T66 dropped two
+     * needles for T67 and T67 dropped one for T68, each time leaving a comment rather than a check.
+     *
+     * This pins the REMAINDER rather than the history: whatever T68 did not take must still be forbidden
+     * in both predecessors. It is deliberately a claim about their source, because the alternative -
+     * re-asserting their behaviour here - would duplicate two suites that already pass.
+     */
+    it('leaves both predecessors still forbidding everything T68 did not take', async () => {
+      // COMMENTS STRIPPED, and this case needed it on its first run: both predecessors DISCUSS
+      // `/recovery/i` at length in the comments recording why they dropped it, so the second half below
+      // matched their own explanation rather than their code - the project's "scans must strip comments"
+      // failure, in a scan whose whole subject is other files' scans.
+      const t66 = stripComments(await read('features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx'));
+      const t67 = stripComments(await read('features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx'));
+
+      for (const needle of ['/acknowledge/i', '/\\bdisable\\b/i', '/regenerate/i']) {
+        expect(t66, `T66's scope scan stopped forbidding ${needle}`).toContain(needle);
+        expect(t67, `T67's scope scan stopped forbidding ${needle}`).toContain(needle);
+      }
+      // AND THE ONE THEY BOTH GAVE UP IS GONE FROM BOTH, which is the other direction: a predecessor still
+      // forbidding `/recovery/i` would mean T68 was never built.
+      expect(t66, 'T66 still forbids the word this task exists to render').not.toContain('/recovery/i');
+      expect(t67, 'T67 still forbids the word this task exists to render').not.toContain('/recovery/i');
     });
 
     it('gates completion on nothing, which is T70\'s to add and not T68\'s', async () => {
