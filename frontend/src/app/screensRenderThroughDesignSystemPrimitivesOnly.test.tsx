@@ -1287,6 +1287,18 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'mfa.confirmFailureMessage',
       'mfa.confirmSuccessMessage',
       'mfa.confirming',
+      // TASK 71's ten (R12). Nine `disableX` keys sort before `disabling`, because the comparator is the
+      // whole path and 'disable' + 'A'..'S' all precede 'disabl' + 'i'.
+      'mfa.disableAction',
+      'mfa.disableCodeRejectedMessage',
+      'mfa.disableFailureMessage',
+      'mfa.disableHeading',
+      'mfa.disableIncompleteMessage',
+      'mfa.disableIntro',
+      'mfa.disablePasswordLabel',
+      'mfa.disablePasswordRejectedMessage',
+      'mfa.disableSuccessMessage',
+      'mfa.disabling',
       'mfa.heading',
       'mfa.manualEntryHint',
       'mfa.provisioningUriLabel',

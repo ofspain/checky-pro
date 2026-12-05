@@ -259,7 +259,10 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // TASK 70 raises it to 34 with six more: five catalogue keys for the acknowledgement, the copy control
     // and the way onward, plus the `mfa.` group prefix each one carries. Measured off this scan's failure,
     // never adjusted by hand - T70's D10 makes that a frozen rule for every census number it touches.
-    count: 34,
+    // TASK 71 raises it to 52 with the disable flow: ten catalogue keys and the `mfa.` group prefix each
+    // carries, the `mfa-disable-failure` id that ties the rejection line to both fields, and the
+    // DELETE call's own path. Measured off this scan's failure, never estimated.
+    count: 52,
     why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
       + 'Behind the session gate, with no credential input and no challenge.',
   },
@@ -285,7 +288,9 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'totp',
-    count: 5,
+    // TASK 71: three more - the DELETE's path literal and the two `totp` spellings its comments carry
+    // where they name the operation. Measured.
+    count: 8,
     why: 'task 66: the contract path `/accounts/me/mfa/totp`. TASK 67 adds `.../confirm` and the '
       + '`TotpCodeField` it renders - five, because `TotpCodeField` itself contains `totp`, in the import, '
       + 'the element and the ref type. Naming the endpoints it calls and the field it shows.',
@@ -309,7 +314,9 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // reason as task 66's three - the visitor has to be told which app to open, and then that it worked.
     // TASK 68 adds one: the missing-codes line, which names the app to say the setup DID work. The
     // warning and the heading name no app at all.
-    count: 7,
+    // TASK 71: three more, in the disable heading, the intro and the code field's shared label as the
+    // disable form reuses it. The word names the DEVICE, which implements no factor by itself.
+    count: 10,
     why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
       + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
       + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
@@ -318,7 +325,9 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'i18n/catalogue.ts',
     hit: 'recovery',
-    count: 14,
+    // TASK 71: one more - `disableIntro` says the recovery codes stop working, which is the one
+    // consequence of turning MFA off that nothing else on the screen would tell the visitor.
+    count: 15,
     why: 'TASK 68: four KEYS, whose grammar this scan reads and no visitor does, plus three in the VALUES '
       + '- the heading ("Your recovery codes"), the missing line and nothing else. The warning deliberately '
       + 'does not use the word: it says "Save these now. This is the only time they are shown, and each '
@@ -346,7 +355,9 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'api/client.ts',
     hit: 'mfa',
-    count: 1,
+    // TASK 71: a second, and still a DECLARATION rather than a caller - `DELETE /accounts/me/mfa/totp`
+    // joins AUTH_FINAL_401_OPERATIONS because its body carries a credential (R12).
+    count: 2,
     why: 'task 67: `AUTH_FINAL_401_OPERATIONS` names `POST /accounts/me/mfa/totp/confirm`. NOT A CALLER - '
       + "no request is built here; the string declares that this operation's 401 means the TOTP code in "
       + 'the body was rejected, which `agents.md:64` puts at the boundary rather than in a screen.',
@@ -354,7 +365,8 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'api/client.ts',
     hit: 'totp',
-    count: 1,
+    // TASK 71: the same second declaration, counted under its other word.
+    count: 2,
     why: 'task 67: the same single string, counted once per needle.',
   },
   {
@@ -1738,6 +1750,21 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.recoveryCodesCopiedMessage', why: 'task 70: "Your recovery codes were copied." - the result of the one action on that screen whose outcome the visitor cannot see.' },
     { key: 'mfa.recoveryCodesCopyFailedMessage', why: 'task 70: the same outcome negated, naming the alternative rather than a retry - a blocked clipboard is not fixed by clicking again.' },
     { key: 'mfa.accountLinkLabel', why: 'task 70: "Go to your account" - flagged on the `mfa.` group prefix alone. The value names a destination inside the app and no factor of any kind.' },
+    // TASK 71's ten (R12). THE WORDS OF A MANAGEMENT SCREEN, NOT OF A CHALLENGE. Every one of these is
+    // shown to a visitor who is ALREADY authenticated, behind the session gate, to turn an enrollment OFF.
+    // A login challenge asks for a factor in order to let somebody IN; these ask for one in order to stop
+    // requiring it. The sign-in and callback surfaces are proved clean by their own scoped case below and
+    // by this suite's DOM scan, neither of which these rows touch.
+    { key: 'mfa.disableHeading', why: 'task 71: "Turn off your authenticator app" - names the device and the action. Nothing authenticates here.' },
+    { key: 'mfa.disableIntro', why: 'task 71: says both credentials are needed and that the recovery codes stop working. R12 asks for the password and the code in its own words; this sentence is why.' },
+    { key: 'mfa.disablePasswordLabel', why: 'task 71: "Your current password" - a re-authentication of an authenticated session (R12), not a sign-in. The possessive is deliberate: it asks them to prove they know the account\'s password, not to choose one.' },
+    { key: 'mfa.disableAction', why: 'task 71: "Turn off two-factor authentication" - names the outcome of a management action. The only row in this table whose value says "two-factor" outright, and it says it to REMOVE it.' },
+    { key: 'mfa.disabling', why: 'task 71: the in-flight line, matching `submitting` and `confirming`.' },
+    { key: 'mfa.disableSuccessMessage', why: 'task 71: reports that MFA is off and what changes next sign-in. It describes the login that will happen elsewhere; it does not conduct one.' },
+    { key: 'mfa.disableIncompleteMessage', why: 'task 71: the LOCAL refusal, which is R12\'s central claim - the client requires both before calling the operation, so this names what is missing without a request having been sent.' },
+    { key: 'mfa.disablePasswordRejectedMessage', why: 'task 71: the 400, measured as `current-password-mismatch`. Says the password was wrong and that MFA is still on.' },
+    { key: 'mfa.disableCodeRejectedMessage', why: 'task 71: the 401, measured as `mfa-invalid-code`. Kept separate from the line above because the server really distinguishes them and conflating the two would send a visitor to re-read their app when their password was the problem.' },
+    { key: 'mfa.disableFailureMessage', why: 'task 71: the unknown arm - an undeclared status or a transport failure. Reports only the one thing certainly true: nothing changed.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

@@ -179,7 +179,11 @@ function installTransport(codes: readonly string[], begin?: Answer): { sent: Sen
 
 const ALREADY_ENROLLED: Answer = {
   status: 409,
-  body: JSON.stringify({ type: 'urn:themistra:mfa-already-enrolled', title: 'MFA already enrolled', status: 409 }),
+  // Corrected by T71 from `urn:themistra:...`/'MFA already enrolled', which the server never sent; see
+  // the note on T68's `ALREADY_ENROLLED`, measured on the running stack 2026-12-05.
+  body: JSON.stringify({
+    type: 'https://checky.pro/problems/mfa-already-enrolled', title: 'MFA is already enrolled', status: 409,
+  }),
   headers: { 'Content-Type': 'application/problem+json' },
 };
 
@@ -709,9 +713,20 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        */
       expect(stripComments(await read(BOX)), 'the primitive seizes focus for itself, which is a decision '
         + 'the screen cannot undo and which no case can see at rest').not.toMatch(/autoFocus/);
+      /*
+       * **FOUR NOW, AND T71 ADDED TWO.** The two T70 counted are the heading on arrival and the code
+       * field on a rejected code. T71's disable form has two fields, so a rejection has to land on the
+       * one that was refused: the code field for a 401, the password field for a 400 or for the local
+       * refusal. T67's rule is what both follow - "the form stays mounted so the visitor can retry, and
+       * moving focus to the heading would take it off the field they are about to correct."
+       *
+       * The count is still the instrument, not the number: a fifth call is a focus decision somebody
+       * should have to argue for.
+       */
       expect((screen.match(/\.focus\(\)/g) ?? []).length,
-        'a third focus call was added; the two are the heading on arrival and the field on a rejected code')
-        .toBe(2);
+        'a fifth focus call was added; the four are the heading on arrival, the code field on a rejected '
+        + 'code, and T71\'s two on a rejected password or an incomplete disable form')
+        .toBe(4);
     });
 
     /** The box follows the list in document order, so a visitor tabbing down meets the codes first. */
@@ -955,13 +970,21 @@ describe('recoveryCodesRequireAcknowledgement', () => {
      */
     const LATER_TASKS: ReadonlyArray<
       { task: string; verifies: string; needles: readonly string[]; why: string }> = [
-      {
-        task: 'T71 - disable MFA, which needs the password step',
-        verifies: 'disableMfaRequiresPasswordAndCode',
-        needles: ['/\\bdisable\\b/i', '/currentPassword/', '/PasswordField/'],
-        why: 'R12. Disabling an enrollment re-authenticates with a password and a live code, so the '
-          + 'password field arriving on this screen early is the tell.',
-      },
+      /*
+       * **T71 IS BUILT, SO ITS ROW IS GONE RATHER THAN EMPTIED** - and this is the mechanism T70 built
+       * for exactly this moment, used rather than worked around.
+       *
+       * The row forbade `/\\bdisable\\b/i`, `/currentPassword/` and `/PasswordField/` on
+       * `MfaEnrollmentScreen.tsx`, because R12 arriving early would have been the tell. R12 has now
+       * arrived on purpose: `disableMfaRequiresPasswordAndCode` owns the disable form, the password field
+       * is the one the requirement asks for by name, and a scan still forbidding them would be refusing
+       * the specification. An EMPTY `needles` array would have been worse than removal: the pin below
+       * reads every predecessor's list and demands the union contain it, so an empty row would quietly
+       * permit the three words everywhere while still reading like a rule.
+       *
+       * What this table keeps is the part still true: T72's two needles, and the claim that the union is
+       * stated in one place.
+       */
       {
         task: 'T72 - regenerate the recovery codes',
         verifies: 'regenerateRecoveryCodesShowsOnce',
@@ -976,7 +999,14 @@ describe('recoveryCodesRequireAcknowledgement', () => {
 
     it('applies the union to the screen, which is the rule no single predecessor states', async () => {
       const code = stripComments(await read(SCREEN));
-      expect(UNION.length, 'the union is empty, so applying it measures nothing').toBeGreaterThan(4);
+      /*
+       * **THE GUARD CAME DOWN FROM 4 TO 1 BECAUSE T71 SHIPPED, AND THAT IS THE GUARD WORKING.** It exists
+       * so an emptied table cannot make this case pass by applying nothing; it was never a claim that the
+       * union has a particular size. T70 wrote `> 4` against five needles across two unbuilt tasks; T71
+       * is built, so only T72's two remain, and the number has to follow the table rather than the table
+       * follow the number.
+       */
+      expect(UNION.length, 'the union is empty, so applying it measures nothing').toBeGreaterThan(1);
       for (const needle of UNION) {
         const body = needle.slice(1, needle.lastIndexOf('/'));
         const flags = needle.slice(needle.lastIndexOf('/') + 1);

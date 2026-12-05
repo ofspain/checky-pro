@@ -1193,8 +1193,27 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
         .toHaveLength(1);
       expect(code, 'the BEGIN call parses its own body, which openapi-fetch already does for it')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',[\s\S]{0,200}?\.json\(/);
+      /*
+       * **`/response\.status/` WAS IN THIS LIST AND T71 REMOVED IT, BECAUSE THE PREMISE WAS WRONG RATHER
+       * THAN THE SCOPE.** It was here because `auth.yaml` declares a single 201 for this operation, so
+       * reading a status looked like reaching for something the contract does not describe.
+       *
+       * **The contract is incomplete, and the server was measured** (T71 Phase 4, running stack,
+       * 2026-12-05): `POST /accounts/me/mfa/totp` on an account with a CONFIRMED enrollment answers
+       * **409** - `MfaService.beginEnroll` throws `MfaAlreadyEnrolledException` before any write. That is
+       * the only signal this client has that the visitor is enrolled at all, and R12 needs it, so reading
+       * it is now correct. T71 owns that branch.
+       *
+       * The rest of the list stays, and the reason it stays is sharper than it was: the screen still must
+       * not read the problem DOCUMENT here. There is no declared `type` to branch on - and two fixtures
+       * in this package carried a `type` the server has never sent, so code branching on one would have
+       * passed every test it had. **Status: yes. Document: no.**
+       *
+       * This is the same narrowing T66 already performed on `.json(` eight lines above, for the same
+       * reason in the same block: a file-level needle cannot tell two calls apart.
+       */
       for (const forbidden of [
-        /response\.status/, /\berror\b/, /error\.type/, /error\.title/, /error\.detail/,
+        /\berror\b/, /error\.type/, /error\.title/, /error\.detail/,
         /classifyRejection/, /ProblemDetail/,
       ]) {
         expect(code, 'the screen reads a response field this operation does not declare')
@@ -1220,8 +1239,14 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * T67 had, which is why this positional claim is the right shape and a bare `not.toMatch(/parseAs/)`
        * would have been wrong in both directions.
        */
-      expect(code.match(/parseAs/g) ?? [], 'a second call started streaming, or the begin call did')
-        .toHaveLength(1);
+      /*
+       * **TWO FROM T71, AND THE POSITIONAL CLAIM BELOW IS WHY THE COUNT CAN GROW SAFELY.** T71's `DELETE`
+       * streams because its outcome is a status and it reads no body at all - the second legitimate
+       * non-reader on this screen. The count is what makes a new one visible; the line beneath is what
+       * keeps BEGIN out of the set, which is this case's actual claim.
+       */
+      expect(code.match(/parseAs/g) ?? [], 'a third call started streaming, or the begin call did')
+        .toHaveLength(2);
       expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent from BEGIN')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',\s*\{[^}]*parseAs/);
     });
@@ -1289,8 +1314,11 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       // have narrowed nothing while reading as though it had. That union is stated, applied and pinned in
       // ONE place now: `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which also asserts that this
       // list is exactly its row. What is left here is T71's and T72's.
+      // TASK 71 TOOK ITS OWN WORD. `/\bdisable\b/i` named R12, which is now built on this screen, so the
+      // needle would forbid the thing the specification asks for. T72's `/regenerate/i` is untouched, and
+      // the union in `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12 is re-stated to match.
       for (const forbidden of [
-        /\bdisable\b/i, /regenerate/i,
+        /regenerate/i,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
@@ -1300,8 +1328,11 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       // The begin and confirm paths are permitted by name; the recovery-codes endpoint is T72's and is
       // still forbidden outright, as is any path this screen has no business naming.
       expect(code).not.toMatch(/mfa\/recovery-codes/);
+      // THREE NOW, NOT TWO. T71's disable is a `DELETE` to the begin path - `/accounts/me/mfa/totp` -
+      // so the literal appears a third time for a third operation. The claim is unchanged: every MFA path
+      // this screen names is one of its own.
       expect(code.match(/mfa\/totp(\/confirm)?'/g) ?? [], 'the screen names an MFA path that is not its own')
-        .toHaveLength(2);
+        .toHaveLength(3);
     });
   });
 });

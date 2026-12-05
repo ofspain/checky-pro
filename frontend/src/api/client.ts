@@ -35,6 +35,22 @@ export const AUTH_PUBLIC_OPERATIONS: ReadonlySet<string> = new Set([
  */
 export const AUTH_FINAL_401_OPERATIONS: ReadonlySet<string> = new Set([
   'POST /accounts/me/mfa/totp/confirm',
+  /*
+   * TASK 71, AND THE FIRST NON-POST IN THIS SET. `DELETE /accounts/me/mfa/totp` carries the account
+   * holder's password AND a live TOTP code in its body (R12), so a 401 from it is a verdict on THAT
+   * credential and not on the tab's session.
+   *
+   * **MEASURED, NOT INFERRED** (T71 Phase 4, against the running local stack on 2026-12-05). A wrong
+   * password answers `400` with `problem+json` `current-password-mismatch`; a WRONG CODE ANSWERS `401`
+   * with `problem+json` `mfa-invalid-code` AND NO `WWW-Authenticate`; a malformed bearer on the same path
+   * answers `401` WITH `WWW-Authenticate: Bearer error="invalid_token"` and an empty body. Those are the
+   * two shapes `isFinal401` separates, and they are exactly what T67's D1 said they were.
+   *
+   * Without this entry the boundary would renew on a mistyped digit, re-send, take the second 401 as
+   * final, and end the tab's session - telling the visitor their session expired when what actually
+   * happened is that they fat-fingered six numbers. The session is fine; the code was not.
+   */
+  'DELETE /accounts/me/mfa/totp',
 ]);
 
 export type AuthApi = ReturnType<typeof createAuthClient>;

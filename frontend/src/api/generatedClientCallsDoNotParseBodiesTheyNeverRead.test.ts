@@ -261,6 +261,17 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.
+      /*
+       * TASK 71, AND THE FIRST `DELETE` ROW IN THIS CENSUS - the first `DELETE` the application sends at
+       * all. Three other delete operations are generated (`revokeAllOwnSessions`, `revokeOwnSession`,
+       * `revokeApiKey`) and none is called yet.
+       *
+       * A NON-READER BY CONSTRUCTION RATHER THAN BY EXEMPTION, which is the distinction T68's note above
+       * is about. The outcome is decided by `response.status` alone - 204 disabled, 400 wrong password,
+       * 401 wrong code, all measured against the running server - and a status needs no parse. So there
+       * is no body this call could read, and `parseAs: 'stream'` is what the invariant below requires.
+       */
+      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
       { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: false },
       // TASK 68 FLIPPED THIS ROW IN BOTH COLUMNS, AND THE ARGUMENT FOR THE OLD VALUE IS WORTH KEEPING
       // BECAUSE IT WAS RIGHT AT THE TIME. T67 added this row as `non-reader` / `streams: true`: its confirm

@@ -355,6 +355,44 @@ export const en = {
     // it - a control claiming to complete something already complete would invite the visitor to believe
     // the codes are recoverable afterwards, which is the one belief this screen must not leave them with.
     accountLinkLabel: 'Go to your account',
+    // TASK 71's ten (R12). THE HEADING IS THE SCREEN'S SECOND, AND THE SCREEN STILL RENDERS ONE
+    // `Heading` ELEMENT: which words it takes is decided by the response to `begin`, because an enrolled
+    // visitor arriving here has nothing to set up and 'Set up an authenticator app' would be a false
+    // description of what this page can do for them.
+    disableHeading: 'Turn off your authenticator app',
+    // IT SAYS WHY BOTH ARE ASKED FOR, which is the whole of R12. Re-entering the password proves the
+    // session belongs to the account holder and not to whoever found the laptop; the code proves the app
+    // being turned off is the one in their hand. And it says what is lost, because the recovery codes stop
+    // working too and nothing on this screen would otherwise tell them.
+    disableIntro: 'To turn this off, enter your password and a code from your authenticator app. Your '
+      + 'recovery codes will stop working.',
+    // 'Your current password', NOT 'Password'. The field is not asking them to choose one; it is asking
+    // them to prove they know the one the account already has, and a bare 'Password' on a screen with a
+    // code field beside it reads like a sign-in form, which this is not (L2).
+    disablePasswordLabel: 'Your current password',
+    // NAMES THE OUTCOME. 'Submit' would name the mechanism, and 'Confirm' is already this screen's word
+    // for the opposite action - confirming an enrollment - so reusing it here would make the two buttons
+    // interchangeable in a transcript.
+    disableAction: 'Turn off two-factor authentication',
+    disabling: 'Turning off two-factor authentication…',
+    // IT SAYS WHAT CHANGES NEXT TIME, because 'Two-factor authentication is off' alone leaves the visitor
+    // to work out whether they can still sign in. They can, with their password.
+    disableSuccessMessage: 'Two-factor authentication is off. You will sign in with your password alone.',
+    // THE LOCAL REFUSAL, AND IT BLAMES NOTHING. No request was sent, so nothing was rejected - saying
+    // 'not accepted' here would attribute to the server a judgement it never made. R12 is the reason this
+    // state exists at all: the client must require both before calling the operation.
+    disableIncompleteMessage: 'Enter both your password and a code from your authenticator app.',
+    // THREE LINES, BECAUSE THE SERVER REALLY DISTINGUISHES THEM - measured on the running stack
+    // (T71 Phase 4): a wrong password is a 400 carrying `current-password-mismatch`, a wrong code a 401
+    // carrying `mfa-invalid-code`. `confirmFailureMessage` above uses ONE line for four failures for the
+    // opposite reason, and says so: there, nothing tells them apart. Collapsing these two would send a
+    // visitor to re-read their authenticator app when their password was the problem. This is their own
+    // account and they are authenticated, so L4's enumeration-safety is not in play.
+    disablePasswordRejectedMessage: 'That is not your current password. Two-factor authentication is '
+      + 'still on.',
+    disableCodeRejectedMessage: 'That code was not accepted. Two-factor authentication is still on.',
+    // THE UNKNOWN ARM, and it reports the one thing that is certainly true: nothing changed.
+    disableFailureMessage: 'Two-factor authentication could not be turned off. Please try again.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

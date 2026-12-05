@@ -150,7 +150,20 @@ const problem = (status: number, type: string, title: string) => ({
   body: JSON.stringify({ type, title, status }),
   headers: { 'Content-Type': 'application/problem+json' },
 });
-const ALREADY_ENROLLED = problem(409, 'urn:themistra:mfa-already-enrolled', 'MFA already enrolled');
+/*
+ * **CORRECTED BY T71, WHICH MEASURED IT.** This fixture sent `urn:themistra:mfa-already-enrolled`,
+ * titled 'MFA already enrolled'. The server sends neither: measured against the running stack on
+ * 2026-12-05, `POST /accounts/me/mfa/totp` on a confirmed account answers
+ * `https://checky.pro/problems/mfa-already-enrolled`, titled 'MFA is already enrolled' - the scheme every
+ * other problem-type literal in this tree already uses, and the one `api/problemDetail.ts` compares
+ * against in production.
+ *
+ * It was invisible because nothing read the `type` on this path: the screen collapsed every non-ok begin
+ * response into one failure. T71 branches on this exact response, so a fixture carrying a string the
+ * server never sends would have let the screen branch on it with every test passing.
+ */
+const ALREADY_ENROLLED = problem(
+  409, 'https://checky.pro/problems/mfa-already-enrolled', 'MFA is already enrolled');
 
 const settle = () => act(async () => {
   await Promise.resolve();
@@ -823,9 +836,12 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       // three lists against one file make the UNION the effective rule, so a needle that leaves one list
       // and stays in two has not been removed at all. `recoveryCodesRequireAcknowledgement.test.tsx`'s
       // AC12 is where that union is now stated, applied and pinned row by row.
+      // TASK 71 REMOVED ITS OWN THREE NEEDLES - `/\bdisable\b/i`, `/currentPassword/` and
+      // `/PasswordField/` - because R12 is now built on this screen and a scan forbidding it would be
+      // refusing the specification. T72's stay. The union is re-stated in
+      // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which asserts this list is exactly its row.
       for (const forbidden of [
-        /\bdisable\b/i, /regenerate/i, /currentPassword/, /PasswordField/,
-        /recovery-codes/,
+        /regenerate/i, /recovery-codes/,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }

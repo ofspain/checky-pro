@@ -1604,9 +1604,14 @@ describe('T31: account status from GET /accounts/me', () => {
         // TWICE for the enrollment screen from task 67: it now names `/accounts/me/mfa/totp` (begin) and
         // `/accounts/me/mfa/totp/confirm`. Hits, not files - and left as hits rather than de-duplicated,
         // because the count is the part that makes a new literal visible.
-        .toEqual(['api/client.ts', 'features/account/ChangePasswordScreen.tsx',
+        // TASK 71 adds one hit to each file, and neither is a status read either. `api/client.ts` declares
+        // `DELETE /accounts/me/mfa/totp` final-401 for the same reason T67 declared the confirm operation:
+        // the body carries a credential, so a 401 is a verdict on it. The screen gains the DELETE call
+        // itself - R12's disable, which is why the literal is there twice over now: begin and disable
+        // share a path and differ only by method.
+        .toEqual(['api/client.ts', 'api/client.ts', 'features/account/ChangePasswordScreen.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
-          'profile/readAccount.ts']);
+          'features/mfa/MfaEnrollmentScreen.tsx', 'profile/readAccount.ts']);
 
       // And in that one file it is an ARGUMENT, never built. A template literal or a concatenation anywhere
       // in the tree would reach the same URL while escaping every behavioural case.

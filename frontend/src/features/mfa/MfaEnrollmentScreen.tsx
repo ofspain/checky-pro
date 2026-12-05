@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
 import { ACCOUNT_PATH } from '../../app/routes';
 import {
-  ActionButton, Checkbox, Form, Heading, QrSymbol, RecoveryCodeList, Screen, StatusRegion, SubmitButton,
-  Text, TextLink, TotpCodeField,
+  ActionButton, Checkbox, Form, Heading, PasswordField, QrSymbol, RecoveryCodeList, Screen, StatusRegion,
+  SubmitButton, Text, TextLink, TotpCodeField,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { encodeQr } from './qr/encodeQr';
@@ -110,6 +110,7 @@ export function MfaEnrollmentScreen() {
   const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   /*
    * ONE FLAT STATUS, NOT A STATUS PER STEP. Two unions - one for begin, one for confirm - would have made
    * every render branch ask two questions and would have left the illegal combinations expressible
@@ -118,8 +119,9 @@ export function MfaEnrollmentScreen() {
    * three rejection reasons: "a failure is one state with one piece of extra information".
    */
   const [status, setStatus] = useState<
-    'submitting' | 'ready' | 'confirming' | 'confirmed' | 'failure'>('submitting');
-  const [failureContext, setFailureContext] = useState<'begin' | 'confirm'>('begin');
+    'submitting' | 'ready' | 'confirming' | 'confirmed' | 'failure'
+    | 'offering' | 'disabling' | 'disabled'>('submitting');
+  const [failureContext, setFailureContext] = useState<'begin' | 'confirm' | 'disable'>('begin');
   const [provisioningUri, setProvisioningUri] = useState('');
   /*
    * D3. BESIDE THE STATUS, NOT INSIDE IT, for the reason the status was flattened in the first place: a
@@ -150,6 +152,19 @@ export function MfaEnrollmentScreen() {
    * claim about something this application cannot read back.
    */
   const [copyOutcome, setCopyOutcome] = useState<'untried' | 'copied' | 'failed'>('untried');
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disableCode, setDisableCode] = useState('');
+  /*
+   * T71. WHICH CREDENTIAL WAS REJECTED - one state with one piece of extra information, which is the
+   * shape this file's status was flattened to allow and `ChangePasswordScreen` settled first.
+   *
+   * It has an `incomplete` arm because a refusal to SEND is not a rejection: R12 requires the client to
+   * require both values before calling the operation, so the commonest failure on this form is one the
+   * server never saw, and reporting it as a verdict would attribute to the server a judgement it never
+   * made.
+   */
+  const [disableRejection, setDisableRejection] =
+    useState<'password' | 'code' | 'incomplete' | 'unknown'>('unknown');
 
   useEffect(() => {
     let live = true;
@@ -157,6 +172,28 @@ export function MfaEnrollmentScreen() {
       .POST('/accounts/me/mfa/totp', {})
       .then(({ response, data }) => {
         if (!live) return;
+        /*
+         * T71. **409 IS AN ANSWER, NOT A FAILURE**, and this screen has been throwing it away since T66.
+         * `MfaService.beginEnroll` rejects outright when a CONFIRMED enrollment exists
+         * (`MfaAlreadyEnrolledException`) - thrown before any write, so the call has no effect - and that
+         * is the only signal this client has that the visitor is enrolled at all. `AccountResponse`
+         * carries no MFA field and `amr`/`acr` describe the LOGIN rather than the enrollment, so a
+         * visitor who enrolled earlier in this session carries `["pwd"]` and looks unenrolled.
+         *
+         * So R12's precondition - "an authenticated user with confirmed TOTP" - is evaluated HERE, by the
+         * response the screen already receives. T71 adds no request.
+         *
+         * **ON THE STATUS, NEVER ON THE PROBLEM `type`.** Two fixtures in this package sent
+         * `urn:themistra:mfa-already-enrolled` for years; the server sends the same slug under the
+         * `checky.pro/problems/` prefix every other problem-type literal in this tree uses. Branching on
+         * a string that was wrong everywhere it appeared would have passed every test. (The full literal
+         * is deliberately not written here: `shellBuildsAndMounts` scans production source for an
+         * absolute URL and does not strip comments - see this task's notes.)
+         */
+        if (response.status === 409) {
+          setStatus('offering');
+          return;
+        }
         const uri = response.ok ? (data?.provisioningUri ?? '') : '';
         setProvisioningUri(uri);
         setFailureContext('begin');
@@ -176,12 +213,31 @@ export function MfaEnrollmentScreen() {
   // the heading would take it off the field they are about to correct. That failure focuses the FIELD
   // instead, in the effect below.
   useEffect(() => {
-    if (status === 'ready' || status === 'confirmed') headingRef.current?.focus();
+    // T71 adds 'offering' and 'disabled' for the same reason T67 added 'confirmed': the screen became a
+    // different screen under the visitor, so the heading is what tells them which one they are on.
+    if (status === 'ready' || status === 'confirmed'
+      || status === 'offering' || status === 'disabled') headingRef.current?.focus();
   }, [status]);
 
   useEffect(() => {
     if (status === 'failure' && failureContext === 'confirm') codeRef.current?.focus();
   }, [status, failureContext]);
+
+  /*
+   * T71. THE FIELD, NOT THE HEADING, and which field depends on which credential was refused - T67's
+   * rule applied to a form with two of them: "the form stays mounted so the visitor can retry, and moving
+   * focus to the heading would take it off the field they are about to correct."
+   *
+   * `incomplete` focuses the PASSWORD because it is the first field, and the visitor may be missing
+   * either or both; `unknown` moves nothing, because nothing on the form is known to be wrong.
+   */
+  useEffect(() => {
+    if (status !== 'failure' || failureContext !== 'disable') return;
+    if (disableRejection === 'code') codeRef.current?.focus();
+    else if (disableRejection === 'password' || disableRejection === 'incomplete') {
+      passwordRef.current?.focus();
+    }
+  }, [status, failureContext, disableRejection]);
 
   function confirm(): void {
     // D6. ONE REQUEST PER ACTION, and the server is the reason this is not merely tidy:
@@ -282,7 +338,83 @@ export function MfaEnrollmentScreen() {
     );
   }
 
+  /*
+   * T71. R12's CENTRAL CLAIM LIVES IN THIS FUNCTION'S FIRST SIX LINES: "require the current password and
+   * a valid TOTP code **before calling** the disable operation". That is an obligation on the CLIENT. The
+   * server would refuse an incomplete body too, but a request that cannot succeed should not be sent -
+   * it spends a round trip and returns a rejection the visitor has to interpret, when the screen already
+   * knows what is missing.
+   */
+  function disable(): void {
+    // One request per action, as `confirm` does, and for a sharper reason here: a double submit whose
+    // first call succeeds would send the second against an enrollment that no longer exists.
+    if (status === 'disabling') return;
+    /*
+     * **THE PASSWORD IS NOT TRIMMED AND THE CODE IS**, and the asymmetry is not an oversight.
+     *
+     * A leading or trailing space can BE part of a password - nothing forbids one, and a password manager
+     * may hold one - so trimming would send a credential the visitor did not type and then report a
+     * rejection they cannot account for. A TOTP code has no such case: the server's `TotpCodeRequest.code`
+     * is `@NotBlank` and `confirm` already trims for exactly that reason.
+     *
+     * The consequence is deliberate: a whitespace-only PASSWORD is sent, and the server rejects it. That
+     * is the server's authority, not this screen's guess.
+     */
+    const trimmedCode = disableCode.trim();
+    if (disablePassword === '' || trimmedCode === '') {
+      setDisableRejection('incomplete');
+      setFailureContext('disable');
+      setStatus('failure');
+      return;
+    }
+    setFailureContext('disable');
+    setStatus('disabling');
+    void createAuthApi(tabSessionBoundary(navigate))
+      /*
+       * `parseAs: 'stream'` BECAUSE NOTHING HERE READS A BODY. The outcome is decided by `response.status`
+       * alone - 204, 400, 401 - which needs no parse, so this call is a non-reader under
+       * `generatedClientCallsDoNotParseBodiesTheyNeverRead` by construction rather than by exemption.
+       *
+       * The contract declares only the 204. The 400 and the 401 are real and measured (T71 Phase 4), so
+       * they are handled here on the strength of the running server rather than of `auth.yaml`.
+       */
+      .DELETE('/accounts/me/mfa/totp', {
+        body: { currentPassword: disablePassword, code: trimmedCode },
+        parseAs: 'stream',
+      })
+      .then(({ response }) => {
+        if (response.status === 204) {
+          setStatus('disabled');
+          /*
+           * **THE CREDENTIALS GO WHEN THE ACTION SUCCEEDS.** L3 and L16 keep them out of storage; this
+           * keeps them out of the live DOM afterwards, because the form is gone and a value held in state
+           * for a form nobody can see is a password kept for no reason.
+           */
+          setDisablePassword('');
+          setDisableCode('');
+          return;
+        }
+        // 400 is `current-password-mismatch`, 401 is `mfa-invalid-code` - measured, not guessed. Anything
+        // else is a shape neither the contract nor the measurement describes, and is reported as such.
+        setDisableRejection(
+          response.status === 400 ? 'password' : response.status === 401 ? 'code' : 'unknown');
+        setStatus('failure');
+      }, () => {
+        // A transport failure reaches no server, so no credential was judged.
+        setDisableRejection('unknown');
+        setStatus('failure');
+      });
+  }
+
   const confirmFailed = status === 'failure' && failureContext === 'confirm';
+  const disableFailed = status === 'failure' && failureContext === 'disable';
+  /*
+   * T71. THE ENROLL FORM AND THE DISABLE FORM ARE ONE `<Form>` SPELLING, and this boolean is which set of
+   * children it renders. The reason is a scan, not a style: `loginChallengeRunsInsideSasFlow…` budgets
+   * credential-shaped SOURCE hits per file, counts `<Form>` case-insensitively, and permits this file
+   * exactly one. Two conditionally-rendered forms would still read as two.
+   */
+  const offeringDisable = status === 'offering' || status === 'disabling' || disableFailed;
   /*
    * D4. DERIVED, NOT STORED. Phase 3 proposed a second `useState` so that an absent `recoveryCodes` field
    * and an empty array could be told apart in code; the freeze rejected it. They are indistinguishable to
@@ -297,7 +429,16 @@ export function MfaEnrollmentScreen() {
     <Screen>
       {/* No `tabIndex` here: `Heading` sets -1 itself, and its header records that a prop was proposed
           in task 174 and rejected, because "a rule relaxed by its first customer was never a rule". */}
-      <Heading ref={headingRef}>{t('mfa.heading')}</Heading>
+      {/* T71. ONE `Heading` ELEMENT, TWO SETS OF WORDS. An enrolled visitor has nothing to set up, so
+          'Set up an authenticator app' would describe something this page cannot do for them. The element
+          is the same one - a second `Heading` would be two `<h1>`s on one screen. */}
+      {/* THE CONDITION IS OUTSIDE `t()`, AND THAT IS NOT A STYLE CHOICE. The catalogue-usage scans
+          extract literal `t('key')` forms; a key reached through `t(cond ? 'a' : 'b')` is INVISIBLE to
+          them, so both keys would drop out of the used set and the catalogue could lose one with nothing
+          failing. Measured: writing it that way removed `mfa.confirmAction` from the used set. */}
+      <Heading ref={headingRef}>
+        {offeringDisable || status === 'disabled' ? t('mfa.disableHeading') : t('mfa.heading')}
+      </Heading>
       <StatusRegion>
         {status === 'submitting' ? <Text>{t('mfa.submitting')}</Text> : null}
         {status === 'confirming' ? <Text>{t('mfa.confirming')}</Text> : null}
@@ -312,16 +453,65 @@ export function MfaEnrollmentScreen() {
             here for the same reason inverted: that sentence is content, and this one is status. */}
         {copyOutcome === 'copied' ? <Text>{t('mfa.recoveryCodesCopiedMessage')}</Text> : null}
         {copyOutcome === 'failed' ? <Text>{t('mfa.recoveryCodesCopyFailedMessage')}</Text> : null}
+        {/* T71. EVERY DISABLE OUTCOME IS ANNOUNCED, because the form is the only other thing on screen
+            and its own appearance does not say what happened to it. Three rejection lines rather than
+            one: the server really distinguishes a wrong password (400) from a wrong code (401), measured
+            in Phase 4, and `confirmFailureMessage` uses a single line precisely because nothing there
+            tells its four causes apart. */}
+        {status === 'disabling' ? <Text>{t('mfa.disabling')}</Text> : null}
+        {status === 'disabled' ? <Text>{t('mfa.disableSuccessMessage')}</Text> : null}
+        {/* FOUR LINES, ONE PER ARM, in the shape this file already uses for `copyOutcome` - and for the
+            same reason the heading's condition sits outside `t()`: one `<Text>` choosing its key inside
+            `t()` would hide all four keys from the catalogue scans. They share an `id` because only one
+            can render, and the fields point `aria-describedby` at it. */}
+        {disableFailed && disableRejection === 'incomplete'
+          ? <Text id="mfa-disable-failure">{t('mfa.disableIncompleteMessage')}</Text> : null}
+        {disableFailed && disableRejection === 'password'
+          ? <Text id="mfa-disable-failure">{t('mfa.disablePasswordRejectedMessage')}</Text> : null}
+        {disableFailed && disableRejection === 'code'
+          ? <Text id="mfa-disable-failure">{t('mfa.disableCodeRejectedMessage')}</Text> : null}
+        {disableFailed && disableRejection === 'unknown'
+          ? <Text id="mfa-disable-failure">{t('mfa.disableFailureMessage')}</Text> : null}
       </StatusRegion>
-      {status === 'ready' || status === 'confirming' || confirmFailed ? (
+      {status === 'ready' || status === 'confirming' || confirmFailed || offeringDisable ? (
         <>
-          <QrSymbol matrix={encodeQr(provisioningUri)} label={t('mfa.qrAccessibleName')} />
-          <Text>{t('mfa.manualEntryHint')}</Text>
-          <Text>{t('mfa.provisioningUriLabel')}</Text>
+          {/* The setup material is gated on the ENROLL states alone. An enrolled visitor has no
+              provisioning URI - `begin` answered 409 and never returned one - so rendering this block
+              would render an empty QR and a blank setup link. */}
+          {offeringDisable ? <Text>{t('mfa.disableIntro')}</Text> : (
+            <>
+              <QrSymbol matrix={encodeQr(provisioningUri)} label={t('mfa.qrAccessibleName')} />
+              <Text>{t('mfa.manualEntryHint')}</Text>
+              <Text>{t('mfa.provisioningUriLabel')}</Text>
           {/* The URI goes through `Text` like every other word on screen: an `<output>` of its own would
               be this feature rendering a bare element, which is the layer's rule, not a style choice. */}
-          <Text>{provisioningUri}</Text>
-          <Form onSubmit={confirm}>
+              <Text>{provisioningUri}</Text>
+            </>
+          )}
+          <Form onSubmit={offeringDisable ? disable : confirm}>
+            {offeringDisable ? (
+              <>
+                <PasswordField
+                  ref={passwordRef}
+                  label={t('mfa.disablePasswordLabel')}
+                  value={disablePassword}
+                  onChange={setDisablePassword}
+                  aria-invalid={disableRejection === 'password' && disableFailed}
+                  aria-describedby={disableFailed ? 'mfa-disable-failure' : undefined}
+                />
+                {/* THE SAME LABEL AS THE CONFIRM STEP, AND NOT A SECOND KEY WITH THE SAME WORDS. 'Code
+                    from your authenticator app' is as true here as there, and two keys holding one
+                    sentence are two things to keep in step. */}
+                <TotpCodeField
+                  ref={codeRef}
+                  label={t('mfa.totpCodeLabel')}
+                  value={disableCode}
+                  onChange={setDisableCode}
+                  aria-invalid={disableRejection === 'code' && disableFailed}
+                  aria-describedby={disableFailed ? 'mfa-disable-failure' : undefined}
+                />
+              </>
+            ) : (
             <TotpCodeField
               ref={codeRef}
               label={t('mfa.totpCodeLabel')}
@@ -332,13 +522,16 @@ export function MfaEnrollmentScreen() {
               // element that is not rendered announces nothing, or announces emptiness.
               aria-describedby={confirmFailed ? 'mfa-confirm-failure' : undefined}
             />
+            )}
             {/* NO `aria-disabled`, AND THAT IS A DELIBERATE OMISSION RATHER THAN AN OVERSIGHT.
                 `SubmitButton` takes `children` and nothing else, and adding a prop to a primitive to mark
                 an in-flight submit would be this task editing the design-system layer's contract for its
                 own convenience - `ActionButton` carries `aria-disabled` because T16 needed it and argued
                 for it there. The guard that actually refuses a second submit is the first line of
                 `confirm`, which is where it has to be anyway: a marked button is still pressable. */}
-            <SubmitButton>{t('mfa.confirmAction')}</SubmitButton>
+            <SubmitButton>
+              {offeringDisable ? t('mfa.disableAction') : t('mfa.confirmAction')}
+            </SubmitButton>
           </Form>
         </>
       ) : null}

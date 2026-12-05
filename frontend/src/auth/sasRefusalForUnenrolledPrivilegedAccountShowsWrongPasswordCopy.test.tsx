@@ -278,6 +278,27 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.recoveryCodesCopiedMessage', why: 'task 70: "Your recovery codes were copied." The result of the one action on that screen whose outcome the visitor cannot otherwise see.' },
   { key: 'mfa.recoveryCodesCopyFailedMessage', why: 'task 70: the same outcome negated, naming the alternative rather than a retry - a blocked clipboard is not fixed by clicking again.' },
   { key: 'mfa.accountLinkLabel', why: 'task 70: flagged on the mfa. group prefix alone; its VALUE is "Go to your account" and names no factor, no code and no lockout.' },
+  /*
+   * TASK 71's ten (R12). THE FIRST ROWS IN THIS TABLE WHOSE VALUES NAME THE SECOND FACTOR OUTRIGHT, and
+   * they are permitted for the reason this table exists rather than in spite of it.
+   *
+   * The claim this file holds is about a FAILED SIGN-IN: an unenrolled privileged account is refused with
+   * the same copy as a wrong password, so no string reachable from that refusal may hint that enrollment
+   * is the real problem. Every string below is reachable only from `/app/account/mfa`, behind the session
+   * gate, by a visitor who has already authenticated - and it is reachable only when the server has
+   * already told the screen the account IS enrolled (a 409 from begin). A sign-in that failed reaches
+   * none of them.
+   */
+  { key: 'mfa.disableHeading', why: 'task 71: "Turn off your authenticator app". Names the device and the action; conducts no authentication.' },
+  { key: 'mfa.disableIntro', why: 'task 71: says both credentials are required and that the recovery codes stop working. R12 asks for the password and the code in its own words; this is the sentence that says why.' },
+  { key: 'mfa.disablePasswordLabel', why: 'task 71: "Your current password". A re-authentication of an already-authenticated session, not a sign-in (L2 is untouched: SAS still owns every login step).' },
+  { key: 'mfa.disableAction', why: 'task 71: names what the button does - turn two-factor authentication off. Spelled out rather than softened, because a visitor removing the protection on their account should read what they are removing.' },
+  { key: 'mfa.disabling', why: 'task 71: the in-flight line, matching submitting and confirming.' },
+  { key: 'mfa.disableSuccessMessage', why: 'task 71: reports that it is off and what changes next sign-in. It DESCRIBES a future login; it does not conduct one.' },
+  { key: 'mfa.disableIncompleteMessage', why: "task 71: the LOCAL refusal - R12's central claim is that the client requires both values before calling the operation, so this names what is missing with no request having been sent and no server verdict to report." },
+  { key: 'mfa.disablePasswordRejectedMessage', why: 'task 71: the 400, measured as current-password-mismatch. Says the password was wrong and that two-factor authentication is STILL ON, which is the reassurance the sentence exists for.' },
+  { key: 'mfa.disableCodeRejectedMessage', why: 'task 71: the 401, measured as mfa-invalid-code. Separate from the line above because the server really distinguishes them; conflating the two would send a visitor to re-read their authenticator app when their password was the problem.' },
+  { key: 'mfa.disableFailureMessage', why: 'task 71: the unknown arm - an undeclared status or a transport failure. Reports the one thing certainly true: nothing changed.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {
@@ -1179,6 +1200,34 @@ describe('AC5: no production module names enrollment', () => {
       why: 'task 66, the screen itself - its exported identifier. Its COPY is accounted for separately in '
         + "PERMITTED_COPY, and none of it is reachable from a failed sign-in: this screen is behind the "
         + 'session gate.',
+    },
+    /*
+     * TASK 71. THE CATALOGUE SAYS `two-factor` NOW, AND IT SAYS IT TO TAKE IT AWAY.
+     *
+     * This scan exists because a sign-in surface must never mention a second factor - an unenrolled
+     * privileged account is refused with the SAME copy as a wrong password, so any hint that enrollment is
+     * the real problem would be the leak. All six are shown only behind the session gate, to a visitor who
+     * has already authenticated, on a screen a failed sign-in cannot reach.
+     *
+     * **SIX, AND THE FIRST ATTEMPT SAID THREE.** The number was read off the head of this scan's failure
+     * output instead of counted - the recited-table mistake, in the row written to fix it. The six are
+     * `disableAction`, `disabling`, `disableSuccessMessage`, `disablePasswordRejectedMessage`,
+     * `disableCodeRejectedMessage` and `disableFailureMessage`: three of them are rejection lines that say
+     * two-factor authentication is STILL ON, which is the most reassuring thing they can say and the
+     * reason they say it in words.
+     *
+     * The phrase is spelled out rather than avoided because the alternative is worse: a button reading
+     * 'Turn this off' names nothing, and a visitor about to remove the protection on their account should
+     * be told in words what they are removing.
+     */
+    {
+      file: 'i18n/catalogue.ts',
+      hit: 'two-factor',
+      count: 6,
+      why: "task 71's disable flow (R12), behind the session gate: the action, its in-flight line, the "
+        + 'success message and all three rejection lines. The only place in this application where the '
+        + 'words appear, and they appear in order to stop requiring the thing they name - or, in the '
+        + 'rejection lines, to say it is still required.',
     },
   ];
 

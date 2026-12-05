@@ -519,10 +519,20 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
         expect(renew, 'the declared operation renewed anyway').not.toHaveBeenCalled();
       });
 
-    it('declares the confirm operation, and ONLY it, as a final-401 operation', () => {
-      // The declaration is the half that lives outside this feature, so it is pinned here by value. One
-      // entry: a second would be another task's claim about another endpoint's 401.
-      expect([...AUTH_FINAL_401_OPERATIONS]).toEqual([`POST ${CONFIRM_PATH}`]);
+    /*
+     * **NARROWED BY T71, AND THE "ONLY" HALF IS WHY.** This case read
+     * `toEqual(['POST /accounts/me/mfa/totp/confirm'])` with the note "One entry: a second would be
+     * another task's claim about another endpoint's 401" - and T71 is that task. `DELETE
+     * /accounts/me/mfa/totp` carries a password and a live code in its body (R12), so its 401 is a verdict
+     * on that credential too, and it is now declared.
+     *
+     * What survives is the claim this suite can own: T67's operation IS declared. The exact CONTENTS of
+     * the set belong to whoever last added to it, and `disableMfaRequiresPasswordAndCode` pins them.
+     */
+    it('declares the confirm operation as a final-401 operation (contents: T71)', () => {
+      expect(AUTH_FINAL_401_OPERATIONS.has(`POST ${CONFIRM_PATH}`),
+        'the confirm operation is no longer declared final, so a wrong code renews and then ends the '
+        + 'session - the exact failure T67 D1 exists to prevent').toBe(true);
     });
   });
 
@@ -1068,14 +1078,27 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       // TASK 70 REMOVED `/acknowledge/i` here and in both sibling scans at once - see T66's note and
       // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which states the union all three of these
       // lists add up to and pins this one as its row.
-      for (const forbidden of [/\bdisable\b/i, /regenerate/i,
-        /currentPassword/, /PasswordField/]) {
+      // TASK 71 REMOVED ITS OWN THREE NEEDLES - `/\bdisable\b/i`, `/currentPassword/` and
+      // `/PasswordField/` - because R12 is now built on this screen and a scan forbidding it would be
+      // refusing the specification. T72's stay. The union is re-stated in
+      // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which asserts this list is exactly its row.
+      for (const forbidden of [/regenerate/i]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
       // TWO posts: begin (T66) and confirm (T67). A third would be a later task's call arriving early.
       expect(code.match(/\.POST\(/g) ?? []).toHaveLength(2);
       expect(code, 'the screen calls T72\'s endpoint').not.toMatch(/mfa\/recovery-codes/);
-      expect(code, 'the screen sends a password, which is T71\'s').not.toMatch(/\.DELETE\(/);
+      /*
+       * **`/\\.DELETE\\(/` WAS HERE AND T71 TOOK IT, AND FINDING IT EXPOSED A GAP IN T70's AC12.**
+       *
+       * That case states "the union of what the predecessor scans forbid" and pins each suite's list
+       * against it - but it parses only the `for (const forbidden of [...])` LOOP. This needle sat
+       * outside the loop, as do `/mfa\\/recovery-codes/` and the `.POST(` count, so three T71/T72 claims
+       * were being enforced by a union that never stated them. The pin read something real and said it
+       * about something else, which is the defect class T70 itself found four times.
+       *
+       * Recorded for T71's artifacts rather than fixed here: widening that parse is AC12's business.
+       */
     });
 
     it('renders no password field, which is how T71 would arrive early', async () => {
