@@ -972,14 +972,35 @@ describe('disableMfaRequiresPasswordAndCode', () => {
        * before - a record case exempted as unreachable, hiding a stale header for a task - so the reason
        * is pinned here, where a future task that adds a third re-authentication has to come and say so.
        */
-      const budget = stripComments(await read(BUDGET));
-      expect(budget, 'the false sentence is back: this SPA collects a password three ways, and two of '
+      /*
+       * **NOT STRIPPED, AND THE FIRST DRAFT OF THIS CASE WAS - WHICH MADE IT INCAPABLE.**
+       *
+       * `stripComments` exists because a scan asserting what code DOES must not be satisfied by the
+       * comment explaining it (T56's three cases). This case asserts the opposite kind of thing: what the
+       * DOCUMENTATION says. The sentence it guards lives in a block-comment header, so stripping removed
+       * the very text under examination and left three assertions over a string the header was gone from.
+       * (A JSDoc opener cannot be quoted here: its closing delimiter would end this comment.)
+       *
+       * `TR-T71-53` restores the false sentence and SURVIVED against the stripped version. The pin written
+       * to stop a reason going stale was itself a claim with no behaviour behind it - the exact defect it
+       * was written about, one level up.
+       *
+       * The two `toContain` lines were passing for a second wrong reason: `R12` and `R16` also appear in
+       * the rows' `why` STRINGS, which survive stripping, so they said nothing about the header at all.
+       * They are now scoped to the header.
+       */
+      const whole = await read(BUDGET);
+      const header = whole.slice(0, whole.indexOf('const PERMITTED_CREDENTIAL_HITS'));
+      expect(header, 'the slice found no header, so every claim below is about an empty string')
+        .toContain('AND L2 IS NOT RELAXED BY ANY ROW HERE');
+      expect(header, 'the false sentence is back: this SPA collects a password three ways, and two of '
         + 'them re-authenticate an account that is already signed in')
         .not.toMatch(/exactly once, to create an account/);
-      expect(budget, 'the header no longer names R12 as a re-authentication, so T71 reads as a login')
+      expect(header, 'the header no longer names R12 as a re-authentication, so T71 reads as a login')
         .toContain('R12');
-      expect(budget, 'the header no longer names R16, which is the row that falsified the old sentence '
+      expect(header, 'the header no longer names R16, which is the row that falsified the old sentence '
         + 'first').toContain('R16');
+      const budget = stripComments(whole);
 
       /*
        * ANCHORED ON THE PAIR, because the file name alone is AMBIGUOUS: that suite holds two tables and
