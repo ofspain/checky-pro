@@ -52,10 +52,19 @@
  * this layer's rule forbids: ten `Text` elements are ten `<p>` elements, which announce as ten
  * unrelated paragraphs, so a visitor who cannot see the screen cannot tell how many codes there are or
  * when the set ends. Nothing in this layer rendered a list before, which is why one had to be added
- * rather than assembled.
+ * rather than assembled. *
+ * **TASK 70 IS THE SAME SCREEN A FOURTH TIME, AND IT IS THE FIRST PRIMITIVE WHOSE CASE IS GRAMMATICAL.**
+ * R11's last clause says to show the codes "with an explicit acknowledgement", and *explicit* is what
+ * decides the shape: an acknowledgement is a STATE the visitor can see and withdraw, not an action they
+ * fire once. `Checkbox` is the seventeenth, the fourth labelled control, and the first primitive to NEST its
+ * control inside its label - because a checkbox's label belongs beside its box, and a fragment in a flex
+ * column would have stacked a 24px square above a sentence. Its own header argues both. The conclusion
+ * about the seven components above is unchanged a fourth time: nothing in this application renders a
+ * dialog, dropdown, popover, menu, tooltip, tab set or table.
  */
 export { ActionButton } from './ActionButton';
 export { Banner } from './Banner';
+export { Checkbox } from './Checkbox';
 export { EmailField } from './EmailField';
 export { FocusHolder } from './FocusHolder';
 export { Form } from './Form';

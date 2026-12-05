@@ -1047,17 +1047,44 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       expect(document.cookie).toBe(cookiesBefore);
     });
 
-    it('names no persistence API at all, so there is nothing to reach for later', async () => {
+    /**
+     * **T70 NARROWED THIS CASE, AND THE BAN IT REPLACED WAS THE WEAKER INSTRUMENT.**
+     *
+     * This list forbade `/navigator\.clipboard/` and `/writeText/` outright, and T70 built
+     * copy-to-clipboard for the recovery codes - so the ban fired on a feature the spec requires.
+     * Deleting the two needles would have given up the claim; keeping them would have blocked R11's last
+     * clause. Neither is right, because **neither states what this suite is actually about.** T66's subject
+     * is the PROVISIONING URI, which is secret material (`BeginEnrollResponse` returns no separate secret
+     * field because the secret is inside the URI), and what matters is not whether a clipboard call exists
+     * on this screen - it does - but whether the SECRET can reach it.
+     *
+     * So the storage needles stay as they were for every file, and the clipboard becomes a claim with an
+     * argument: exactly one write, and its argument is the codes. A ban cannot say that.
+     */
+    it('names no persistence API at all, and keeps the secret out of the one clipboard call', async () => {
       for (const file of PRODUCTION_FILES) {
         const code = stripComments(await read(file));
         for (const forbidden of [
-          /localStorage/, /sessionStorage/, /indexedDB/i, /document\.cookie/,
-          /navigator\.clipboard/, /writeText/, /caches\b/,
+          /localStorage/, /sessionStorage/, /indexedDB/i, /document\.cookie/, /caches\b/,
         ]) {
           expect(code, `${file} reaches for a store, and what it would store is the TOTP secret`)
             .not.toMatch(forbidden);
         }
+        const writes = [...code.matchAll(/writeText\(((?:[^()]|\([^()]*\))*)\)/g)].map((match) => match[1]);
+        for (const written of writes) {
+          expect(written, `${file} passes something other than the recovery codes to the clipboard, and `
+            + 'the provisioning URI is a secret with no business leaving this page')
+            .toBe("recoveryCodes.join('\\n')");
+        }
+        expect(code, `${file} names the provisioning URI inside a clipboard call`)
+          .not.toMatch(/writeText\([^)]*(provisioningUri|uri)/i);
       }
+      // AND THE SCAN IS NOT VACUOUS: the one write exists, so the loop above measured something. Without
+      // this, a task that deleted the copy control would leave this case passing on an empty list.
+      const screen = stripComments(await read(SCREEN));
+      expect(screen.match(/writeText\(/g) ?? [],
+        'the screen makes no clipboard call at all, so the claim above about its argument is empty')
+        .toHaveLength(1);
     });
   });
 
@@ -1256,8 +1283,14 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       // exactly once". T68 IS THAT TASK, so this edit is the one that comment predicted. What is left is
       // everything T69 to T72 own, and none of it is built: no acknowledgement gate, no disable, no
       // regenerate.
+      // TASK 70 REMOVED `/acknowledge/i`, AND IT HAD TO LEAVE ALL THREE SCANS AT ONCE. T66, T67 and T68
+      // each run a DIFFERENT needle list against the SAME file, so the effective rule on
+      // `MfaEnrollmentScreen.tsx` is their UNION - and removing a needle from fewer than all three would
+      // have narrowed nothing while reading as though it had. That union is stated, applied and pinned in
+      // ONE place now: `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which also asserts that this
+      // list is exactly its row. What is left here is T71's and T72's.
       for (const forbidden of [
-        /acknowledge/i, /\bdisable\b/i, /regenerate/i,
+        /\bdisable\b/i, /regenerate/i,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }

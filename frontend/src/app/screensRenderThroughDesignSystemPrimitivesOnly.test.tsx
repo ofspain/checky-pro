@@ -57,8 +57,8 @@ import { createI18n } from '../i18n/i18n';
 import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
-  ActionButton, Banner, EmailField, FocusHolder, Form, Heading, PasswordField, Screen, StatusRegion,
-  TotpCodeField,
+  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, PasswordField, Screen,
+  StatusRegion, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
 
@@ -146,6 +146,12 @@ const PRIMITIVES = [
   // must hold a sign-out control a keyboard user can FIND, and rule 2 of this layer sets `role` inside a
   // primitive and never accepts it from a consumer: a landmark can therefore exist only inside one.
   'Banner',
+  // TASK 70 - the SEVENTEENTH, the fourth labelled control, and the first primitive in this layer whose
+  // case is grammatical rather than structural. R11's last clause says to show the recovery codes "with an
+  // explicit acknowledgement", and *explicit* is the word that decides the shape: an acknowledgement is a
+  // STATE the visitor can see and withdraw, not an action they fire once. It sorts here because
+  // 'ActionButton' < 'Banner' < 'Checkbox' < 'EmailField'.
+  'Checkbox',
   // TASK 43 - FOUR AT ONCE, which no task before this one has done, and the reason is rule 2 rather than
   // convenience: `type="password"`, `type="submit"` and the `<form>`'s own submit handling are each a
   // contract this layer sets INSIDE a primitive and never accepts from a consumer. A registration screen
@@ -230,6 +236,13 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   // the thing it contains are one semantic unit, and splitting them would produce a primitive that
   // announces "list, 0 items".
   'app/ui/RecoveryCodeList.tsx': 2,
+  // TASK 70 - the SEVENTH, and the fourth that is a labelled control. `Checkbox` is a `<label>` and an
+  // `<input type="checkbox">`, associated by `htmlFor`/`id` exactly as the three text fields are. What is
+  // different is that the input is NESTED inside the label rather than beside it: a checkbox's label
+  // belongs on the same row as its box, and a fragment in the screen's flex column would have stacked a
+  // 24px square above a sentence. The nesting is what avoids a wrapper `<div>`, which would have made this
+  // the first primitive to render THREE elements and spent this table's sized exception on a layout detail.
+  'app/ui/Checkbox.tsx': 2,
 };
 
 /**
@@ -343,7 +356,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // FOURTEEN at task 55, which attached the first authenticated screen.
     expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(15);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(16);
+    // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(17);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -371,8 +385,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // the way TextLink does, legitimately - cannot pass unnoticed.
     // TASK 67 raises it to 14 with `TotpCodeField`, which bears its own `<label>` and `<input>`.
     // TASK 68 raises it to 15 with `RecoveryCodeList`, which bears a `<ul>` and an `<li>`.
+    // TASK 70 raises it to 16 with `Checkbox`, which bears a `<label>` and the `<input>` it wraps.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(15);
+      .toHaveLength(16);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -402,8 +417,13 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // twelve, and that is not stale: the twelve is a statement about the SWEEP, and only the union below
     // counts declarations. A task that bumped both numbers together would have broken the distinction the
     // comment above exists to protect.
+    // TASK 70 TAKES IT TO 32, AND THIS IS THE FIRST TASK IN THE LINEAGE TO ARRIVE WITHOUT GUESSING. T68's
+    // freeze predicted 34 and measured 31; T70's freeze made "every census number is derived from a failing
+    // assertion, never typed from a prediction" a frozen decision BECAUSE of that, and its plan predicted
+    // 32 while refusing to write it until this line printed it. One new primitive, one more file in the
+    // union, and `RENDER_SITES` unchanged: `MfaEnrollmentScreen.tsx` has been a render site since T66.
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
-      'the union of the two pinned lists is no longer thirty-one').toBe(31);
+      'the union of the two pinned lists is no longer thirty-two').toBe(32);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -517,13 +537,22 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // nothing while reading as though it excused something.
     expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS).sort(), 'the exception table names a file that is not a primitive')
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(6);
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(7);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
     // because the table also holds `QrSymbol` and `TextLink`, whose two elements are NOT a label and a
     // control - deriving would make this case assert the wrong pair for them.
-    for (const field of ['app/ui/EmailField.tsx', 'app/ui/PasswordField.tsx', 'app/ui/TotpCodeField.tsx']) {
+    // TASK 70 ADDS A FOURTH, AND IT BELONGS IN THIS LOOP RATHER THAN BESIDE IT. `Checkbox` is a labelled
+    // control like the three above - the pair is a `<label>` and an `<input>`, associated by `htmlFor`/`id`
+    // - and the order claim holds for it too, though for a different reason. A text field's label sits
+    // ABOVE its control, so source order and visual order are the same thing; a checkbox's label sits
+    // BESIDE its box, and the way this file gets both is by nesting the input inside the label. So the
+    // label is still first in source, and what the visitor sees is still box-then-sentence. Leaving it out
+    // of this loop would have left a hardcoded list reading as though it covered every labelled control,
+    // which is the defect `I3`/`F3` recorded against the loop below this one.
+    for (const field of ['app/ui/Checkbox.tsx', 'app/ui/EmailField.tsx', 'app/ui/PasswordField.tsx',
+      'app/ui/TotpCodeField.tsx']) {
       const tags = lowercaseJsxTags(await read(field));
       expect([...new Set(tags)].sort(), `${field} is excused two elements but they are not a label and a control`)
         .toEqual(['input', 'label']);
@@ -718,6 +747,19 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
    * expectations forbid and which no desktop layout would ever reveal.
    */
   RecoveryCodeList: ['font-mono', 'break-all', 'text-step-0', 'text-text'],
+  /*
+   * TASK 70. MODELLED ON `QrSymbol`'s ROW AND `RecoveryCodeList`'s, NOT ON A FIELD'S, because both of these
+   * are correctness claims rather than style ones.
+   *
+   * `h-6`/`w-6`: a checkbox's default rendering is about thirteen pixels square. WCAG 2.2's Target Size
+   * (Minimum) asks for twenty-four, and this control is the one thing standing between a visitor and the
+   * only screen in the product that shows a secret once - a mis-aimed tap there is a visitor who never
+   * acknowledged and never saved.
+   *
+   * `shrink-0`: in a flex row a long label squeezes the box, and the squeeze is invisible until the label
+   * is translated into a longer language.
+   */
+  Checkbox: ['h-6', 'w-6', 'shrink-0'],
   Screen: ['mx-auto', 'max-w-prose'],
   // TASK 42. The banner owns no colour token and no type step - it holds a control that carries its own -
   // so what it owes is the one visual claim its own header makes: the chrome and the screen below it share
@@ -938,6 +980,16 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
           />
           <SubmitButton ref={refs.SubmitButton as React.Ref<HTMLButtonElement>}>submit</SubmitButton>
         </Form>
+        {/* TASK 70. OUTSIDE THE `<Form>`, unlike the three fields above it, because this control belongs to
+            no form: the screen that renders it has no submit after confirmation at all, and the ref claim
+            is about the `<input>` the label wraps. `checked` is required rather than optional, so there is
+            no uncontrolled shape to test here. */}
+        <Checkbox
+          ref={refs.Checkbox as React.Ref<HTMLInputElement>}
+          label="saved"
+          checked={false}
+          onChange={() => undefined}
+        />
         {/* TASK 66. A real 1-byte matrix, because QrSymbol takes computed geometry rather than children -
             the first primitive whose prop is neither copy nor a callback. */}
         <QrSymbol ref={refs.QrSymbol as React.Ref<SVGSVGElement>} matrix={encodeQr('x')} label="qr" />
@@ -961,6 +1013,10 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       // TASK 68. The `<ul>` itself, not an `<li>`: the list is the thing a caller would want to focus or
       // measure, and the items have no identity outside it.
       RecoveryCodeList: 'UL',
+      // TASK 70. The `<input>`, not the `<label>` that wraps it: the three text fields forward to their
+      // control for the reason a caller wants a field at all, and a caller who could only reach the label
+      // could not focus, check or read the box.
+      Checkbox: 'INPUT',
       // TASK 42. `HEADER` is the whole point of the ninth primitive: a `<div>` would have been one fewer
       // file and no landmark at all.
       Banner: 'HEADER',
@@ -1187,7 +1243,14 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       // TASK 68's four (R11 clause 3). The CODES are not keys, for exactly the reason T66 recorded about
       // the provisioning URI: they are server-issued secret material shown verbatim. They sort here
       // because 'r' follows 'q' and precedes 's'.
+      // TASK 70's five (R11's last clause). `accountLinkLabel` sorts FIRST in the group, before
+      // `beginFailureMessage`, because the comparator is the whole path and 'a' < 'b'.
+      'mfa.accountLinkLabel',
       'mfa.recoveryCodesAccessibleName',
+      'mfa.recoveryCodesAcknowledgeLabel',
+      'mfa.recoveryCodesCopiedMessage',
+      'mfa.recoveryCodesCopyAction',
+      'mfa.recoveryCodesCopyFailedMessage',
       'mfa.recoveryCodesHeading',
       'mfa.recoveryCodesMissingMessage',
       'mfa.recoveryCodesWarning',

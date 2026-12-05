@@ -645,18 +645,40 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
   // =================================================================================================
   describe('AC14 the clipboard is T70 to decide, and that is recorded, not assumed', () => {
     /**
-     * A SNAPSHOT, NOT A BAN (freeze D8). `FU-T68-1` defers copy-to-clipboard to T70, which owns the
-     * acknowledgement gate. Asserting "no clipboard, ever" here would annex a decision that is not this
-     * task's - so this records that nothing calls it TODAY and says in the failure message what T70 should
-     * do instead of deleting the case.
+     * **T70 ARRIVED AND THIS CASE WAS NARROWED EXACTLY AS ITS OWN FAILURE MESSAGE INSTRUCTED** - *"if this
+     * is T70 building copy-to-clipboard behind the acknowledgement gate, narrow this case to that file and
+     * assert the gate - do not delete it."* The snapshot has become an allowlist of one.
+     *
+     * **WHY THE STRUCTURAL HALF STAYS HERE AND THE BEHAVIOURAL HALF DOES NOT.** jsdom provides no
+     * `navigator.clipboard` (measured: `undefined`), so this suite could never spy on a write - which is
+     * the whole reason AC14 was a text claim to begin with. T70 installs a stub and watches it: what was
+     * written, how many times, and that the codes stayed on screen. So the claim this file can still make
+     * alone is the TREE-WIDE one - that exactly one production file reaches for the clipboard at all, and
+     * that what it hands over is the codes in React state rather than anything read back out of a store.
      */
-    it('records that no production file calls a clipboard API today', async () => {
-      const offenders = (await productionFiles()).filter(({ code }) =>
+    it('permits exactly one clipboard caller, and only the codes in state reach it', async () => {
+      const callers = (await productionFiles()).filter(({ code }) =>
         /navigator\s*\.\s*clipboard|\bclipboard\s*\.\s*write/.test(code));
-      expect(offenders.map(({ path }) => path),
-        'a production file now calls a clipboard API. This case is a SNAPSHOT, not a prohibition: if this '
-          + 'is T70 building copy-to-clipboard behind the acknowledgement gate, narrow this case to that '
-          + 'file and assert the gate - do not delete it.').toEqual([]);
+      expect(callers.map(({ path }) => path),
+        'a production file other than the MFA enrollment screen now calls a clipboard API. T70 built ONE '
+          + 'copy control, for the recovery codes, argued from the fact that ten 43-character base64url '
+          + 'strings cannot honestly be transcribed by hand. A second caller is a new decision and needs a '
+          + 'new argument - not a row added here.').toEqual([SCREEN]);
+
+      const screen = stripComments(await read(SCREEN));
+      expect(screen.match(/writeText\(/g) ?? [], 'the screen makes more than one clipboard write')
+        .toHaveLength(1);
+      expect(screen, 'the clipboard write reads something other than the recovery codes held in state - a '
+        + 'store, the rendered DOM, or the provisioning URI, none of which may leave this page')
+        .toMatch(/writeText\(recoveryCodes\.join\('\\n'\)\)/);
+      expect(screen, 'the clipboard call is reachable outside the confirmed branch, where no code exists')
+        .toMatch(/function copyCodes\(\): void \{/);
+
+      // AND THE BEHAVIOURAL HALF IS OWNED, NOT ORPHANED. A text claim about a write nobody observes is how
+      // a feature ends up with a scan and no test.
+      const t70 = await read('features/mfa/recoveryCodesRequireAcknowledgement.test.tsx');
+      expect(t70, 'T70 no longer observes the clipboard write, so nothing in the tree watches what the '
+        + 'copy control actually hands over').toMatch(/writes every code exactly once, in a single call/);
     });
   });
 

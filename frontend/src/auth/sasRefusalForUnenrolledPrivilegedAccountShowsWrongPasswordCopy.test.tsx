@@ -262,6 +262,22 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.recoveryCodesWarning', why: 'task 68: the key is in the mfa. group; its VALUE names neither a factor nor a code - it says these are shown once.' },
   { key: 'mfa.recoveryCodesAccessibleName', why: 'task 68: what a screen reader reads in place of the list. Never rendered on a refusal path.' },
   { key: 'mfa.recoveryCodesMissingMessage', why: 'task 68: the key is in the mfa. group; its VALUE says the setup worked and the codes could not be shown.' },
+  /*
+   * TASK 70's five (R11's last clause), on the same terms a fourth time. What makes them admissible is not
+   * that they are harmless words - three of them name a recovery code outright - but WHERE they can be
+   * read: after a password, a live code and a server-side confirmation, inside a voluntary enrollment the
+   * visitor started, on a route a signed-out visitor cannot reach. A refusal path renders none of them.
+   *
+   * `accountLinkLabel` IS THE ONE WORTH LOOKING AT TWICE, because it is flagged on the `mfa.` group prefix
+   * and on nothing else: its value is "Go to your account", which names a destination and no factor. It is
+   * in this table because the key grammar is deliberately unbounded - `signIn.mfaRequired` has no word
+   * boundary before `mfa`, which is T27's lesson - and the price of that breadth is rows like this one.
+   */
+  { key: 'mfa.recoveryCodesAcknowledgeLabel', why: 'task 70: "I have saved my recovery codes somewhere I can get to them." R11 asks for an EXPLICIT acknowledgement, so the label must name what is acknowledged; a visitor being refused a sign-in is never asked it.' },
+  { key: 'mfa.recoveryCodesCopyAction', why: 'task 70: the key is in the mfa. group; its VALUE is "Copy codes".' },
+  { key: 'mfa.recoveryCodesCopiedMessage', why: 'task 70: "Your recovery codes were copied." The result of the one action on that screen whose outcome the visitor cannot otherwise see.' },
+  { key: 'mfa.recoveryCodesCopyFailedMessage', why: 'task 70: the same outcome negated, naming the alternative rather than a retry - a blocked clipboard is not fixed by clicking again.' },
+  { key: 'mfa.accountLinkLabel', why: 'task 70: flagged on the mfa. group prefix alone; its VALUE is "Go to your account" and names no factor, no code and no lockout.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {

@@ -256,7 +256,10 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // more catalogue keys and the `mfa-recovery-warning` id that ties the warning to the list. Counted
     // with this scan's own regex over the stripped source, never estimated. Still behind the session gate,
     // still no login challenge.
-    count: 28,
+    // TASK 70 raises it to 34 with six more: five catalogue keys for the acknowledgement, the copy control
+    // and the way onward, plus the `mfa.` group prefix each one carries. Measured off this scan's failure,
+    // never adjusted by hand - T70's D10 makes that a frozen rule for every census number it touches.
+    count: 34,
     why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
       + 'Behind the session gate, with no credential input and no challenge.',
   },
@@ -267,7 +270,10 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // `openapi-fetch` parse the confirm body reported a failed enrollment on an unparseable 200, so the
     // screen now clones the response and reads `body?.recoveryCodes` itself, which spells the word once
     // more. Re-measured with this scan's own regex over the stripped source rather than adjusted by one.
-    count: 15,
+    // TWENTY-ONE AT TASK 70: four more catalogue keys naming the codes (the acknowledgement label, the copy
+    // action and its two outcomes), the `recoveryCodes.join` the clipboard write reads, and the `recovery`
+    // in the warning id the checkbox now points at. Measured off the failure.
+    count: 21,
     why: 'TASK 68 - R11 clause 3, and the single largest addition this table has taken from one task. '
       + 'Fifteen is the state, the derived emptiness flag, the four catalogue keys, the primitive, the '
       + 'warning id and the describedby that points at it. NONE OF IT IS A FACTOR OR A CHALLENGE, which '
@@ -312,12 +318,16 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'i18n/catalogue.ts',
     hit: 'recovery',
-    count: 7,
+    count: 14,
     why: 'TASK 68: four KEYS, whose grammar this scan reads and no visitor does, plus three in the VALUES '
       + '- the heading ("Your recovery codes"), the missing line and nothing else. The warning deliberately '
       + 'does not use the word: it says "Save these now. This is the only time they are shown, and each '
       + 'one works once." The values are the half that matters and they describe what the visitor is '
-      + 'looking at, not a step in signing in.',
+      + 'looking at, not a step in signing in.'
+      + ' TASK 70 TAKES IT TO 14: four more keys and three more values - "I have saved my recovery codes '
+      + 'somewhere I can get to them.", "Your recovery codes were copied." and "Your recovery codes were '
+      + 'not copied. Write them down instead." All three describe the list in front of the visitor. None '
+      + 'is reachable from a sign-in screen, which is this row\'s actual claim.',
   },
   {
     file: 'i18n/catalogue.ts',
@@ -1718,6 +1728,16 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.recoveryCodesWarning', why: 'task 68: flagged on the KEY grammar; the value names no factor and no code - it says these are shown once.' },
     { key: 'mfa.recoveryCodesAccessibleName', why: 'task 68: what a screen reader reads in place of the list.' },
     { key: 'mfa.recoveryCodesMissingMessage', why: 'task 68: flagged on the KEY grammar; the value says the setup worked and the codes could not be shown.' },
+    // TASK 70's five (R11's last clause). Four are flagged on the key grammar and on a value that names the
+    // codes in front of the visitor; the fifth is flagged on neither word and is here because the scan
+    // reads the `mfa.` group prefix. NONE of them is reachable from sign-in: every one renders only after
+    // the server has confirmed an enrollment, behind the session gate, on a screen a signed-out visitor
+    // cannot route to.
+    { key: 'mfa.recoveryCodesAcknowledgeLabel', why: 'task 70: "I have saved my recovery codes somewhere I can get to them." - the acknowledgement must name what is acknowledged, which is R11\'s word "explicit".' },
+    { key: 'mfa.recoveryCodesCopyAction', why: 'task 70: flagged on the KEY grammar; the value is "Copy codes".' },
+    { key: 'mfa.recoveryCodesCopiedMessage', why: 'task 70: "Your recovery codes were copied." - the result of the one action on that screen whose outcome the visitor cannot see.' },
+    { key: 'mfa.recoveryCodesCopyFailedMessage', why: 'task 70: the same outcome negated, naming the alternative rather than a retry - a blocked clipboard is not fixed by clicking again.' },
+    { key: 'mfa.accountLinkLabel', why: 'task 70: "Go to your account" - flagged on the `mfa.` group prefix alone. The value names a destination inside the app and no factor of any kind.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

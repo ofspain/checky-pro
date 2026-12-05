@@ -499,8 +499,23 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       // D4, and Phase 3 proposed the opposite. A second `useState` could hold `missing === false` while the
       // array is empty; a derived value cannot. There is exactly one state for the codes.
       expect(code.match(/useState<readonly string\[\]>/g) ?? []).toHaveLength(1);
+      /*
+       * **NARROWED BY T70, AND THE OLD SHAPE WAS A FILE-SCOPED NEEDLE FOR A ONE-DECLARATION CLAIM.** This
+       * read `.not.toMatch(/useState(<[^>]*>)?\(\s*(false|true)\s*\)/)` - no boolean state ANYWHERE in
+       * the file - and T70 broke it with `useState(false)` for the acknowledgement, a state that has
+       * nothing to do with the empty-codes case and cannot contradict the array. The claim was never "this
+       * screen holds no boolean"; it was "the empty case is not a state of its own". So the needle now
+       * keys on the NAME, which is what makes a declaration the thing this case is about.
+       *
+       * This is the project's recurring defect class, found a third time: a scan that reads something real
+       * and says it about something else (T69's AC8 searched a whole suite for `/recovery/i` and matched
+       * its own prose; T70's own union pin parsed the first `for (const forbidden of [` in T66 and read the
+       * off-origin scan).
+       */
       expect(code, 'the empty case is stored in its own state, which can contradict the array')
-        .not.toMatch(/useState(<[^>]*>)?\(\s*(false|true)\s*\)/);
+        .not.toMatch(/\[\s*\w*(?:[Mm]issing|[Ee]mpty|[Hh]asCodes|[Nn]oCodes)\w*\s*,/);
+      expect(code, 'a setter for the empty case exists, so something can set it independently of the array')
+        .not.toMatch(/setCodesMissing|setMissing|setHasCodes/);
       /*
        * THE WHOLE EXPRESSION IS PINNED, INCLUDING THE STATUS TERM, AND THAT TERM IS WHY THIS IS A SOURCE
        * CLAIM RATHER THAN A BEHAVIOURAL ONE. `codesMissing` is read in exactly one place - inside the
@@ -804,8 +819,12 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       const code = stripComments(await read(SCREEN));
       // `/recovery/i` IS NOT HERE AND CANNOT BE: it is this task's own subject, which is exactly why T66
       // and T67 both carried it and why both dropped it now. What is left is the four later tasks.
+      // TASK 70 REMOVED `/acknowledge/i`, from all three of these scans in one edit. See T66's note:
+      // three lists against one file make the UNION the effective rule, so a needle that leaves one list
+      // and stays in two has not been removed at all. `recoveryCodesRequireAcknowledgement.test.tsx`'s
+      // AC12 is where that union is now stated, applied and pinned row by row.
       for (const forbidden of [
-        /acknowledge/i, /\bdisable\b/i, /regenerate/i, /currentPassword/, /PasswordField/,
+        /\bdisable\b/i, /regenerate/i, /currentPassword/, /PasswordField/,
         /recovery-codes/,
       ]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
@@ -824,32 +843,57 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
      * in both predecessors. It is deliberately a claim about their source, because the alternative -
      * re-asserting their behaviour here - would duplicate two suites that already pass.
      */
-    it('leaves both predecessors still forbidding everything T68 did not take', async () => {
+    /*
+     * **SUPERSEDED BY T70's AC12, AND NARROWED RATHER THAN DELETED.** This case pinned the REMAINDER: that
+     * both predecessors still forbade the three needles T68 did not take. T70 found the stronger version of
+     * the same claim - all three scans read the SAME file with DIFFERENT lists, so the effective rule is
+     * their UNION, which no list states - and `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12 now
+     * states that union, applies it, and pins each of the three lists to its row in both directions.
+     *
+     * What survives here is the half that is about THIS task: the word T68 was allowed to take is gone from
+     * both predecessors, which is the direction that says T68 was really built. The remainder half is
+     * delegated by name so a reader of this file is not left believing nothing watches it.
+     */
+    it('leaves both predecessors no longer forbidding the word T68 took (remainder: T70 AC12)', async () => {
       // COMMENTS STRIPPED, and this case needed it on its first run: both predecessors DISCUSS
-      // `/recovery/i` at length in the comments recording why they dropped it, so the second half below
+      // `/recovery/i` at length in the comments recording why they dropped it, so the check below
       // matched their own explanation rather than their code - the project's "scans must strip comments"
       // failure, in a scan whose whole subject is other files' scans.
       const t66 = stripComments(await read('features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx'));
       const t67 = stripComments(await read('features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx'));
 
-      for (const needle of ['/acknowledge/i', '/\\bdisable\\b/i', '/regenerate/i']) {
-        expect(t66, `T66's scope scan stopped forbidding ${needle}`).toContain(needle);
-        expect(t67, `T67's scope scan stopped forbidding ${needle}`).toContain(needle);
-      }
+      const t70 = await read('features/mfa/recoveryCodesRequireAcknowledgement.test.tsx');
+      expect(t70, 'the suite this case delegates the remainder to no longer pins the predecessors, so a '
+        + 'scope scan could be emptied one needle at a time again')
+        .toMatch(/pins every predecessor to exactly the union, in both directions/);
       // AND THE ONE THEY BOTH GAVE UP IS GONE FROM BOTH, which is the other direction: a predecessor still
       // forbidding `/recovery/i` would mean T68 was never built.
       expect(t66, 'T66 still forbids the word this task exists to render').not.toContain('/recovery/i');
       expect(t67, 'T67 still forbids the word this task exists to render').not.toContain('/recovery/i');
     });
 
-    it('gates completion on nothing, which is T70\'s to add and not T68\'s', async () => {
+    /*
+     * **NARROWED BY T70, NOT DELETED, AND ONLY ONE OF ITS THREE ASSERTIONS STOPPED BEING TRUE.** This case
+     * read "gates completion on nothing, which is T70's to add and not T68's" and asserted no checkbox, no
+     * submit control and a rendered list. T70 built the checkbox, so that line is gone; the other two
+     * survive untouched, and `submitControl` surviving is a small piece of evidence that the design-system
+     * layer's rule 2 does real work - T70's copy control is an `ActionButton`, which sets `type="button"`
+     * INSIDE itself, so it cannot become the submit this case forbids.
+     *
+     * What is left is T68's own claim rather than a statement about T70: **the codes are not themselves
+     * gated.** They render on confirmation with no interaction at all, and nothing must be clicked for
+     * them to appear. T70's gate stands between the visitor and the way ONWARD, never between them and the
+     * codes - and `recoveryCodesRequireAcknowledgement`'s AC4 is where that is asserted from the other
+     * side.
+     */
+    it('renders the codes with no interaction at all, because only the way onward is T70\'s to gate', async () => {
       const { container } = await enrol(codesReply(CODES));
-      // No checkbox, no "I have saved these" control, no second submit. The warning informs; it does not
-      // block. T70 is the task that makes the visitor act on it.
-      expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(list(container), 'nothing rendered, so these claims mean nothing').not.toBeNull();
+      for (const code of CODES) {
+        expect(text(container), `${code} needed an interaction to appear`).toContain(code);
+      }
       expect(submitControl(container), 'a control is still awaiting the visitor after confirmation')
         .toBeNull();
-      expect(list(container), 'nothing rendered, so these absences mean nothing').not.toBeNull();
     });
   });
 });

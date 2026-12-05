@@ -334,6 +334,27 @@ export const en = {
     // read like one. Reporting a failure would be false and would invite a retry that answers 409.
     recoveryCodesMissingMessage: 'Your authenticator app is set up, but we could not show your recovery '
       + 'codes.',
+    // TASK 70's five (R11's last clause). THE LABEL NAMES WHAT IS ACKNOWLEDGED, which is the whole of the
+    // requirement's word 'explicit': 'I understand' would acknowledge a feeling, and understanding is not
+    // saving. This sentence can only be true if the visitor has done the thing the warning above asks for.
+    recoveryCodesAcknowledgeLabel: 'I have saved my recovery codes somewhere I can get to them.',
+    // A VERB AND ITS OBJECT, AND NOT 'Copy to clipboard': where the codes go after the write is the
+    // operating system's business, and naming a destination promises a place this application cannot see.
+    recoveryCodesCopyAction: 'Copy codes',
+    // PAST TENSE, AND IT STOPS THERE. '...to your clipboard' would assert where they went; the clipboard
+    // belongs to the OS the moment the write resolves, and this application can never read it back to
+    // check. Reported because the one action on this screen whose result the visitor cannot see is this
+    // one: the codes stay on screen whether the write succeeded or not.
+    recoveryCodesCopiedMessage: 'Your recovery codes were copied.',
+    // NO BLAME AND NO RETRY. The realistic causes are a permissions policy, a non-secure context and a
+    // browser that never implemented the API - and clicking again fixes none of them. So this names the
+    // alternative instead, which is the same alternative `recoveryCodesWarning` already assumes: the
+    // visitor writes them down.
+    recoveryCodesCopyFailedMessage: 'Your recovery codes were not copied. Write them down instead.',
+    // LABELLED WITH ITS DESTINATION, AND NEVER 'Finish'. The enrollment finished when the server confirmed
+    // it - a control claiming to complete something already complete would invite the visitor to believe
+    // the codes are recoverable afterwards, which is the one belief this screen must not leave them with.
+    accountLinkLabel: 'Go to your account',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

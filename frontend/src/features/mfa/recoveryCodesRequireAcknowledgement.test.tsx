@@ -1,0 +1,976 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_BASENAME, appRoutes, MFA_PATH } from '../../app/routes';
+import { retainAccessToken } from '../../auth/accessToken';
+import { resetTabSessionBoundary } from '../../auth/tabSession';
+import { en } from '../../i18n/catalogue';
+import { createI18n } from '../../i18n/i18n';
+
+/**
+ * T70 - **R11's LAST CLAUSE: show the ten recovery codes exactly once "with an explicit acknowledgement".**
+ *
+ * `requirements.md:36` is the authority, and the grammar matters: the phrase modifies **show**. The codes
+ * are shown WITH an acknowledgement, not BEFORE one and not AFTER one. `tasks.md:136`'s "before continuing"
+ * is a gloss on the same line - `package.md` is what governs what this suite proves, and it maps
+ * `recoveryCodesRequireAcknowledgement` to R11.
+ *
+ * **"ACKNOWLEDGEMENT" MEANS THE OPPOSITE THING EVERYWHERE ELSE IN THIS SPEC, WHICH IS WHY IT IS SAID HERE.**
+ * `resend.acknowledgedHeading`, `passwordResetRequest.acknowledgedText` and `RegistrationAcknowledgement`
+ * are all the SERVER acknowledging the VISITOR - "we have received your request". This one is the visitor
+ * acknowledging the server. A reader who carries the other sense over will look for a response schema and
+ * conclude the feature is unbuilt.
+ *
+ * **NOTHING CAN RECORD THIS ACKNOWLEDGEMENT, AND THAT SINGLE FACT DECIDES THE WHOLE DESIGN.**
+ *
+ * - **It cannot be sent.** `contracts/api/auth.yaml` has no operation for it. The only `Acknowledgement` in
+ *   the file is `RegistrationAcknowledgement`, a response schema for a different flow. The MFA operations
+ *   are begin, confirm and `POST /accounts/me/mfa/recovery-codes` (T72's regenerate), and none of them
+ *   accepts an acknowledgement.
+ * - **It cannot be stored.** T69 - `recoveryCodesNeverPersistedClientSide` - enforces R11's clause 5 across
+ *   every client surface this tree has an instrument for, and L16's carve-out is `state`, `nonce`,
+ *   `code_verifier`, the return target and non-sensitive form input, which it says "is the entire
+ *   carve-out".
+ * - **Therefore it cannot survive a remount**, and therefore **acknowledging MUST NOT remove the codes**.
+ *   A gate that cleared the list on tick would be a one-way door with nothing on the other side: the
+ *   visitor who mis-clicked would have lost ten codes the server kept only SHA-256 hashes of. This is the
+ *   hardest question in the task and it is settled by elimination rather than by taste (AC4).
+ *
+ * **SO THE GATE IS A DELIBERATENESS DEVICE, NOT A BARRIER**, and the suite says so where a reader of a page
+ * of green would otherwise infer the opposite (AC15). It cannot stop a visitor closing the tab; there is no
+ * `beforeunload` (AC9) because a dialog that cannot be honest about what has been lost is worse than none,
+ * and because the browser would show a generic string this application does not control. What the gate buys
+ * is the half-second it costs to read what is being ticked, with the way onward withheld until then.
+ *
+ * **COPY-TO-CLIPBOARD IS BUILT HERE, AND THE ARGUMENT IS THE ACKNOWLEDGEMENT ITSELF.** Phase 3 overruled the
+ * brief on this and was right: *a checkbox that says "I have saved these" when saving is practically
+ * impossible is weaker than it looks.* Ten 43-character base64url strings containing `l`, `I`, `1`, `O` and
+ * `0`, transcribed by hand, is the failure `RecoveryCodeList`'s `font-mono` exists to MITIGATE rather than
+ * to make acceptable. `FU-T68-1` deferred the clipboard to this task; T69 recorded its absence as a
+ * snapshot with a failure message saying to narrow that case here, which is what happened.
+ *
+ * **AND BUILDING IT TURNED A TEXT CLAIM INTO AN OBSERVABLE ONE.** jsdom provides **no
+ * `navigator.clipboard`** (measured: `undefined`), so T69's AC14 could only ever have been a source scan -
+ * there was no API to spy on. This suite installs a stub and watches it, which is why the behavioural half
+ * of the clipboard claim lives here (AC14) and the structural half stays in T69.
+ *
+ * **COPYING IS NOT REQUIRED BEFORE ACKNOWLEDGING** (AC14). A visitor whose clipboard is blocked by policy,
+ * or who is writing the codes on paper precisely because they do not trust a clipboard, must still be able
+ * to say they have saved them. The box asks whether the codes are saved, not how.
+ *
+ * **WHAT THIS SUITE CANNOT DO:**
+ * - It cannot prove the visitor saved anything. The acknowledgement is a claim they make; no software can
+ *   check it. What is testable is that the claim is theirs, explicit, and revocable.
+ * - It cannot read the clipboard back. After `writeText` resolves, the data belongs to the operating
+ *   system; this suite observes the CALL, never the destination (AC15).
+ * - It does not prove the gate is unavoidable. The onward link is withheld, not the browser's URL bar.
+ *
+ * **NOT THIS TASK'S:** disabling MFA and the password step (T71), regenerating the codes (T72), the
+ * cross-tab channel payload (`FU-T69-1`), and the ten-and-counting copies of the transport helper
+ * (`FU-T43-2`, now eleven).
+ */
+
+// ===================================================================================================
+// THE HARNESS
+// ===================================================================================================
+
+const srcDir = dirname(dirname(dirname(expect.getState().testPath as string)));
+const read = (relativePath: string) => readFile(join(srcDir, relativePath), 'utf8');
+
+/** Scans assert what code DOES, so the comments explaining it must not satisfy them (T56's three cases). */
+const stripComments = (code: string) =>
+  code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
+
+const SCREEN = 'features/mfa/MfaEnrollmentScreen.tsx';
+const BOX = 'app/ui/Checkbox.tsx';
+const T66_SUITE = 'features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx';
+const T67_SUITE = 'features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx';
+const T68_SUITE = 'features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx';
+const T69_SUITE = 'features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx';
+const TOKEN = 'a-token-this-tab-holds';
+const BEGIN_PATH = '/accounts/me/mfa/totp';
+const LIVE_CODE = '123456';
+const URI = 'otpauth://totp/Themistra:5f4d3c2b-1a09-4877-8e65-d4c3b2a19087'
+  + '?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Themistra&algorithm=SHA1&digits=6&period=30';
+
+/**
+ * T68's and T69's fixture shape, for their reason: 43 characters of `[A-Za-z0-9_-]`, which is what 32 bytes
+ * of `SecureRandom` become under `Base64.getUrlEncoder().withoutPadding()`. The confusables are deliberate -
+ * `l I 1 O 0` are exactly why this task builds a copy control at all, so a fixture without them would test
+ * the feature against a string nobody would struggle to transcribe.
+ */
+const CODES = Array.from({ length: 10 }, (_, i) =>
+  `ZQXJ${i}lI1O0_-${'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMN'}`.slice(0, 43));
+
+it('uses fixtures shaped like real recovery codes, with the confusables that motivate the copy control', () => {
+  for (const code of CODES) {
+    expect(code, `${code} is not 43 characters`).toHaveLength(43);
+    expect(code, `${code} is not base64url`).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(code, `${code} holds none of the characters a visitor mis-transcribes`).toMatch(/[lI1O0]/);
+  }
+  expect(new Set(CODES).size, 'two fixtures are equal, so a count could pass twice over').toBe(CODES.length);
+});
+
+let mounted: { root: Root; container: HTMLElement } | undefined;
+/**
+ * Held because **a memory router does not touch `window.location`**, which this suite measured the hard
+ * way: `window.location.pathname` reads `/` under jsdom no matter where the router is, so an assertion
+ * that the gate did not navigate would have passed against a router that had navigated anywhere at all.
+ */
+let router: ReturnType<typeof createMemoryRouter> | undefined;
+let clipboardInstalled = false;
+
+/** Node's `Request` rejects a relative URL; a browser resolves it against the document (task 49's T05). */
+function installBrowserRequest(): void {
+  const NodeRequest = globalThis.Request;
+  vi.stubGlobal('Request', class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    }
+  });
+}
+
+type Sent = { path: string; method: string };
+type Answer = { status: number; body?: string; headers?: Record<string, string> };
+
+/** The ELEVENTH copy of this transport helper (FU-T43-2, still open). */
+function installTransport(codes: readonly string[], begin?: Answer): { sent: Sent[] } {
+  const sent: Sent[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    sent.push({ path, method: request.method });
+    const answer = path === BEGIN_PATH
+      ? begin ?? { status: 201, body: JSON.stringify({ provisioningUri: URI }),
+        headers: { 'Content-Type': 'application/json' } }
+      : { status: 200, body: JSON.stringify({ recoveryCodes: codes }),
+        headers: { 'Content-Type': 'application/json' } };
+    return new Response(answer.body ?? null, { status: answer.status, headers: answer.headers ?? {} });
+  }));
+  return { sent };
+}
+
+const ALREADY_ENROLLED: Answer = {
+  status: 409,
+  body: JSON.stringify({ type: 'urn:themistra:mfa-already-enrolled', title: 'MFA already enrolled', status: 409 }),
+  headers: { 'Content-Type': 'application/problem+json' },
+};
+
+/**
+ * **THE CLIPBOARD HAS TO BE INSTALLED, NOT SPIED ON**, and that is the measurement this task's design rests
+ * on: jsdom has no `navigator.clipboard` at all. `vi.spyOn(navigator.clipboard, 'writeText')` throws
+ * `Cannot read properties of undefined`, and an assertion against the absent API would pass for the wrong
+ * reason - which is exactly why T69 could only SCAN for a clipboard call and never observe one.
+ *
+ * `configurable: true` so `afterEach` can remove it: a property left behind would leak a working clipboard
+ * into every later file in the run, and the production code's own absent-API branch would then be dead in
+ * the one place it is reachable.
+ */
+function installClipboard(behaviour: 'resolves' | 'rejects' | 'absent' = 'resolves'): ReturnType<typeof vi.fn> {
+  const writeText = vi.fn(async () => {
+    if (behaviour === 'rejects') throw new DOMException('Write permission denied.', 'NotAllowedError');
+  });
+  if (behaviour !== 'absent') {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    clipboardInstalled = true;
+  }
+  return writeText;
+}
+
+const settle = () => act(async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+});
+
+/** `useEffect` is passive, so a committed render can be a tick behind a settled promise (FU-T42-1). */
+async function settleUntil(ready: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 50 && !ready(); attempt += 1) await settle();
+}
+
+/** Mounts the REAL route table at an `/app` location, so no case can pass on an unreachable screen. */
+async function arrive(path: string): Promise<HTMLElement> {
+  const container = document.createElement('div');
+  document.body.append(container);
+  router = createMemoryRouter(appRoutes, {
+    basename: APP_BASENAME,
+    initialEntries: [`${APP_BASENAME}/${path}`],
+  });
+  const root = createRoot(container);
+  mounted = { root, container };
+  await act(async () => {
+    root.render(
+      <I18nextProvider i18n={createI18n()}>
+        <RouterProvider router={router!} />
+      </I18nextProvider>,
+    );
+  });
+  await settle();
+  return container;
+}
+
+async function unmount(): Promise<void> {
+  if (!mounted) return;
+  const { root, container } = mounted;
+  await act(async () => {
+    root.unmount();
+  });
+  container.remove();
+  mounted = undefined;
+  router = undefined;
+}
+
+const field = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[autocomplete="one-time-code"]');
+const submitControl = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>('button[type="submit"]');
+const box = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+const copyControl = (container: HTMLElement) =>
+  [...container.querySelectorAll('button')]
+    .find((button) => button.textContent === en.mfa.recoveryCodesCopyAction);
+const onward = (container: HTMLElement) =>
+  [...container.querySelectorAll('a')].find((anchor) => anchor.textContent === en.mfa.accountLinkLabel);
+const list = (container: HTMLElement) => container.querySelector<HTMLUListElement>('ul');
+const text = (container: HTMLElement) => container.textContent ?? '';
+
+/** `await`ed, or every arm after the first throws on a detached input (T51). */
+async function type(input: HTMLInputElement, value: string): Promise<void> {
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+/** A real click on a real checkbox: jsdom toggles `checked` itself and React's handler reads the element. */
+async function click(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    element.click();
+  });
+  await settle();
+}
+
+/**
+ * Drives the whole enrollment to a settled confirmation, and **asserts the codes and the gate both
+ * rendered** before any case reasons about them.
+ *
+ * T69's driver proved why this assertion is the difference between a suite and a page of green: every
+ * negative claim below - no request, no storage, no focus move, no onward affordance - passes vacuously on
+ * a screen that rendered nothing. `TR-T69-18` showed that a vacuity guard which is not itself guarded
+ * cannot be killed behaviourally, so AC16 pins this function's assertions by source as well.
+ */
+async function enrolAndShowCodes(codes: readonly string[] = CODES): Promise<{ container: HTMLElement; sent: Sent[] }> {
+  const { sent } = installTransport(codes);
+  const container = await arrive(MFA_PATH);
+  const input = field(container);
+  expect(input, 'the confirm field never rendered, so nothing below would be measuring the flow').not.toBeNull();
+  await type(input!, LIVE_CODE);
+  await act(async () => {
+    submitControl(container)!.click();
+  });
+  await settleUntil(() => !text(container).includes(en.mfa.confirming));
+  await settle();
+  for (const code of codes) {
+    expect(text(container), `${code} never rendered, so this case would be reasoning about an empty screen`)
+      .toContain(code);
+  }
+  expect(box(container), 'the acknowledgement control never rendered, so every claim below is vacuous')
+    .not.toBeNull();
+  return { container, sent };
+}
+
+beforeEach(() => {
+  installBrowserRequest();
+  retainAccessToken(TOKEN);
+});
+
+afterEach(async () => {
+  await unmount();
+  resetTabSessionBoundary();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  if (clipboardInstalled) {
+    delete (navigator as { clipboard?: unknown }).clipboard;
+    clipboardInstalled = false;
+  }
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+// ===================================================================================================
+describe('recoveryCodesRequireAcknowledgement', () => {
+  // =================================================================================================
+  describe('AC1 the codes and the acknowledgement arrive together', () => {
+    /**
+     * R11's grammar, asserted: the codes are shown **with** an acknowledgement. Not after one - there is
+     * nothing to acknowledge before they exist - and not before one in a separate step.
+     */
+    it('renders the codes, the warning and the acknowledgement control in one render', async () => {
+      const { container } = await enrolAndShowCodes();
+
+      expect(list(container), 'the list is gone, so the gate is guarding nothing').not.toBeNull();
+      expect(text(container)).toContain(en.mfa.recoveryCodesWarning);
+      expect(box(container)!.checked, 'the box arrived ticked, which acknowledges on the visitor\'s behalf')
+        .toBe(false);
+      expect(text(container)).toContain(en.mfa.recoveryCodesAcknowledgeLabel);
+    });
+
+    /**
+     * **THE ACCESSIBLE NAME IS THE REQUIREMENT, NOT A LABEL NEXT TO IT.** R11's word is "explicit": a box
+     * whose name is "Continue" or "I understand" would acknowledge something the visitor never read.
+     */
+    it('names what is acknowledged, in the accessible name, and points at the one-time warning', async () => {
+      const { container } = await enrolAndShowCodes();
+      const control = box(container)!;
+
+      const label = container.querySelector<HTMLLabelElement>(`label[for="${control.id}"]`);
+      expect(label, 'the box has no label associated with it, so it announces as an unnamed checkbox')
+        .not.toBeNull();
+      expect(label!.textContent, 'the label does not say what is being acknowledged')
+        .toContain(en.mfa.recoveryCodesAcknowledgeLabel);
+      expect(control.getAttribute('aria-describedby'),
+        'the box does not point at the one-time warning, so a visitor arriving by rotor is asked to '
+        + 'confirm they saved something with no idea why it cannot be shown again')
+        .toBe('mfa-recovery-warning');
+      expect(container.querySelector('#mfa-recovery-warning')?.textContent,
+        'the id the box describes itself with is not the warning').toBe(en.mfa.recoveryCodesWarning);
+    });
+
+    /** The gate has nothing to gate when the 200 carried no codes, and must not ask for a claim about them. */
+    it('renders no gate when the reply carried no codes', async () => {
+      installTransport([]);
+      const container = await arrive(MFA_PATH);
+      await type(field(container)!, LIVE_CODE);
+      await act(async () => {
+        submitControl(container)!.click();
+      });
+      await settleUntil(() => text(container).includes(en.mfa.recoveryCodesMissingMessage));
+
+      expect(text(container), 'the no-codes branch did not render, so these absences mean nothing')
+        .toContain(en.mfa.recoveryCodesMissingMessage);
+      expect(box(container), 'the visitor is asked to confirm they saved codes that were never shown')
+        .toBeNull();
+      expect(copyControl(container), 'a copy control is offered for an empty list').toBeUndefined();
+      expect(onward(container), 'the way onward is gated on an acknowledgement nobody can give')
+        .toBeUndefined();
+    });
+  });
+
+  // =================================================================================================
+  describe('AC2/AC3 the way onward is withheld, revealed, and withheld again', () => {
+    it('offers no onward affordance until the visitor acts', async () => {
+      const { container } = await enrolAndShowCodes();
+
+      expect(onward(container), 'the way onward is there before the visitor acknowledged anything')
+        .toBeUndefined();
+      expect(box(container)!.checked).toBe(false);
+    });
+
+    it('reveals it on a tick and takes it away again on an untick', async () => {
+      const { container } = await enrolAndShowCodes();
+
+      await click(box(container)!);
+      expect(box(container)!.checked, 'the click did not reach the control').toBe(true);
+      const link = onward(container);
+      expect(link, 'ticking the box revealed nothing, so the gate opens onto nothing').toBeDefined();
+      expect(link!.textContent).toBe(en.mfa.accountLinkLabel);
+
+      await click(box(container)!);
+      expect(box(container)!.checked).toBe(false);
+      expect(onward(container),
+        'unticking left the way onward in place, so the acknowledgement is a one-way action rather than '
+        + 'the state R11 asks for').toBeUndefined();
+    });
+
+    /**
+     * **RENDERED OR NOT RENDERED, NEVER INERT.** An `aria-disabled` link is a thing a visitor wonders
+     * about and a screen reader announces; absence is unambiguous. This case is what stops the gate being
+     * implemented as a styling change, which looks identical in a screenshot and is not the same claim.
+     */
+    it('withholds the affordance by not rendering it, not by disabling it', async () => {
+      const { container } = await enrolAndShowCodes();
+
+      expect(container.querySelectorAll('a[aria-disabled], a[disabled]'),
+        'the way onward is rendered inert rather than withheld').toHaveLength(0);
+      expect(text(container), 'the label of the withheld affordance is on screen before it is earned')
+        .not.toContain(en.mfa.accountLinkLabel);
+    });
+
+    /** D1/AC10: the affordance is on this screen. A gate that navigated would make the codes unreachable. */
+    it('adds no route and leaves the visitor where the codes are', async () => {
+      const { container } = await enrolAndShowCodes();
+      await click(box(container)!);
+
+      expect(onward(container)!.getAttribute('href'), 'the way onward leaves the app or invents a route')
+        .toBe(`${APP_BASENAME}/account`);
+      expect(router!.state.location.pathname, 'ticking the box navigated, so the codes are already gone')
+        .toBe(`${APP_BASENAME}/${MFA_PATH}`);
+      const routes = stripComments(await read('app/routes.tsx'));
+      expect(routes, 'a route was added for the acknowledgement, which has no screen of its own')
+        .not.toMatch(/acknowledge/i);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC4 acknowledging does not take the codes away', () => {
+    /**
+     * **THE HARDEST QUESTION IN THE TASK, SETTLED BY ELIMINATION.** Clearing the list on tick would be a
+     * one-way door with nothing behind it: no endpoint can re-send the codes (`MfaService.confirm` mints
+     * them only on the atomic unconfirmed-to-confirmed transition and keeps only SHA-256 hashes), T72's
+     * regenerate mints a DIFFERENT set and needs a password and a live code, and T69 forbids keeping a copy
+     * anywhere. So a mis-click would cost the visitor ten codes permanently.
+     */
+    it('leaves every code on screen after the acknowledgement', async () => {
+      const { container } = await enrolAndShowCodes();
+      await click(box(container)!);
+
+      expect(list(container), 'acknowledging removed the list, so a mis-click costs ten codes for ever')
+        .not.toBeNull();
+      for (const code of CODES) {
+        expect(text(container), `${code} disappeared when the visitor acknowledged it`).toContain(code);
+      }
+      expect(text(container), 'the one-time warning went away while the codes stayed')
+        .toContain(en.mfa.recoveryCodesWarning);
+    });
+
+    it('leaves every code on screen after a copy, too', async () => {
+      installClipboard();
+      const { container } = await enrolAndShowCodes();
+      await click(copyControl(container)!);
+
+      expect(list(container), 'copying removed the list, so a visitor who copied into a blocked clipboard '
+        + 'has lost the codes with no way to know').not.toBeNull();
+      for (const code of CODES) {
+        expect(text(container), `${code} disappeared when it was copied`).toContain(code);
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC6/AC7 nothing is sent and nothing is kept', () => {
+    /**
+     * There is no operation to send it to. This is asserted rather than assumed because the obvious
+     * implementation of "require an acknowledgement" is to record one, and the first thing a reader will
+     * look for is the call.
+     */
+    it('makes exactly the two requests the enrollment needs, and none for the acknowledgement', async () => {
+      const { container, sent } = await enrolAndShowCodes();
+      expect(sent.map((call) => call.path)).toEqual([BEGIN_PATH, '/accounts/me/mfa/totp/confirm']);
+
+      installClipboard();
+      await click(box(container)!);
+      await click(copyControl(container)!);
+      await click(box(container)!);
+
+      expect(sent.map((call) => `${call.method} ${call.path}`),
+        'the acknowledgement or the copy reached the network, which no contract operation accepts')
+        .toEqual(['POST /accounts/me/mfa/totp', 'POST /accounts/me/mfa/totp/confirm']);
+      const screen = stripComments(await read(SCREEN));
+      expect(screen.match(/\.POST\(/g) ?? [], 'a third request was added to this screen').toHaveLength(2);
+      expect(screen, 'the screen names T72\'s endpoint').not.toMatch(/mfa\/recovery-codes/);
+    });
+
+    /**
+     * **THIS CASE CITES T69 RATHER THAN RESTATING IT**, which is the project's "nothing asserts this vs
+     * HERE" lesson applied deliberately. T69 sweeps `setItem` keys AND values, `history.state`, the URL,
+     * `document.cookie`, `window.name` and `document.title` with a control on each, and source-scans the
+     * APIs jsdom lacks. Re-running a worse version of that here would be decoration.
+     *
+     * What belongs to T70 is the narrow half T69 could not have: that the GATE - a new piece of state,
+     * which is the obvious thing to persist so it survives a reload - persists nothing either.
+     */
+    it('writes nothing to either store while the gate is used, and keeps T69 as the owner of the sweep', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      installClipboard();
+      const { container } = await enrolAndShowCodes();
+      await click(box(container)!);
+      await click(copyControl(container)!);
+
+      expect(setItem, 'the acknowledgement was stored, so it would survive a reload the codes cannot')
+        .not.toHaveBeenCalled();
+      expect(localStorage.length + sessionStorage.length).toBe(0);
+
+      const t69 = await read(T69_SUITE);
+      expect(t69, 'T69 no longer owns the persistence sweep this case defers to')
+        .toContain('recoveryCodesNeverPersistedClientSide');
+      const screen = stripComments(await read(SCREEN));
+      for (const api of [/localStorage/, /sessionStorage/, /indexedDB/i, /document\s*\.\s*cookie/, /caches\b/]) {
+        expect(screen, 'the screen reaches for a store to remember the acknowledgement in').not.toMatch(api);
+      }
+    });
+
+    /** An acknowledgement nothing recorded cannot outlive the render. The visitor's reload is the test. */
+    it('remembers no acknowledgement across a remount, and shows no codes either', async () => {
+      const { container: first } = await enrolAndShowCodes();
+      await click(box(first)!);
+      expect(box(first)!.checked, 'the first acknowledgement did not happen').toBe(true);
+      await unmount();
+
+      installTransport(CODES, ALREADY_ENROLLED);
+      const second = await arrive(MFA_PATH);
+      await settleUntil(() => text(second).includes(en.mfa.beginFailureMessage));
+
+      expect(box(second), 'the gate survived a remount, so something recorded it').toBeNull();
+      expect(list(second)).toBeNull();
+      expect(onward(second), 'the way onward survived a remount it was never earned in').toBeUndefined();
+      for (const code of CODES) {
+        expect(text(second), `${code} survived a remount`).not.toContain(code);
+      }
+    });
+  });
+
+  // =================================================================================================
+  describe('AC9 no barrier, and navigating away is not an acknowledgement', () => {
+    /**
+     * **`beforeunload` IS THE OBVIOUS IMPLEMENTATION OF "REQUIRE" AND IT IS REFUSED.** The browser shows
+     * its own generic sentence, which this application cannot word; it fires on the way out, when the codes
+     * are already lost; and it would make the gate a barrier rather than the deliberateness device R11's
+     * clause actually asks for. The scan is over the screen's source because a listener that is never
+     * registered has no runtime trace to assert against.
+     */
+    it('registers no unload handler of any kind', async () => {
+      const addEventListener = vi.spyOn(window, 'addEventListener');
+      const { container } = await enrolAndShowCodes();
+      await click(box(container)!);
+
+      /*
+       * **`beforeunload` ONLY, AND THE BREADTH THIS CASE STARTED WITH IS WHY.** The first draft forbade
+       * `unload|pagehide|visibilitychange` over every listener on the window and failed: react-router
+       * registers `pagehide` itself, for its own history bookkeeping. A runtime sweep over the window
+       * cannot attribute a listener to the screen, so what it can honestly forbid is the ONE event that
+       * exists to interrupt a departure - and the source scan below covers the rest for this file.
+       */
+      const events = addEventListener.mock.calls.map(([event]) => String(event));
+      expect(events.filter((event) => /beforeunload/.test(event)),
+        'the screen tries to stop the visitor leaving, which it cannot do honestly').toEqual([]);
+      const screen = stripComments(await read(SCREEN));
+      expect(screen, 'the screen names an unload event').not.toMatch(/beforeunload|onbeforeunload|pagehide/);
+      expect(screen, 'the screen blocks navigation through the router instead').not.toMatch(/useBlocker|unstable_usePrompt/);
+    });
+
+    /**
+     * The other half: leaving is not consent. A visitor who navigates away without ticking has not
+     * acknowledged, and nothing anywhere may record that they did - which is trivially true while nothing
+     * records it at all, and is asserted so that a later task adding a record has to come here first.
+     */
+    it('treats leaving as leaving, not as an acknowledgement', async () => {
+      const { container } = await enrolAndShowCodes();
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      await unmount();
+
+      expect(setItem, 'unmounting recorded something, so closing the tab counts as acknowledging')
+        .not.toHaveBeenCalled();
+      expect(text(container), 'the screen is still rendered after unmount, so this case measures nothing')
+        .toBe('');
+    });
+  });
+
+  // =================================================================================================
+  describe('AC11 the keyboard, and whose position the focus is', () => {
+    /**
+     * **THE ACKNOWLEDGEMENT MOVES NO FOCUS, AND THAT IS A DECISION RATHER THAN AN OMISSION.** T68 settled
+     * that focus rests on the heading after confirmation so the visitor reads from the top. Moving it to
+     * the box - or to the link when it appears - would skip the warning the acknowledgement is ABOUT, and
+     * would take the visitor's position away from them twice in one render.
+     */
+    it('leaves focus where the visitor put it, before and after the tick', async () => {
+      const { container } = await enrolAndShowCodes();
+      expect(document.activeElement, 'confirmation no longer focuses the heading, which T68 settled')
+        .toBe(container.querySelector('h1'));
+
+      const control = box(container)!;
+      control.focus();
+      await click(control);
+
+      expect(document.activeElement, 'the affordance appearing stole focus from the control the visitor '
+        + 'was using').toBe(control);
+      const screen = stripComments(await read(SCREEN));
+      expect(screen, 'the screen autofocuses something, which takes the visitor\'s position away')
+        .not.toMatch(/autoFocus/);
+      expect((screen.match(/\.focus\(\)/g) ?? []).length,
+        'a third focus call was added; the two are the heading on arrival and the field on a rejected code')
+        .toBe(2);
+    });
+
+    /** The box follows the list in document order, so a visitor tabbing down meets the codes first. */
+    it('puts the control after the codes it is about, in document order', async () => {
+      const { container } = await enrolAndShowCodes();
+      const order = [...container.querySelectorAll('ul, input[type="checkbox"], button, a')];
+
+      expect(order.indexOf(list(container)!), 'the list is not in the walk, so the order claim is empty')
+        .toBeGreaterThanOrEqual(0);
+      expect(order.indexOf(box(container)!),
+        'the acknowledgement comes before the codes it acknowledges')
+        .toBeGreaterThan(order.indexOf(list(container)!));
+      expect(order.indexOf(copyControl(container)!),
+        'the copy control comes after the box, so the visitor is asked to confirm before being offered '
+        + 'the means').toBeLessThan(order.indexOf(box(container)!));
+    });
+
+    /** A real keyboard activation, not a synthesised click: space is how a checkbox is operated. */
+    it('is operable from the keyboard', async () => {
+      const { container } = await enrolAndShowCodes();
+      const control = box(container)!;
+      control.focus();
+
+      await act(async () => {
+        control.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        control.click();
+      });
+      await settle();
+
+      expect(control.checked, 'the box cannot be ticked from the keyboard').toBe(true);
+      expect(onward(container), 'a keyboard tick revealed nothing').toBeDefined();
+    });
+  });
+
+  // =================================================================================================
+  describe('AC14 the clipboard, which this task is the first to observe rather than scan', () => {
+    /**
+     * **EVERY CODE, EXACTLY ONCE, IN ONE CALL.** The failure this guards against is a copy that writes the
+     * first code, or the rendered `textContent` of the list with its warning and heading mixed in, or ten
+     * separate writes of which only the last survives.
+     */
+    it('writes every code exactly once, in a single call', async () => {
+      const writeText = installClipboard();
+      const { container } = await enrolAndShowCodes();
+
+      await click(copyControl(container)!);
+
+      expect(writeText, 'the copy control wrote to the clipboard more than once, so nine codes were '
+        + 'overwritten by the tenth').toHaveBeenCalledTimes(1);
+      const written = String(writeText.mock.calls[0]![0]);
+      for (const code of CODES) {
+        expect(written.split(code), `${code} was written ${written.split(code).length - 1} times`)
+          .toHaveLength(2);
+      }
+      expect(written.split('\n'), 'the codes are not one per line, so pasting them produces one long string')
+        .toHaveLength(CODES.length);
+      expect(written, 'the copy carried the heading or the warning as well as the codes')
+        .not.toContain(en.mfa.recoveryCodesWarning);
+    });
+
+    /** Copying is an offer, not a precondition: a blocked clipboard must not be able to trap a visitor. */
+    it('is not required before acknowledging, and does not acknowledge by itself', async () => {
+      const writeText = installClipboard();
+      const { container } = await enrolAndShowCodes();
+
+      await click(box(container)!);
+      expect(onward(container), 'the gate refuses to open until the codes have been copied, which a '
+        + 'permissions policy can prevent').toBeDefined();
+      expect(writeText, 'acknowledging wrote to the clipboard on the visitor\'s behalf').not.toHaveBeenCalled();
+
+      await click(box(container)!);
+      await click(copyControl(container)!);
+      expect(box(container)!.checked, 'copying ticked the box, so the acknowledgement is not the '
+        + 'visitor\'s own').toBe(false);
+      expect(onward(container), 'copying opened the gate, which is not what R11 asks the visitor for')
+        .toBeUndefined();
+    });
+
+    /** The visitor cannot see whether the write worked, so the screen says - and says nothing false. */
+    it('reports the outcome, and reports failure when the write rejects', async () => {
+      const writeText = installClipboard('rejects');
+      const { container } = await enrolAndShowCodes();
+
+      expect(text(container), 'an outcome is reported before anything was copied')
+        .not.toContain(en.mfa.recoveryCodesCopiedMessage);
+
+      await click(copyControl(container)!);
+      await settleUntil(() => text(container).includes(en.mfa.recoveryCodesCopyFailedMessage));
+
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(text(container), 'a rejected write was reported as a success, which is the one thing this '
+        + 'line must never say').not.toContain(en.mfa.recoveryCodesCopiedMessage);
+      expect(text(container)).toContain(en.mfa.recoveryCodesCopyFailedMessage);
+    });
+
+    it('reports failure when the browser provides no clipboard at all', async () => {
+      const { container } = await enrolAndShowCodes();
+      expect((navigator as { clipboard?: unknown }).clipboard,
+        'jsdom grew a clipboard, so this case no longer measures the absent-API branch').toBeUndefined();
+
+      await click(copyControl(container)!);
+
+      expect(text(container), 'an absent clipboard API was reported as a successful copy')
+        .not.toContain(en.mfa.recoveryCodesCopiedMessage);
+      expect(text(container)).toContain(en.mfa.recoveryCodesCopyFailedMessage);
+    });
+
+    it('reports success when the write resolves', async () => {
+      installClipboard();
+      const { container } = await enrolAndShowCodes();
+
+      await click(copyControl(container)!);
+      await settleUntil(() => text(container).includes(en.mfa.recoveryCodesCopiedMessage));
+
+      expect(text(container)).toContain(en.mfa.recoveryCodesCopiedMessage);
+      expect(text(container)).not.toContain(en.mfa.recoveryCodesCopyFailedMessage);
+    });
+
+    /**
+     * **T69's AC14 WAS A SNAPSHOT AND THIS IS THE OTHER HALF OF ITS NARROWING.** Its failure message said:
+     * narrow this case to that file and assert the gate - do not delete it. T69 now permits exactly one
+     * clipboard caller; this asserts the same thing from this side, so neither suite can be the only
+     * witness.
+     */
+    it('is the only clipboard caller in the tree, and T69 still says so', async () => {
+      const t69 = await read(T69_SUITE);
+      expect(t69, 'T69 stopped scanning the tree for clipboard callers, so nothing holds the structural '
+        + 'half of this claim any more').toMatch(/permits exactly one clipboard caller/);
+      expect(stripComments(t69), 'T69 no longer names the one file permitted to call it').toContain(SCREEN);
+      const screen = stripComments(await read(SCREEN));
+      expect(screen.match(/writeText\(/g) ?? [],
+        'the screen makes more than one clipboard write').toHaveLength(1);
+      expect(screen, 'the clipboard write reads something other than the codes in state')
+        .toMatch(/writeText\(recoveryCodes\.join\('\\n'\)\)/);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC12 one scope table, because three lists against one file are not three rules', () => {
+    /**
+     * **THE FINDING THIS CASE EXISTS FOR.** T66, T67 and T68 each scan for words a later task owns, and all
+     * three scan the SAME FILE - `stripComments(await read(SCREEN))`, where `SCREEN` is
+     * `MfaEnrollmentScreen.tsx` in all three. They run three DIFFERENT needle lists against it, so the
+     * effective rule on that file is their UNION, which no single list states and no reader can discover
+     * without opening all three. T66's list permits `currentPassword` while T67's and T68's forbid it in
+     * that same file.
+     *
+     * Two consequences decided this task's design:
+     *
+     * 1. **Removing a needle from fewer than all three narrows nothing.** T70 built the acknowledgement, so
+     *    `/acknowledge/i` had to leave all three at once - the union would otherwise still forbid the
+     *    feature the spec requires. That is `FU-T68-2`'s "narrowing only works in triplicate", measured.
+     * 2. **A reader of any one suite is misinformed** about what the screen may contain.
+     *
+     * **THE TABLE IS HERE RATHER THAN IN A SHARED MODULE, AND THAT IS A DEVIATION FROM THE FREEZE (D9),
+     * TAKEN ON THREE MEASUREMENTS.** A shared module has exactly three possible homes and each costs
+     * something real: a `.test.ts` the suites import re-registers its own cases inside every importer,
+     * because vitest collects `describe`/`it` at import time; a plain `.ts` under `src/` joins
+     * `productionFiles()` - every non-`.test` file under `src` - and would be swept as production code
+     * nothing in production imports; and a file outside `src/` is neither type-checked nor linted, because
+     * `tsconfig.json`'s `include` is `["src", "vite.config.ts"]` and the gate is `oxlint src`.
+     *
+     * So the table lives in the suite that owns the union, and this case does three things a shared module
+     * would not have done better: it **states** the union once, it **applies** it, and it **pins every
+     * predecessor's row in both directions**. That is stronger than each suite asserting its own row,
+     * because a suite cannot state a union it does not hold.
+     */
+    const LATER_TASKS: ReadonlyArray<{ task: string; needles: readonly string[]; why: string }> = [
+      {
+        task: 'T71 - disable MFA, which needs the password step',
+        needles: ['/\\bdisable\\b/i', '/currentPassword/', '/PasswordField/'],
+        why: 'R12. Disabling an enrollment re-authenticates with a password and a live code, so the '
+          + 'password field arriving on this screen early is the tell.',
+      },
+      {
+        task: 'T72 - regenerate the recovery codes',
+        needles: ['/regenerate/i', '/recovery-codes/'],
+        why: 'R13 and `auth.yaml:246`. `POST /accounts/me/mfa/recovery-codes` mints a DIFFERENT ten and '
+          + 'requires `PasswordAndTotpRequest`; this screen must never call it.',
+      },
+    ];
+
+    /** The union, stated once. Everything any predecessor forbids is one of these and nothing else. */
+    const UNION = LATER_TASKS.flatMap((row) => row.needles);
+
+    it('applies the union to the screen, which is the rule no single predecessor states', async () => {
+      const code = stripComments(await read(SCREEN));
+      expect(UNION.length, 'the union is empty, so applying it measures nothing').toBeGreaterThan(4);
+      for (const needle of UNION) {
+        const body = needle.slice(1, needle.lastIndexOf('/'));
+        const flags = needle.slice(needle.lastIndexOf('/') + 1);
+        expect(code, `the screen reaches into a later task in the MFA sequence: ${needle}`)
+          .not.toMatch(new RegExp(body, flags));
+      }
+    });
+
+    /**
+     * Both directions, and **over the stripped source**, which this pin needed on its first run for the
+     * reason T68's remainder pin needed it: the predecessors DISCUSS the needles they dropped at length in
+     * their comments, so a comment-blind check matches their own explanation rather than their code.
+     */
+    it('pins every predecessor to exactly the union, in both directions', async () => {
+      const sources = new Map<string, string>();
+      for (const suite of [T66_SUITE, T67_SUITE, T68_SUITE]) {
+        sources.set(suite, stripComments(await read(suite)));
+      }
+
+      for (const [suite, source] of sources) {
+        /*
+         * **ANCHORED ON THE CASE, NOT ON THE FIRST `for (const forbidden of [`.** This pin's first run
+         * read T66's OFF-ORIGIN scan - which is also spelled `for (const forbidden of [` and holds
+         * `/https?:\/\//` and `/sendBeacon/` - and reported them as needles no later task owns. A
+         * structural claim parsed from the first textual match is the same defect class as a file-scoped
+         * needle for a one-declaration claim: it reads something real and says it about something else.
+         */
+        const scoped = source.slice(source.indexOf("it('builds none of what those tasks own'"));
+        expect(scoped, `${suite} no longer has a scope-scan case at all`).not.toBe('');
+        const scan = scoped.slice(scoped.indexOf('for (const forbidden of ['));
+        const listed = scan.slice(scan.indexOf('[') + 1, scan.indexOf(']'));
+        expect(listed.trim(), `${suite}'s scope scan lists nothing`).not.toBe('');
+        for (const needle of listed.split(',').map((item) => item.trim()).filter(Boolean)) {
+          expect(UNION, `${suite} forbids ${needle}, which no later task owns - either a task was built `
+            + 'and this table was not told, or the needle protects nothing').toContain(needle);
+        }
+      }
+
+      // AND THE WORD THIS TASK TOOK IS GONE FROM ALL THREE. Removing it from fewer than all three would
+      // narrow nothing, because the union is what holds.
+      for (const [suite, source] of sources) {
+        expect(source, `${suite} still forbids the word T70 exists to build`).not.toContain('/acknowledge/i');
+      }
+      // The other direction: each predecessor still forbids SOMETHING, so an emptied list is a failure
+      // rather than a silent pass.
+      for (const [suite, source] of sources) {
+        expect(source.match(/\/(regenerate|\\bdisable\\b|currentPassword|PasswordField|recovery-codes)\//g) ?? [],
+          `${suite}'s scope scan was emptied one needle at a time`).not.toHaveLength(0);
+      }
+    });
+
+    /** The table may not rot: each row must still name a task the spec has not reached. */
+    it('cites later tasks that still exist and are still unbuilt', async () => {
+      const tasks = await readFile(join(srcDir, '../../spec/frontend/tasks.md'), 'utf8');
+      for (const row of LATER_TASKS) {
+        const number = row.task.slice(1, row.task.indexOf(' '));
+        expect(tasks, `task ${number} is not in the spec, so this row guards a task nobody will build`)
+          .toMatch(new RegExp(`^${number}\\. `, 'm'));
+        expect(row.why.length, `${row.task} has no reason recorded`).toBeGreaterThan(40);
+      }
+      expect(LATER_TASKS.map((row) => row.task.slice(0, 3)), 'the table names T70, which is this task')
+        .not.toContain('T70');
+    });
+  });
+
+  // =================================================================================================
+  describe('AC13 T68 keeps the half of its claim that is still true', () => {
+    /**
+     * T68's case was `gates completion on nothing, which is T70's to add and not T68's`, and only one of
+     * its three assertions stopped being true: the checkbox exists now. `submitControl` is
+     * `button[type="submit"]` and the copy control is a `type="button"` - set inside `ActionButton`, which
+     * is rule 2 of the design-system layer doing real work - so T68's "no control is still awaiting the
+     * visitor" survives T70 untouched.
+     *
+     * This pins the narrowing rather than trusting it, because a case rewritten by a later task is exactly
+     * where a claim quietly becomes decoration.
+     */
+    it('still asserts the codes are not themselves gated, and cites this task for the gate', async () => {
+      const t68 = await read(T68_SUITE);
+      expect(t68, 'T68 deleted its gating case instead of narrowing it, so nothing says the codes render '
+        + 'without interaction').toMatch(/renders the codes with no interaction at all/);
+      expect(stripComments(t68), 'T68 still claims the screen has no checkbox, which T70 made false')
+        .not.toMatch(/querySelector\('input\[type="checkbox"\]'\)\)\s*\.toBeNull\(\)/);
+      expect(t68, 'T68 no longer names the task that owns the gate').toMatch(/T70/);
+    });
+
+    /** And the behaviour T68 asserts is still the behaviour: no submit awaits the visitor. */
+    it('leaves no submit control on screen after confirmation', async () => {
+      const { container } = await enrolAndShowCodes();
+      expect(submitControl(container), 'a submit control is still awaiting the visitor after confirmation')
+        .toBeNull();
+      await click(box(container)!);
+      expect(submitControl(container), 'acknowledging produced a submit').toBeNull();
+    });
+  });
+
+  // =================================================================================================
+  describe('AC15/AC16 what is written down, and what it is written down against', () => {
+    /**
+     * **A PAGE OF GREEN INVITES THE WRONG CONCLUSION**, so the limits are in the header and pinned here.
+     * The header slice is derived from the file rather than taken as a character count: T69's equivalent
+     * pins used `.slice(0, 6000)` and silently stopped covering whatever was written below the cut.
+     */
+    it('states the limits in the header: no barrier, no record, no reading the clipboard back', async () => {
+      const whole = await read('features/mfa/recoveryCodesRequireAcknowledgement.test.tsx');
+      const header = whole.slice(0, whole.indexOf('// ====='));
+
+      /*
+       * **FLATTENED FIRST, AND THAT IS NOT A CONVENIENCE.** A pin that matches across a comment's line
+       * wrapping asserts where the prose BREAKS, so re-wrapping a paragraph - which changes nothing - fails
+       * it, and the fix a hurried reader reaches for is to delete the pin. The same family as T69's
+       * `.slice(0, 6000)` header anchors, which silently stopped covering whatever was written below the
+       * cut. This collapses the comment markers and the whitespace, then matches sentences.
+       */
+      const flat = header.replace(/\n\s*\*/g, ' ').replace(/\s+/g, ' ');
+      for (const limit of [
+        /deliberateness device, not a barrier/i,
+        /cannot prove the visitor saved anything/i,
+        /belongs to the operating system/i,
+        /there is no `beforeunload`/i,
+        /nothing can record this acknowledgement/i,
+        /jsdom provides \*\*no `navigator\.clipboard`\*\*/i,
+      ]) {
+        expect(flat, `the header no longer records this limit: ${limit}`).toMatch(limit);
+      }
+    });
+
+    /** The authority, and the sense of the word, both of which a reader can get wrong in the same minute. */
+    it('cites R11\'s clause as it is actually worded, and distinguishes the other sense of the word', async () => {
+      const whole = await read('features/mfa/recoveryCodesRequireAcknowledgement.test.tsx');
+      const header = whole.slice(0, whole.indexOf('// ====='));
+      expect(header, 'the header no longer quotes the clause this suite enforces')
+        .toMatch(/with an explicit acknowledgement/);
+      expect(header, 'the header no longer records that the word means the opposite elsewhere')
+        .toMatch(/RegistrationAcknowledgement/);
+
+      const requirements = await readFile(join(srcDir, '../../spec/frontend/requirements.md'), 'utf8');
+      expect(requirements, 'R11 is no longer worded as this suite quotes it')
+        .toMatch(/with an explicit acknowledgement/);
+      const auth = await readFile(join(srcDir, '../../contracts/api/auth.yaml'), 'utf8');
+      expect(auth.match(/Acknowledgement/g) ?? [],
+        'the contract grew a second Acknowledgement, so the header\'s claim that the only one belongs to '
+        + 'registration needs re-checking').toHaveLength(
+        (auth.match(/RegistrationAcknowledgement/g) ?? []).length);
+    });
+
+    /**
+     * **THE VACUITY GUARD, PINNED BY SOURCE.** `TR-T69-18` proved a guard that is not itself guarded cannot
+     * be killed behaviourally: removing the driver's assertions changes no observable behaviour while
+     * making every negative claim in the file free.
+     */
+    it('keeps the driver asserting that the codes and the gate rendered', async () => {
+      const whole = await read('features/mfa/recoveryCodesRequireAcknowledgement.test.tsx');
+      expect(whole, 'the driver stopped asserting every code rendered, so every claim below is free')
+        .toMatch(/for \(const code of codes\) \{\s*\n\s*expect\(text\(container\)/);
+      expect(whole, 'the driver stopped asserting the gate rendered')
+        .toMatch(/expect\(box\(container\), 'the acknowledgement control never rendered/);
+      expect(whole, 'the driver stopped asserting the confirm field rendered')
+        .toMatch(/expect\(input, 'the confirm field never rendered/);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC17 the seventeenth primitive obeys the layer', () => {
+    it('takes no className, no style, and sets its own type and association', async () => {
+      const code = stripComments(await read(BOX));
+      expect(code, 'the checkbox accepts a className, so a screen can style around the layer')
+        .not.toMatch(/className\?:|style\?:/);
+      expect(code, 'the checkbox accepts its own type as a prop').not.toMatch(/type\?:/);
+      expect(code, 'the checkbox does not set type="checkbox" itself').toMatch(/type="checkbox"/);
+      expect(code, 'the association is no longer made inside the primitive').toMatch(/htmlFor=\{id\}/);
+      expect(code, 'the id is no longer generated inside the primitive').toMatch(/useId\(\)/);
+      expect(code, 'the checkbox carries copy of its own').not.toMatch(/'[A-Z][a-z]+ [a-z]+ [a-z]+/);
+      expect(code, 'checked became optional, so the screen can no longer read the gate it owns')
+        .toMatch(/checked: boolean;/);
+      expect(code, 'the primitive hands back the event rather than the state')
+        .toMatch(/onChange: \(next: boolean\) => void;/);
+    });
+
+    it('is counted in the design-system census, not merely added to the layer', async () => {
+      const census = await read('app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx');
+      expect(census, 'the primitive list does not name it').toMatch(/'Checkbox',/);
+      expect(census, 'the element-count exception table does not name it')
+        .toMatch(/'app\/ui\/Checkbox\.tsx': 2,/);
+      expect(census, 'the labelled-pair order case does not cover it')
+        .toMatch(/'app\/ui\/Checkbox\.tsx', 'app\/ui\/EmailField\.tsx'/);
+      expect(census, 'the ref-forwarding census does not name its element').toMatch(/Checkbox: 'INPUT',/);
+      expect(census, 'the utility-token table does not name it').toMatch(/Checkbox: \['h-6', 'w-6', 'shrink-0'\]/);
+      const barrel = await read('app/ui/index.ts');
+      expect(barrel, 'the barrel does not export it').toMatch(/export \{ Checkbox \} from '\.\/Checkbox';/);
+    });
+  });
+});

@@ -719,16 +719,32 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
         .toBe(LIVE_CODE);
     });
 
-    it('names no persistence API in the production sources this task added', async () => {
+    /**
+     * **T70 NARROWED THIS CASE FOR THE SAME REASON IT NARROWED T66's**, and the surviving claim is this
+     * suite's own: T67's subject is the LIVE CODE, which is spent the moment the server accepts it, and
+     * what this case can honestly forbid is the live code reaching a store or a clipboard - not the
+     * existence of a clipboard call on a screen whose last clause requires one.
+     *
+     * `code` is the state holding what the visitor typed. The clipboard write takes
+     * `recoveryCodes.join('\n')` and nothing else, which is asserted rather than assumed.
+     */
+    it('names no persistence API, and keeps the live code out of the clipboard', async () => {
       for (const file of [SCREEN, FIELD]) {
-        const code = stripComments(await read(file));
+        const source = stripComments(await read(file));
         for (const api of [
-          /localStorage/, /sessionStorage/, /indexedDB/, /document\.cookie/, /navigator\.clipboard/,
-          /writeText/,
+          /localStorage/, /sessionStorage/, /indexedDB/, /document\.cookie/,
         ]) {
-          expect(code, `${file} names a persistence API`).not.toMatch(api);
+          expect(source, `${file} names a persistence API`).not.toMatch(api);
+        }
+        for (const written of [...source.matchAll(/writeText\(((?:[^()]|\([^()]*\))*)\)/g)].map((m) => m[1])) {
+          expect(written, `${file} hands the clipboard something other than the recovery codes, and the `
+            + 'live code is spent material that has no business leaving this page')
+            .toBe("recoveryCodes.join('\\n')");
         }
       }
+      // Not vacuous: T70's one write exists, so the argument claim above measured a real call.
+      expect(stripComments(await read(SCREEN)).match(/writeText\(/g) ?? [],
+        'the screen makes no clipboard call, so the claim about its argument is empty').toHaveLength(1);
     });
   });
 
@@ -1049,7 +1065,10 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       // TASK 68 REMOVED `/recovery/i`, and which needle went is the record of what it was allowed to add.
       // Everything T69 to T72 own is still forbidden: `/acknowledge/i` is T70's gate, `/\bdisable\b/i` is
       // T71's, `/regenerate/i` is T72's, and the two password needles are T71's as well.
-      for (const forbidden of [/acknowledge/i, /\bdisable\b/i, /regenerate/i,
+      // TASK 70 REMOVED `/acknowledge/i` here and in both sibling scans at once - see T66's note and
+      // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which states the union all three of these
+      // lists add up to and pins this one as its row.
+      for (const forbidden of [/\bdisable\b/i, /regenerate/i,
         /currentPassword/, /PasswordField/]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
+import { ACCOUNT_PATH } from '../../app/routes';
 import {
-  Form, Heading, QrSymbol, RecoveryCodeList, Screen, StatusRegion, SubmitButton, Text, TotpCodeField,
+  ActionButton, Checkbox, Form, Heading, QrSymbol, RecoveryCodeList, Screen, StatusRegion, SubmitButton,
+  Text, TextLink, TotpCodeField,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { encodeQr } from './qr/encodeQr';
@@ -76,6 +78,28 @@ import { encodeQr } from './qr/encodeQr';
  * `mfa.recoveryCodesWarning` exists for, and why it promises no remedy. The warning is T68's; the GATE that
  * makes a visitor act on it is T70's.
  *
+ * **T70 ADDS THE GATE THAT PARAGRAPH PROMISED, AND IT IS A DELIBERATENESS DEVICE RATHER THAN A BARRIER.**
+ * R11's last clause asks for the codes to be shown "with an explicit acknowledgement", and three things
+ * follow from the fact that NOTHING CAN RECORD ONE. There is no endpoint - the only `Acknowledgement` in
+ * `auth.yaml` is `RegistrationAcknowledgement`, a response schema - and T69 forbids writing a code or
+ * anything derived from one to any client store. So the acknowledgement cannot be sent, cannot be
+ * persisted, and cannot survive a remount. Therefore: **acknowledging must not remove the codes** (there
+ * would be nothing to bring them back), there is **no `beforeunload`** (a visitor who closes the tab has
+ * lost the codes whatever this screen says, and a dialog that cannot be honest about that is worse than
+ * none), and the gate's whole value is the half-second it costs the visitor to read what they are ticking.
+ *
+ * **COPY-TO-CLIPBOARD IS BUILT HERE, AND THE ARGUMENT FOR IT IS THE ACKNOWLEDGEMENT ITSELF.** T70's design
+ * challenge put it best: a checkbox that says "I have saved these" when saving is practically impossible is
+ * weaker than it looks. Ten 43-character base64url strings containing `l`, `I`, `1`, `O` and `0`,
+ * transcribed by hand, is the failure `RecoveryCodeList`'s `font-mono` exists to MITIGATE rather than to
+ * make acceptable. `FU-T68-1` deferred the clipboard to this task and T69 recorded its absence as a
+ * snapshot rather than a ban, with a failure message saying to narrow that case here - which is what
+ * happened.
+ *
+ * **COPYING IS NOT REQUIRED BEFORE ACKNOWLEDGING**, and that is not laxity: a visitor whose clipboard is
+ * blocked by policy, or who is writing the codes on paper precisely because they do not trust a clipboard,
+ * must still be able to say they have saved them. The checkbox asks whether they are saved, not how.
+ *
  * **THE COUNT IS THE SERVER'S, NOT THIS SCREEN'S.** `RecoveryCodesResponse` is an array of string with no
  * `minItems` and no `maxItems`, so "ten" is `MfaService:38`'s constant rather than a contract promise.
  * Nothing here slices, counts or lays out for ten - the same restraint `TotpCodeField` shows about the
@@ -108,6 +132,24 @@ export function MfaEnrollmentScreen() {
    */
   const [recoveryCodes, setRecoveryCodes] = useState<readonly string[]>([]);
   const [code, setCode] = useState('');
+  /*
+   * T70. NOT AN ARM OF `status`, AND NOT DERIVED FROM ANYTHING. An acknowledgement is orthogonal to every
+   * arm of that union - a visitor can be `confirmed` with or without one - so folding it in would make
+   * every render branch ask two questions again, which is the exact reason the union was flattened.
+   *
+   * IT INITIALISES `false`, AND THAT LITERAL IS THE REQUIREMENT. R11's word is "explicit": a pre-checked
+   * box acknowledges on the visitor's behalf, which is inferring the thing the clause asks them to state.
+   * The same word rules out inferring it from navigation or from time spent on the page.
+   */
+  const [acknowledged, setAcknowledged] = useState(false);
+  /*
+   * T70. THE ONE ACTION ON THIS SCREEN WHOSE RESULT THE VISITOR CANNOT SEE. The codes stay rendered whether
+   * the clipboard write succeeded or not, so a copy control with no outcome is indistinguishable from a
+   * broken one. Three states rather than a boolean because 'not tried' and 'tried and failed' must not
+   * render the same thing - and because an optimistic 'Copied' shown before the promise settles would be a
+   * claim about something this application cannot read back.
+   */
+  const [copyOutcome, setCopyOutcome] = useState<'untried' | 'copied' | 'failed'>('untried');
 
   useEffect(() => {
     let live = true;
@@ -211,6 +253,35 @@ export function MfaEnrollmentScreen() {
       });
   }
 
+  function copyCodes(): void {
+    /*
+     * `navigator.clipboard` IS NOT GUARANTEED TO EXIST, and the absent case is not defensive decoration -
+     * it is the case the test environment takes. Measured: jsdom provides no `navigator.clipboard` at all
+     * (`undefined`), which is also why T69 could only ever SCAN for a clipboard call and never spy on one.
+     * In a browser the same branch covers a non-secure context and a permissions policy that withholds the
+     * API. All three mean the same thing to the visitor - not copied, write them down - so they share one
+     * outcome rather than one message each.
+     */
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    if (clipboard === undefined) {
+      setCopyOutcome('failed');
+      return;
+    }
+    /*
+     * THE CODES COME FROM STATE, JOINED BY NEWLINES - never read back out of the DOM. Reading the rendered
+     * list would make the copy a second source of truth for a secret, and would copy whatever a stale
+     * render happened to be showing. One `writeText` call carrying each code exactly once.
+     *
+     * NOTHING IS AWAITED BY THE GATE and nothing is retried: the acknowledgement does not depend on this
+     * having worked, because a blocked clipboard must not be able to stop a visitor saying they have saved
+     * their codes on paper.
+     */
+    void clipboard.writeText(recoveryCodes.join('\n')).then(
+      () => setCopyOutcome('copied'),
+      () => setCopyOutcome('failed'),
+    );
+  }
+
   const confirmFailed = status === 'failure' && failureContext === 'confirm';
   /*
    * D4. DERIVED, NOT STORED. Phase 3 proposed a second `useState` so that an absent `recoveryCodes` field
@@ -234,6 +305,13 @@ export function MfaEnrollmentScreen() {
           ? <Text>{t('mfa.beginFailureMessage')}</Text> : null}
         {confirmFailed ? <Text id="mfa-confirm-failure">{t('mfa.confirmFailureMessage')}</Text> : null}
         {status === 'confirmed' ? <Text>{t('mfa.confirmSuccessMessage')}</Text> : null}
+        {/* T70. BESIDE `confirmSuccessMessage`, NOT INSTEAD OF IT: the enrollment is still confirmed and
+            that sentence is still true. This region is `text-step--1 text-muted` - deliberately the
+            quietest style the design system has, because its job is transient async chatter - which is
+            exactly what the result of a clipboard write is. T68 refused to put the recovery-codes WARNING
+            here for the same reason inverted: that sentence is content, and this one is status. */}
+        {copyOutcome === 'copied' ? <Text>{t('mfa.recoveryCodesCopiedMessage')}</Text> : null}
+        {copyOutcome === 'failed' ? <Text>{t('mfa.recoveryCodesCopyFailedMessage')}</Text> : null}
       </StatusRegion>
       {status === 'ready' || status === 'confirming' || confirmFailed ? (
         <>
@@ -284,6 +362,44 @@ export function MfaEnrollmentScreen() {
                 label={t('mfa.recoveryCodesAccessibleName')}
                 aria-describedby="mfa-recovery-warning"
               />
+              {/* T70, AND ALL THREE OF THESE SIT INSIDE THE NOT-MISSING BRANCH ON PURPOSE. When the 200
+                  carried no codes there is nothing to copy and nothing to acknowledge, and a gate over an
+                  empty list would ask the visitor to attest to having saved nothing.
+
+                  `ActionButton` RATHER THAN A NEW PRIMITIVE: it already exists, it already takes
+                  `onClick`, and it sets `type="button"` inside itself - which is why T68's assertion that
+                  no `button[type="submit"]` awaits the visitor after confirmation is still true with this
+                  control on screen. The order is the order of the sentence: here are your codes, take
+                  them, say you have taken them, go on. */}
+              <ActionButton onClick={copyCodes}>{t('mfa.recoveryCodesCopyAction')}</ActionButton>
+              <Checkbox
+                label={t('mfa.recoveryCodesAcknowledgeLabel')}
+                checked={acknowledged}
+                onChange={setAcknowledged}
+                /* The same relationship the list carries, and for the same reason: a visitor who reaches
+                   this box by rotor or landmark would otherwise be asked to confirm they had saved
+                   something, with no idea why it cannot be shown again. */
+                aria-describedby="mfa-recovery-warning"
+              />
+              {/* RENDERED OR NOT RENDERED, never disabled. An inert link is a thing to wonder about, and
+                  the gate is undoable: unticking the box takes this away again, which is what makes the
+                  checkbox a STATE rather than a one-way action.
+
+                  NO FOCUS IS MOVED when it appears. T68 settled that focus rests on the heading after
+                  confirmation so the visitor reads from the top; stealing it to this link would skip the
+                  warning the acknowledgement is ABOUT. The visitor's position is their own.
+
+                  LABELLED WITH ITS DESTINATION. `account` is already in `AUTHENTICATED_ROUTE_PATHS`, so
+                  this adds no route - and the label is where the link GOES rather than what it completes,
+                  because the enrollment was complete the moment the server confirmed it. */}
+              {/* ABSOLUTE, AND THE TEST IS WHY. `to="account"` is RELATIVE, so react-router resolved it
+                  against this screen's own location and produced `/app/account/mfa/account` - a route that
+                  does not exist, on the one screen whose content cannot be recovered after a bad
+                  navigation. `ACCOUNT_PATH` is read inside the component, never at module scope, which is
+                  the property `routes.tsx:1-9` says the import cycle depends on. */}
+              {acknowledged
+                ? <TextLink to={`/${ACCOUNT_PATH}`}>{t('mfa.accountLinkLabel')}</TextLink>
+                : null}
             </>
           )}
         </>
