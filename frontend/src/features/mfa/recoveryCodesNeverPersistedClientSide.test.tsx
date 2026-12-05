@@ -277,6 +277,17 @@ const storeContents = (store: Storage): string[] => {
   return out;
 };
 
+/**
+ * Everything a `setItem` spy saw, **keys and values both**, as one searchable string.
+ *
+ * **IT IS A HELPER BECAUSE THE HARNESS PROVED IT HAD TO BE.** The sweep and its control first held
+ * separate copies of this mapping, and `TR-T69-14` - which reverts it to reading keys only, the way every
+ * pre-existing sweep in the tree does - SURVIVED, because mutating one copy left the other proving the
+ * instrument still worked. A control that does not share the code it vouches for is not a control.
+ */
+const writtenThrough = (spy: { mock: { calls: unknown[][] } }): string =>
+  spy.mock.calls.map((call) => `${call[0]}\u0000${call[1]}`).join('\u0000');
+
 const codesIn = (haystack: string, codes: readonly string[] = CODES) =>
   codes.filter((code) => haystack.includes(code));
 
@@ -308,14 +319,29 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
     it('writes no code through setItem, in the argument of any call, either store', async () => {
       const setItem = vi.spyOn(Storage.prototype, 'setItem');
       await enrolAndShowCodes();
-      const written = setItem.mock.calls.map(([key, value]) => `${key}\u0000${value}`).join('\u0000');
-      expect(codesIn(written), 'a recovery code was written to storage as a key or a VALUE').toEqual([]);
+      expect(codesIn(writtenThrough(setItem)),
+        'a recovery code was written to storage as a key or a VALUE').toEqual([]);
     });
 
     it('leaves no code sitting in either store once the codes are on the screen', async () => {
       await enrolAndShowCodes();
       const sitting = [...storeContents(localStorage), ...storeContents(sessionStorage)].join('\u0000');
       expect(codesIn(sitting), 'a recovery code was sitting in a store after the flow').toEqual([]);
+    });
+
+    /**
+     * **THE CONTROL FOR THE SPY'S VALUE READING, WHICH THE HARNESS PROVED NOTHING MEASURED.**
+     * `TR-T69-14` reverts the spy sweep to reading KEYS only - what every pre-existing sweep in the tree
+     * does - and it SURVIVED the first full run. The sibling control below plants into the store and reads
+     * it back with `storeContents`, so it never touched the `setItem` mapping at all. A control for one
+     * instrument is not a control for the other, and a kill count could never have told me that.
+     */
+    it('reports a code passed to setItem as a VALUE, which is the mapping the sweep depends on', () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      sessionStorage.setItem('checky.return-target', `/app/account?c=${CODES[6]}`);
+      expect(codesIn(writtenThrough(setItem)),
+        'the setItem sweep does not read the VALUE argument, so AC1\'s first case '
+        + 'is blind to every leak that uses a key the carve-out already permits').toEqual([CODES[6]]);
     });
 
     /**
@@ -516,6 +542,34 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
         .toMatch(/localStorage.*sessionStorage.*IndexedDB/s);
       expect(stripComments(raw), 'stripComments did not remove it, so AC9 passes on prose')
         .not.toMatch(/IndexedDB/);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC10 the vacuity guard is itself guarded', () => {
+    /**
+     * **A SOURCE PIN, AND THE HARNESS IS WHY IT EXISTS.** `TR-T69-18` stops the flow driver asserting that
+     * the codes RENDERED, and it SURVIVED the first full run: every sweep then searches a screen that may
+     * never have shown a code, thirteen blocks pass on an empty page, and nothing anywhere notices.
+     *
+     * It cannot be killed behaviourally. The guard's only effect is to fail when the flow is broken, and
+     * the flow is not broken - so removing it changes no observable outcome in a green tree. That is the
+     * same shape as T68's `TR-T68-6` and `TR-T68-7`, and it takes the same answer: pin the source, and say
+     * at the pin why no behavioural case can stand here.
+     *
+     * This is the single most important case in the file. Every other claim is a negative, and a negative
+     * claim about a screen that rendered nothing is free.
+     */
+    it('asserts every code reached the screen before any sweep looks for it', async () => {
+      const code = stripComments(await read('features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx'));
+      const driver = code.slice(code.indexOf('async function enrolAndShowCodes'));
+      const body = driver.slice(0, driver.indexOf('\n}'));
+      expect(body, 'the flow driver no longer loops over every code, so a sweep can run against a screen '
+        + 'that showed one code, or none').toMatch(/for \(const code of codes\) \{/);
+      expect(body, 'the driver no longer asserts the code is in the rendered text, so every negative claim '
+        + 'in this file is free').toMatch(/expect\(text\(container\)[\s\S]{0,200}\.toContain\(code\)/);
+      expect(body, 'the driver no longer asserts the confirm field rendered, so the flow could have failed '
+        + 'before it began').toMatch(/not\.toBeNull\(\)/);
     });
   });
 
