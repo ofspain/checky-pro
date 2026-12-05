@@ -750,11 +750,21 @@ describe('disableMfaRequiresPasswordAndCode', () => {
     it('is operable from the keyboard alone: both fields and the submit are reachable', async () => {
       const { container } = await arriveEnrolled();
 
-      // Not a tab-order simulation: what makes this true is that every control is a real focusable
-      // element rendered by the design system, and that nothing carries a negative tabIndex.
+      /*
+       * **`not.toBe('-1')` WAS THE WEAK HALF, AND THE MEASUREMENT SAYS WHY.** A fresh `<input>` returns
+       * `null` for `getAttribute('tabindex')` - measured, not assumed - and the design system sets the
+       * attribute on none of these three. So the old assertion compared against a value that is never
+       * present: it read like a check on the tab order and was satisfied by the attribute's absence
+       * whatever the implementation did. The T70 lesson in a new disguise.
+       *
+       * Stated as the fact instead: the attribute is ABSENT, which is what puts these controls in the
+       * natural tab order. A mutant that sets it to '0' now fails here too, and that is deliberate -
+       * an explicit tabindex on a form control is a thing somebody should have to justify.
+       */
       for (const control of [passwordField(container)!, codeField(container)!, submitControl(container)!]) {
-        expect(control.getAttribute('tabindex'), 'a control was taken out of the tab order')
-          .not.toBe('-1');
+        expect(control.getAttribute('tabindex'),
+          'a control carries an explicit tabindex, so its place in the tab order is no longer the '
+          + 'document order the design system gives it').toBeNull();
         control.focus();
         expect(document.activeElement, 'a control cannot be focused').toBe(control);
       }
@@ -825,6 +835,11 @@ describe('disableMfaRequiresPasswordAndCode', () => {
     it('no predecessor still forbids the three words R12 requires', async () => {
       for (const suite of [T66_SUITE, T67_SUITE, T68_SUITE]) {
         const code = stripComments(await read(suite));
+        // THE READ IS PROBED FIRST. Nine `.not.toContain` assertions over an empty string all pass, so
+        // without this the case would be green against a path that no longer resolves - and the three
+        // needles are the only thing standing between this task and a sibling suite that contradicts it.
+        expect(code, `${suite} read as nothing, so the nine claims below would assert over an empty `
+          + 'string').toContain('MfaEnrollmentScreen.tsx');
         for (const needle of ['/\\bdisable\\b/i', '/currentPassword/', '/PasswordField/']) {
           expect(code, `${suite} still forbids ${needle} on the screen, which now has to contain it - so `
             + 'this suite and the implementation cannot both be right').not.toContain(needle);

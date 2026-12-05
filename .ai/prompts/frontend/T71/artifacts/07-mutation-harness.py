@@ -57,6 +57,7 @@ SCREEN = "frontend/src/features/mfa/MfaEnrollmentScreen.tsx"
 CLIENT = "frontend/src/api/client.ts"
 BOUNDARY = "frontend/src/api/sessionBoundary.ts"
 CATALOGUE = "frontend/src/i18n/catalogue.ts"
+ROUTES = "frontend/src/app/routes.tsx"
 SUITE = "frontend/src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx"
 T66SUITE = "frontend/src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx"
 T68SUITE = "frontend/src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx"
@@ -403,7 +404,26 @@ MUTANTS = [
      "changes - which is the point: the BUDGET is the thing being measured",
      BUDGET, "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n    count: 1,",
      "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n    count: 2,", "own"),
+# --- PHASE 10: THE TWO ASSERTIONS THAT WERE NOT BEING EXERCISED -------------------------------
+
+    ("TR-T71-51 a `disable` route is added to the real route table, which L14 requires an ADR for - the "
+     "route set is listed verbatim in design.md 4c. AC10's scan of `routes.tsx` was a real claim that NO "
+     "row reached, so it had never once been made to fail",
+     ROUTES, "              if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };",
+     "              if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };\n"
+     "              if (path === 'account/mfa/disable') return { path, "
+     "element: <MfaEnrollmentScreen /> };", "own"),
+
+    ("TR-T71-52 an explicit `tabIndex={0}` lands on the password field. Phase 10 measured that a fresh "
+     "input returns NULL for the attribute, so the old `not.toBe('-1')` was comparing against a value "
+     "never present and could not fail; the claim is now that the attribute is ABSENT, and this row is "
+     "what makes that claim falsifiable",
+     "frontend/src/app/ui/PasswordField.tsx",
+     "      <input\n        ref={ref}\n        id={id}\n        type=\"password\"",
+     "      <input\n        tabIndex={0}\n        ref={ref}\n        id={id}\n        type=\"password\"",
+     "own"),
 ]
+
 
 
 
