@@ -70,8 +70,8 @@ import { createI18n } from '../../i18n/i18n';
  * - It does not prove the gate is unavoidable. The onward link is withheld, not the browser's URL bar.
  *
  * **NOT THIS TASK'S:** disabling MFA and the password step (T71), regenerating the codes (T72), the
- * cross-tab channel payload (`FU-T69-1`), and the ten-and-counting copies of the transport helper
- * (`FU-T43-2`, now eleven).
+ * cross-tab channel payload (`FU-T69-1`), and the duplicated transport helper (`FU-T43-2` - whose own
+ * count is wrong, measured below).
  */
 
 // ===================================================================================================
@@ -137,7 +137,31 @@ function installBrowserRequest(): void {
 type Sent = { path: string; method: string };
 type Answer = { status: number; body?: string; headers?: Record<string, string> };
 
-/** The ELEVENTH copy of this transport helper (FU-T43-2, still open). */
+/*
+ * **`FU-T43-2`'S OWN NUMBER IS WRONG, AND THE TALLY THAT PRODUCED IT CANNOT BE RIGHT.** Every suite
+ * that writes one of these calls itself the next ordinal by hand - this file said "the ELEVENTH copy"
+ * - and the tally is maintained in two incompatible ways at once: `features/account/` counts copies
+ * *within that folder* ("the SIXTH copy of this helper in `features/account/`") while the MFA suites
+ * count globally (seventh through eleventh). Nothing reconciles them and nothing measures either.
+ *
+ * **Measured across `src` (2026-12-05):** 16 definitions of `installTransport` plus 6 of
+ * `installTransportFailure` = **22 definitions in 20 files**, of which **17 bodies are distinct**.
+ *
+ * So the follow-up is wrong in both directions, which changes what it is asking for:
+ *
+ *   - **understated as a count** - sixteen, not eleven; and
+ *   - **overstated as a claim.** These are not copies of one helper. Fifteen of the sixteen signatures
+ *     differ (`status = 401`, `(answer: Answer)`, `(codes, begin?)`, `(respond: (r: Request) => Reply)`,
+ *     `(reply: () => Response)`, ...), because each suite answers a different set of operations. The
+ *     only exactly-repeated bodies are three groups of the TRIVIAL failure variant and one pair of
+ *     one-liners - **five redundant definitions out of twenty-two**, where a shared module buys almost
+ *     nothing. Centralising sixteen distinct transports is a design job, not a deduplication.
+ *
+ * Recorded here rather than acted on: `FU-T43-2` is not this task's, and T70 is not the place to
+ * redesign the package's test transport. But the number it carries should stop being recited.
+ */
+
+/** The seventeenth transport in this package; see above - it is not a "copy". */
 function installTransport(codes: readonly string[], begin?: Answer): { sent: Sent[] } {
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
