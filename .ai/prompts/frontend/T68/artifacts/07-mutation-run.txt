@@ -1,9 +1,9 @@
 REPO = /Users/macbookpro/personal/crypto-dispute
 
-baseline whole suite: 0 failed of 2479, exit 0
+baseline whole suite: 0 failed of 2480, exit 0
 baseline failing cases (excluded from every attribution below): []
 
-  KILLED    own            TR-T68-1 the codes are never stored, so the state stays empty and the visitor is told their enrollment worked and shown nothing. THE WHOLE TASK, SILENTLY ABSENT - and the success line still renders, so a suite asserting only that confirmation succeeded would not notice  (18 failed of 2479, exit 1)
+  KILLED    own            TR-T68-1 the codes are never stored, so the state stays empty and the visitor is told their enrollment worked and shown nothing. THE WHOLE TASK, SILENTLY ABSENT - and the success line still renders, so a suite asserting only that confirmation succeeded would not notice  (19 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders all ten, compared against the response rather than against a constant
             └ renders the warning, which is the only thing telling the visitor this will not happen again
@@ -14,6 +14,7 @@ baseline failing cases (excluded from every attribution below): []
             └ asks for nothing on the second visit beyond the begin call every mount makes
             └ is reachable only through the confirm reply: no storage read puts a code back on screen
             └ shows the warning and no missing line when codes DO arrive, which is the other half
+            └ resets the codes on every settled confirm, not only when the reply carried some
             └ logs nothing on the happy path, and the spy is proven to intercept
             └ writes no code to localStorage, sessionStorage, a cookie or IndexedDB
             └ is a ul with one li per code and an accessible name from the catalogue
@@ -22,35 +23,36 @@ baseline failing cases (excluded from every attribution below): []
             └ unmounts the field, the QR and the provisioning URI, which T67 made exclusive
             └ adds no route, and the screen is still the one the route table attaches
             └ gates completion on nothing, which is T70's to add and not T68's
-  KILLED    own            TR-T68-2 only the FIRST code is kept. Nine of ten recovery codes silently lost - the visitor saves what they are shown, and finds out nine are missing the day they need the second one  (5 failed of 2479, exit 1)
+  KILLED    own            TR-T68-2 only the FIRST code is kept. Nine of ten recovery codes silently lost - the visitor saves what they are shown, and finds out nine are missing the day they need the second one  (6 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders all ten, compared against the response rather than against a constant
             └ renders all 10 of them, because the contract declares no bound
             └ renders all 17 of them, because the contract declares no bound
             └ declares no count anywhere in the screen or the primitive
+            └ resets the codes on every settled confirm, not only when the reply carried some
             └ is a ul with one li per code and an accessible name from the catalogue
-  KILLED    own            TR-T68-3 the client asserts the count: anything other than ten is discarded. The contract declares no `minItems` and no `maxItems`, so this is the client inventing a promise - and it turns a server that sends eight into a visitor who gets none  (5 failed of 2479, exit 1)
+  KILLED    own            TR-T68-3 the client asserts the count: anything other than ten is discarded. The contract declares no `minItems` and no `maxItems`, so this is the client inventing a promise - and it turns a server that sends eight into a visitor who gets none  (6 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders all 1 of them, because the contract declares no bound
             └ renders all 17 of them, because the contract declares no bound
             └ declares no count anywhere in the screen or the primitive
-  KILLED    own            TR-T68-4 THE PARSE FIX IS REVERTED - `openapi-fetch` parses the body, which is what Phase 4 froze and Phase 5 planned, and what the named suite caught in Phase 6. An unparseable 200 then REJECTS, so the screen reports a failed enrollment after `confirmIfUnconfirmed` has irreversibly succeeded; the visitor retries into a 409 and never sees a code. If this survives, the fix is undoable by any later reader who finds the clone ugly  (4 failed of 2479, exit 1)
+            └ resets the codes on every settled confirm, not only when the reply carried some
+  KILLED    own            TR-T68-4 THE PARSE FIX IS REVERTED - `openapi-fetch` parses the body, which is what Phase 4 froze and Phase 5 planned, and what the named suite caught in Phase 6. An unparseable 200 then REJECTS, so the screen reports a failed enrollment after `confirmIfUnconfirmed` has irreversibly succeeded; the visitor retries into a 409 and never sees a code. If this survives, the fix is undoable by any later reader who finds the clone ugly  (4 failed of 2480, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ reports the enrollment as confirmed, and the codes as unshowable, for a body that is not JSON
-  KILLED    own            TR-T68-5 the empty-codes branch reports a FAILURE instead of a success-with-nothing-to-show. The server confirmed the enrollment; telling the visitor it failed is false AND sends them into a retry that answers 409, which they will read as a second failure  (12 failed of 2479, exit 1)
+  KILLED    own            TR-T68-5 the empty-codes branch reports a FAILURE instead of a success-with-nothing-to-show. The server confirmed the enrollment; telling the visitor it failed is false AND sends them into a retry that answers 409, which they will read as a second failure  (12 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ reports the enrollment as confirmed, and the codes as unshowable, for an empty array
             └ reports the enrollment as confirmed, and the codes as unshowable, for no recoveryCodes field
             └ reports the enrollment as confirmed, and the codes as unshowable, for a body that is not JSON
-  KILLED    own            TR-T68-6 `codesMissing` loses its status term, so it is true before any confirmation has happened. The missing-codes line is then the screen's resting state  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-6 `codesMissing` loses its status term, so it is true before any confirmation has happened. The missing-codes line is then the screen's resting state  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ derives the empty case rather than storing it, so the two cannot disagree
-  KILLED    inherited      TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state - unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that relaxes D7  (2 failed of 2479, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx']
-            └ no production module names a second factor, beyond the one route path that has no element
-            └ the permitted-hit table is exact: every row is still real, and none is spare
-  KILLED    own            TR-T68-8 the list renders in EVERY state, not only `confirmed`. Harmless-looking - the array is empty until a 200 - but it puts a `<ul>` announcing 'list, 0 items' on the screen from the first paint, and it is the guard that stops a later state from showing a stale array  (8 failed of 2479, exit 1)
-            └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+  KILLED    own            TR-T68-7 the codes are NOT reset on a failure, so a stale array survives into the next state - unreachable while D7 unmounts the form on success, and recorded as the alarm for a task that relaxes D7  (3 failed of 2480, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ resets the codes on every settled confirm, not only when the reply carried some
+  KILLED    own            TR-T68-8 the list renders in EVERY state, not only `confirmed`. Harmless-looking - the array is empty until a 200 - but it puts a `<ul>` announcing 'list, 0 items' on the screen from the first paint, and it is the guard that stops a later state from showing a stale array  (10 failed of 2480, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ shows none before the code is submitted, while the form is still on screen
             └ never offers the missing-codes line before a confirmation has happened
             └ shows none when the confirm fails with a wrong code
@@ -59,77 +61,77 @@ baseline failing cases (excluded from every attribution below): []
             └ shows none when the confirm fails with a malformed request
             └ shows none when the confirm fails with a transport failure
             └ shows nothing on a remount, because a confirmed enrollment cannot be begun again
-  KILLED    own            TR-T68-9 the codes are written to sessionStorage and read back on mount, which is the obvious way to be helpful and is exactly what `agents.md:58` and L16 forbid: the one showing becomes every showing, on a shared machine, for as long as the tab lives  (12 failed of 2479, exit 1)
+  KILLED    own            TR-T68-9 the codes are written to sessionStorage and read back on mount, which is the obvious way to be helpful and is exactly what `agents.md:58` and L16 forbid: the one showing becomes every showing, on a shared machine, for as long as the tab lives  (12 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ writes no code to localStorage, sessionStorage, a cookie or IndexedDB
             └ names no persistence API in either new file, which T69 will own in full
-  KILLED    own            TR-T68-10 the codes are logged, which `agents.md:82` names outright. Nothing a visitor sees changes; the secret is in every developer console and every log-reading extension for the session  (5 failed of 2479, exit 1)
+  KILLED    own            TR-T68-10 the codes are logged, which `agents.md:82` names outright. Nothing a visitor sees changes; the secret is in every developer console and every log-reading extension for the session  (5 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ logs nothing on the happy path, and the spy is proven to intercept
             └ names no logging or analytics call in either new file
-  KILLED    own            TR-T68-11 a second request fetches the codes again after confirmation - the shape a 'show them again' feature would take, which the server cannot serve (it kept only SHA-256 hashes) and which T72 owns in a form that mints DIFFERENT codes  (9 failed of 2479, exit 1)
+  KILLED    own            TR-T68-11 a second request fetches the codes again after confirmation - the shape a 'show them again' feature would take, which the server cannot serve (it kept only SHA-256 hashes) and which T72 owns in a form that mints DIFFERENT codes  (9 failed of 2480, exit 1)
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
             └ builds none of what those tasks own
-  KILLED    own            TR-T68-12 the list renders `<p>` per code instead of `<li>`, losing the only thing that tells a screen-reader user how many codes there are and when the set ends. IT LOOKS IDENTICAL on screen, which is the entire reason this primitive exists  (6 failed of 2479, exit 1)
-            └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+  KILLED    own            TR-T68-12 the list renders `<p>` per code instead of `<li>`, losing the only thing that tells a screen-reader user how many codes there are and when the set ends. IT LOOKS IDENTICAL on screen, which is the entire reason this primitive exists  (8 failed of 2480, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders all ten, compared against the response rather than against a constant
             └ renders all 1 of them, because the contract declares no bound
             └ renders all 10 of them, because the contract declares no bound
             └ renders all 17 of them, because the contract declares no bound
             └ is a ul with one li per code and an accessible name from the catalogue
             └ is exported from the barrel and renders exactly a ul and an li
-  KILLED    own            TR-T68-13 items are keyed by index rather than by the code, so two renders of different sets share DOM nodes. Nothing in the tree cared how a list item was keyed until AC12 gained its case  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-13 items are keyed by index rather than by the code, so two renders of different sets share DOM nodes. Nothing in the tree cared how a list item was keyed until AC12 gained its case  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ keys each item by the code, not by its index
-  KILLED    own            TR-T68-14 the accessible name is dropped, so the list announces as an unnamed list among the screen's other content  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-14 the accessible name is dropped, so the list announces as an unnamed list among the screen's other content  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ is a ul with one li per code and an accessible name from the catalogue
-  KILLED    own            TR-T68-15 `aria-describedby` is accepted and then not forwarded, so the warning is rendered, referenced by nothing, and never announced to anyone who reaches the list directly. THE PROP STILL EXISTS, so a source scan for it passes  (2 failed of 2479, exit 1)
+  KILLED    own            TR-T68-15 `aria-describedby` is accepted and then not forwarded, so the warning is rendered, referenced by nothing, and never announced to anyone who reaches the list directly. THE PROP STILL EXISTS, so a source scan for it passes  (2 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ points aria-describedby at the element that renders the warning, not at a missing id
             └ puts the warning before the list in document order
-  KILLED    own            TR-T68-16 the screen points `aria-describedby` at an id nothing renders - the single most common way this attribute is wrong in practice, and completely invisible without resolving the id  (3 failed of 2479, exit 1)
+  KILLED    own            TR-T68-16 the screen points `aria-describedby` at an id nothing renders - the single most common way this attribute is wrong in practice, and completely invisible without resolving the id  (3 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ points aria-describedby at the element that renders the warning, not at a missing id
             └ puts the warning before the list in document order
             └ builds none of what those tasks own
-  KILLED    own            TR-T68-17 the warning is not rendered at all. The codes still appear, the enrollment still succeeds, and nothing tells the visitor this is the only time they will see them - which is the one sentence that makes the feature safe  (8 failed of 2479, exit 1)
+  KILLED    own            TR-T68-17 the warning is not rendered at all. The codes still appear, the enrollment still succeeds, and nothing tells the visitor this is the only time they will see them - which is the one sentence that makes the feature safe  (8 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders the warning, which is the only thing telling the visitor this will not happen again
             └ shows the warning and no missing line when codes DO arrive, which is the other half
             └ points aria-describedby at the element that renders the warning, not at a missing id
             └ puts the warning before the list in document order
             └ declares exactly the mfa keys the screen uses, in both directions
-  KILLED    own            TR-T68-18 the warning moves BELOW the list, so a visitor reading in order meets 430 characters of opaque text before being told what it is for  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-18 the warning moves BELOW the list, so a visitor reading in order meets 430 characters of opaque text before being told what it is for  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ puts the warning before the list in document order
-  KILLED    own            TR-T68-19 the primitive accepts a `className` from its caller, which rule 2 of the design-system layer forbids - and here it would let a consumer restyle secret material into something unreadable  (2 failed of 2479, exit 1)
+  KILLED    own            TR-T68-19 the primitive accepts a `className` from its caller, which rule 2 of the design-system layer forbids - and here it would let a consumer restyle secret material into something unreadable  (2 failed of 2480, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ takes no className and no style, so a consumer cannot restyle a secret
-  KILLED    own            TR-T68-20 `font-mono` is dropped. Base64url contains `l`, `I`, `1`, `O` and `0`; in a proportional face they are indistinguishable, so a visitor transcribing a code has no way to tell which character they got wrong - and finds out months later, locked out, with no way to ask again  (2 failed of 2479, exit 1)
+  KILLED    own            TR-T68-20 `font-mono` is dropped. Base64url contains `l`, `I`, `1`, `O` and `0`; in a proportional face they are indistinguishable, so a visitor transcribing a code has no way to tell which character they got wrong - and finds out months later, locked out, with no way to ask again  (2 failed of 2480, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders each code in a monospace, breakable item, which is a correctness claim
-  KILLED    own            TR-T68-21 `break-all` is dropped, so 43 unbroken characters overflow a narrow viewport horizontally. Invisible on every desktop  (2 failed of 2479, exit 1)
+  KILLED    own            TR-T68-21 `break-all` is dropped, so 43 unbroken characters overflow a narrow viewport horizontally. Invisible on every desktop  (2 failed of 2480, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders each code in a monospace, breakable item, which is a correctness claim
-  KILLED    own            TR-T68-22 the warning's words are spelled in the screen instead of read from the catalogue - the real shape copy drift takes, as JSX text rather than a quoted string, which is the gap T67's Phase 10 found in its own version of this scan  (6 failed of 2479, exit 1)
+  KILLED    own            TR-T68-22 the warning's words are spelled in the screen instead of read from the catalogue - the real shape copy drift takes, as JSX text rather than a quoted string, which is the gap T67's Phase 10 found in its own version of this scan  (6 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ declares exactly the mfa keys the screen uses, in both directions
             └ spells no catalogue sentence in either new file, as a string OR as JSX text
-  KILLED    own            TR-T68-23 the warning promises a remedy that does not exist. The server kept only SHA-256 hashes and T72's regenerate mints a DIFFERENT set behind a password and a live code, so this sentence is false and it is false in the direction that makes a visitor not bother saving them  (2 failed of 2479, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+  KILLED    own            TR-T68-23 the warning promises a remedy that does not exist. The server kept only SHA-256 hashes and T72's regenerate mints a DIFFERENT set behind a password and a live code, so this sentence is false and it is false in the direction that makes a visitor not bother saving them  (1 failed of 2480, exit 1)
+            └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ promises no second look, because there is none to promise
-  KILLED    own            TR-T68-24 CANARY. The heading renders the warning's words, so two different sentences appear as one. Nothing about the codes changes, so the behavioural cases all pass; this dies only if a case reads the rendered copy per key. The canary is DELIBERATELY NOT a catalogue edit: T67's was, and because its suite compares rendered strings to `en.mfa.*` by design, the edit changed BOTH sides of the assertion and the canary passed by accident  (7 failed of 2479, exit 1)
+  KILLED    own            TR-T68-24 CANARY. The heading renders the warning's words, so two different sentences appear as one. Nothing about the codes changes, so the behavioural cases all pass; this dies only if a case reads the rendered copy per key. The canary is DELIBERATELY NOT a catalogue edit: T67's was, and because its suite compares rendered strings to `en.mfa.*` by design, the edit changed BOTH sides of the assertion and the canary passed by accident  (7 failed of 2480, exit 1)
             └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ renders the warning, which is the only thing telling the visitor this will not happen again
             └ reports the enrollment as confirmed, and the codes as unshowable, for an empty array
             └ reports the enrollment as confirmed, and the codes as unshowable, for no recoveryCodes field
             └ reports the enrollment as confirmed, and the codes as unshowable, for a body that is not JSON
             └ declares exactly the mfa keys the screen uses, in both directions
-  KILLED    inherited      TR-T68-25 the census row claims the confirm call is a NON-reader while it reads the body. The row is the documentation a later task trusts, and this task already found the reader heuristic blind to exactly this shape  (1 failed of 2479, exit 1)
+  KILLED    inherited      TR-T68-25 the census row claims the confirm call is a NON-reader while it reads the body. The row is the documentation a later task trusts, and this task already found the reader heuristic blind to exactly this shape  (1 failed of 2480, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts']
             └ finds every generated-client call, and the census is ASSERTED so an empty scan fails (AC10)
-  KILLED    own            TR-T68-26 the barrel stops exporting the primitive, so the screen would have to reach into `app/ui/RecoveryCodeList` directly - the first step back to a feature that imports past the layer's front door  (26 failed of 2479, exit 1)
+  KILLED    own            TR-T68-26 the barrel stops exporting the primitive, so the screen would have to reach into `app/ui/RecoveryCodeList` directly - the first step back to a feature that imports past the layer's front door  (26 failed of 2480, exit 1)
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/pwa/serviceWorkerUpdateWaitsForReload.test.ts']
             └ renders all ten, compared against the response rather than against a constant
             └ renders the warning, which is the only thing telling the visitor this will not happen again
@@ -150,24 +152,24 @@ baseline failing cases (excluded from every attribution below): []
             └ is exported from the barrel and renders exactly a ul and an li
             └ adds no route, and the screen is still the one the route table attaches
             └ gates completion on nothing, which is T70's to add and not T68's
-  KILLED    own            TR-T68-27 T66's suite stops forbidding `/regenerate/i` in the shared screen. THREE CONSECUTIVE TASKS have now narrowed that one scan, and this row asks whether a fourth could empty it without anything noticing  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-27 T66's suite stops forbidding `/regenerate/i` in the shared screen. THREE CONSECUTIVE TASKS have now narrowed that one scan, and this row asks whether a fourth could empty it without anything noticing  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ leaves both predecessors still forbidding everything T68 did not take
-  KILLED    own            TR-T68-28 the fixtures become short, speakable placeholders - the way a test fixture naturally drifts. 43 characters of base64url with the confusable set in it is what several cases depend on, and nothing would say so if the fixture guard were not asserted  (1 failed of 2479, exit 1)
+  KILLED    own            TR-T68-28 the fixtures become short, speakable placeholders - the way a test fixture naturally drifts. 43 characters of base64url with the confusable set in it is what several cases depend on, and nothing would say so if the fixture guard were not asserted  (1 failed of 2480, exit 1)
             └ in: ['src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ uses fixtures shaped like real recovery codes, which several cases depend on
-  KILLED    own            TR-T68-29 the confirm is RE-SENT on success - the shape a 'make sure it went through' instinct takes, and it spends the one-shot transition twice: the replay answers 409, and a screen that reported the second answer would tell a visitor their enrollment failed while showing their codes  (14 failed of 2479, exit 1)
+  KILLED    own            TR-T68-29 the confirm is RE-SENT on success - the shape a 'make sure it went through' instinct takes, and it spends the one-shot transition twice: the replay answers 409, and a screen that reported the second answer would tell a visitor their enrollment failed while showing their codes  (14 failed of 2480, exit 1)
             └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
             └ sends one confirm and one begin, across the change from a streamed body to a parsed one
             └ calls nothing off-origin, and names no absolute URL in either new file
             └ builds none of what those tasks own
-  KILLED    own            TR-T68-30 a recovery code is put IN THE CATALOGUE, which is where copy lives and where secret material must never be - the provisioning URI is kept out for the same reason. A catalogue value is in the bundle, in source control and in every translation file that ever forks from it  (2 failed of 2479, exit 1)
+  KILLED    own            TR-T68-30 a recovery code is put IN THE CATALOGUE, which is where copy lives and where secret material must never be - the provisioning URI is kept out for the same reason. A catalogue value is in the bundle, in source control and in every translation file that ever forks from it  (2 failed of 2480, exit 1)
             └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ keeps the codes themselves out of the catalogue, as the provisioning URI is
-  KILLED    own            TR-T68-31 the screen wraps the primitive in its own `<div>` for layout - the first step back to a feature that styles itself, which is what the design-system layer exists to prevent and which looks entirely reasonable to whoever adds it  (4 failed of 2479, exit 1)
+  KILLED    own            TR-T68-31 the screen wraps the primitive in its own `<div>` for layout - the first step back to a feature that styles itself, which is what the design-system layer exists to prevent and which looks entirely reasonable to whoever adds it  (4 failed of 2480, exit 1)
             └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ is rendered by the screen, which spells no lowercase element of its own
-  KILLED    own            TR-T68-32 the codes are POSTed to an off-origin 'backup' service. The single worst line this screen could contain: ten single-use credentials to someone else's host, over a connection the visitor never agreed to, in the one request nobody is watching because the enrollment already succeeded  (8 failed of 2479, exit 1)
+  KILLED    own            TR-T68-32 the codes are POSTed to an off-origin 'backup' service. The single worst line this screen could contain: ten single-use credentials to someone else's host, over a connection the visitor never agreed to, in the one request nobody is watching because the enrollment already succeeded  (8 failed of 2480, exit 1)
             └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
             └ calls nothing off-origin, and names no absolute URL in either new file
 
@@ -206,7 +208,7 @@ broken:      none
   TR-T68-4 expected own           got KILLED/own       as expected
   TR-T68-5 expected own           got KILLED/own       as expected
   TR-T68-6 expected own           got KILLED/own       as expected
-  TR-T68-7 expected inherited     got KILLED/inherited as expected
+  TR-T68-7 expected own           got KILLED/own       as expected
   TR-T68-8 expected own           got KILLED/own       as expected
   TR-T68-9 expected own           got KILLED/own       as expected
 
