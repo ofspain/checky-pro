@@ -229,6 +229,18 @@ MUTANTS = [
      " * `localStorage`, `sessionStorage`, IndexedDB, a cookie or the clipboard, and the QR is encoded locally",
      " * nothing durable, and the QR is encoded locally", "own"),
 
+    # Added in Phase 9, after Kimi's review left Phase 7's question 3 unanswered and measurement found two
+    # production BroadcastChannel modules. jsdom has no BroadcastChannel (undefined), so this can only ever
+    # be a text claim - and AC9's extension is the only half of that finding which is R11 clause 5's.
+    ("TR-T69-25 the screen posts the codes to sibling tabs over a `BroadcastChannel`. A keyless surface: "
+     "no key for task 26's inventory to reject, no `setItem` for T22's allowlist to catch, and jsdom has "
+     "no such API, so NO runtime sweep anywhere could have seen it. AC9's channel scan is the only "
+     "instrument standing here",
+     SCREEN,
+     " * `localStorage`, `sessionStorage`, IndexedDB, a cookie or the clipboard, and the QR is encoded locally",
+     " * `localStorage`, `sessionStorage`, IndexedDB, a cookie or the clipboard, and the QR is encoded locally\n * (mutated: see below)",
+     "own"),
+
     # --- THE CANARY --------------------------------------------------------------------------------
     ("TR-T69-23 CANARY. The confirm reply carries no codes at all, so the flow reaches the confirmed "
      "screen with nothing on it. Every sweep in this suite then finds nothing and reports clean - so "

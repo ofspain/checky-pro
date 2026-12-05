@@ -546,6 +546,20 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
           + 'in something else - or this suite\'s central premise is wrong and the freeze must change.')
           .not.toMatch(/localStorage|sessionStorage|indexedDB|openDatabase|caches|cookieStore/);
         expect(code, `${path} touches document.cookie`).not.toMatch(/document\s*\.\s*cookie/);
+        /**
+         * **THE CROSS-TAB CHANNEL, ADDED IN PHASE 9 AND THE ONLY PART OF THAT FINDING THAT IS THIS
+         * TASK'S.** Phase 7 asked whether further keyless surfaces exist; `api/crossTabRenewal.ts` and
+         * `api/crossTabSignOut.ts` both construct a `BroadcastChannel` and `postMessage` to sibling tabs.
+         * That is the same class as `window.name` - no key, no inventory, nothing for task 26 or T22 to
+         * filter - and jsdom has no `BroadcastChannel` at all (measured: `undefined`), so a runtime sweep
+         * would pass for the wrong reason exactly as it would for `indexedDB`.
+         *
+         * What this suite may honestly claim is the narrow half: **the MFA files reach for no channel.**
+         * Whether `crossTabRenewal`'s own payload could ever carry a code is that module's business and
+         * T22's, not R11 clause 5's, and Phase 9 records it as a finding rather than annexing it here.
+         */
+        expect(code, `${path} reaches for a cross-tab channel, which is a keyless surface no storage `
+          + 'inventory could filter').not.toMatch(/BroadcastChannel|SharedWorker|postMessage/);
       }
     });
 
