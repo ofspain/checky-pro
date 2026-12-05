@@ -342,6 +342,24 @@ MUTANTS = [
      SUITE, "        task: 'T71 - disable MFA, which needs the password step',",
      "        task: 'T99 - disable MFA, which needs the password step',", "own"),
 
+    # --- THE ROW PHASE 9 ADDED ----------------------------------------------------------------------
+    ("TR-T70-43 the copy outcome is moved OUT of the live region and rendered beside the copy control "
+     "instead. Nothing a sighted visitor sees changes: the sentence is still on the screen, in the same "
+     "words, at almost the same place. What changes is that it is never ANNOUNCED - and announcing it is "
+     "the whole reason it exists, because the codes stay on screen whether the write succeeded or not, so "
+     "a visitor who cannot see the screen has no other signal at all.\n"
+     "     PHASE 9 FOUND THIS, AND KIMI'S FOURTEEN POSITIVES DID NOT: every case asserted through "
+     "`text(container)`, which is satisfied by the line rendering anywhere",
+     SCREEN,
+     ("        {copyOutcome === 'copied' ? <Text>{t('mfa.recoveryCodesCopiedMessage')}</Text> : null}\n"
+      "        {copyOutcome === 'failed' ? <Text>{t('mfa.recoveryCodesCopyFailedMessage')}</Text> : null}\n",
+      "              <ActionButton onClick={copyCodes}>{t('mfa.recoveryCodesCopyAction')}</ActionButton>"),
+     ("",
+      "              <ActionButton onClick={copyCodes}>{t('mfa.recoveryCodesCopyAction')}</ActionButton>\n"
+      "              {copyOutcome === 'copied' ? <Text>{t('mfa.recoveryCodesCopiedMessage')}</Text> : null}\n"
+      "              {copyOutcome === 'failed' ? <Text>{t('mfa.recoveryCodesCopyFailedMessage')}</Text> : null}"),
+     "own"),
+
     ("TR-T70-35 a later task's word is added to the screen, which is what AC12's union exists to catch - and "
      "the only instrument in the tree that now states that union rather than a third of it",
      SCREEN, "  const [code, setCode] = useState('');",

@@ -801,6 +801,42 @@ describe('recoveryCodesRequireAcknowledgement', () => {
     });
 
     /**
+     * **THE GAP PHASE 9 FOUND, AND EVERY CASE ABOVE READS PAST IT.** They all assert through
+     * `text(container)`, which is satisfied by the sentence rendering **anywhere on the screen** - including
+     * somewhere no assistive technology will ever announce it. And announcing it is the entire reason the
+     * outcome is reported: the codes stay on screen whether the write succeeded or not, so a visitor who
+     * cannot see the screen has NO other signal that their recovery codes did or did not reach the
+     * clipboard. A line they are never told about is the same as no line.
+     *
+     * So this is a claim about WHERE: inside `StatusRegion`, which sets `role="status"` and
+     * `aria-live="polite"` itself (rule 2, set inside the primitive and not a prop).
+     *
+     * **AND THE CONFIRMATION MUST SURVIVE IT.** The copy outcome is rendered BESIDE
+     * `mfa.confirmSuccessMessage`, not instead of it - the enrollment is still confirmed and that sentence
+     * is still true. A region that swapped one for the other would announce that the copy failed while
+     * silently withdrawing the only line saying the authenticator app is set up.
+     */
+    it('announces the outcome in the live region, beside the confirmation and not instead of it', async () => {
+      installClipboard();
+      const { container } = await enrolAndShowCodes();
+      const region = container.querySelector('[role="status"]');
+      expect(region, 'there is no live region, so nothing here could be announced at all').not.toBeNull();
+      expect(region!.getAttribute('aria-live'), 'the region announces nothing politely or otherwise')
+        .toBe('polite');
+
+      await click(copyControl(container)!);
+      await settleUntil(() => text(container).includes(en.mfa.recoveryCodesCopiedMessage));
+
+      expect(container.querySelector('[role="status"]')!.textContent,
+        'the copy outcome is rendered outside the live region, so a visitor who cannot see the screen is '
+        + 'never told whether their recovery codes reached the clipboard - which is the only reason this '
+        + 'line exists').toContain(en.mfa.recoveryCodesCopiedMessage);
+      expect(container.querySelector('[role="status"]')!.textContent,
+        'the copy outcome displaced the confirmation, so the one sentence saying the authenticator app is '
+        + 'set up was withdrawn without being contradicted').toContain(en.mfa.confirmSuccessMessage);
+    });
+
+    /**
      * **T69's AC14 WAS A SNAPSHOT AND THIS IS THE OTHER HALF OF ITS NARROWING.** Its failure message said:
      * narrow this case to that file and assert the gate - do not delete it. T69 now permits exactly one
      * clipboard caller; this asserts the same thing from this side, so neither suite can be the only
