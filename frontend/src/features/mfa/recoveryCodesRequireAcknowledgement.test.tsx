@@ -339,6 +339,30 @@ describe('recoveryCodesRequireAcknowledgement', () => {
         'the id the box describes itself with is not the warning').toBe(en.mfa.recoveryCodesWarning);
     });
 
+    /**
+     * **THE GAP THE MUTATION TABLE FOUND, AND IT IS T68's LESSON ARRIVING A SECOND TIME.** Every other case
+     * here compares the rendered label against `en.mfa.recoveryCodesAcknowledgeLabel`, so a catalogue edit
+     * moves BOTH sides of the comparison and nothing fails. T68 hit exactly this with the one-time warning
+     * and answered it the same way: a claim about the WORDS, made against the catalogue value directly.
+     *
+     * **"I understand" IS THE MUTATION THAT MATTERS**, because it is the phrasing a well-meaning editor
+     * reaches for. Understanding is not saving. R11 asks the visitor to acknowledge something they have
+     * DONE, and a box that reports comprehension acknowledges nothing the requirement is about.
+     */
+    it('asks the visitor to claim they SAVED the codes, not that they understood something', () => {
+      const label = en.mfa.recoveryCodesAcknowledgeLabel;
+      for (const weaker of [/^I understand/i, /^I agree/i, /^OK\b/i, /^Continue/i, /^Got it/i, /^Done/i,
+        /^Yes\b/i]) {
+        expect(label, `the acknowledgement reports a feeling rather than an act: "${label}"`)
+          .not.toMatch(weaker);
+      }
+      expect(label, 'the acknowledgement never says the codes were saved, so it claims nothing R11 asks for')
+        .toMatch(/\bsaved\b|\bwritten (them )?down\b|\bkept\b/i);
+      expect(label, 'the acknowledgement does not say WHAT was saved').toMatch(/recovery codes|codes/i);
+      expect(label.startsWith('I '), 'the acknowledgement is not in the visitor\'s own voice, so it reads '
+        + 'as an instruction rather than a claim they are making').toBe(true);
+    });
+
     /** The gate has nothing to gate when the 200 carried no codes, and must not ask for a claim about them. */
     it('renders no gate when the reply carried no codes', async () => {
       installTransport([]);
