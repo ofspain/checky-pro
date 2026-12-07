@@ -293,6 +293,22 @@ const namesFromRoutes = (code: string) =>
     .map((name) => name.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]!)
     .filter((name) => name.length > 0);
 
+/**
+ * PHASE 9 (Kimi Phase 8 §4.2). An all-caps NAME is a convention, not a guarantee: `export const REQUIRE_ROLE =
+ * RequireRole;` would pass it while re-exporting code the graph never expands. What makes the cut honest is
+ * that each name the path takes is DECLARED in the route table as a string, or as a list of strings and path
+ * constants - so there is nothing behind it to scan. Returns the declaration's value, or null if it is not one.
+ */
+function plainRouteConstant(routes: string, name: string): string | null {
+  const match = stripComments(routes).match(
+    new RegExp(`^export const ${name} = ('[^'\\n]*'|\\[[^\\]]*\\] as const);`, 'm'));
+  if (!match) return null;
+  const value = match[1]!;
+  if (value.startsWith("'")) return value;
+  const items = value.slice(1, value.lastIndexOf(']')).split(',').map((item) => item.trim()).filter(Boolean);
+  return items.every((item) => /^'[^']*'$/.test(item) || /^[A-Z][A-Z0-9_]*_PATH$/.test(item)) ? value : null;
+}
+
 const BOOTSTRAP_ROUTE = /bootstrap|enrol|setup|privileg|first-?login|merchant|onboard/i;
 const MFA_ROUTE = /mfa|totp|two-factor|2fa/i;
 
@@ -366,6 +382,14 @@ describe('privilegedBootstrapPathEnrollsWithoutEnrollmentHint', () => {
       }
       expect(graph.size, 'the graph is implausibly small for four screens and their primitives')
         .toBeGreaterThan(20);
+      // PHASE 9 (Kimi Phase 8 §4.3). The extractor reads static `from '…'` and `import '…'` only. A dynamic
+      // import on the path would be an edge it cannot see, so its absence is pinned rather than assumed.
+      for (const [file, code] of graph) {
+        expect(stripComments(code), `${file} loads a module dynamically, an edge the graph cannot follow`)
+          .not.toMatch(/\bimport\s*\(|\brequire\s*\(/);
+      }
+      expect("const m = await import('./x');", 'the dynamic-import probe cannot see one')
+        .toMatch(/\bimport\s*\(|\brequire\s*\(/);
     });
 
     it('cuts at the route table honestly: the path imports only constants from it', async () => {
@@ -383,6 +407,24 @@ describe('privilegedBootstrapPathEnrollsWithoutEnrollmentHint', () => {
       expect(namesFromRoutes("import { RequireRole, HOME_PATH } from '../app/routes';"),
         'the import reader cannot see a component imported from the route table')
         .toEqual(['RequireRole', 'HOME_PATH']);
+    });
+
+    it('takes only plain strings from the route table, so the cut hides no code behind a name', async () => {
+      const graph = await pathGraph();
+      const routes = graph.get(ROUTES)!;
+      // The reader is probed in both directions before it is trusted.
+      expect(plainRouteConstant("export const X_PATH = 'x';", 'X_PATH')).toBe("'x'");
+      expect(plainRouteConstant("export const XS = [\n  X_PATH,\n  'y',\n] as const;", 'XS')).not.toBeNull();
+      expect(plainRouteConstant('export const REQUIRE_ROLE = RequireRole;', 'REQUIRE_ROLE'),
+        'an all-caps re-export of a component reads as a plain constant').toBeNull();
+      expect(plainRouteConstant('export const XS = [\n  requireRole(X_PATH),\n] as const;', 'XS'),
+        'a list holding a call reads as a list of paths').toBeNull();
+      const names = [...new Set([...graph.values()].flatMap((code) => namesFromRoutes(code)))];
+      expect(names.length, 'nothing on the path imports from the route table').toBeGreaterThan(0);
+      for (const name of names) {
+        expect(plainRouteConstant(routes, name), `${name} is not declared in the route table as a string or `
+          + 'a list of paths, so the path reaches code through it that AC2 does not expand').not.toBeNull();
+      }
     });
 
     it('flags each needle in a synthetic source, and ignores it in a comment', () => {

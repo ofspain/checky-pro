@@ -380,5 +380,22 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS PHASE 9 DEMANDED. Kimi's Phase 8 §4.2 said the all-caps check would catch a component imported
+# from the route table. True for PascalCase; FALSE for an all-caps re-export. Measured before the fix: -23
+# passed the Phase 7 suite 16 of 16. §4.3's dynamic-import note is -24. Tagged PH9.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T73-23 PH9 the route table re-exports a non-constant under an all-caps name, and the wizard "
+     "imports it. The name passes the convention; the value is code the graph never expands",
+     (ROUTES, SCREEN),
+     ("export const APP_BASENAME = '/app';", "import { ACCOUNT_PATH } from '../../app/routes';"),
+     ("export const APP_BASENAME = '/app';\nexport const ROLE_GATE = createBrowserRouter;",
+      "import { ACCOUNT_PATH, ROLE_GATE } from '../../app/routes';\nvoid ROLE_GATE;"), "own"),
+    ("TR-T73-24 PH9 home loads a module dynamically, an edge the static extractor cannot follow",
+     "frontend/src/app/HomeScreen.tsx", "import { Heading, Screen, Text } from './ui';",
+     "import { Heading, Screen, Text } from './ui';\nvoid import('./ui');", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
