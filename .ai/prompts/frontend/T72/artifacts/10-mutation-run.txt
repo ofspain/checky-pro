@@ -1,0 +1,520 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2659, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T72-1 the completeness guard is deleted, so submitting an empty form sends an empty credential pair and lets the SERVER refuse it. The server does refuse - and answers 400 `validation-error`, which SHARES ITS STATUS with a wrong password, so the screen then has to guess which credential the visitor got wrong  (6 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-2 `||` becomes `&&`, so only a form missing BOTH values is refused. A password with no code goes - the likeliest shape of a half-filled form, the password being the first field  (5 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-3 the emptiness test reads the UNTRIMMED code, so three spaces count as present and are sent. Measured: that answers 400 `validation-error`, the ambiguous status this guard exists to keep unreachable  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+  KILLED    own            TR-T72-4 the PASSWORD is trimmed too, so a password that legitimately begins or ends with a space is refused locally with a line saying it is missing. The client decides a question that is the server's alone  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+  KILLED    own            TR-T72-5 the untrimmed code is SENT after the trimmed one was validated. A pasted code with a trailing newline passes the guard and is refused by the server  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ trims the code it sends, so a pasted value with a newline is still the code
+  KILLED    own            TR-T72-6 the two credentials are swapped in the body, so the password is sent as the code. Both fields are strings, so nothing in the types objects and the server answers a refusal that names the wrong credential  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+            └ posts once to the recovery-codes path with both credentials and the code trimmed
+            └ trims the code it sends, so a pasted value with a newline is still the code
+  KILLED    own            TR-T72-7 the local refusal reports `password` instead of `incomplete`, so a visitor who left a field blank is told the password they typed is wrong - a verdict the server never gave  (5 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-8 the local refusal sets no failure context, so the rejection renders under the DISABLE form's heading and the regenerate form's own line never appears  (6 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-9 the local refusal returns without setting a status, so the screen sits on the regenerate form having silently discarded the submit. Nothing is announced and nothing was sent  (5 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-10 the call goes to the begin path, so a regeneration tries to enroll an enrolled account and is answered 409 - which this handler has no arm for, so it reports the unknown failure  (36 failed of 2659, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ withdraws it when the reply carried no codes at all
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ posts once to the recovery-codes path with both credentials and the code trimmed
+            └ trims the code it sends, so a pasted value with a newline is still the code
+            └ refuses a second submit while the first is in flight, which a render guard could not
+            └ renders all ten new codes, each exactly once
+            └ announces the new set in the live region, in its own words
+            └ announces the in-flight state before the reply arrives
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ blames the code on the measured 401
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ keeps the form and the typed code usable after a server refusal
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ leaves the three MFA paths the contract declares, and no fourth
+            └ says nothing about having just set up an authenticator app
+  KILLED    own            TR-T72-11 `parseAs: 'stream'` is dropped from the regenerate call, so `openapi-fetch` parses the 200 itself. The census suite requires the stream on any call that reads its own body, and a 200 with an unparseable body would reach the failure arm after an irreversible success  (17 failed of 2659, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ withdraws it when the reply carried no codes at all
+            └ renders all ten new codes, each exactly once
+            └ announces the new set in the live region, in its own words
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ keeps the form and the typed code usable after a server refusal
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ says nothing about having just set up an authenticator app
+  KILLED    own            TR-T72-12 the body is dropped entirely, so the operation is called with no credentials at all  (4 failed of 2659, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+            └ posts once to the recovery-codes path with both credentials and the code trimmed
+            └ trims the code it sends, so a pasted value with a newline is still the code
+  KILLED    own            TR-T72-13 the guard reads a RENDER VALUE instead of the ref, which is the bug T71 measured. Two clicks dispatched before React commits the first `setStatus` both pass it, and here the second request mints a THIRD set - so the ten codes the visitor is copying down stop working silently  (32 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ withdraws it when the reply carried no codes at all
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ posts once to the recovery-codes path with both credentials and the code trimmed
+            └ trims the code it sends, so a pasted value with a newline is still the code
+            └ refuses a second submit while the first is in flight, which a render guard could not
+            └ renders all ten new codes, each exactly once
+            └ announces the new set in the live region, in its own words
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ does NOT blame the password for the other measured 400, which is a validation error
+            └ blames the code on the measured 401
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ falls back to the unknown arm on an undeclared status
+            └ reports a transport failure as unknown, never as success
+            └ keeps the form and the typed code usable after a server refusal
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ says nothing about having just set up an authenticator app
+  KILLED    own            TR-T72-14 the ref is raised BEFORE the completeness check, which was T71's own second bug. One local refusal wedges the form shut for the rest of the screen's life, and the visitor's only recovery is a reload that signs them out  (2 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ leaves the form usable after a local refusal, which a latched guard would not
+  KILLED    own            TR-T72-15 the ref is never lowered on the rejection path, so one refused attempt is the last attempt: the form stays on screen and accepts nothing  (7 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ keeps the form and the typed code usable after a server refusal
+  KILLED    own            TR-T72-16 the affordance is narrowed to `'offering'`, which is what the plan said before AC5 measured it: the action becomes available once per page load, so a visitor who mistypes the new list as they copy it cannot replace it again without signing out and back in  (7 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+  KILLED    own            TR-T72-17 the affordance is offered on `'confirmed'` too - the last step of an enrollment wizard, where the visitor holds a set they have not yet acknowledged. A destructive action beside the gate asking them to confirm they saved what it destroys  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ offers nothing beside the gate for a set the visitor has not yet saved
+  KILLED    own            TR-T72-18 the new codes are APPENDED to the old, so twenty are rendered and the visitor cannot tell which ten still work. Measured: two successive regenerations share 0 of 10 codes, so every one of the first ten is already dead when this renders them  (6 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ copies the new codes, not the ones the clipboard was last given
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+  KILLED    own            TR-T72-19 the assignment is guarded, so a reply carrying no codes leaves the PREVIOUS set on screen - ten dead codes presented as the new ones, under a success message  (6 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ clears the previous set when the new reply carries none, rather than keeping it
+  KILLED    own            TR-T72-20 the codes are not replaced at all on success, so the old set stays rendered under the line announcing that it no longer works  (13 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ renders all ten new codes, each exactly once
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ clears both credentials in the success arm (source, because the form unmounts)
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ keeps the form and the typed code usable after a server refusal
+  KILLED    own            TR-T72-21 the shared display is keyed on `'confirmed'` alone, so a successful regeneration renders no codes whatsoever - the set the server has already committed to is never shown, and it is the only time it ever could be  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ withdraws it when the reply carried no codes at all
+            └ clears the previous set when the new reply carries none, rather than keeping it
+  KILLED    own            TR-T72-22 the acknowledgement is not reset, so ten NEW secrets are shown under a tick the visitor gave for ten different ones. R13's "as in R11" imports R11's explicit acknowledgement, and an acknowledgement of something else is not one  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ unticks the acknowledgement the visitor gave for the previous set
+  KILLED    own            TR-T72-23 the copy outcome is not reset, so "Copied" stays on screen describing a clipboard that holds the OLD ten. The visitor has every reason to believe the new list is saved  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+  KILLED    own            TR-T72-24 the acknowledgement is set TRUE on a regeneration, so the gate is pre-satisfied and the visitor is never asked whether they saved the codes that have just replaced theirs  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ unticks the acknowledgement the visitor gave for the previous set
+  KILLED    own            TR-T72-25 the password is left in state after the set has been replaced. No case can SEE it - the form unmounts - which is exactly why the suite source-pins it and says so  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ clears both credentials in the success arm (source, because the form unmounts)
+  KILLED    own            TR-T72-26 the success arm clears the DISABLE credentials instead of its own, so one form's state leaks into the other's and T71's own clearing pin starts measuring the wrong field  (2 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ clears both credentials in the success arm (source, because the form unmounts)
+            └ does not touch the disable credentials, which share the one form
+  KILLED    own            TR-T72-27 the credentials are cleared on FAILURE as well, so a visitor refused for a mistyped digit loses the password they typed correctly and must retype both  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ keeps both typed values after a failure, which is what a retry is made of
+  KILLED    own            TR-T72-28 the 400 is mapped by STATUS rather than by problem type, so a blank or missing code - measured as 400 `validation-error` - is reported as a wrong password. The screen attributes to the server a judgement it never made, and sends the visitor to retype a credential that was fine  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ does NOT blame the password for the other measured 400, which is a validation error
+  KILLED    own            TR-T72-29 the type test is inverted, so the one 400 that IS about the password reports the generic failure and the ambiguous one blames the password. Both arms wrong, both still 400  (4 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ does NOT blame the password for the other measured 400, which is a validation error
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-30 a 401 is reported as a password rejection, so a visitor whose authenticator clock has drifted is told their password is wrong - measured, the server distinguishes these two  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ blames the code on the measured 401
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-31 the measured 404 falls into the unknown arm, so a visitor with no enrollment is told the codes could not be replaced and invited to try again - advice that can never succeed, because there is nothing to mint codes against. `FU-T71-1` records T71 making this exact mistake  (2 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-32 the problem document is read with `response.clone().json()` again - the bug this task hit. `openapi-fetch` parses a non-2xx body ITSELF even under `parseAs: 'stream'`, so `bodyUsed` is already true when the handler runs and the clone NEVER SETTLES: the screen sits on the in-flight line forever and no outcome is ever announced  (9 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ does NOT blame the password for the other measured 400, which is a validation error
+            └ blames the code on the measured 401
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ keeps the form and the typed code usable after a server refusal
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-33 a transport failure is reported as a success, so a request that never left the tab is announced as ten replaced codes - and the codes the visitor has, which still work, are presented as dead  (2 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ reports a transport failure as unknown, never as success
+            └ keeps both typed values after a failure, which is what a retry is made of
+  KILLED    own            TR-T72-34 the heading's condition moves INSIDE `t()`. The screen renders exactly the same words, and all three keys become invisible to every catalogue-usage scan in this package - the shape that briefly dropped `mfa.confirmAction` from the used set during T71's Phase 6  (5 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ uses exactly the mfa.regenerate keys the catalogue declares, in both directions
+  KILLED    own            TR-T72-35 the in-flight line is dropped, so nothing is announced between the submit and the reply on the one action whose reply replaces a secret  (6 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ announces the in-flight state before the reply arrives
+            └ uses exactly the mfa.regenerate keys the catalogue declares, in both directions
+  KILLED    own            TR-T72-36 the success line is dropped, so the new codes appear with nothing announcing that the old ones have stopped working  (8 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ announces the new set in the live region, in its own words
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ uses exactly the mfa.regenerate keys the catalogue declares, in both directions
+            └ says nothing about having just set up an authenticator app
+  KILLED    own            TR-T72-37 the `not-enrolled` line is replaced by the generic failure line, so the one outcome with specific advice gets the one sentence that cannot help  (6 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ uses exactly the mfa.regenerate keys the catalogue declares, in both directions
+  KILLED    own            TR-T72-38 the failure lines lose their shared `id`, so both fields' `aria-describedby` point at nothing and a screen-reader visitor hears a refusal with no reason  (2 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-39 `aria-invalid` is put on BOTH fields for any refusal, so the visitor is told the credential the server accepted is also wrong  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ focuses the password on a password rejection and marks only that field invalid
+  KILLED    own            TR-T72-40 the success arm sets `'confirmed'`, which is Phase 3 §3.3's design. The screen then announces "Your authenticator app is set up" and heads itself "Set up an authenticator app" after a regeneration - nothing was set up, and the app has been set up for some time. Twelve assertions in three predecessor suites read that copy as proof of an ENROLLMENT  (13 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ announces the new set in the live region, in its own words
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ clears both credentials in the success arm (source, because the form unmounts)
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ says nothing about having just set up an authenticator app
+            └ does not head the replacement with the enrollment heading
+            └ keeps the two states separate in source, and derives the shared display from both
+  KILLED    own            TR-T72-41 `showingCodes` is widened to any status, so the codes block renders on the enrollment form and on the disable form - an empty list under every view  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ keeps the two states separate in source, and derives the shared display from both
+  KILLED    own            TR-T72-42 `showingCodes` loses the regenerated arm, so the one render of the new set never happens  (13 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ withdraws it when the reply carried no codes at all
+            └ renders all ten new codes, each exactly once
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ keeps the form and the typed code usable after a server refusal
+            └ keeps the two states separate in source, and derives the shared display from both
+  KILLED    own            TR-T72-43 the enrollment success line is gated on `showingCodes` instead of `'confirmed'`, so a regeneration announces the enrollment sentence as well as its own. This is the subtle half of TR-T72-40: the state stays distinct and the copy leaks anyway  (2 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ says nothing about having just set up an authenticator app
+            └ keeps the two states separate in source, and derives the shared display from both
+  KILLED    own            TR-T72-44 the regenerate rejection moves no focus at all, so a visitor correcting a refused credential has to find the field again  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ focuses the code on a code rejection and marks only that field invalid
+  KILLED    own            TR-T72-45 focus goes to the password when the CODE was refused, so the cursor sits in the field the server accepted  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ focuses the code on a code rejection and marks only that field invalid
+  KILLED    own            TR-T72-46 the heading is not focused when the regenerate form opens, so a screen-reader visitor is left on a control that is no longer rendered - the codes they were reading have left the screen  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ heads the regenerate view with its own heading, and focuses it
+  KILLED    own            TR-T72-47 the operation leaves `AUTH_FINAL_401_OPERATIONS`, so a mistyped digit renews, re-sends, takes the second 401 as final and ends the tab's session - mid-way through replacing ten single-use secrets  (9 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ blames the code on the measured 401
+            └ keeps both typed values after a failure, which is what a retry is made of
+            └ keeps the form and the typed code usable after a server refusal
+            └ declares the operation final-401 at the boundary
+            └ does not renew on a 401 with no challenge header, which is what was measured
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-48 the L2 autofill pattern is widened back to the bare words, so T72's problem-type comparison is reported as "a password autofill hint" - in a case that asserts NO production file carries one, which is the claim that no screen here asks a password manager to fill a sign-in credential  (3 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ records that the budget rows were measured rather than recited
+  KILLED    own            TR-T72-49 the census row for the regenerate call claims `non-reader`, which is false: the call reads its own 200. That suite's invariant is about non-readers that fail to stream, so a false `non-reader` is the direction it calls dangerous  (2 failed of 2659, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ records that the budget rows were measured rather than recited
+  KILLED    own            TR-T72-50 CANARY: the driver's rendered assertions are removed, so `arriveEnrolled` returns whatever the screen happened to render. Every negative claim in the suite becomes free, and a surviving canary would mean this table measured nothing  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ pins the enrolled driver to a probe that the affordance really rendered
+  KILLED    own            TR-T72-51 AUDIT the fixture's problem type drifts back to a `urn:themistra:` prefix, the shape two suites sent for two tasks and the server has never sent. T71 found it only because something finally READ the type - and T72 reads it on the 400, so a drifted fixture would make the one case that distinguishes the two 400s pass against a document the server cannot produce  (4 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ pins every measured problem type and the disjointness the replacement claim rests on
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-52 AUDIT a recovery code is written to `sessionStorage` so it survives the one-time display. The most direct contradiction of R11 clause 3 available, and T69's sweep is tree-wide - this row is whether THIS suite notices on the regeneration path  (14 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ writes no code to any browser store
+            └ names no storage API on the screen at all
+  KILLED    own            TR-T72-53 AUDIT the new codes are appended to the URL as a query string, which puts ten single-use secrets into history, into any referrer and into every proxy log on the way  (3 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ puts no credential and no code in the URL
+  KILLED    own            TR-T72-54 AUDIT `isFinal401` is made unconditional, so an EXPIRED BEARER on this operation stops renewing: the visitor is told their code was wrong, forever, and no retry can help. This is the row that keeps TR-T72-47's declaration from being too strong - both halves are load-bearing  (4 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ still treats a 401 CARRYING a challenge header as renewable, which is the other half
+  KILLED    own            TR-T72-55 AUDIT the intro sentence is spelled in the screen instead of read from the catalogue. It renders identically, and it bypasses the copy budgets in two suites and cannot be translated  (9 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ uses exactly the mfa.regenerate keys the catalogue declares, in both directions
+            └ renders no literal sentence of its own
+  KILLED    own            TR-T72-56 AUDIT a route of its own is added for the regeneration, so R13 becomes a second destination rather than an action on the screen that already exists - and a route with no session gate of its own is a route somebody has to remember to gate  (5 failed of 2659, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ adds no route, and renders through the design system only
+  KILLED    own            TR-T72-57 AUDIT a SECOND `<Form>` is spelled for the regenerate fields. Behaviourally it works - and the L2 credential budget counts SPELLINGS with a case-insensitive pattern, so this screen becomes a second credential-collecting form that nobody has justified  (4 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ spells <Form> exactly once, for three different submits
+  KILLED    own            TR-T72-58 AUDIT the budget's row for this screen is raised to two forms, so the table would absorb TR-T72-57 silently. A budget that follows the code is not a budget  (3 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ still permits exactly one form for this file in the budget
+  KILLED    own            TR-T72-59 AUDIT T66's scope scan gets `/regenerate/i` back, so a predecessor forbids the word the specification requires on this screen. The union is what holds, so ONE list of three is enough to re-impose the rule - `FU-T68-2`, measured by T70  (3 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ no longer forbids the words R13 required, in any of the five
+  KILLED    own            TR-T72-60 AUDIT T70's positive replacement claim is deleted, so its scope scan forbids nothing AND claims nothing - an emptied rule that still reads like one. This is the state T70's own union pin was written to prevent, reached from the other direction  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ states in T70 why the empty table is empty, naming both later tasks that mention MFA
+  KILLED    own            TR-T72-61 AUDIT the header's `0 of 10` measurement is removed, so the disjointness the whole replacement claim rests on is no longer recorded anywhere a reader will find it. A measurement nobody writes down is a measurement the next task will guess at  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ quotes R13 and records the measurements the client cannot derive
+  KILLED    own            TR-T72-62 AUDIT the header stops recording that the 400 is AMBIGUOUS, which is the single measurement that justifies reading a problem type here when T71 reads a status. Without it the asymmetry between the two screens looks like inconsistency  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ quotes R13 and records the measurements the client cannot derive
+  KILLED    own            TR-T72-63 AUDIT the catalogue's `not-enrolled` line is reworded to invite a retry, which is exactly the copy T71 shipped on its own 404 (`FU-T71-1`). The words render, the budget is satisfied, and the advice cannot work  (2 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+  KILLED    own            TR-T72-64 AUDIT the credentials are cleared on the SERVER-refusal path - the fulfilled handler, which is different code from the rejection handler TR-T72-27 targets. A visitor refused for a stale digit loses the password they typed correctly  (2 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ keeps both typed values after a failure, which is what a retry is made of
+            └ keeps the form and the typed code usable after a server refusal
+  KILLED    own            TR-T72-65 GAP the affordance is deleted outright, so an enrolled visitor is never offered the action at all and R13 is unreachable from the application. AC1's first case asserted it renders on the enrolled view and nothing had ever made that false  (39 failed of 2659, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ offers it on the enrolled view, which is where a 409 puts the visitor
+            └ withdraws it once the form it opens is on screen
+            └ withdraws it when the reply carried no codes at all
+            └ sends nothing when neither credential is given, and says which are needed
+            └ sends nothing with a password and no code
+            └ sends nothing with a code and no password
+            └ refuses a whitespace-only code locally, which is what keeps a measured 400 unreachable
+            └ sends a whitespace-only PASSWORD, because only the server may judge one
+            └ leaves the form usable after a local refusal, which a latched guard would not
+            └ posts once to the recovery-codes path with both credentials and the code trimmed
+            └ trims the code it sends, so a pasted value with a newline is still the code
+            └ refuses a second submit while the first is in flight, which a render guard could not
+            └ renders all ten new codes, each exactly once
+            └ announces the new set in the live region, in its own words
+            └ announces the in-flight state before the reply arrives
+            └ renders the second set and not one code of the first
+            └ clears the previous set when the new reply carries none, rather than keeping it
+            └ offers the action again after a regeneration, so a third set is reachable
+            └ unticks the acknowledgement the visitor gave for the previous set
+            └ resets the copy outcome, so "Copied" does not describe the previous set
+            └ copies the new codes, not the ones the clipboard was last given
+            └ writes no code to any browser store
+            └ puts no credential and no code in the URL
+            └ leaves no old code in the DOM, in any attribute, after the replacement
+            └ reads a 400 by problem TYPE, so current-password-mismatch blames the password
+            └ does NOT blame the password for the other measured 400, which is a validation error
+            └ blames the code on the measured 401
+            └ says the account is not enrolled on the measured 404, and does not say "try again"
+            └ falls back to the unknown arm on an undeclared status
+            └ reports a transport failure as unknown, never as success
+            └ keeps both typed values after a failure, which is what a retry is made of
+            └ keeps the form and the typed code usable after a server refusal
+            └ heads the regenerate view with its own heading, and focuses it
+            └ focuses the password on a password rejection and marks only that field invalid
+            └ focuses the code on a code rejection and marks only that field invalid
+            └ wires both fields to the one failure line, and focuses the heading on success
+            └ says nothing about having just set up an authenticator app
+            └ does not head the replacement with the enrollment heading
+  KILLED    own            TR-T72-66 GAP the affordance is offered on the ENROLLMENT states too, so a visitor who has not finished setting up an authenticator is invited to replace codes that do not exist yet. The call would answer 404, and the offer is the bug rather than the answer  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ offers nothing to regenerate on the enrollment path, where no codes exist yet
+  KILLED    own            TR-T72-67 GAP the affordance stays on screen while its own form is open, so a second click resets the credentials the visitor has already typed - and the control that does it sits directly above the fields it clears  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ withdraws it once the form it opens is on screen
+  KILLED    own            TR-T72-68 GAP SECOND CANARY: the form driver's three probes are removed, so `openRegenerateForm` returns whether or not the form opened. Every AC2 refusal would then be measured against a screen with no fields - and 'no request left' is trivially true of one  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ pins the form driver to probes for both fields and the submit
+  KILLED    own            TR-T72-69 PH9 the heading is not focused when regeneration SUCCEEDS, so focus is left on the submit control the success view no longer renders and a screen-reader visitor is never told the new codes have arrived above them  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ wires both fields to the one failure line, and focuses the heading on success
+  KILLED    own            TR-T72-70 PH10 a predecessor forbids `regenerate` again, written after a regex that spells `]`, so R13's own word is refused by a sibling and the old parser read the list as ending before it  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ no longer forbids the words R13 required, in any of the five
+  KILLED    own            TR-T72-71 PH10 the needle parser goes back to stopping at the first `]`, so every needle after a regex character class is invisible to AC12  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ no longer forbids the words R13 required, in any of the five
+  KILLED    own            TR-T72-72 PH10 the needle parser loses its line anchor, so T70's STRING spelling of the loop header is read as a list and the scan runs on to whatever `]) {` comes next  (1 failed of 2659, exit 1)
+            └ in: ['src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ no longer forbids the words R13 required, in any of the five
+
+regressions: 70/70 killed
+canaries:    ['TR-T72-50', 'TR-T72-68'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T72-1 expected own           got KILLED/own       as expected
+  TR-T72-10 expected own           got KILLED/own       as expected
+  TR-T72-11 expected own           got KILLED/own       as expected
+  TR-T72-12 expected own           got KILLED/own       as expected
+  TR-T72-13 expected own           got KILLED/own       as expected
+  TR-T72-14 expected own           got KILLED/own       as expected
+  TR-T72-15 expected own           got KILLED/own       as expected
+  TR-T72-16 expected own           got KILLED/own       as expected
+  TR-T72-17 expected own           got KILLED/own       as expected
+  TR-T72-18 expected own           got KILLED/own       as expected
+  TR-T72-19 expected own           got KILLED/own       as expected
+  TR-T72-2 expected own           got KILLED/own       as expected
+  TR-T72-20 expected own           got KILLED/own       as expected
+  TR-T72-21 expected own           got KILLED/own       as expected
+  TR-T72-22 expected own           got KILLED/own       as expected
+  TR-T72-23 expected own           got KILLED/own       as expected
+  TR-T72-24 expected own           got KILLED/own       as expected
+  TR-T72-25 expected own           got KILLED/own       as expected
+  TR-T72-26 expected own           got KILLED/own       as expected
+  TR-T72-27 expected own           got KILLED/own       as expected
+  TR-T72-28 expected own           got KILLED/own       as expected
+  TR-T72-29 expected own           got KILLED/own       as expected
+  TR-T72-3 expected own           got KILLED/own       as expected
+  TR-T72-30 expected own           got KILLED/own       as expected
+  TR-T72-31 expected own           got KILLED/own       as expected
+  TR-T72-32 expected own           got KILLED/own       as expected
+  TR-T72-33 expected own           got KILLED/own       as expected
+  TR-T72-34 expected own           got KILLED/own       as expected
+  TR-T72-35 expected own           got KILLED/own       as expected
+  TR-T72-36 expected own           got KILLED/own       as expected
+  TR-T72-37 expected own           got KILLED/own       as expected
+  TR-T72-38 expected own           got KILLED/own       as expected
+  TR-T72-39 expected own           got KILLED/own       as expected
+  TR-T72-4 expected own           got KILLED/own       as expected
+  TR-T72-40 expected own           got KILLED/own       as expected
+  TR-T72-41 expected own           got KILLED/own       as expected
+  TR-T72-42 expected own           got KILLED/own       as expected
+  TR-T72-43 expected own           got KILLED/own       as expected
+  TR-T72-44 expected own           got KILLED/own       as expected
+  TR-T72-45 expected own           got KILLED/own       as expected
+  TR-T72-46 expected own           got KILLED/own       as expected
+  TR-T72-47 expected own           got KILLED/own       as expected
+  TR-T72-48 expected own           got KILLED/own       as expected
+  TR-T72-49 expected own           got KILLED/own       as expected
+  TR-T72-5 expected own           got KILLED/own       as expected
+  TR-T72-50 expected own           got KILLED/own       as expected
+  TR-T72-51 expected own           got KILLED/own       as expected
+  TR-T72-52 expected own           got KILLED/own       as expected
+  TR-T72-53 expected own           got KILLED/own       as expected
+  TR-T72-54 expected own           got KILLED/own       as expected
+  TR-T72-55 expected own           got KILLED/own       as expected
+  TR-T72-56 expected own           got KILLED/own       as expected
+  TR-T72-57 expected own           got KILLED/own       as expected
+  TR-T72-58 expected own           got KILLED/own       as expected
+  TR-T72-59 expected own           got KILLED/own       as expected
+  TR-T72-6 expected own           got KILLED/own       as expected
+  TR-T72-60 expected own           got KILLED/own       as expected
+  TR-T72-61 expected own           got KILLED/own       as expected
+  TR-T72-62 expected own           got KILLED/own       as expected
+  TR-T72-63 expected own           got KILLED/own       as expected
+  TR-T72-64 expected own           got KILLED/own       as expected
+  TR-T72-65 expected own           got KILLED/own       as expected
+  TR-T72-66 expected own           got KILLED/own       as expected
+  TR-T72-67 expected own           got KILLED/own       as expected
+  TR-T72-68 expected own           got KILLED/own       as expected
+  TR-T72-69 expected own           got KILLED/own       as expected
+  TR-T72-7 expected own           got KILLED/own       as expected
+  TR-T72-70 expected own           got KILLED/own       as expected
+  TR-T72-71 expected own           got KILLED/own       as expected
+  TR-T72-72 expected own           got KILLED/own       as expected
+  TR-T72-8 expected own           got KILLED/own       as expected
+  TR-T72-9 expected own           got KILLED/own       as expected
+
+disagreements: none
