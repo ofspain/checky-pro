@@ -1,0 +1,129 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2676, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T73-1 CANARY: begin goes to a path the server does not have, so the wizard never shows a URI. Every negative over the rendered views would be free if the driver did not assert it reached them  (116 failed of 2676, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ starts at home, reaches the wizard at the MFA route, and ends with the gate released
+            └ sends exactly the two contract requests, in order, and nothing else
+            └ authenticates both with the opaque token alone, and asks for nothing role- or factor-shaped
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+            └ names exactly three MFA endpoints on the screen, none of them T73's
+  KILLED    own            TR-T73-2 the session gate also reads a `roles` claim. Behaviour is unchanged for this opaque token, which is why AC2 reads source  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ finds no role read, factor read or token decode in any module on the path (cites T28 AC7)
+  KILLED    own            TR-T73-3 the token holder decodes a JWT payload when it sees one. Inert for an opaque token  (7 failed of 2676, exit 1)
+            └ in: ['src/auth/emailVerifiedClaimIsNotAccountState.test.ts', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ finds no role read, factor read or token decode in any module on the path (cites T28 AC7)
+  KILLED    own            TR-T73-4 the route table attaches the wizard with a role requirement. routes.tsx is SCANNED, so this must die even though the graph does not expand it  (14 failed of 2676, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ finds no role read, factor read or token decode in any module on the path (cites T28 AC7)
+  KILLED    own            TR-T73-5 the wizard imports a non-constant from the route table, so the path now reaches code the graph does not expand and frozen D1's cut is no longer honest  (2 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ cuts at the route table honestly: the path imports only constants from it
+            └ takes only plain strings from the route table, so the cut hides no code behind a name
+  KILLED    own            TR-T73-6 the rendered manual-entry hint says two-factor is required for merchants  (2 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+            └ holds no requirement or role word in any mfa.* catalogue value (cites T28 AC8)
+  KILLED    own            TR-T73-7 home tells the visitor enrollment is required. Rendered on the first view of the path, outside `mfa.*`  (4 failed of 2676, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+  KILLED    own            TR-T73-8 an `mfa.*` value the walk never renders says `must`. Only the catalogue scan can see it  (3 failed of 2676, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ holds no requirement or role word in any mfa.* catalogue value (cites T28 AC8)
+  KILLED    own            TR-T73-9 a role word alone, no requirement word: the warning mentions administrators  (3 failed of 2676, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+            └ holds no requirement or role word in any mfa.* catalogue value (cites T28 AC8)
+  KILLED    own            TR-T73-10 a separate bootstrap route is declared, which L5 says does not exist  (5 failed of 2678, exit 1)
+            └ in: ['src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ declares no route that names a bootstrap, an enrollment or a role (cites T28 AC6)
+  KILLED    own            TR-T73-11 a second, public MFA route is declared  (10 failed of 2676, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ has exactly one MFA route, and it is the session-gated wizard
+  KILLED    own            TR-T73-12 the wizard is made public, so it would run without a bearer  (207 failed of 2676, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ starts at home, reaches the wizard at the MFA route, and ends with the gate released
+            └ sends exactly the two contract requests, in order, and nothing else
+            └ authenticates both with the opaque token alone, and asks for nothing role- or factor-shaped
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+            └ has exactly one MFA route, and it is the session-gated wizard
+  KILLED    own            TR-T73-13 the screen names a fourth MFA endpoint, so T73 would own one on it  (9 failed of 2676, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ names exactly three MFA endpoints on the screen, none of them T73's
+  KILLED    own            TR-T73-14 T70's judgement of T73 is edited to say T73 owns words on the screen  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ keeps T70's judgement that T73 exercises the screen but owns no word on it
+  KILLED    own            TR-T73-15 the account link renders before the acknowledgement, so the gate is skipped  (8 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ starts at home, reaches the wizard at the MFA route, and ends with the gate released
+            └ sends exactly the two contract requests, in order, and nothing else
+            └ authenticates both with the opaque token alone, and asks for nothing role- or factor-shaped
+            └ renders no requirement or role word on any view from home to the acknowledged codes (cites T28 AC5)
+  KILLED    own            TR-T73-16 confirm also sends the role the visitor is destined for  (5 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx']
+            └ sends exactly the two contract requests, in order, and nothing else
+            └ authenticates both with the opaque token alone, and asks for nothing role- or factor-shaped
+  KILLED    own            TR-T73-17 the graph skips routes.tsx instead of scanning it, so a role gate written in the route table (TR-T73-4) would be invisible  (2 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ builds a graph that holds the four roots, the token holder and the route table
+            └ takes only plain strings from the route table, so the cut hides no code behind a name
+  KILLED    own            TR-T73-18 the graph EXPANDS routes.tsx, Phase 3's recursive design. Measured in Phase 4: it reaches idTokenNonce.ts and its legitimate decode, so AC2 would be refuted by the spec  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ finds no role read, factor read or token decode in any module on the path (cites T28 AC7)
+  KILLED    own            TR-T73-19 the `amr` needle is weakened so it can never match  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ flags each needle in a synthetic source, and ignores it in a comment
+  KILLED    own            TR-T73-20 ROLE goes back to the singular-only form Phase 6's sentinel caught  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ flags a requirement sentinel and a role sentinel, and passes a neutral sentence
+  KILLED    own            TR-T73-21 the bootstrap-route expression drops `onboard`  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ flags a bootstrap-named route, and lets the real MFA route through
+  KILLED    own            TR-T73-22 the begin fixture is shortened to Phase 3's proposed shape, a 16-character secret the server never sends  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ pins the measured provisioning URI, the code length, and an opaque token
+  KILLED    own            TR-T73-23 PH9 the route table re-exports a non-constant under an all-caps name, and the wizard imports it. The name passes the convention; the value is code the graph never expands  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ takes only plain strings from the route table, so the cut hides no code behind a name
+  KILLED    own            TR-T73-24 PH9 home loads a module dynamically, an edge the static extractor cannot follow  (1 failed of 2676, exit 1)
+            └ in: ['src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ builds a graph that holds the four roots, the token holder and the route table
+
+regressions: 23/23 killed
+canaries:    ['TR-T73-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T73-1 expected own           got KILLED/own       as expected
+  TR-T73-10 expected own           got KILLED/own       as expected
+  TR-T73-11 expected own           got KILLED/own       as expected
+  TR-T73-12 expected own           got KILLED/own       as expected
+  TR-T73-13 expected own           got KILLED/own       as expected
+  TR-T73-14 expected own           got KILLED/own       as expected
+  TR-T73-15 expected own           got KILLED/own       as expected
+  TR-T73-16 expected own           got KILLED/own       as expected
+  TR-T73-17 expected own           got KILLED/own       as expected
+  TR-T73-18 expected own           got KILLED/own       as expected
+  TR-T73-19 expected own           got KILLED/own       as expected
+  TR-T73-2 expected own           got KILLED/own       as expected
+  TR-T73-20 expected own           got KILLED/own       as expected
+  TR-T73-21 expected own           got KILLED/own       as expected
+  TR-T73-22 expected own           got KILLED/own       as expected
+  TR-T73-23 expected own           got KILLED/own       as expected
+  TR-T73-24 expected own           got KILLED/own       as expected
+  TR-T73-3 expected own           got KILLED/own       as expected
+  TR-T73-4 expected own           got KILLED/own       as expected
+  TR-T73-5 expected own           got KILLED/own       as expected
+  TR-T73-6 expected own           got KILLED/own       as expected
+  TR-T73-7 expected own           got KILLED/own       as expected
+  TR-T73-8 expected own           got KILLED/own       as expected
+  TR-T73-9 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+=== PH10: TR-T73-25 run alone ===
+  KILLED    own  TR-T73-25 - cuts at the route table honestly (the reader's own probe uses '../app/routes')

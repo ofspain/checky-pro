@@ -397,5 +397,16 @@ MUTANTS += [
      "import { Heading, Screen, Text } from './ui';\nvoid import('./ui');", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROW PHASE 10 DEMANDED. The route-import reader is what both cut cases stand on, and they pinned only
+# `ACCOUNT_PATH` - the wizard's own import. A reader that saw only `'../../app/routes'` would read one of the
+# six files that import from the route table and still pass. Tagged PH10.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T73-25 PH10 the route-import reader matches only the wizard's own specifier, so the five auth/ "
+     "files that import from the route table go unread by both cut cases",
+     SUITE, "from\\s*'[./]*\\/?app\\/routes'", "from\\s*'\\.\\.\\/\\.\\.\\/app\\/routes'", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
