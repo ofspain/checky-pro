@@ -61,6 +61,13 @@ const read = (relativePath: string) => readFile(join(srcDir, relativePath), 'utf
 /** Scans assert what code DOES, so the comments explaining it must not satisfy them (T56's three cases). */
 const stripComments = (code: string) =>
   code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
+/**
+ * Every `for (const forbidden of [...])` list, read to the `]) {` that closes the loop header - never to
+ * the first `]`, which a list of regexes spells inside its members (`TR-T72-70`). Anchored to the start
+ * of a line because T70 spells the loop header inside a STRING, as the anchor of its own scan.
+ */
+const needleLists = (code: string) =>
+  [...code.matchAll(/^\s*for \(const forbidden of (\[[\s\S]*?\])(?:\s*as RegExp\[\])?\)\s*\{/gm)].map((m) => m[1]!);
 
 const SCREEN = 'features/mfa/MfaEnrollmentScreen.tsx';
 const CLIENT = 'api/client.ts';
@@ -1050,7 +1057,19 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
   // =================================================================================================
   describe('AC12 the predecessors were told, and no later task owns words here', () => {
     it('no longer forbids the words R13 required, in any of the five', async () => {
+      /*
+       * **THE PARSER IS PROBED BEFORE IT IS TRUSTED - `TR-T72-70` IS WHY.** It used to be
+       * `\[[^\]]*\]`, which stops at the FIRST `]` - and these lists are lists of regexes, which spell `]`
+       * all the time. T67's `/\[^0-9\]/` list was read as ending inside that regex, so `/regenerate/i`
+       * appended to it was invisible: measured 107 of 107 passing across this suite and T67's own. The
+       * list now runs to the `]) {` that closes the loop header, and a synthetic list with a `]` BEFORE
+       * the needle must come back whole.
+       */
+      const probe = needleLists('for (const forbidden of [/\\[x\\]/, /a[bc]d/, /regenerate/i]) {');
+      expect(probe, 'the needle parser cannot see past a `]` inside a regex, so a needle written after one '
+        + 'is invisible to every claim below').toEqual(['[/\\[x\\]/, /a[bc]d/, /regenerate/i]']);
       const suites = [T66_SUITE, T67_SUITE, T68_SUITE, T70_SUITE, T71_SUITE];
+      let scanned = 0;
       for (const suite of suites) {
         const source = stripComments(await read(suite));
         expect(source, `${suite} was not read, so every claim about it below is vacuous`)
@@ -1065,15 +1084,23 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
          * THE UNION IS WHAT HOLDS. A needle that leaves one list and stays in two has not been removed
          * at all - `FU-T68-2`, measured by T70 and applied by T71.
          */
-        const lists = [...source.matchAll(/for \(const forbidden of (\[[^\]]*\])/g)].map((m) => m[1]!);
-        expect(lists, `${suite} has no needle list at all, so the claim below is vacuous`)
-          .not.toHaveLength(0);
+        /*
+         * **NO PER-SUITE "HAS A LIST" GUARD, BECAUSE ONE OF THE FIVE HAS NONE AND THE GUARD NEVER KNEW.**
+         * T70 has no `for (const forbidden of` loop in its code - its scope rule is the `LATER_TASKS`
+         * table, which the next case pins empty. The old guard passed for T70 only because the old parser
+         * matched T70's STRING `'for (const forbidden of ['` and returned a fragment of it. The parser is proven by the synthetic probe above; the count below proves it found real
+         * lists in these files.
+         */
+        const lists = needleLists(source);
+        scanned += lists.length;
         for (const list of lists) {
           for (const needle of ['regenerate', 'recovery-codes']) {
             expect(list, `${suite} still forbids ${needle}, which R13 now requires`).not.toContain(needle);
           }
         }
       }
+      expect(scanned, 'the five suites hold no needle list between them, so every claim above was over '
+        + 'an empty set').toBeGreaterThan(4);
     });
 
     it('states in T70 why the empty table is empty, naming both later tasks that mention MFA', async () => {
@@ -1210,10 +1237,13 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
 
     it('still permits exactly one form for this file in the budget', async () => {
       const budget = stripComments(await read(BUDGET));
-      const row = budget.slice(budget.indexOf(
-        "file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element'"));
-      expect(row, 'the row for this screen could not be found, so the count below is unasserted')
-        .not.toBe('');
+      const at = budget.indexOf("file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element'");
+      // THE INDEX, NOT THE SLICE: a missing row gives `-1`, and `slice(-1)` is the file's last character -
+      // never `''` - so the guard this replaced could not fire, and the count below failed with the wrong
+      // reason (Phase 10).
+      expect(at, 'the row for this screen could not be found, so the count below is unasserted')
+        .toBeGreaterThan(-1);
+      const row = budget.slice(at);
       expect(row.slice(0, 200), 'the budget now permits more than one form on this screen')
         .toMatch(/count: 1,/);
     });

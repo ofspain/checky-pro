@@ -831,5 +831,27 @@ MUTANTS += [
      "?.focus();", "      || status === 'regenerating') headingRef.current?.focus();", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS PHASE 10 DEMANDED. AC12's needle parser was `\[[^\]]*\]`, which stops at the FIRST `]` - and the
+# lists it reads are lists of regexes. Measured before the fix: 70 passed 107 of 107 across this suite and
+# T67's own. Tagged PH10.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T72-70 PH10 a predecessor forbids `regenerate` again, written after a regex that spells `]`, so "
+     "R13's own word is refused by a sibling and the old parser read the list as ending before it",
+     T67SUITE, '/\\[^0-9\\]/,\n        /type="number"/]',
+     '/\\[^0-9\\]/,\n        /type="number"/, /regenerate/i]', "own"),
+
+    ("TR-T72-71 PH10 the needle parser goes back to stopping at the first `]`, so every needle after a "
+     "regex character class is invisible to AC12",
+     SUITE, r"[...code.matchAll(/^\s*for \(const forbidden of (\[[\s\S]*?\])(?:\s*as RegExp\[\])?\)\s*\{/gm)]",
+     r"[...code.matchAll(/for \(const forbidden of (\[[^\]]*\])/g)]", "own"),
+
+    ("TR-T72-72 PH10 the needle parser loses its line anchor, so T70's STRING spelling of the loop header "
+     "is read as a list and the scan runs on to whatever `]) {` comes next",
+     SUITE, r"[...code.matchAll(/^\s*for \(const forbidden of",
+     r"[...code.matchAll(/for \(const forbidden of", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
