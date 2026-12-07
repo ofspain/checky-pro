@@ -61,8 +61,8 @@ baseline failing cases (excluded from every attribution below): []
             └ marks the refused field invalid, and only that one
             └ is operable from the keyboard alone: both fields and the submit are reachable
             └ adds no route: the disable surface is the MFA route it was already on
-  KILLED    own            TR-T71-7 the `return` after the 409 branch is dropped, so the screen sets `offering` and then falls through to the begin-failure path - the disable form appears under a failure message  (32 failed of 2599, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-7 the `return` after the 409 branch is dropped, so the screen sets `offering` and then falls through to the begin-failure path - the disable form appears under a failure message  (30 failed of 2599, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ offers the disable form, with both credentials and the words that explain them
             └ shows no setup material, because a 409 carries no provisioning URI
             └ sends nothing with neither, and says what is missing
@@ -102,8 +102,8 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T71-10 THE BUG MY FIRST FIX INTRODUCED, PUT BACK: the ref is raised before the completeness check, so one local refusal latches it and the form is wedged shut for the rest of the screen's life - a visitor who submits early can never disable anything  (1 failed of 2599, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ keeps the form usable after refusing, because the visitor has to finish it
-  KILLED    own            TR-T71-11 the ref is never lowered on the response, so a REJECTED attempt cannot be retried. The visitor mistypes one digit and the form stops working, with no sign that it has  (2 failed of 2599, exit 1)
-            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+  KILLED    own            TR-T71-11 the ref is never lowered on the response, so a REJECTED attempt cannot be retried. The visitor mistypes one digit and the form stops working, with no sign that it has  (1 failed of 2599, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ keeps the fields for a retry, and lets the retry succeed
   KILLED    own            TR-T71-12 the two credentials are swapped in the body, so the password is sent as the code. Both fields are present and the request is well-formed, so only a test that reads the body can see it  (3 failed of 2599, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
@@ -257,11 +257,13 @@ baseline failing cases (excluded from every attribution below): []
   KILLED    own            TR-T71-52 an explicit `tabIndex={0}` lands on the password field. Phase 10 measured that a fresh input returns NULL for the attribute, so the old `not.toBe('-1')` was comparing against a value never present and could not fail; the claim is now that the attribute is ABSENT, and this row is what makes that claim falsifiable  (1 failed of 2599, exit 1)
             └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
             └ is operable from the keyboard alone: both fields and the submit are reachable
-  SURVIVED  -              TR-T71-53 the FALSE SENTENCE goes back into the L2 table's header - "the SPA collects a password exactly once, to create an account, and never to authenticate one". It was false from task 55 and nothing could fail over it, because a reason has no behaviour; this row is the whole point of Phase 9's pin, and without it that pin is the last unexercised claim in the suite  (0 failed of 2599, exit 0)
+  KILLED    own            TR-T71-53 the FALSE SENTENCE goes back into the L2 table's header - "the SPA collects a password exactly once, to create an account, and never to authenticate one". It was false from task 55 and nothing could fail over it, because a reason has no behaviour; this row is the whole point of Phase 9's pin, and without it that pin is the last unexercised claim in the suite  (1 failed of 2599, exit 1)
+            └ in: ['src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx']
+            └ states why this form is permitted, and no longer states it falsely
 
-regressions: 51/52 killed
+regressions: 52/52 killed
 canaries:    ['TR-T71-41'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
-survivors:   ['TR-T71-53']
+survivors:   none
 broken:      none
 
 --- expectation vs outcome ---
@@ -313,11 +315,11 @@ broken:      none
   TR-T71-50 expected own           got KILLED/own       as expected
   TR-T71-51 expected own           got KILLED/own       as expected
   TR-T71-52 expected own           got KILLED/own       as expected
-  TR-T71-53 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T71-53 expected own           got KILLED/own       as expected
   TR-T71-6 expected own           got KILLED/own       as expected
   TR-T71-7 expected own           got KILLED/own       as expected
   TR-T71-8 expected own           got KILLED/own       as expected
   TR-T71-9 expected own           got KILLED/own       as expected
 
-disagreements: ['TR-T71-53']
+disagreements: none
 EXIT=0
