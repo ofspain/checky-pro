@@ -985,10 +985,26 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
       await unmount();
       vi.unstubAllGlobals();
       installBrowserRequest();
-      const { container } = await regenerate();
-      const second = await regenerate();
+      /*
+       * **ONE MOUNT, AND FOCUS PUT ON THE SUBMIT CONTROL FIRST - `TR-T72-69` IS WHY.** This tail used to
+       * call `regenerate()` twice, leaking the first mount into `document.body` (Kimi, Phase 8 §4.1), and
+       * its assertion was true before the click: opening the form already focuses the heading, and
+       * neither `type()` nor `.click()` moves focus in jsdom. Deleting `'regenerated'` from the focus
+       * effect passed all sixty cases. A real click leaves focus on the submit button, which the success
+       * view does not render - so that is where focus has to start for the claim to say anything.
+       */
+      const { container } = await arriveEnrolled();
+      await openRegenerateForm(container);
+      await type(passwordField(container)!, PASSWORD);
+      await type(codeField(container)!, CODE);
+      submitControl(container)!.focus();
+      expect(document.activeElement, 'focus could not be put on the submit control, so the claim below '
+        + 'would be true before the click as well as after it').toBe(submitControl(container));
+      await submitRegenerate(container, {});
+      expect(liveRegion(container)!.textContent, 'the regeneration never succeeded, so the focus claim '
+        + 'below would be about some other view').toContain(en.mfa.regenerateSuccessMessage);
       expect(document.activeElement, 'focus stayed on a control the success view no longer renders')
-        .toBe(heading(second.container));
+        .toBe(heading(container));
     });
   });
 

@@ -817,5 +817,19 @@ MUTANTS += [
      "    'there is no way to submit the regenerate form').not.toBeNull();\n", "", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROW PHASE 9 DEMANDED. Kimi's Phase 8 §4.1 reported AC10's success tail as a leaked mount - hygiene
+# only. Reading it showed the assertion was also true BEFORE the click: the form's own opening focuses the
+# heading and jsdom moves focus on neither typing nor `.click()`. Measured before the fix: this mutant
+# passed 60 of 60. Tagged PH9 so it runs on its own.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T72-69 PH9 the heading is not focused when regeneration SUCCEEDS, so focus is left on the submit "
+     "control the success view no longer renders and a screen-reader visitor is never told the new codes "
+     "have arrived above them",
+     SCREEN, "      || status === 'regenerating' || status === 'regenerated') headingRef.current"
+     "?.focus();", "      || status === 'regenerating') headingRef.current?.focus();", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
