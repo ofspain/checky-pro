@@ -588,18 +588,38 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
        * while a guarded one leaves ten DEAD codes on screen under a line announcing that the old ones no
        * longer work.
        */
-      const { container } = await arriveEnrolled([codesReply(FIRST_CODES), codesReply([])]);
-      await openRegenerateForm(container);
-      await submitRegenerate(container, { password: PASSWORD, code: CODE });
-      for (const code of FIRST_CODES) expect(container.textContent).toContain(code);
-      await act(async () => { affordance(container)!.click(); });
-      await settle();
-      await submitRegenerate(container, { password: PASSWORD, code: CODE });
-      for (const code of FIRST_CODES) {
-        expect(container.textContent, `${code} survived a reply that carried no codes, so ten dead `
-          + 'secrets are presented as the new set').not.toContain(code);
+      /*
+       * **BOTH SHAPES OF "NO CODES", AND `TR-T72-19` IS WHY THE SECOND ONE HAD TO BE ADDED.** The row
+       * makes the assignment `if (body?.recoveryCodes) setRecoveryCodes(body.recoveryCodes)` and it
+       * survived a case that used `recoveryCodes: []` - because **an empty array is truthy**, so the
+       * guard passed and the array was replaced anyway. The row described a bug the mutation did not
+       * actually cause on that input, which is a harness fault rather than a suite fault, and only the
+       * key being ABSENT distinguishes a guarded assignment from an unguarded one.
+       *
+       * A 200 with an unexpected body is also the realistic shape: a proxy or a gateway can return one,
+       * and the alternative to defaulting is ten dead codes rendered as the new set.
+       */
+      const EMPTY_SHAPES: Answer[] = [
+        codesReply([]),
+        { status: 200, body: '{}', headers: { 'Content-Type': 'application/json' } },
+      ];
+      for (const empty of EMPTY_SHAPES) {
+        const { container } = await arriveEnrolled([codesReply(FIRST_CODES), empty]);
+        await openRegenerateForm(container);
+        await submitRegenerate(container, { password: PASSWORD, code: CODE });
+        for (const code of FIRST_CODES) expect(container.textContent).toContain(code);
+        await act(async () => { affordance(container)!.click(); });
+        await settle();
+        await submitRegenerate(container, { password: PASSWORD, code: CODE });
+        for (const code of FIRST_CODES) {
+          expect(container.textContent, `${code} survived a reply that carried no codes, so ten dead `
+            + 'secrets are presented as the new set').not.toContain(code);
+        }
+        expect(container.textContent).toContain(en.mfa.recoveryCodesMissingMessage);
+        await unmount();
+        vi.unstubAllGlobals();
+        installBrowserRequest();
       }
-      expect(container.textContent).toContain(en.mfa.recoveryCodesMissingMessage);
     });
 
     it('offers the action again after a regeneration, so a third set is reachable', async () => {
@@ -766,6 +786,22 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
     it('says the account is not enrolled on the measured 404, and does not say "try again"', async () => {
       const { container } = await regenerate(NOT_ENROLLED);
       expect(liveRegion(container)!.textContent).toContain(en.mfa.regenerateNotEnrolledMessage);
+      /*
+       * **AND WHAT THE LINE SAYS, NOT JUST WHICH LINE IT IS - because `TR-T72-63` rewords the catalogue
+       * entry to "please try again" and this case READ THE COPY FROM THE CATALOGUE IT MUTATES.** Both
+       * sides of the comparison moved together, so the assertion above passed against the exact copy
+       * `FU-T71-1` records as wrong. The row was killed only by a copy budget, which is not detection.
+       *
+       * So the claim is pinned as a property: the sentence must say the account is not switched on and
+       * what to do instead, and must NOT invite a retry that cannot succeed. There is no enrollment to
+       * mint codes against, so "try again" is advice that can never work.
+       */
+      const announced = liveRegion(container)!.textContent!;
+      expect(announced, 'the 404 line invites a retry, which cannot succeed - there is no enrollment to '
+        + 'mint codes against').not.toMatch(/try again/i);
+      expect(announced, 'the 404 line no longer says the protection is off, so a visitor cannot tell '
+        + 'this refusal from a server fault').toMatch(/not switched on|not enabled|is off/i);
+      expect(announced, 'the 404 line no longer says what to do instead').toMatch(/set up|enable/i);
       // NOT THE GENERIC LINE. There is no enrollment to mint codes against, so advice to retry can never
       // work - and `FU-T71-1` records T71 making the opposite choice on its own 404.
       expect(liveRegion(container)!.textContent,
@@ -1039,6 +1075,17 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
        * screen. Neither owns a word or an endpoint here, which is the claim that is actually true, and
        * T70 is where it is pinned against the spec.
        */
+      /*
+       * **ANCHORED ON THE ASSERTION'S OWN MESSAGE, BECAUSE `TR-T72-60` DELETES THE BLOCK AND SURVIVED A
+       * PIN ON THE PATH LITERAL.** That literal appears in three places in T70 - the apply case, the
+       * both-directions pin and this one - so removing one block left the others and the `toContain`
+       * passed. A name is not a selector when the name appears more than once, which is this project's
+       * recurring defect in its smallest form.
+       */
+      expect(t70, "T70's positive replacement claim was deleted, so its scope scan now forbids nothing "
+        + 'AND claims nothing - an emptied rule that still reads like one, which is the state T70 built '
+        + 'its union pin to prevent')
+        .toContain('the screen names a set of MFA paths this table does not recognise');
       for (const later of ['privilegedBootstrapPathEnrollsWithoutEnrollmentHint',
         'apiKeyCreationRejectedWithoutMfaShowsFixedCopy']) {
         expect(t70, `T70 no longer judges ${later}, so a later task that names MFA has gone unexamined `

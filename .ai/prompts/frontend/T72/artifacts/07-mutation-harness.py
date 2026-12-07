@@ -703,13 +703,23 @@ MUTANTS += [
      "              if (path === 'account') return { path: 'account/mfa/regenerate', "
      "element: <MfaEnrollmentScreen /> };", "own"),
 
+    # TWO EDITS, BALANCED. The one-edit version opened a `<Form>` and never closed it, so the file did
+    # not parse, 2048 tests never ran and the criterion was UNMEASURED while the score read BROKEN -
+    # which is not a survivor. `TR-T71-35` taught this exact lesson one task ago.
     ("TR-T72-57 AUDIT a SECOND `<Form>` is spelled for the regenerate fields. Behaviourally it works - and the "
      "L2 credential budget counts SPELLINGS with a case-insensitive pattern, so this screen becomes a "
      "second credential-collecting form that nobody has justified",
-     SCREEN, "          <Form onSubmit={offeringRegenerate ? regenerate : offeringDisable ? disable "
-     ": confirm}>\n            {offeringRegenerate ? (",
-     "          <Form onSubmit={offeringRegenerate ? regenerate : offeringDisable ? disable "
-     ": confirm}>\n            {offeringRegenerate ? (\n              <Form onSubmit={regenerate}>", "own"),
+     SCREEN,
+     ("            {offeringRegenerate ? (\n              <>\n                <PasswordField\n"
+      "                  ref={passwordRef}\n"
+      "                  label={t('mfa.regeneratePasswordLabel')}",
+      "                  aria-describedby={regenerateFailed ? 'mfa-regenerate-failure' : undefined}\n"
+      "                />\n              </>\n            ) : offeringDisable ? ("),
+     ("            {offeringRegenerate ? (\n              <Form onSubmit={regenerate}>\n"
+      "                <PasswordField\n                  ref={passwordRef}\n"
+      "                  label={t('mfa.regeneratePasswordLabel')}",
+      "                  aria-describedby={regenerateFailed ? 'mfa-regenerate-failure' : undefined}\n"
+      "                />\n              </Form>\n            ) : offeringDisable ? ("), "own"),
 
     ("TR-T72-58 AUDIT the budget's row for this screen is raised to two forms, so the table would absorb "
      "TR-T72-57 silently. A budget that follows the code is not a budget",
