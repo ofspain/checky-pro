@@ -99,8 +99,10 @@ MUTANTS = [
      ROUTES, "  'admin',\n", "  'admin',\n  'account/bootstrap',\n", "own"),
     ("TR-T73-11 a second, public MFA route is declared",
      ROUTES, "  SIGNED_OUT_PATH,\n", "  SIGNED_OUT_PATH,\n  'mfa-help',\n", "own"),
+    # FIRST RUN: BROKEN, 611 of 2675 ran. `MFA_PATH` is declared at routes.tsx:119, AFTER the public list at
+    # :99, so naming it there is a temporal-dead-zone throw at module load. The literal says the same thing.
     ("TR-T73-12 the wizard is made public, so it would run without a bearer",
-     ROUTES, "  SIGNED_OUT_PATH,\n", "  SIGNED_OUT_PATH,\n  MFA_PATH,\n", "own"),
+     ROUTES, "  SIGNED_OUT_PATH,\n", "  SIGNED_OUT_PATH,\n  'account/mfa',\n", "own"),
     ("TR-T73-13 the screen names a fourth MFA endpoint, so T73 would own one on it",
      SCREEN, "  const regenerating = useRef(false);",
      "  const regenerating = useRef(false);\n  void '/accounts/me/mfa/bootstrap';", "own"),
