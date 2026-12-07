@@ -872,11 +872,29 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
   describe('AC10 focus follows the outcome, and the heading changes with the view', () => {
     it('heads the regenerate view with its own heading, and focuses it', async () => {
       const { container } = await arriveEnrolled();
-      await openRegenerateForm(container);
+      /*
+       * **FOCUS IS MOVED OFF THE HEADING FIRST, AND `TR-T72-46` IS WHY.** That row deletes
+       * `'regenerating'` from the heading-focus effect and SURVIVED this case twice, because the heading
+       * was already focused from the `'offering'` view and the `<h1>` is the same node re-rendered with
+       * new text. The assertion was true before the click and said nothing about the click.
+       *
+       * Focusing the affordance is also what really happens: a visitor who clicks it, or reaches it with
+       * the keyboard and presses Enter, has focus on that button when the view changes - and the button
+       * is one of the controls that stops existing.
+       */
+      affordance(container)!.focus();
+      expect(document.activeElement, 'focus could not be moved onto the affordance, so the claim below '
+        + 'would be true before the click as well as after it').toBe(affordance(container));
+      await act(async () => {
+        affordance(container)!.click();
+      });
+      await settle();
+      expect(passwordField(container), 'the regenerate form never opened').not.toBeNull();
       expect(heading(container)!.textContent).toBe(en.mfa.regenerateHeading);
       expect(document.activeElement,
         'the view changed without moving focus, so a screen-reader visitor is left on a button that is '
-        + 'no longer there').toBe(heading(container));
+        + 'no longer there and the codes they were reading have left the screen')
+        .toBe(heading(container));
     });
 
     it('focuses the password on a password rejection and marks only that field invalid', async () => {
@@ -978,7 +996,7 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
   });
 
   // =================================================================================================
-  describe('AC12 the predecessors were told, and the sequence is over', () => {
+  describe('AC12 the predecessors were told, and no later task owns words here', () => {
     it('no longer forbids the words R13 required, in any of the five', async () => {
       const suites = [T66_SUITE, T67_SUITE, T68_SUITE, T70_SUITE, T71_SUITE];
       for (const suite of suites) {
@@ -1006,7 +1024,7 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
       }
     });
 
-    it('states in T70 that the table is empty because there is no later task', async () => {
+    it('states in T70 why the empty table is empty, naming both later tasks that mention MFA', async () => {
       const t70 = stripComments(await read(T70_SUITE));
       // T70's union mechanism was built for this moment. An empty table cannot be APPLIED, so the cases
       // that applied it now assert the sequence is over and prove it from the screen's own paths.
@@ -1014,6 +1032,18 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
         .toMatch(/expect\(UNION,[\s\S]{0,300}?\.toEqual\(\[\]\);/);
       expect(t70, 'T70 no longer proves WHY the table is empty, so an empty table is '
         + 'indistinguishable from a rotted one').toContain("'/accounts/me/mfa/recovery-codes',");
+      /*
+       * **AND IT MUST NAME BOTH LATER TASKS THAT MENTION MFA, because "the sequence is over" was my own
+       * wording and a grep of `tasks.md` falsifies it.** T73 exercises this screen - L5 calls the
+       * bootstrap path "the SPA's own wizard" - and T74 reads whether MFA is confirmed from an API-key
+       * screen. Neither owns a word or an endpoint here, which is the claim that is actually true, and
+       * T70 is where it is pinned against the spec.
+       */
+      for (const later of ['privilegedBootstrapPathEnrollsWithoutEnrollmentHint',
+        'apiKeyCreationRejectedWithoutMfaShowsFixedCopy']) {
+        expect(t70, `T70 no longer judges ${later}, so a later task that names MFA has gone unexamined `
+          + 'and the empty table rests on nothing').toContain(later);
+      }
     });
 
     it('leaves the three MFA paths the contract declares, and no fourth', async () => {

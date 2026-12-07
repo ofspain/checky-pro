@@ -1084,8 +1084,8 @@ describe('recoveryCodesRequireAcknowledgement', () => {
          * The needle check below is kept and is NOT vacuous: it fires on exactly the case this inversion
          * could otherwise hide, a suite that still lists something.
          */
-        expect(listed.trim(), `${suite}'s scope scan still forbids something, but every task in the MFA `
-          + 'sequence is built - a needle here now refuses the specification').toBe('');
+        expect(listed.trim(), `${suite}'s scope scan still forbids something, but every task that owns `
+          + 'words on THIS SCREEN is built - a needle here now refuses the specification').toBe('');
         for (const needle of listed.split(',').map((item) => item.trim()).filter(Boolean)) {
           expect(UNION, `${suite} forbids ${needle}, which no later task owns - either a task was built `
             + 'and this table was not told, or the needle protects nothing').toContain(needle);
@@ -1148,6 +1148,26 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       expect(tasks, 'task 72 no longer verifies `regenerateRecoveryCodesShowsOnce`, so the task this '
         + 'table emptied itself for is not the one the spec describes')
         .toMatch(/^72\. \*\*.*`regenerateRecoveryCodesShowsOnce`/m);
+      /*
+       * **TWO LATER TASKS NAME MFA, AND NEITHER EARNS A ROW - which is a narrower claim than "the
+       * sequence is over", and the only one a reader cannot falsify with one grep of `tasks.md`.**
+       *
+       * T73 EXERCISES THIS VERY SCREEN: `design.md:31` calls the bootstrap path "the SPA's own wizard",
+       * which is this file's subject. It owns no WORDS here, though - it asserts the wizard works for an
+       * account destined for MERCHANT or ADMIN, and that the SIGN-IN surface shows no enrollment hint,
+       * which `sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy` already scans.
+       *
+       * T74 reads whether MFA is confirmed, from an API-key screen, and owns no endpoint here.
+       *
+       * A table that forbids words a later task owns ON THIS SCREEN is therefore correctly empty - and
+       * if either verification name changes, this is where it shows.
+       */
+      expect(tasks, 'task 73 no longer verifies the privileged bootstrap path, so the later task that '
+        + 'exercises this screen is not the one this table has judged')
+        .toMatch(/^73\. \*\*.*`privilegedBootstrapPathEnrollsWithoutEnrollmentHint`/m);
+      expect(tasks, 'task 74 no longer verifies the API-key copy, so the other later task naming MFA is '
+        + 'not the one this table has judged')
+        .toMatch(/^74\. \*\*.*`apiKeyCreationRejectedWithoutMfaShowsFixedCopy`/m);
       for (const row of LATER_TASKS) {
         const number = Number(row.task.slice(1, row.task.indexOf(' ')));
         expect(tasks, `task ${number} no longer verifies \`${row.verifies}\`, so this row either cites `

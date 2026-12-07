@@ -652,10 +652,12 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())
-
+# ---------------------------------------------------------------------------------------------
+# THE AUDIT ROWS. They were appended BELOW the `__main__` guard on the first attempt, so the
+# 64-row table ran as 50: `main()` had already exited when these statements executed, and the
+# preflight that said 64 was a separate import where the whole module ran first. A row that
+# never runs is not a survivor either - the summary simply does not mention it.
+# ---------------------------------------------------------------------------------------------
 MUTANTS += [
     # --- CASES THE FIRST FIFTY LEFT UNTARGETED (the per-case audit, built in from the start) --------
     ("TR-T72-51 AUDIT the fixture's problem type drifts back to a `urn:themistra:` prefix, the shape two "
@@ -764,3 +766,7 @@ MUTANTS += [
      "? 'not-enrolled' : 'unknown');\n        }\n        setRegeneratePassword('');\n"
      "        setRegenerateCode('');\n        setStatus('failure');", "own"),
 ]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

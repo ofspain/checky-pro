@@ -1353,8 +1353,14 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * **TASK 72 TOOK THE LAST WORD IN THIS LIST, so the loop is gone with it.** `/regenerate/i` named
        * R13, which is now built on this screen, and `/mfa\/recovery-codes/` named its endpoint. An
        * emptied loop would read like a rule while forbidding nothing; what replaces it is the claim that
-       * there is nothing AFTER T72 in this sequence for the screen to reach into - the four MFA endpoints
-       * in `auth.yaml` are now all built and all called from here.
+       * NO LATER TASK OWNS WORDS ON THIS SCREEN - the four MFA endpoints in `auth.yaml` are now all built
+       * and all called from here.
+       *
+       * Not "nothing comes after T72", which is false and grep-falsifiable: T73 exercises this screen -
+       * L5 calls the bootstrap path "the SPA's own wizard" - and T74 reads whether MFA is confirmed from
+       * an API-key screen. Neither adds an endpoint or a word here, which is why the path set below is
+       * the right instrument and a needle list is not. `recoveryCodesRequireAcknowledgement`'s AC12 pins
+       * both verification names.
        */
       const mfaPaths = [...new Set([...code.matchAll(/'(\/accounts\/me\/mfa[^']*)'/g)]
         .map((match) => match[1]!))].sort();
