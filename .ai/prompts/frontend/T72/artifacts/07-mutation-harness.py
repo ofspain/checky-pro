@@ -72,6 +72,8 @@ T70SUITE = "frontend/src/features/mfa/recoveryCodesRequireAcknowledgement.test.t
 T71SUITE = "frontend/src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx"
 BUDGET = "frontend/src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx"
 CENSUS = "frontend/src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts"
+BOUNDARY = "frontend/src/api/sessionBoundary.ts"
+ROUTES = "frontend/src/app/routes.tsx"
 
 REVERT_PATHS = ["frontend/src"]
 
@@ -81,6 +83,9 @@ OWN_TESTS = [
     "src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx",
 ]
 
+# TR-T72-50 SURVIVED THE FIRST FIFTY ROWS, which is what a canary is for: it proved every negative
+# claim in the suite was free, because nothing checked that the driver still probed what it rendered.
+# AC13b now source-pins both drivers, so it dies here rather than nowhere.
 CANARIES = {"TR-T72-50"}
 UNFALSIFIABLE = set()
 
@@ -650,3 +655,112 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+MUTANTS += [
+    # --- CASES THE FIRST FIFTY LEFT UNTARGETED (the per-case audit, built in from the start) --------
+    ("TR-T72-51 AUDIT the fixture's problem type drifts back to a `urn:themistra:` prefix, the shape two "
+     "suites sent for two tasks and the server has never sent. T71 found it only because something "
+     "finally READ the type - and T72 reads it on the 400, so a drifted fixture would make the one "
+     "case that distinguishes the two 400s pass against a document the server cannot produce",
+     SUITE, "const WRONG_PASSWORD = problem(400, 'current-password-mismatch', "
+     "'Current password is incorrect');",
+     "const WRONG_PASSWORD = problem(400, 'urn:themistra:current-password-mismatch', "
+     "'Current password is incorrect');", "own"),
+
+    ("TR-T72-52 AUDIT a recovery code is written to `sessionStorage` so it survives the one-time display. The "
+     "most direct contradiction of R11 clause 3 available, and T69's sweep is tree-wide - this row is "
+     "whether THIS suite notices on the regeneration path",
+     SCREEN, "          setRecoveryCodes(body?.recoveryCodes ?? []);",
+     "          sessionStorage.setItem('codes', (body?.recoveryCodes ?? []).join(','));\n"
+     "          setRecoveryCodes(body?.recoveryCodes ?? []);", "own"),
+
+    ("TR-T72-53 AUDIT the new codes are appended to the URL as a query string, which puts ten single-use "
+     "secrets into history, into any referrer and into every proxy log on the way",
+     SCREEN, "          setStatus('regenerated');",
+     "          window.history.replaceState(null, '', "
+     "`?codes=${(body?.recoveryCodes ?? []).join(',')}`);\n          setStatus('regenerated');", "own"),
+
+    ("TR-T72-54 AUDIT `isFinal401` is made unconditional, so an EXPIRED BEARER on this operation stops "
+     "renewing: the visitor is told their code was wrong, forever, and no retry can help. This is the "
+     "row that keeps TR-T72-47's declaration from being too strong - both halves are load-bearing",
+     BOUNDARY, "      final401Operations?.has(`${request.method} ${schemaPath}`) === true\n"
+     "      && !response.headers.has('www-authenticate');",
+     "      final401Operations?.has(`${request.method} ${schemaPath}`) === true;", "own"),
+
+    ("TR-T72-55 AUDIT the intro sentence is spelled in the screen instead of read from the catalogue. It "
+     "renders identically, and it bypasses the copy budgets in two suites and cannot be translated",
+     SCREEN, "          {offeringRegenerate ? <Text>{t('mfa.regenerateIntro')}</Text>",
+     "          {offeringRegenerate ? <Text>You will get ten new codes. Every code you have now will "
+     "stop working, so replace your saved list with the new one.</Text>", "own"),
+
+    ("TR-T72-56 AUDIT a route of its own is added for the regeneration, so R13 becomes a second destination "
+     "rather than an action on the screen that already exists - and a route with no session gate of its "
+     "own is a route somebody has to remember to gate",
+     ROUTES, "              if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };",
+     "              if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };\n"
+     "              if (path === 'account') return { path: 'account/mfa/regenerate', "
+     "element: <MfaEnrollmentScreen /> };", "own"),
+
+    ("TR-T72-57 AUDIT a SECOND `<Form>` is spelled for the regenerate fields. Behaviourally it works - and the "
+     "L2 credential budget counts SPELLINGS with a case-insensitive pattern, so this screen becomes a "
+     "second credential-collecting form that nobody has justified",
+     SCREEN, "          <Form onSubmit={offeringRegenerate ? regenerate : offeringDisable ? disable "
+     ": confirm}>\n            {offeringRegenerate ? (",
+     "          <Form onSubmit={offeringRegenerate ? regenerate : offeringDisable ? disable "
+     ": confirm}>\n            {offeringRegenerate ? (\n              <Form onSubmit={regenerate}>", "own"),
+
+    ("TR-T72-58 AUDIT the budget's row for this screen is raised to two forms, so the table would absorb "
+     "TR-T72-57 silently. A budget that follows the code is not a budget",
+     BUDGET, "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n"
+     "    count: 1,",
+     "    file: 'features/mfa/MfaEnrollmentScreen.tsx',\n    what: 'a form element',\n    count: 2,",
+     "own"),
+
+    ("TR-T72-59 AUDIT T66's scope scan gets `/regenerate/i` back, so a predecessor forbids the word the "
+     "specification requires on this screen. The union is what holds, so ONE list of three is enough to "
+     "re-impose the rule - `FU-T68-2`, measured by T70",
+     T66SUITE, "      for (const forbidden of [] as RegExp[]) {\n        expect(code, 'the screen "
+     "reaches into a later task in the MFA sequence').not.toMatch(forbidden);",
+     "      for (const forbidden of [/regenerate/i] as RegExp[]) {\n        expect(code, 'the screen "
+     "reaches into a later task in the MFA sequence').not.toMatch(forbidden);", "own"),
+
+    ("TR-T72-60 AUDIT T70's positive replacement claim is deleted, so its scope scan forbids nothing AND "
+     "claims nothing - an emptied rule that still reads like one. This is the state T70's own union pin "
+     "was written to prevent, reached from the other direction",
+     T70SUITE, "      expect([...new Set([...code.matchAll(/'(\\/accounts\\/me\\/mfa[^']*)'/g)]"
+     ".map((m) => m[1]!))].sort(),\n        'the screen names a set of MFA paths this table does not "
+     "recognise, so the MFA sequence is not '\n        + 'the four operations this task believes it to "
+     "be').toEqual([\n        '/accounts/me/mfa/recovery-codes',\n        '/accounts/me/mfa/totp',\n"
+     "        '/accounts/me/mfa/totp/confirm',\n      ]);\n", "", "own"),
+
+    ("TR-T72-61 AUDIT the header's `0 of 10` measurement is removed, so the disjointness the whole replacement "
+     "claim rests on is no longer recorded anywhere a reader will find it. A measurement nobody writes "
+     "down is a measurement the next task will guess at",
+     SUITE, " * | the same again | `200`, and the two sets overlapped in **0 of 10** codes |\n", "",
+     "own"),
+
+    ("TR-T72-62 AUDIT the header stops recording that the 400 is AMBIGUOUS, which is the single measurement "
+     "that justifies reading a problem type here when T71 reads a status. Without it the asymmetry "
+     "between the two screens looks like inconsistency",
+     SUITE, " * **THE 400 IS AMBIGUOUS, AND THAT IS WHY THIS SCREEN READS A PROBLEM TYPE WHERE T71 READ "
+     "A STATUS.** A",
+     " * **THE 400 IS READ BY TYPE HERE.** A", "own"),
+
+    ("TR-T72-63 AUDIT the catalogue's `not-enrolled` line is reworded to invite a retry, which is exactly the "
+     "copy T71 shipped on its own 404 (`FU-T71-1`). The words render, the budget is satisfied, and the "
+     "advice cannot work",
+     CATALOGUE, "    regenerateNotEnrolledMessage: 'Two-factor authentication is not switched on for "
+     "this account, so '\n      + 'there are no recovery codes to replace. Set up an authenticator app "
+     "first.',",
+     "    regenerateNotEnrolledMessage: 'Your recovery codes could not be replaced. Please try again.',",
+     "own"),
+]
+
+MUTANTS += [
+    ("TR-T72-64 AUDIT the credentials are cleared on the SERVER-refusal path - the fulfilled handler, "
+     "which is different code from the rejection handler TR-T72-27 targets. A visitor refused for a "
+     "stale digit loses the password they typed correctly",
+     SCREEN, "? 'not-enrolled' : 'unknown');\n        }\n        setStatus('failure');",
+     "? 'not-enrolled' : 'unknown');\n        }\n        setRegeneratePassword('');\n"
+     "        setRegenerateCode('');\n        setStatus('failure');", "own"),
+]

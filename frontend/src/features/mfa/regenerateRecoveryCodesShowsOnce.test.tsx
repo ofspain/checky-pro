@@ -372,6 +372,42 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
         + 'credentials the visitor has already typed').toBeUndefined();
     });
 
+    it('offers nothing beside the gate for a set the visitor has not yet saved', async () => {
+      /*
+       * **THE CASE `TR-T72-17` FOUND MISSING.** AC1's enrollment case above lands on the enrollment FORM
+       * - a 201 begin, nothing confirmed - so it says nothing about the view one step later, where a
+       * confirmed enrollment has just handed over ten codes behind T70's acknowledgement gate.
+       *
+       * That view must not offer to destroy them. The gate is asking the visitor to confirm they have
+       * saved this set; a control beside it that replaces the set with a different one is the one place
+       * on this screen where a misclick costs something irrecoverable.
+       */
+      vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        if (path === `${TOTP_PATH}/confirm`) {
+          return new Response(JSON.stringify({ recoveryCodes: FIRST_CODES }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({ provisioningUri: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP' }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }));
+      const container = await arrive(MFA_PATH);
+      await settleUntil(() => codeField(container) !== null);
+      await type(codeField(container)!, CODE);
+      await act(async () => {
+        submitControl(container)!.click();
+      });
+      await settleUntil(() => box(container) !== null);
+      // PROBE: the enrollment really completed and the gate really is on screen, so the negative below
+      // is about the confirmed view rather than about a screen that never got there.
+      expect(box(container), 'the acknowledgement gate never rendered, so this case is not about the '
+        + 'view it claims to be about').not.toBeNull();
+      expect(container.textContent).toContain(FIRST_CODES[0]);
+      expect(affordance(container),
+        'a just-enrolled visitor is offered a replacement for the set they are still being asked to '
+        + 'confirm they have saved').toBeUndefined();
+    });
+
     it('withdraws it when the reply carried no codes at all', async () => {
       const { container } = await regenerate(codesReply([]));
       // The empty-array case is T68's `codesMissing`, reached through a REGENERATION. There is nothing to
@@ -539,6 +575,31 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
         expect(container.textContent, `${code} survived the regeneration, so two sets are on screen and `
           + 'the visitor cannot tell which ten still work').not.toContain(code);
       }
+    });
+
+    it('clears the previous set when the new reply carries none, rather than keeping it', async () => {
+      /*
+       * **THE CASE `TR-T72-19` FOUND MISSING, and AC1's empty-reply case could not be it.** That one
+       * regenerates once, from an enrolled view where `recoveryCodes` is already empty - so a GUARDED
+       * assignment (`if (body?.recoveryCodes)`) changes nothing and the row survived this suite entirely.
+       *
+       * The guard only shows itself when there is something to keep. Here the first regeneration lands
+       * ten codes and the second carries none: an unguarded assignment empties the array and says so,
+       * while a guarded one leaves ten DEAD codes on screen under a line announcing that the old ones no
+       * longer work.
+       */
+      const { container } = await arriveEnrolled([codesReply(FIRST_CODES), codesReply([])]);
+      await openRegenerateForm(container);
+      await submitRegenerate(container, { password: PASSWORD, code: CODE });
+      for (const code of FIRST_CODES) expect(container.textContent).toContain(code);
+      await act(async () => { affordance(container)!.click(); });
+      await settle();
+      await submitRegenerate(container, { password: PASSWORD, code: CODE });
+      for (const code of FIRST_CODES) {
+        expect(container.textContent, `${code} survived a reply that carried no codes, so ten dead `
+          + 'secrets are presented as the new set').not.toContain(code);
+      }
+      expect(container.textContent).toContain(en.mfa.recoveryCodesMissingMessage);
     });
 
     it('offers the action again after a regeneration, so a third set is reachable', async () => {
@@ -724,6 +785,29 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
         .not.toContain(en.mfa.regenerateSuccessMessage);
     });
 
+    it('keeps both typed values after a failure, which is what a retry is made of', async () => {
+      /*
+       * **THE CASE `TR-T72-27` FOUND MISSING.** The retry case below proves the form is still THERE and
+       * that a second submit leaves - it never reads the fields, so a handler that wiped them on the way
+       * to the failure arm passed every case in this suite.
+       *
+       * BOTH FAILURE PATHS, because they are different code: a 401 settles the promise and runs the
+       * fulfilled handler, while a transport failure runs the rejection handler, and only one of the two
+       * was targeted at all.
+       */
+      for (const answer of [WRONG_CODE, 'rejects'] as const) {
+        const { container } = await regenerate(answer);
+        expect(passwordField(container), 'the form is gone after a failure').not.toBeNull();
+        expect(passwordField(container)!.value,
+          'the password the visitor typed was cleared by a failure, so retrying means typing it again - '
+          + 'at the moment they are holding ten codes they were about to replace').toBe(PASSWORD);
+        expect(codeField(container)!.value, 'the code was cleared by a failure').toBe(CODE);
+        await unmount();
+        vi.unstubAllGlobals();
+        installBrowserRequest();
+      }
+    });
+
     it('keeps the form and the typed code usable after a server refusal', async () => {
       const { container, sent } = await arriveEnrolled([WRONG_CODE, codesReply(SECOND_CODES)]);
       await openRegenerateForm(container);
@@ -812,13 +896,42 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
     });
 
     it('wires both fields to the one failure line, and focuses the heading on success', async () => {
-      const { container } = await regenerate(WRONG_CODE);
-      for (const field of [passwordField(container)!, codeField(container)!]) {
-        expect(field.getAttribute('aria-describedby'),
-          'a field is not wired to the line explaining the refusal').toBe('mfa-regenerate-failure');
+      /*
+       * **EVERY ARM, BECAUSE `TR-T72-38` REMOVED THE `id` FROM ONE OF THEM AND THIS CASE ONLY READ THE
+       * CODE ARM.** The row was killed from outside - by a copy budget - which is not the same as being
+       * detected. Five lines share one `id` and only one can render, so each has to be checked where it
+       * renders.
+       */
+      for (const [answer, line] of [
+        [WRONG_PASSWORD, en.mfa.regeneratePasswordRejectedMessage],
+        [WRONG_CODE, en.mfa.regenerateCodeRejectedMessage],
+        [NOT_ENROLLED, en.mfa.regenerateNotEnrolledMessage],
+        [{ status: 500 }, en.mfa.regenerateFailureMessage],
+      ] as const) {
+        const { container } = await regenerate(answer);
+        const described = container.querySelector('#mfa-regenerate-failure');
+        expect(described, `the refusal line for ${line.slice(0, 24)} renders under no id, so the fields' `
+          + 'aria-describedby points at nothing and a screen-reader visitor hears a refusal with no '
+          + 'reason').not.toBeNull();
+        expect(described!.textContent).toContain(line);
+        for (const field of [passwordField(container)!, codeField(container)!]) {
+          expect(field.getAttribute('aria-describedby'),
+            'a field is not wired to the line explaining the refusal').toBe('mfa-regenerate-failure');
+        }
+        await unmount();
+        vi.unstubAllGlobals();
+        installBrowserRequest();
       }
-      expect(container.querySelector('#mfa-regenerate-failure'),
-        'the id the fields point at renders nothing').not.toBeNull();
+      // AND THE LOCAL REFUSAL, which reaches the fifth line without a server at all.
+      const local = await arriveEnrolled();
+      await openRegenerateForm(local.container);
+      await submitRegenerate(local.container, { password: PASSWORD });
+      expect(local.container.querySelector('#mfa-regenerate-failure')?.textContent,
+        'the incomplete line renders under no id').toContain(en.mfa.regenerateIncompleteMessage);
+      await unmount();
+      vi.unstubAllGlobals();
+      installBrowserRequest();
+      const { container } = await regenerate();
       const second = await regenerate();
       expect(document.activeElement, 'focus stayed on a control the success view no longer renders')
         .toBe(heading(second.container));
@@ -935,6 +1048,58 @@ describe('regenerateRecoveryCodesShowsOnce', () => {
       const screen = stripComments(await read(BUDGET));
       expect(screen, 'the autofill pattern was widened back, so a problem type is reported as a '
         + 'credential-collecting shape again').toContain('(?<![\\w/-])(?:current-password|new-password)(?!-)');
+      /*
+       * **AND THE CENSUS ROW'S OWN SHAPE, BECAUSE `TR-T72-49` WAS KILLED ONLY BY THE CENSUS SUITE.** That
+       * suite is the row's owner and catching it there is not wrong - but this task added the row, and a
+       * claim this task made should fail here too. A false `non-reader` is the direction that suite calls
+       * dangerous: its invariant is about non-readers that fail to STREAM, so mislabelling a reader is
+       * how a call escapes the rule rather than satisfies it.
+       */
+      const census = stripComments(await read('api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts'));
+      const rows = [...census.matchAll(
+        /\{ file: 'features\/mfa\/MfaEnrollmentScreen\.tsx', method: 'POST', kind: '(\w[\w-]*)'/g)]
+        .map((match) => match[1]!);
+      expect(rows, 'the census no longer holds three POST rows for this screen - begin, confirm and '
+        + 'regenerate - so one of the three calls is uncounted').toEqual(['reader', 'reader', 'reader']);
+    });
+  });
+
+  // =================================================================================================
+  describe('AC13b the drivers assert what they reached, which nothing else can check', () => {
+    /**
+     * **THE CASE THE CANARY FOUND MISSING, AND THE CANARY IS THE WHOLE POINT OF HAVING ONE.**
+     * `TR-T72-50` deletes `arriveEnrolled`'s rendered assertion and SURVIVED the first fifty rows: the
+     * driver then returns whatever the screen happened to render, and every negative claim in this file
+     * - "no request left", "no old code is on screen", "the affordance is gone" - becomes free, because
+     * a screen that rendered nothing satisfies all of them.
+     *
+     * No behavioural case can protect a driver's probe: a suite cannot notice that its own setup stopped
+     * checking. So the probes are source-pinned, which is the same instrument T71's AC13 used for the
+     * same reason, and these two cases are what make `TR-T72-50` die here instead of nowhere.
+     */
+    it('pins the enrolled driver to a probe that the affordance really rendered', async () => {
+      const own = stripComments(await read('features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx'));
+      const driver = own.slice(own.indexOf('async function arriveEnrolled'),
+        own.indexOf('async function openRegenerateForm'));
+      expect(driver, 'the enrolled driver could not be sliced, so the pins below assert nothing')
+        .toContain('installTransport');
+      expect(driver, 'the enrolled driver no longer asserts the affordance rendered, so every negative '
+        + 'claim in this file is satisfied by a screen that rendered nothing')
+        .toContain('expect(affordance(container),');
+      expect(driver, 'the probe is no longer an assertion about the affordance being present')
+        .toContain('.not.toBeUndefined();');
+    });
+
+    it('pins the form driver to probes for both fields and the submit', async () => {
+      const own = stripComments(await read('features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx'));
+      const driver = own.slice(own.indexOf('async function openRegenerateForm'),
+        own.indexOf('async function submitRegenerate'));
+      expect(driver, 'the form driver could not be sliced').toContain('affordance(container)!.click()');
+      for (const probe of ['expect(passwordField(container),', 'expect(codeField(container),',
+        'expect(submitControl(container),']) {
+        expect(driver, `the form driver no longer probes ${probe} - so AC2's refusals could be measured `
+          + 'against a form that never opened').toContain(probe);
+      }
     });
   });
 
