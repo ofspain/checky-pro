@@ -299,6 +299,24 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.disablePasswordRejectedMessage', why: 'task 71: the 400, measured as current-password-mismatch. Says the password was wrong and that two-factor authentication is STILL ON, which is the reassurance the sentence exists for.' },
   { key: 'mfa.disableCodeRejectedMessage', why: 'task 71: the 401, measured as mfa-invalid-code. Separate from the line above because the server really distinguishes them; conflating the two would send a visitor to re-read their authenticator app when their password was the problem.' },
   { key: 'mfa.disableFailureMessage', why: 'task 71: the unknown arm - an undeclared status or a transport failure. Reports the one thing certainly true: nothing changed.' },
+  /*
+   * TASK 72 (R13). ELEVEN KEYS, AND THE SCAN FLAGS THEM FOR TWO DIFFERENT REASONS - nine on their VALUE
+   * and two on their KEY, which is why they are all listed individually rather than as a prefix. Every
+   * one is shown only behind the session gate, to a visitor who has already authenticated, on a screen a
+   * failed sign-in cannot reach. This scan's claim is about what a REFUSED SIGN-IN can see; none of this
+   * is reachable from one.
+   */
+  { key: 'mfa.regenerateAction', why: 'task 72: the affordance and the submit label. Flagged on its value, which names recovery codes.' },
+  { key: 'mfa.regenerateHeading', why: 'task 72: the heading for the regenerate view. NOT `mfa.heading`, which says "Set up an authenticator app" and is false for an already-enrolled account replacing its codes.' },
+  { key: 'mfa.regenerateIntro', why: 'task 72: flagged on its KEY, not its value. Says what stops working - measured: two successive regenerations shared 0 of 10 codes, so a saved list is worthless once the 200 is issued.' },
+  { key: 'mfa.regeneratePasswordLabel', why: 'task 72: flagged on its KEY. R13 requires `PasswordAndTotpRequest`, so the form re-authenticates an already-authenticated action, as R12 and R16 do.' },
+  { key: 'mfa.regenerating', why: 'task 72: the in-flight line, so the live region says something between the submit and the reply.' },
+  { key: 'mfa.regenerateSuccessMessage', why: 'task 72: the new set has arrived. NOT `mfa.confirmSuccessMessage` - nothing was set up, and it also says what the success cost: the old codes no longer work.' },
+  { key: 'mfa.regenerateIncompleteMessage', why: 'task 72: the local refusal. R13 requires both credentials before the call, so the commonest failure is one the server never saw.' },
+  { key: 'mfa.regeneratePasswordRejectedMessage', why: 'task 72: the 400 whose problem type is `current-password-mismatch`. Read by TYPE because a blank code also answers 400, as `validation-error` - measured.' },
+  { key: 'mfa.regenerateCodeRejectedMessage', why: 'task 72: the 401, measured as `mfa-invalid-code`.' },
+  { key: 'mfa.regenerateNotEnrolledMessage', why: 'task 72: the 404, measured as `mfa-not-enrolled` and only when the password was RIGHT. Not "try again": there is no enrollment to mint codes against, so trying again can never work.' },
+  { key: 'mfa.regenerateFailureMessage', why: 'task 72: the unknown arm. Reports the one thing certainly true: the codes the visitor has now still work.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {
@@ -1196,10 +1214,22 @@ describe('AC5: no production module names enrollment', () => {
     {
       file: 'features/mfa/MfaEnrollmentScreen.tsx',
       hit: 'enroll',
-      count: 1,
-      why: 'task 66, the screen itself - its exported identifier. Its COPY is accounted for separately in '
-        + "PERMITTED_COPY, and none of it is reachable from a failed sign-in: this screen is behind the "
-        + 'session gate.',
+      /*
+       * **FIVE SINCE TASK 72, AND THE FOUR NEW ONES ARE ALL THE SAME MEASUREMENT.** Regenerating without
+       * a confirmed enrollment answers 404 `…/problems/mfa-not-enrolled`, so R13's outcome set has a
+       * `not-enrolled` arm: the union member, the setter call, the render comparison and the catalogue key
+       * it reaches. The word is in the code because the SERVER says it, not because a sign-in surface
+       * hints at it - and this screen is behind the session gate, which is what keeps the leak this scan
+       * exists for impossible.
+       *
+       * COUNTED FROM THE SCAN'S OWN TOTALS, not inferred from the overage: the `two-factor` row below
+       * records what reciting a number off a failure's head cost one task ago.
+       */
+      count: 5,
+      why: 'task 66, the screen itself - its exported identifier. Task 72 adds four for the `not-enrolled` '
+        + 'arm of R13, which exists because a 404 is measurable on that operation. Its COPY is accounted '
+        + "for separately in PERMITTED_COPY, and none of it is reachable from a failed sign-in: this "
+        + 'screen is behind the session gate.',
     },
     /*
      * TASK 71. THE CATALOGUE SAYS `two-factor` NOW, AND IT SAYS IT TO TAKE IT AWAY.
@@ -1223,11 +1253,26 @@ describe('AC5: no production module names enrollment', () => {
     {
       file: 'i18n/catalogue.ts',
       hit: 'two-factor',
-      count: 6,
+      // SEVEN SINCE TASK 72, MEASURED FROM THIS SCAN'S OWN PER-KEY TOTALS. The seventh is
+      // `mfa.regenerateNotEnrolledMessage`, which names the phrase for the opposite purpose to the other
+      // six: they say the protection is being removed or is still required, and this one says it was
+      // never switched on, which is why "try again" would have been advice that can never work.
+      count: 7,
       why: "task 71's disable flow (R12), behind the session gate: the action, its in-flight line, the "
-        + 'success message and all three rejection lines. The only place in this application where the '
-        + 'words appear, and they appear in order to stop requiring the thing they name - or, in the '
-        + 'rejection lines, to say it is still required.',
+        + 'success message and all three rejection lines. Task 72 adds the `not-enrolled` line (R13). The '
+        + 'only place in this application where the words appear, and they appear in order to stop '
+        + 'requiring the thing they name - or, in the rejection lines, to say it is still required, or '
+        + 'was never required at all.',
+    },
+    {
+      file: 'i18n/catalogue.ts',
+      hit: 'enroll',
+      // ONE, AND IT IS A KEY RATHER THAN A VALUE: `mfa.regenerateNotEnrolledMessage`. This scan reads
+      // keys as well as values, which is correct - a key is source text in the bundle either way.
+      count: 1,
+      why: 'task 72: the key `mfa.regenerateNotEnrolledMessage` names the 404 arm of R13, measured as '
+        + '`mfa-not-enrolled`. Its VALUE deliberately avoids the word, saying "is not switched on for '
+        + 'this account" - but the key carries it, and a key in the bundle is as real as a string.',
     },
   ];
 

@@ -135,8 +135,10 @@ export function MfaEnrollmentScreen() {
    */
   const [status, setStatus] = useState<
     'submitting' | 'ready' | 'confirming' | 'confirmed' | 'failure'
-    | 'offering' | 'disabling' | 'disabled'>('submitting');
-  const [failureContext, setFailureContext] = useState<'begin' | 'confirm' | 'disable'>('begin');
+    | 'offering' | 'disabling' | 'disabled'
+    | 'regenerating' | 'regenerated'>('submitting');
+  const [failureContext, setFailureContext] =
+    useState<'begin' | 'confirm' | 'disable' | 'regenerate'>('begin');
   const [provisioningUri, setProvisioningUri] = useState('');
   /*
    * D3. BESIDE THE STATUS, NOT INSIDE IT, for the reason the status was flattened in the first place: a
@@ -180,6 +182,24 @@ export function MfaEnrollmentScreen() {
    */
   const [disableRejection, setDisableRejection] =
     useState<'password' | 'code' | 'incomplete' | 'unknown'>('unknown');
+  const [regeneratePassword, setRegeneratePassword] = useState('');
+  const [regenerateCode, setRegenerateCode] = useState('');
+  /*
+   * T72. FIVE ARMS, NOT FOUR, AND THE FIFTH IS MEASURED. Regenerating without a confirmed enrollment
+   * answers 404 `…/problems/mfa-not-enrolled`, so `not-enrolled` is a real outcome with its own sentence.
+   * It is NOT folded into `unknown`: `regenerateFailureMessage` says the codes the visitor has still
+   * work, which is true of a 500 and true of a 404 - but a 404 also means there is nothing here to
+   * replace, and telling that visitor to try again would be advice that can never succeed.
+   */
+  const [regenerateRejection, setRegenerateRejection] =
+    useState<'password' | 'code' | 'not-enrolled' | 'incomplete' | 'unknown'>('unknown');
+  /*
+   * T72. A REF, FOR THE REASON T71 MEASURED - and the cost here is higher than a duplicate request. A
+   * second POST mints a THIRD set and invalidates the one the visitor is reading, so the codes on screen
+   * would silently stop working while they were copying them down. `status` is a render value: two clicks
+   * dispatched before React commits the first `setStatus` both read `'regenerating'`'s predecessor.
+   */
+  const regenerating = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -425,6 +445,103 @@ export function MfaEnrollmentScreen() {
       });
   }
 
+  /*
+   * T72. R13: "show the new set exactly once, as in R11". The DISPLAY is T68/T69/T70's and is reused
+   * unchanged; what is new is a second set arriving over a first, and that is what this function has to
+   * get right - the codes, the acknowledgement gate and the copy outcome are all replaced together.
+   */
+  function regenerate(): void {
+    // The ref is the guard, and it is raised AFTER the completeness check below: a local refusal sends
+    // nothing, so latching it here would wedge the form shut for the rest of the screen's life (T71's
+    // own second bug, measured by its suite).
+    if (regenerating.current) return;
+    /*
+     * R13's "before", and on this path it is also what keeps a measured misattribution unreachable: a
+     * blank or whitespace-only `code` answers 400 `…/problems/validation-error`, which shares its STATUS
+     * with a wrong password. Refusing locally means the visitor never sees a password verdict for a code
+     * they did not type. The password is NOT trimmed - a password may legitimately begin or end with a
+     * space, and only the server may judge one.
+     */
+    const trimmedCode = regenerateCode.trim();
+    if (regeneratePassword === '' || trimmedCode === '') {
+      setRegenerateRejection('incomplete');
+      setFailureContext('regenerate');
+      setStatus('failure');
+      return;
+    }
+    regenerating.current = true;
+    setFailureContext('regenerate');
+    setStatus('regenerating');
+    void createAuthApi(tabSessionBoundary(navigate))
+      /*
+       * `parseAs: 'stream'` AND a manual `response.clone().json()`, which is the shape `confirm` above
+       * already uses and the census records as `reader` / `streams: true`. The invariant that census
+       * enforces is about NON-readers that fail to stream, so this satisfies it rather than evading it.
+       */
+      .POST('/accounts/me/mfa/recovery-codes', {
+        body: { currentPassword: regeneratePassword, code: trimmedCode },
+        parseAs: 'stream',
+      })
+      .then(async ({ response }) => {
+        /*
+         * BOTH BODIES ARE READ FIRST, AND THE REF IS LOWERED AFTER THEM. Reading up front is what makes
+         * this call a `reader` to the census scan, whose statement window ends at the first
+         * `;`-terminated line below the call - a ref assignment placed first would have truncated the
+         * window above the parse and the row would have had to claim `non-reader`, which is false and is
+         * the direction that suite calls dangerous.
+         *
+         * It is also the better order on its own terms: `await` yields, so lowering the guard before it
+         * leaves a window in which a second click could start a second POST - and a second POST mints a
+         * third set and invalidates the one being rendered.
+         */
+        const body = response.status === 200
+          ? await response.clone().json().catch(() => undefined) as
+            { recoveryCodes?: string[] } | undefined
+          : undefined;
+        const problem = response.status === 400
+          ? await response.clone().json().catch(() => undefined) as { type?: string } | undefined
+          : undefined;
+        regenerating.current = false;
+        if (response.status === 200) {
+          /*
+           * ALL FOUR REPLACED TOGETHER. The gate and the copy outcome are already `true`/`'copied'` from
+           * the first set, and carrying either over would show ten NEW secrets under an acknowledgement
+           * the visitor gave for ten different ones. R13's "as in R11" imports R11's explicit
+           * acknowledgement, so the new set gets its own.
+           */
+          setRecoveryCodes(body?.recoveryCodes ?? []);
+          setAcknowledged(false);
+          setCopyOutcome('untried');
+          setRegeneratePassword('');
+          setRegenerateCode('');
+          setStatus('regenerated');
+          return;
+        }
+        /*
+         * THE 400 IS READ BY `type`, NOT BY STATUS, AND THE MEASUREMENT IS WHY. On this path a 400 is
+         * EITHER `current-password-mismatch` (the password was wrong) OR `validation-error` (the code was
+         * blank or missing). Mapping the status alone would tell a visitor their password was wrong in a
+         * case where the server never looked at it.
+         *
+         * `confirmFailureMessage` makes the opposite choice for the opposite reason, stated in the
+         * catalogue: there, nothing in the response tells its four causes apart. Here something does.
+         */
+        if (response.status === 400) {
+          setRegenerateRejection(
+            problem?.type?.endsWith('/current-password-mismatch') === true ? 'password' : 'unknown');
+        } else {
+          setRegenerateRejection(
+            response.status === 401 ? 'code' : response.status === 404 ? 'not-enrolled' : 'unknown');
+        }
+        setStatus('failure');
+      }, () => {
+        regenerating.current = false;
+        // Nothing reached the server, so no credential was judged and nothing was replaced.
+        setRegenerateRejection('unknown');
+        setStatus('failure');
+      });
+  }
+
   const confirmFailed = status === 'failure' && failureContext === 'confirm';
   const disableFailed = status === 'failure' && failureContext === 'disable';
   /*
@@ -442,7 +559,18 @@ export function MfaEnrollmentScreen() {
    * while the array is empty), which is exactly the class of illegal state the status union was flattened
    * to make unrepresentable. A derived value cannot disagree with what it is derived from.
    */
-  const codesMissing = status === 'confirmed' && recoveryCodes.length === 0;
+  /*
+   * T72. `showingCodes`, NOT `status === 'confirmed'`, AND THE FROZEN BRIEF'S D1 IS THE REASON. The codes
+   * block is identical whether the set came from an enrollment or from a regeneration, so it is reused.
+   * The STATE is not: `'confirmed'` renders `mfa.confirmSuccessMessage` - "Your authenticator app is set
+   * up" - and `mfa.heading` - "Set up an authenticator app" - both of which are false after a
+   * regeneration. Phase 3 proposed reusing `'confirmed'`; twelve existing assertions reference that copy,
+   * so a dozen enrollment claims would have started passing for a regeneration path.
+   */
+  const regenerateFailed = status === 'failure' && failureContext === 'regenerate';
+  const offeringRegenerate = status === 'regenerating' || regenerateFailed;
+  const showingCodes = status === 'confirmed' || status === 'regenerated';
+  const codesMissing = showingCodes && recoveryCodes.length === 0;
 
   return (
     <Screen>
@@ -456,7 +584,9 @@ export function MfaEnrollmentScreen() {
           them, so both keys would drop out of the used set and the catalogue could lose one with nothing
           failing. Measured: writing it that way removed `mfa.confirmAction` from the used set. */}
       <Heading ref={headingRef}>
-        {offeringDisable || status === 'disabled' ? t('mfa.disableHeading') : t('mfa.heading')}
+        {offeringRegenerate || status === 'regenerated'
+          ? t('mfa.regenerateHeading')
+          : offeringDisable || status === 'disabled' ? t('mfa.disableHeading') : t('mfa.heading')}
       </Heading>
       <StatusRegion>
         {status === 'submitting' ? <Text>{t('mfa.submitting')}</Text> : null}
@@ -477,6 +607,24 @@ export function MfaEnrollmentScreen() {
             one: the server really distinguishes a wrong password (400) from a wrong code (401), measured
             in Phase 4, and `confirmFailureMessage` uses a single line precisely because nothing there
             tells its four causes apart. */}
+        {status === 'regenerating' ? <Text>{t('mfa.regenerating')}</Text> : null}
+        {/* T72. ITS OWN SENTENCE, NOT `confirmSuccessMessage`. Nothing was just set up - the app has been
+            set up for some time and the visitor replaced their codes - so this says what happened and
+            what it cost: the old codes no longer work. */}
+        {status === 'regenerated' ? <Text>{t('mfa.regenerateSuccessMessage')}</Text> : null}
+        {/* FIVE LINES, ONE PER ARM, each its own literal `t('key')` for the reason the heading's condition
+            sits outside `t()`: a key reached through `t(cond ? 'a' : 'b')` is invisible to the catalogue
+            scans. They share an `id` because only one can render. */}
+        {regenerateFailed && regenerateRejection === 'incomplete'
+          ? <Text id="mfa-regenerate-failure">{t('mfa.regenerateIncompleteMessage')}</Text> : null}
+        {regenerateFailed && regenerateRejection === 'password'
+          ? <Text id="mfa-regenerate-failure">{t('mfa.regeneratePasswordRejectedMessage')}</Text> : null}
+        {regenerateFailed && regenerateRejection === 'code'
+          ? <Text id="mfa-regenerate-failure">{t('mfa.regenerateCodeRejectedMessage')}</Text> : null}
+        {regenerateFailed && regenerateRejection === 'not-enrolled'
+          ? <Text id="mfa-regenerate-failure">{t('mfa.regenerateNotEnrolledMessage')}</Text> : null}
+        {regenerateFailed && regenerateRejection === 'unknown'
+          ? <Text id="mfa-regenerate-failure">{t('mfa.regenerateFailureMessage')}</Text> : null}
         {status === 'disabling' ? <Text>{t('mfa.disabling')}</Text> : null}
         {status === 'disabled' ? <Text>{t('mfa.disableSuccessMessage')}</Text> : null}
         {/* FOUR LINES, ONE PER ARM, in the shape this file already uses for `copyOutcome` - and for the
@@ -492,12 +640,14 @@ export function MfaEnrollmentScreen() {
         {disableFailed && disableRejection === 'unknown'
           ? <Text id="mfa-disable-failure">{t('mfa.disableFailureMessage')}</Text> : null}
       </StatusRegion>
-      {status === 'ready' || status === 'confirming' || confirmFailed || offeringDisable ? (
+      {status === 'ready' || status === 'confirming' || confirmFailed || offeringDisable
+        || offeringRegenerate ? (
         <>
           {/* The setup material is gated on the ENROLL states alone. An enrolled visitor has no
               provisioning URI - `begin` answered 409 and never returned one - so rendering this block
               would render an empty QR and a blank setup link. */}
-          {offeringDisable ? <Text>{t('mfa.disableIntro')}</Text> : (
+          {offeringRegenerate ? <Text>{t('mfa.regenerateIntro')}</Text>
+            : offeringDisable ? <Text>{t('mfa.disableIntro')}</Text> : (
             <>
               <QrSymbol matrix={encodeQr(provisioningUri)} label={t('mfa.qrAccessibleName')} />
               <Text>{t('mfa.manualEntryHint')}</Text>
@@ -507,8 +657,30 @@ export function MfaEnrollmentScreen() {
               <Text>{provisioningUri}</Text>
             </>
           )}
-          <Form onSubmit={offeringDisable ? disable : confirm}>
-            {offeringDisable ? (
+          {/* STILL ONE `<Form>` SPELLING. The L2 credential budget counts spellings with a
+              case-insensitive pattern, so a second conditionally-rendered form would read as a second
+              credential-collecting form on this screen. Three submits, one mount. */}
+          <Form onSubmit={offeringRegenerate ? regenerate : offeringDisable ? disable : confirm}>
+            {offeringRegenerate ? (
+              <>
+                <PasswordField
+                  ref={passwordRef}
+                  label={t('mfa.regeneratePasswordLabel')}
+                  value={regeneratePassword}
+                  onChange={setRegeneratePassword}
+                  aria-invalid={regenerateRejection === 'password' && regenerateFailed}
+                  aria-describedby={regenerateFailed ? 'mfa-regenerate-failure' : undefined}
+                />
+                <TotpCodeField
+                  ref={codeRef}
+                  label={t('mfa.totpCodeLabel')}
+                  value={regenerateCode}
+                  onChange={setRegenerateCode}
+                  aria-invalid={regenerateRejection === 'code' && regenerateFailed}
+                  aria-describedby={regenerateFailed ? 'mfa-regenerate-failure' : undefined}
+                />
+              </>
+            ) : offeringDisable ? (
               <>
                 <PasswordField
                   ref={passwordRef}
@@ -549,12 +721,26 @@ export function MfaEnrollmentScreen() {
                 for it there. The guard that actually refuses a second submit is the first line of
                 `confirm`, which is where it has to be anyway: a marked button is still pressable. */}
             <SubmitButton>
-              {offeringDisable ? t('mfa.disableAction') : t('mfa.confirmAction')}
+              {offeringRegenerate ? t('mfa.regenerateAction')
+                : offeringDisable ? t('mfa.disableAction') : t('mfa.confirmAction')}
             </SubmitButton>
           </Form>
+          {/* T72. THE AFFORDANCE, AND IT IS SAFE INSIDE THE FORM BECAUSE OF THE PRIMITIVE, NOT THIS FILE:
+              `ActionButton` sets `type="button"` inside itself and deliberately does not expose it as a
+              prop, so this cannot submit the disable form it sits under.
+              It renders ONLY on `'offering'`: not on the enroll states (there is nothing to replace yet),
+              not while a disable is in flight, not after a disable succeeded (MFA is off and there are no
+              codes), and not while the regenerate form itself is open. */}
+          {status === 'offering'
+            ? <ActionButton onClick={() => {
+              setRegenerateRejection('unknown');
+              setFailureContext('regenerate');
+              setStatus('regenerating');
+            }}>{t('mfa.regenerateAction')}</ActionButton>
+            : null}
         </>
       ) : null}
-      {status === 'confirmed' ? (
+      {showingCodes ? (
         <>
           <Text>{t('mfa.recoveryCodesHeading')}</Text>
           {codesMissing ? <Text>{t('mfa.recoveryCodesMissingMessage')}</Text> : (

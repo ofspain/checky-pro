@@ -1186,11 +1186,18 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * file-level needle could not tell them apart - it would have forced the confirm call back into a
        * shape that misreports a 200.
        *
-       * So `.json(` is asserted to appear exactly once and NOT inside the begin call's handler. The other
-       * needles stay file-level because none of them is legitimate anywhere in this screen.
+       * So `.json(` is asserted NOT to appear inside the begin call's handler, and counted elsewhere. The
+       * other needles stay file-level because none of them is legitimate anywhere in this screen.
+       *
+       * **THREE, NOT ONE, SINCE TASK 72 - AND COUNTED FROM THE FAILURE RATHER THAN GUESSED.** T68's
+       * confirm call parses its 200. T72's regenerate call parses TWO bodies: its 200, for the new codes,
+       * and its 400, because a 400 on that path is either `current-password-mismatch` or
+       * `validation-error` and the status alone cannot say which credential was refused - measured on the
+       * running stack. All three are clone-and-catch parses outside the begin handler, which is what this
+       * case is actually about.
        */
-      expect(code.match(/\.json\(/g) ?? [], 'a second call started parsing a body itself')
-        .toHaveLength(1);
+      expect(code.match(/\.json\(/g) ?? [], 'a call started parsing a body itself')
+        .toHaveLength(3);
       expect(code, 'the BEGIN call parses its own body, which openapi-fetch already does for it')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',[\s\S]{0,200}?\.json\(/);
       /*
@@ -1245,8 +1252,8 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * non-reader on this screen. The count is what makes a new one visible; the line beneath is what
        * keeps BEGIN out of the set, which is this case's actual claim.
        */
-      expect(code.match(/parseAs/g) ?? [], 'a third call started streaming, or the begin call did')
-        .toHaveLength(2);
+      expect(code.match(/parseAs/g) ?? [], 'a fourth call started streaming, or the begin call did')
+        .toHaveLength(3);
       expect(code, 'the 201 carries a body that must be parsed, so parseAs must stay absent from BEGIN')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',\s*\{[^}]*parseAs/);
     });
@@ -1317,17 +1324,33 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
       // TASK 71 TOOK ITS OWN WORD. `/\bdisable\b/i` named R12, which is now built on this screen, so the
       // needle would forbid the thing the specification asks for. T72's `/regenerate/i` is untouched, and
       // the union in `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12 is re-stated to match.
-      for (const forbidden of [
-        /regenerate/i,
-      ]) {
+      /*
+       * **TASK 72 TOOK THE LAST WORD IN THIS LIST, so the loop is gone with it.** `/regenerate/i` named
+       * R13, which is now built on this screen, and `/mfa\/recovery-codes/` named its endpoint. An
+       * emptied loop would read like a rule while forbidding nothing; what replaces it is the claim that
+       * there is nothing AFTER T72 in this sequence for the screen to reach into - the four MFA endpoints
+       * in `auth.yaml` are now all built and all called from here.
+       */
+      const mfaPaths = [...new Set([...code.matchAll(/'(\/accounts\/me\/mfa[^']*)'/g)]
+        .map((match) => match[1]!))].sort();
+      expect(mfaPaths, 'the screen calls a set of MFA paths this file does not recognise - if a FIFTH '
+        + 'endpoint has appeared then there is a later task again, and this file needs a forbidden needle '
+        + 'for it the way it held one for T72').toEqual([
+        '/accounts/me/mfa/recovery-codes',
+        '/accounts/me/mfa/totp',
+        '/accounts/me/mfa/totp/confirm',
+      ]);
+      for (const forbidden of [] as RegExp[]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
-      // TWO posts now, not one: begin (T66) and confirm (T67). A THIRD would be a later task's call
-      // arriving early, which is what this count is for - it was never about the number itself.
-      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(2);
-      // The begin and confirm paths are permitted by name; the recovery-codes endpoint is T72's and is
-      // still forbidden outright, as is any path this screen has no business naming.
-      expect(code).not.toMatch(/mfa\/recovery-codes/);
+      // THREE posts now: begin (T66), confirm (T67) and regenerate (T72). A FOURTH would be a later
+      // task's call arriving early, which is what this count is for - it was never about the number.
+      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(3);
+      // THE RECOVERY-CODES ENDPOINT IS NO LONGER FORBIDDEN HERE - it is T72's and T72 is built. It is
+      // named ONCE, by the regenerate call, and the `mfaPaths` set above is what proves the screen names
+      // no MFA path beyond the three it owns.
+      expect(code.match(/mfa\/recovery-codes/g) ?? [], 'the recovery-codes endpoint is named more than '
+        + 'once, so some second call reaches it').toHaveLength(1);
       // THREE NOW, NOT TWO. T71's disable is a `DELETE` to the begin path - `/accounts/me/mfa/totp` -
       // so the literal appears a third time for a third operation. The claim is unchanged: every MFA path
       // this screen names is one of its own.

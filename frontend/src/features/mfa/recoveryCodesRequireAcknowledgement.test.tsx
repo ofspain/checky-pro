@@ -571,8 +571,19 @@ describe('recoveryCodesRequireAcknowledgement', () => {
         'the acknowledgement or the copy reached the network, which no contract operation accepts')
         .toEqual(['POST /accounts/me/mfa/totp', 'POST /accounts/me/mfa/totp/confirm']);
       const screen = stripComments(await read(SCREEN));
-      expect(screen.match(/\.POST\(/g) ?? [], 'a third request was added to this screen').toHaveLength(2);
-      expect(screen, 'the screen names T72\'s endpoint').not.toMatch(/mfa\/recovery-codes/);
+      /*
+       * THREE SINCE TASK 72, AND THE BEHAVIOURAL CLAIM ABOVE IS THE ONE THAT MATTERS. That assertion -
+       * the enrollment makes exactly its two requests and the acknowledgement and copy make none - is
+       * untouched by T72, because a regeneration is a different action a visitor has to ask for. This
+       * source count is the belt-and-braces half: a FOURTH `.POST(` would be a request this screen has
+       * no endpoint for.
+       */
+      expect(screen.match(/\.POST\(/g) ?? [], 'a fourth request was added to this screen').toHaveLength(3);
+      // T72 IS BUILT, so the endpoint is named - ONCE, by the regenerate call. The claim this line made
+      // was that nothing here reaches it; what is still true and still worth pinning is that it is
+      // reached from one place, so no second caller mints a set behind the acknowledgement gate.
+      expect(screen.match(/mfa\/recovery-codes/g) ?? [], 'the recovery-codes endpoint is named more than '
+        + 'once, so some second caller can mint a set this screen is not showing').toHaveLength(1);
     });
 
     /**
@@ -982,16 +993,17 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        * reads every predecessor's list and demands the union contain it, so an empty row would quietly
        * permit the three words everywhere while still reading like a rule.
        *
-       * What this table keeps is the part still true: T72's two needles, and the claim that the union is
-       * stated in one place.
+       * **AND TASK 72 TOOK THE LAST ROW, SO THE TABLE IS EMPTY - WHICH CHANGES WHAT THESE CASES CAN
+       * CLAIM.** The row forbade `/regenerate/i` and `/recovery-codes/` because R13 arriving early would
+       * have been the tell; R13 is now built, so forbidding them would be refusing the specification for
+       * the second time in two tasks.
+       *
+       * An empty table cannot be applied, and a loop over it asserts nothing - this project's
+       * "assertion over an empty set" defect exactly. So the three cases below INVERT rather than
+       * shrink: each one now claims that the sequence is OVER and proves it positively, instead of
+       * claiming a union holds. The mechanism is not being worked around; it has finished its job, and
+       * the cases say so in terms that can still fail.
        */
-      {
-        task: 'T72 - regenerate the recovery codes',
-        verifies: 'regenerateRecoveryCodesShowsOnce',
-        needles: ['/regenerate/i', '/recovery-codes/'],
-        why: 'R13 and `auth.yaml:246`. `POST /accounts/me/mfa/recovery-codes` mints a DIFFERENT ten and '
-          + 'requires `PasswordAndTotpRequest`; this screen must never call it.',
-      },
     ];
 
     /** The union, stated once. Everything any predecessor forbids is one of these and nothing else. */
@@ -1006,7 +1018,26 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        * is built, so only T72's two remain, and the number has to follow the table rather than the table
        * follow the number.
        */
-      expect(UNION.length, 'the union is empty, so applying it measures nothing').toBeGreaterThan(1);
+      /*
+       * **THE UNION IS EMPTY, AND THAT IS NOW THE CLAIM RATHER THAN THE FAILURE.** This read
+       * `toBeGreaterThan(1)` so an emptied table could not make the case pass by applying nothing. With
+       * T72 built there is no later task in this sequence at all, so the guard would now be demanding
+       * that a rule exist for tasks that do not.
+       *
+       * What has to be proven instead is that the sequence really is over - otherwise "the table is
+       * empty" is indistinguishable from "the table rotted". The screen is the evidence: it calls
+       * exactly the three MFA paths `auth.yaml` declares, across the four operations T66, T67, T71 and
+       * T72 own. A fourth path appearing means a later task exists again and this table needs a row.
+       */
+      expect(UNION, 'the union is not empty, so some predecessor still forbids a word - apply it below '
+        + 'rather than asserting the sequence is over').toEqual([]);
+      expect([...new Set([...code.matchAll(/'(\/accounts\/me\/mfa[^']*)'/g)].map((m) => m[1]!))].sort(),
+        'the screen names a set of MFA paths this table does not recognise, so the MFA sequence is not '
+        + 'the four operations this task believes it to be').toEqual([
+        '/accounts/me/mfa/recovery-codes',
+        '/accounts/me/mfa/totp',
+        '/accounts/me/mfa/totp/confirm',
+      ]);
       for (const needle of UNION) {
         const body = needle.slice(1, needle.lastIndexOf('/'));
         const flags = needle.slice(needle.lastIndexOf('/') + 1);
@@ -1038,11 +1069,29 @@ describe('recoveryCodesRequireAcknowledgement', () => {
         expect(scoped, `${suite} no longer has a scope-scan case at all`).not.toBe('');
         const scan = scoped.slice(scoped.indexOf('for (const forbidden of ['));
         const listed = scan.slice(scan.indexOf('[') + 1, scan.indexOf(']'));
-        expect(listed.trim(), `${suite}'s scope scan lists nothing`).not.toBe('');
+        /*
+         * **INVERTED BY TASK 72: EVERY LIST MUST NOW BE EMPTY.** This read `.not.toBe('')` - each suite
+         * must forbid something - which was right while later tasks existed and is wrong now that none
+         * does. A needle left behind would forbid a word the specification requires.
+         *
+         * The needle check below is kept and is NOT vacuous: it fires on exactly the case this inversion
+         * could otherwise hide, a suite that still lists something.
+         */
+        expect(listed.trim(), `${suite}'s scope scan still forbids something, but every task in the MFA `
+          + 'sequence is built - a needle here now refuses the specification').toBe('');
         for (const needle of listed.split(',').map((item) => item.trim()).filter(Boolean)) {
           expect(UNION, `${suite} forbids ${needle}, which no later task owns - either a task was built `
             + 'and this table was not told, or the needle protects nothing').toContain(needle);
         }
+        /*
+         * AND THE EMPTY LOOP IS REPLACED, NOT SIMPLY EMPTIED. Each predecessor now carries the positive
+         * claim the needles were standing in for: the screen names exactly the three MFA paths the
+         * sequence ends with. An emptied scan that dropped this too would forbid nothing AND claim
+         * nothing, which is the state this case exists to prevent.
+         */
+        expect(scoped, `${suite} dropped its scope scan's needles without taking on the positive claim `
+          + 'that replaces them, so it now permits anything on this screen')
+          .toContain("'/accounts/me/mfa/recovery-codes',");
       }
 
       // AND THE WORD THIS TASK TOOK IS GONE FROM ALL THREE. Removing it from fewer than all three would
@@ -1050,11 +1099,20 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       for (const [suite, source] of sources) {
         expect(source, `${suite} still forbids the word T70 exists to build`).not.toContain('/acknowledge/i');
       }
-      // The other direction: each predecessor still forbids SOMETHING, so an emptied list is a failure
-      // rather than a silent pass.
+      /*
+       * **THE OTHER DIRECTION, INVERTED TWICE OVER.** This asserted each predecessor still forbids
+       * SOMETHING, so a list emptied one needle at a time would fail rather than silently pass. Both
+       * remaining tasks have now shipped, so the same five spellings must be absent from all three -
+       * and "all three" is the load-bearing part, because the union is what holds: a needle that leaves
+       * one list and stays in two has not been removed at all (`FU-T68-2`, measured by T70).
+       */
       for (const [suite, source] of sources) {
-        expect(source.match(/\/(regenerate|\\bdisable\\b|currentPassword|PasswordField|recovery-codes)\//g) ?? [],
-          `${suite}'s scope scan was emptied one needle at a time`).not.toHaveLength(0);
+        for (const built of ['/regenerate/i', '/recovery-codes/', '/\\bdisable\\b/i', '/currentPassword/',
+          '/PasswordField/']) {
+          expect(source, `${suite} still forbids ${built}, which a built task owns - the union is what `
+            + 'holds, so a needle surviving in one list of three narrows nothing')
+            .not.toContain(`${built},`);
+        }
       }
     });
 
@@ -1072,6 +1130,17 @@ describe('recoveryCodesRequireAcknowledgement', () => {
      */
     it('cites later tasks that still exist, by the verification name the spec gives them', async () => {
       const tasks = await readFile(join(srcDir, '../../spec/frontend/tasks.md'), 'utf8');
+      /*
+       * **THE TABLE IS EMPTY, SO THE LOOP BELOW ASSERTS NOTHING - and an empty loop left alone would be
+       * this suite's own "assertion over an empty set".** What is checkable is the reason it is empty:
+       * the last task it cited, T72, is built, and the spec still gives it the verification name the row
+       * carried. If the table ever gains a row again the loop resumes its original work unchanged.
+       */
+      expect(LATER_TASKS, 'the table has rows again, so the sequence is not over and the inverted claims '
+        + 'above need to go back to applying the union').toEqual([]);
+      expect(tasks, 'task 72 no longer verifies `regenerateRecoveryCodesShowsOnce`, so the task this '
+        + 'table emptied itself for is not the one the spec describes')
+        .toMatch(/^72\. \*\*.*`regenerateRecoveryCodesShowsOnce`/m);
       for (const row of LATER_TASKS) {
         const number = Number(row.task.slice(1, row.task.indexOf(' ')));
         expect(tasks, `task ${number} no longer verifies \`${row.verifies}\`, so this row either cites `

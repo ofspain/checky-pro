@@ -51,6 +51,26 @@ export const AUTH_FINAL_401_OPERATIONS: ReadonlySet<string> = new Set([
    * happened is that they fat-fingered six numbers. The session is fine; the code was not.
    */
   'DELETE /accounts/me/mfa/totp',
+  /*
+   * TASK 72 (R13). `POST /accounts/me/mfa/recovery-codes` carries the same `PasswordAndTotpRequest` body
+   * as the disable operation above, so its 401 is a verdict on the TOTP code in that body and not on the
+   * tab's session.
+   *
+   * MEASURED against the running stack on 2026-12-07, with a freshly enrolled account:
+   *   - wrong code      -> 401 `…/problems/mfa-invalid-code`, NO `www-authenticate`
+   *   - wrong password  -> 400 `…/problems/current-password-mismatch`
+   *   - blank/missing code -> 400 `…/problems/validation-error`  (so a 400 here is AMBIGUOUS, which is
+   *     why the screen reads the problem `type` on that branch rather than mapping the status alone)
+   *   - not enrolled, right password -> 404 `…/problems/mfa-not-enrolled`
+   *
+   * The absent challenge header is what makes this entry take effect: `isFinal401` is membership AND no
+   * `www-authenticate`, so a 401 carrying `Bearer error="invalid_token"` still renews, as it must.
+   *
+   * Without this entry a mistyped digit would renew, re-send, take the second 401 as final and end the
+   * tab's session - and here the cost is worse than on the disable path, because the visitor is mid-way
+   * through replacing the only copy of ten single-use secrets.
+   */
+  'POST /accounts/me/mfa/recovery-codes',
 ]);
 
 export type AuthApi = ReturnType<typeof createAuthClient>;

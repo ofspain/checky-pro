@@ -262,7 +262,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // TASK 71 raises it to 52 with the disable flow: ten catalogue keys and the `mfa.` group prefix each
     // carries, the `mfa-disable-failure` id that ties the rejection line to both fields, and the
     // DELETE call's own path. Measured off this scan's failure, never estimated.
-    count: 52,
+    count: 73,
     why: 'task 66: the enrollment screen names its own feature, its catalogue group and its endpoint. '
       + 'Behind the session gate, with no credential input and no challenge.',
   },
@@ -276,7 +276,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // TWENTY-ONE AT TASK 70: four more catalogue keys naming the codes (the acknowledgement label, the copy
     // action and its two outcomes), the `recoveryCodes.join` the clipboard write reads, and the `recovery`
     // in the warning id the checkbox now points at. Measured off the failure.
-    count: 21,
+    count: 25,
     why: 'TASK 68 - R11 clause 3, and the single largest addition this table has taken from one task. '
       + 'Fifteen is the state, the derived emptiness flag, the four catalogue keys, the primitive, the '
       + 'warning id and the describedby that points at it. NONE OF IT IS A FACTOR OR A CHALLENGE, which '
@@ -290,7 +290,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     hit: 'totp',
     // TASK 71: three more - the DELETE's path literal and the two `totp` spellings its comments carry
     // where they name the operation. Measured.
-    count: 8,
+    count: 10,
     why: 'task 66: the contract path `/accounts/me/mfa/totp`. TASK 67 adds `.../confirm` and the '
       + '`TotpCodeField` it renders - five, because `TotpCodeField` itself contains `totp`, in the import, '
       + 'the element and the ref type. Naming the endpoints it calls and the field it shows.',
@@ -316,7 +316,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // warning and the heading name no app at all.
     // TASK 71: three more, in the disable heading, the intro and the code field's shared label as the
     // disable form reuses it. The word names the DEVICE, which implements no factor by itself.
-    count: 10,
+    count: 12,
     why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
       + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
       + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
@@ -327,7 +327,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     hit: 'recovery',
     // TASK 71: one more - `disableIntro` says the recovery codes stop working, which is the one
     // consequence of turning MFA off that nothing else on the screen would tell the visitor.
-    count: 15,
+    count: 24,
     why: 'TASK 68: four KEYS, whose grammar this scan reads and no visitor does, plus three in the VALUES '
       + '- the heading ("Your recovery codes"), the missing line and nothing else. The warning deliberately '
       + 'does not use the word: it says "Save these now. This is the only time they are shown, and each '
@@ -357,7 +357,7 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     hit: 'mfa',
     // TASK 71: a second, and still a DECLARATION rather than a caller - `DELETE /accounts/me/mfa/totp`
     // joins AUTH_FINAL_401_OPERATIONS because its body carries a credential (R12).
-    count: 2,
+    count: 3,
     why: 'task 67: `AUTH_FINAL_401_OPERATIONS` names `POST /accounts/me/mfa/totp/confirm`. NOT A CALLER - '
       + "no request is built here; the string declares that this operation's 401 means the TOTP code in "
       + 'the body was rejected, which `agents.md:64` puts at the boundary rather than in a screen.',
@@ -368,6 +368,17 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // TASK 71: the same second declaration, counted under its other word.
     count: 2,
     why: 'task 67: the same single string, counted once per needle.',
+  },
+  {
+    file: 'api/client.ts',
+    hit: 'recovery',
+    // TASK 72: the FIRST hit on this word in this file, and still a declaration rather than a caller.
+    count: 1,
+    why: 'task 72: `AUTH_FINAL_401_OPERATIONS` names `POST /accounts/me/mfa/recovery-codes`. R13. The '
+      + 'operation carries a TOTP code in its body, so a 401 from it is a verdict on that code and not '
+      + "on the tab's session - measured on the running stack, which returns no `www-authenticate` on "
+      + 'any of its failures. Without the entry a mistyped digit would renew, re-send, read the second '
+      + '401 as final and end the session mid-way through replacing ten single-use secrets.',
   },
   {
     file: 'app/ui/RecoveryCodeList.tsx',
@@ -437,7 +448,25 @@ const CREDENTIAL_SELECTORS = [
 const CREDENTIAL_SOURCE_PATTERNS: ReadonlyArray<{ pattern: RegExp; what: string }> = [
   { pattern: /type\s*=\s*["'{]?\s*password/gi, what: 'a password input' },
   { pattern: /one-time-code/gi, what: "an `autoComplete=\"one-time-code\"` input" },
-  { pattern: /current-password|new-password/gi, what: 'a password autofill hint' },
+  /*
+   * **TASK 72 ADDED THE TWO LOOKAROUNDS, BECAUSE THIS PATTERN MATCHED SOMETHING THAT IS NOT AN AUTOFILL
+   * HINT AT ALL.** It was `/current-password|new-password/gi`, and T72's regenerate handler reads the
+   * problem type `…/problems/current-password-mismatch` to tell a wrong password from a blank code - a
+   * 400 on that path is ambiguous without it. The bare words matched that URN and reported it as "a
+   * password autofill hint" in `MfaEnrollmentScreen.tsx`.
+   *
+   * That is this project's recurring defect class, found again: a scan that reads something real and says
+   * it about something else. The distinction matters here more than most, because the case below asserts
+   * this shape appears in NO production file - the claim being that no screen in this bundle asks a
+   * password manager to fill a SIGN-IN credential, since sign-in does not happen in this bundle. Excusing
+   * the URN with a permitted row would have spent that negative on a hit that never contradicted it.
+   *
+   * The breadth that was deliberate is kept: any attribute, quoted or braced, in any spelling, still
+   * matches. What cannot match is the word as part of a longer hyphenated identifier - which is what a
+   * problem type is. `(?<![\w/-])` rejects a URN path segment, `(?!-)` rejects a suffixed name, and
+   * `autoComplete="current-password"` is preceded by a quote and followed by one, so it still fires.
+   */
+  { pattern: /(?<![\w/-])(?:current-password|new-password)(?!-)/gi, what: 'a password autofill hint' },
   // Broad ON PURPOSE, and it will fire on a future search or preferences form (Kimi Gap 5). That is the
   // intended friction: L2 puts ALL credential collection on the server, so a production form is a thing
   // somebody should have to justify in this table rather than add quietly.
@@ -1784,6 +1813,17 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.disablePasswordRejectedMessage', why: 'task 71: the 400, measured as `current-password-mismatch`. Says the password was wrong and that MFA is still on.' },
     { key: 'mfa.disableCodeRejectedMessage', why: 'task 71: the 401, measured as `mfa-invalid-code`. Kept separate from the line above because the server really distinguishes them and conflating the two would send a visitor to re-read their app when their password was the problem.' },
     { key: 'mfa.disableFailureMessage', why: 'task 71: the unknown arm - an undeclared status or a transport failure. Reports only the one thing certainly true: nothing changed.' },
+    { key: 'mfa.regenerateAction', why: 'task 72: R13. The affordance on the enrolled view and the submit label on the regenerate form, one key for both because they ask for the same thing.' },
+    { key: 'mfa.regenerateHeading', why: 'task 72: R13. NOT `mfa.heading` - that says "Set up an authenticator app", which is false for an account enrolled some time ago that is replacing its codes.' },
+    { key: 'mfa.regenerateIntro', why: 'task 72: R13, and it names what STOPS working. Measured: two successive regenerations shared 0 of 10 codes, so a saved list is worthless the moment the 200 is issued. "Regenerate" alone sounds additive.' },
+    { key: 'mfa.regeneratePasswordLabel', why: 'task 72: R13 requires `PasswordAndTotpRequest`, so the form asks for the current password - re-authenticating an already-authenticated management action, as R12 and R16 do.' },
+    { key: 'mfa.regenerating', why: 'task 72: the in-flight line, so the live region says something between the submit and the reply.' },
+    { key: 'mfa.regenerateSuccessMessage', why: 'task 72: R13. NOT `mfa.confirmSuccessMessage` - "Your authenticator app is set up" is false after a regeneration, nothing was set up. It also says what the success cost: the old codes no longer work.' },
+    { key: 'mfa.regenerateIncompleteMessage', why: 'task 72: the local refusal. R13 requires both credentials before the call, so the commonest failure is one the server never saw - reporting it as a verdict would attribute a judgement the server never made.' },
+    { key: 'mfa.regeneratePasswordRejectedMessage', why: 'task 72: the 400 whose problem type is `current-password-mismatch`. Read by TYPE, not status: a blank code also answers 400, as `validation-error` - measured.' },
+    { key: 'mfa.regenerateCodeRejectedMessage', why: 'task 72: the 401, measured as `mfa-invalid-code`. Separate from the password line because the server distinguishes them.' },
+    { key: 'mfa.regenerateNotEnrolledMessage', why: 'task 72: the 404, measured as `mfa-not-enrolled` and only when the password was RIGHT. NOT "try again" - there is no enrollment to mint codes against, so trying again can never work. It says what is true and what to do instead.' },
+    { key: 'mfa.regenerateFailureMessage', why: 'task 72: the unknown arm. Reports the one thing certainly true: the codes the visitor has now still work.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

@@ -543,8 +543,21 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
        * where it is used. A source pin is the only instrument that can protect a claim with no
        * observable effect, which is also why the harness row for it expects to die here and nowhere else.
        */
+      /*
+       * **TASK 72 WIDENED THE STATUS TERM AND DID NOT DROP IT, which is the distinction this pin exists
+       * to police.** The term was `status === 'confirmed'`; it is now `showingCodes`, which is
+       * `status === 'confirmed' || status === 'regenerated'` - the same display reached from a second
+       * cause. The reasoning above is untouched: the predicate is still TRUE ON ITS OWN, so a later
+       * reader still inherits a correct value rather than one depending on where it is used.
+       *
+       * Both halves are pinned, because `showingCodes` naming a status term is the whole point - a
+       * `showingCodes` derived from anything but the status would satisfy the first line and gut the claim.
+       */
       expect(code, 'the empty case is not derived from the array, status and all')
-        .toMatch(/const codesMissing = status === 'confirmed' && recoveryCodes\.length === 0;/);
+        .toMatch(/const codesMissing = showingCodes && recoveryCodes\.length === 0;/);
+      expect(code, 'showingCodes is no longer derived from the status, so the status term has been '
+        + 'dropped from the empty case by indirection rather than by deletion')
+        .toMatch(/const showingCodes = status === 'confirmed' \|\| status === 'regenerated';/);
     });
 
     /*
@@ -569,8 +582,23 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       expect(code, 'the reset is guarded, so a response with no codes leaves the previous array in place')
         .toMatch(/\n\s*setRecoveryCodes\(body\?\.recoveryCodes \?\? \[\]\);/);
       expect(code, 'the assignment became conditional').not.toMatch(/if\s*\([^)]*\)\s*setRecoveryCodes/);
-      expect(code.match(/setRecoveryCodes\(/g) ?? [], 'a second assignment site appeared')
-        .toHaveLength(1);
+      /*
+       * **TWO SITES SINCE TASK 72, AND THE CLAIM IS NOW ABOUT THEIR SHAPE RATHER THAN THEIR NUMBER.**
+       * This read `toHaveLength(1)` to stop an unconstrained second writer appearing. R13 adds a
+       * legitimate one - a regeneration replaces the set - so counting alone would either forbid the
+       * specification or, if simply bumped to 2, permit a second writer of any shape at all.
+       *
+       * So both sites are required to be the same guarded assignment: `?? []`, unconditional on a settled
+       * response. That is what keeps "no earlier response survives into a later state" true for the
+       * regenerate call as well as the confirm call.
+       */
+      const assignments = code.match(/setRecoveryCodes\([^)]*\)/g) ?? [];
+      expect(assignments, 'the assignment sites are not the two this screen should have')
+        .toHaveLength(2);
+      for (const assignment of assignments) {
+        expect(assignment, 'an assignment site does not default an absent array to empty, so a reply '
+          + 'carrying no codes would leave the previous set rendered').toContain('?? []');
+      }
     });
   });
 
@@ -840,13 +868,27 @@ describe('voluntaryEnrollmentShowsRecoveryCodesExactlyOnce', () => {
       // `/PasswordField/` - because R12 is now built on this screen and a scan forbidding it would be
       // refusing the specification. T72's stay. The union is re-stated in
       // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which asserts this list is exactly its row.
-      for (const forbidden of [
-        /regenerate/i, /recovery-codes/,
-      ]) {
+      /*
+       * **TASK 72 TOOK THE LAST TWO, AND THERE IS NO LATER TASK LEFT TO FORBID.** `/regenerate/i` and
+       * `/recovery-codes/` named R13, now built on this screen, so keeping them would be this scan
+       * refusing the specification - the mistake T71's note above describes for its own three.
+       *
+       * An empty list is not a rule. What replaces it is the positive claim the list was always standing
+       * in for: this screen names exactly the three MFA paths the sequence ends with, so a FOURTH means a
+       * later task exists again and these scans need a needle for it once more.
+       */
+      for (const forbidden of [] as RegExp[]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
-      // TWO posts, still: begin and confirm. A third would be a later task's call.
-      expect(code.match(/\.POST\(/g) ?? [], 'a third request was added to this screen').toHaveLength(2);
+      expect([...new Set([...code.matchAll(/'(\/accounts\/me\/mfa[^']*)'/g)].map((m) => m[1]!))].sort(),
+        'the screen names an MFA path beyond the three this sequence ends with').toEqual([
+        '/accounts/me/mfa/recovery-codes',
+        '/accounts/me/mfa/totp',
+        '/accounts/me/mfa/totp/confirm',
+      ]);
+      // THREE SINCE TASK 72: begin, confirm and regenerate. A FOURTH would be a request this sequence
+      // has no endpoint for - the paths asserted just above are the whole of it.
+      expect(code.match(/\.POST\(/g) ?? [], 'a fourth request was added to this screen').toHaveLength(3);
     });
 
     /*

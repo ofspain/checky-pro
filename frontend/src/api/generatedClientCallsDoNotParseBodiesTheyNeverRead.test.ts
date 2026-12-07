@@ -296,6 +296,19 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // that ignores its body while letting the client parse it. A reader that streams and parses
       // defensively is the opposite failure mode and is the only shape that gets this operation right.
       { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: true },
+      /*
+       * TASK 72's REGENERATE CALL - the THIRD `POST` row for this one file, and its position is a rule
+       * rather than a preference. The comparator is `file` then `method` with NO tiebreak, and
+       * `Array.prototype.sort` is stable, so rows tying on both keep DISCOVERY order, which is source
+       * order: `begin` (no `parseAs`, so `streams: false`), `confirm`, then `regenerate`.
+       *
+       * `reader` / `streams: true` is the shape T68 established for `confirm` and for the same reason: a
+       * call that streams and then reads `response.clone().json()` is as much a reader as one that binds
+       * `data`. This call reads two bodies - the 200's codes, and the 400's problem `type`, because a 400
+       * on this path is either `current-password-mismatch` or `validation-error` and the status alone
+       * cannot tell a visitor which credential was refused.
+       */
+      { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: true },
       { file: 'profile/readAccount.ts', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readProfile.ts', method: 'GET', kind: 'reader', streams: false },
     ]);

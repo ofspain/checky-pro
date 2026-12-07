@@ -1082,12 +1082,26 @@ describe('enrollmentConfirmRequiresLiveCode', () => {
       // `/PasswordField/` - because R12 is now built on this screen and a scan forbidding it would be
       // refusing the specification. T72's stay. The union is re-stated in
       // `recoveryCodesRequireAcknowledgement.test.tsx`'s AC12, which asserts this list is exactly its row.
-      for (const forbidden of [/regenerate/i]) {
+      /*
+       * **TASK 72 TOOK THE LAST NEEDLE, so this loop now forbids nothing and says so.** `/regenerate/i`
+       * named R13, which is built on this screen; keeping it would be a scan refusing the specification,
+       * which is the mistake T71's note above describes.
+       *
+       * An empty loop is not a rule, so the claim that replaces it is positive and falsifiable: T72 is
+       * the LAST task in this sequence, so the screen should name exactly the three MFA paths the
+       * contract has - and a fourth appearing means there is a later task again.
+       */
+      for (const forbidden of [] as RegExp[]) {
         expect(code, 'the screen reaches into a later task in the MFA sequence').not.toMatch(forbidden);
       }
-      // TWO posts: begin (T66) and confirm (T67). A third would be a later task's call arriving early.
-      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(2);
-      expect(code, 'the screen calls T72\'s endpoint').not.toMatch(/mfa\/recovery-codes/);
+      expect([...new Set([...code.matchAll(/'(\/accounts\/me\/mfa[^']*)'/g)].map((m) => m[1]!))].sort(),
+        'the screen names an MFA path outside the three this sequence ends with').toEqual([
+        '/accounts/me/mfa/recovery-codes',
+        '/accounts/me/mfa/totp',
+        '/accounts/me/mfa/totp/confirm',
+      ]);
+      // THREE posts: begin (T66), confirm (T67) and regenerate (T72). A fourth would be a later task's.
+      expect(code.match(/\.POST\(/g) ?? []).toHaveLength(3);
       /*
        * **`/\\.DELETE\\(/` WAS HERE AND T71 TOOK IT, AND FINDING IT EXPOSED A GAP IN T70's AC12.**
        *

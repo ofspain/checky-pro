@@ -1317,6 +1317,20 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'mfa.recoveryCodesHeading',
       'mfa.recoveryCodesMissingMessage',
       'mfa.recoveryCodesWarning',
+      // TASK 72's eleven (R13). They sort between 'recoveryCodesWarning' and 'submitting' because the
+      // comparator is the whole path: 'rec' < 'reg' < 'sub'. Within the group 'regenerateX' precedes
+      // 'regenerating', since 'e' < 'i' at the tenth character.
+      'mfa.regenerateAction',
+      'mfa.regenerateCodeRejectedMessage',
+      'mfa.regenerateFailureMessage',
+      'mfa.regenerateHeading',
+      'mfa.regenerateIncompleteMessage',
+      'mfa.regenerateIntro',
+      'mfa.regenerateNotEnrolledMessage',
+      'mfa.regeneratePasswordLabel',
+      'mfa.regeneratePasswordRejectedMessage',
+      'mfa.regenerateSuccessMessage',
+      'mfa.regenerating',
       'mfa.submitting',
       'mfa.totpCodeLabel',
       'passwordReset.failureAction',

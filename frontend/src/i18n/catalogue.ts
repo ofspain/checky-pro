@@ -393,6 +393,43 @@ export const en = {
     disableCodeRejectedMessage: 'That code was not accepted. Two-factor authentication is still on.',
     // THE UNKNOWN ARM, and it reports the one thing that is certainly true: nothing changed.
     disableFailureMessage: 'Two-factor authentication could not be turned off. Please try again.',
+    /*
+     * TASK 72 (R13) - REGENERATING THE RECOVERY CODES.
+     *
+     * The action is destructive and irreversible in a way the disable action is not: the server deletes
+     * every existing code and stores only SHA-256 hashes of the new ten, so the moment the 200 is issued
+     * the codes the visitor already saved stop working. MEASURED: two successive regenerations shared 0 of
+     * 10 codes. So the intro says the consequence BEFORE the credentials are asked for, not after.
+     */
+    regenerateAction: 'Replace my recovery codes',
+    regenerateHeading: 'Replace your recovery codes',
+    // IT NAMES WHAT STOPS WORKING, because "regenerate" alone sounds additive. A visitor who has the old
+    // ten written down needs to know that list is about to be worthless.
+    regenerateIntro: 'You will get ten new codes. Every code you have now will stop working, so replace '
+      + 'your saved list with the new one.',
+    regeneratePasswordLabel: 'Your current password',
+    regenerating: 'Replacing your recovery codes…',
+    // THE ANNOUNCEMENT FOR THE NEW SET, and it is NOT `confirmSuccessMessage`. That line says "Your
+    // authenticator app is set up", which is true of an enrollment and false of a regeneration - nothing
+    // was set up, and the app has been set up for some time. A reused state would have announced it
+    // anyway, which is what the frozen brief's D1 exists to prevent.
+    regenerateSuccessMessage: 'Here are your new recovery codes. Your old codes no longer work.',
+    // FIVE REJECTION LINES, one per arm, in the shape `copyOutcome` and the disable arms already use.
+    regenerateIncompleteMessage: 'Enter your current password and a code from your authenticator app to '
+      + 'replace your recovery codes.',
+    regeneratePasswordRejectedMessage: 'That is not your current password. Your recovery codes have not '
+      + 'changed.',
+    regenerateCodeRejectedMessage: 'That code was not accepted. Your recovery codes have not changed.',
+    /*
+     * THE 404, AND IT IS NOT "TRY AGAIN". MEASURED: regenerating without a confirmed enrollment answers
+     * 404 `…/problems/mfa-not-enrolled`, and only when the password was RIGHT - a wrong password answers
+     * 400 first. Telling this visitor to try again would be advice that can never work: there is no
+     * enrollment to mint codes against, so the sentence says what IS true and what to do instead.
+     */
+    regenerateNotEnrolledMessage: 'Two-factor authentication is not switched on for this account, so '
+      + 'there are no recovery codes to replace. Set up an authenticator app first.',
+    regenerateFailureMessage: 'Your recovery codes could not be replaced. The codes you have now still '
+      + 'work.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

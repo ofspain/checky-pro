@@ -1609,9 +1609,16 @@ describe('T31: account status from GET /accounts/me', () => {
         // the body carries a credential, so a 401 is a verdict on it. The screen gains the DELETE call
         // itself - R12's disable, which is why the literal is there twice over now: begin and disable
         // share a path and differ only by method.
-        .toEqual(['api/client.ts', 'api/client.ts', 'features/account/ChangePasswordScreen.tsx',
+        // TASK 72 adds one hit to each file again, and neither is a status read either. `api/client.ts`
+        // declares `POST /accounts/me/mfa/recovery-codes` final-401 for the third time on the same
+        // grounds: the body carries a TOTP code, so a 401 is a verdict on that code rather than on the
+        // tab's session. The screen gains the regenerate call itself - R13 - so the enrollment screen now
+        // names three distinct MFA paths across four operations, begin and disable still sharing one.
+        .toEqual(['api/client.ts', 'api/client.ts', 'api/client.ts',
+          'features/account/ChangePasswordScreen.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
-          'features/mfa/MfaEnrollmentScreen.tsx', 'profile/readAccount.ts']);
+          'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
+          'profile/readAccount.ts']);
 
       // And in that one file it is an ARGUMENT, never built. A template literal or a concatenation anywhere
       // in the tree would reach the same URL while escaping every behavioural case.

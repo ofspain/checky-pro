@@ -867,17 +867,50 @@ describe('disableMfaRequiresPasswordAndCode', () => {
        * Each of the three is now named, because each of the three really does carry it - measured, twice
        * per file.
        */
+      /*
+       * **TASK 72 SHIPPED, SO THIS CASE ASSERTS THE OPPOSITE - and the inversion is the point rather
+       * than a concession.** It required all three predecessors to forbid `/regenerate/i`, measured
+       * twice per file, because R13 arriving unannounced on this screen was the thing to catch. R13 has
+       * now arrived on purpose, so the needle would be refusing the specification - the same move T71
+       * made for its own three needles one task earlier, and the reason T70 built the union table.
+       *
+       * The "both directions" discipline survives the inversion: all three are still named individually,
+       * so a needle surviving in one list of three fails here rather than passing on a count.
+       */
       for (const suite of [T66_SUITE, T67_SUITE, T68_SUITE]) {
-        expect(stripComments(await read(suite)),
-          `${suite} no longer forbids T72, so the regenerate endpoint could arrive on this screen with `
-          + 'nothing to say so').toContain('/regenerate/i');
+        const source = stripComments(await read(suite));
+        expect(source, `${suite} still forbids T72's word, which is now built - the union is what holds, `
+          + 'so one list of three keeping it narrows nothing').not.toContain('/regenerate/i,');
+        /*
+         * AND THE REPLACEMENT CLAIM IS REQUIRED, because a scan that drops its needles and takes on
+         * nothing permits everything while still reading like a rule. T70's union pin states this for
+         * the three together; this asserts each one carries its own half.
+         */
+        expect(source, `${suite} dropped T72's needle without taking on the positive claim that `
+          + 'replaces it').toContain("'/accounts/me/mfa/recovery-codes',");
       }
     });
 
-    it('the screen really does not reach into T72', async () => {
+    it('the screen reaches T72 exactly as far as T72 goes, and no further', async () => {
       const code = stripComments(await read(SCREEN));
-      expect(code, 'the screen calls T72\'s endpoint').not.toMatch(/mfa\/recovery-codes/);
-      expect(code, 'the screen names T72\'s action').not.toMatch(/regenerate/i);
+      /*
+       * **INVERTED WITH THE CASE ABOVE.** This asserted the screen named neither the endpoint nor the
+       * action. Both are now here by design, so what is still checkable - and still worth checking from
+       * THIS suite, because the disable form shares one `<Form>` with the regenerate form - is that T72
+       * reached this screen once rather than leaking into the disable path.
+       */
+      expect(code.match(/mfa\/recovery-codes/g) ?? [], 'the recovery-codes endpoint is named more than '
+        + 'once').toHaveLength(1);
+      expect(code, 'the disable call no longer goes to the begin path, so T72 has moved it')
+        .toMatch(/\.DELETE\('\/accounts\/me\/mfa\/totp'/);
+      // THE DISABLE CREDENTIALS ARE NOT THE REGENERATE CREDENTIALS. One `<Form>` holds both pairs, so a
+      // shared state would make a refused regeneration pre-fill the disable form with a password the
+      // visitor typed for a different purpose - and T71's own clearing pin would be measuring the wrong
+      // field.
+      expect(code, 'the regenerate form reuses the disable credential state')
+        .toMatch(/const \[regeneratePassword, setRegeneratePassword\] = useState\(''\);/);
+      expect(code, 'the disable call sends a credential the regenerate form owns')
+        .not.toMatch(/\.DELETE\([\s\S]{0,260}regeneratePassword/);
     });
   });
 
