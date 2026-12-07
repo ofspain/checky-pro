@@ -86,7 +86,7 @@ OWN_TESTS = [
 # TR-T72-50 SURVIVED THE FIRST FIFTY ROWS, which is what a canary is for: it proved every negative
 # claim in the suite was free, because nothing checked that the driver still probed what it rendered.
 # AC13b now source-pins both drivers, so it dies here rather than nowhere.
-CANARIES = {"TR-T72-50"}
+CANARIES = {"TR-T72-50", "TR-T72-68"}
 UNFALSIFIABLE = set()
 
 FILES = []
@@ -777,6 +777,45 @@ MUTANTS += [
      "        setRegenerateCode('');\n        setStatus('failure');", "own"),
 ]
 
+
+# ---------------------------------------------------------------------------------------------------------
+# THE FOUR ROWS THE PER-CASE AUDIT DEMANDED. Pass 4 killed 64 of 64 with no survivors, no broken rows and
+# no disagreements - and the audit then showed FOUR of the suite's sixty cases had never killed anything.
+# A clean scoreboard cannot answer "is every case measured?", which is the only question that finds a
+# vacuous case. Tagged GAP so they can be run on their own.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T72-65 GAP the affordance is deleted outright, so an enrolled visitor is never offered the "
+     "action at all and R13 is unreachable from the application. AC1's first case asserted it renders on "
+     "the enrolled view and nothing had ever made that false",
+     SCREEN, "      {status === 'offering' || status === 'regenerated'\n        ? (\n"
+     "          <ActionButton onClick={() => {\n            setRegenerateRejection('unknown');\n"
+     "            setFailureContext('regenerate');\n            setStatus('regenerating');\n"
+     "          }}\n          >\n            {t('mfa.regenerateAction')}\n          </ActionButton>\n"
+     "        )\n        : null}\n", "", "own"),
+
+    ("TR-T72-66 GAP the affordance is offered on the ENROLLMENT states too, so a visitor who has not "
+     "finished setting up an authenticator is invited to replace codes that do not exist yet. The call "
+     "would answer 404, and the offer is the bug rather than the answer",
+     SCREEN, "      {status === 'offering' || status === 'regenerated'",
+     "      {status === 'offering' || status === 'regenerated' || status === 'ready'", "own"),
+
+    ("TR-T72-67 GAP the affordance stays on screen while its own form is open, so a second click resets "
+     "the credentials the visitor has already typed - and the control that does it sits directly above "
+     "the fields it clears",
+     SCREEN, "      {status === 'offering' || status === 'regenerated'",
+     "      {status === 'offering' || status === 'regenerated' || offeringRegenerate", "own"),
+
+    ("TR-T72-68 GAP SECOND CANARY: the form driver's three probes are removed, so `openRegenerateForm` "
+     "returns whether or not the form opened. Every AC2 refusal would then be measured against a screen "
+     "with no fields - and 'no request left' is trivially true of one",
+     SUITE, "  expect(passwordField(container),\n"
+     "    'the regenerate form has no password field, so AC2 would measure nothing').not.toBeNull();\n"
+     "  expect(codeField(container),\n"
+     "    'the regenerate form has no code field, so AC2 would measure nothing').not.toBeNull();\n"
+     "  expect(submitControl(container),\n"
+     "    'there is no way to submit the regenerate form').not.toBeNull();\n", "", "own"),
+]
 
 if __name__ == "__main__":
     sys.exit(main())
