@@ -250,8 +250,12 @@ export function MfaEnrollmentScreen() {
   useEffect(() => {
     // T71 adds 'offering' and 'disabled' for the same reason T67 added 'confirmed': the screen became a
     // different screen under the visitor, so the heading is what tells them which one they are on.
+    // T72 adds 'regenerating' and 'regenerated' on the same grounds, and 'regenerating' matters most of
+    // the three: the codes the visitor was reading LEAVE the screen when the form opens, so focus left
+    // where it was would sit on a control that is gone.
     if (status === 'ready' || status === 'confirmed'
-      || status === 'offering' || status === 'disabled') headingRef.current?.focus();
+      || status === 'offering' || status === 'disabled'
+      || status === 'regenerating' || status === 'regenerated') headingRef.current?.focus();
   }, [status]);
 
   useEffect(() => {
@@ -273,6 +277,20 @@ export function MfaEnrollmentScreen() {
       passwordRef.current?.focus();
     }
   }, [status, failureContext, disableRejection]);
+
+  /*
+   * T72. THE SAME RULE FOR THE REGENERATE FORM, with one arm the disable form does not have: a
+   * `not-enrolled` refusal moves focus NOWHERE. Nothing on the form is wrong - the password was right and
+   * the code was never reached - so there is no field to correct, and taking focus to one would invite a
+   * visitor to retype a credential that was already accepted.
+   */
+  useEffect(() => {
+    if (status !== 'failure' || failureContext !== 'regenerate') return;
+    if (regenerateRejection === 'code') codeRef.current?.focus();
+    else if (regenerateRejection === 'password' || regenerateRejection === 'incomplete') {
+      passwordRef.current?.focus();
+    }
+  }, [status, failureContext, regenerateRejection]);
 
   function confirm(): void {
     // D6. ONE REQUEST PER ACTION, and the server is the reason this is not merely tidy:
@@ -482,25 +500,26 @@ export function MfaEnrollmentScreen() {
         body: { currentPassword: regeneratePassword, code: trimmedCode },
         parseAs: 'stream',
       })
-      .then(async ({ response }) => {
+      .then(async ({ response, error }) => {
         /*
-         * BOTH BODIES ARE READ FIRST, AND THE REF IS LOWERED AFTER THEM. Reading up front is what makes
-         * this call a `reader` to the census scan, whose statement window ends at the first
-         * `;`-terminated line below the call - a ref assignment placed first would have truncated the
-         * window above the parse and the row would have had to claim `non-reader`, which is false and is
-         * the direction that suite calls dangerous.
+         * **THE SUCCESS BODY IS CLONED; THE PROBLEM BODY IS NOT, AND `parseAs: 'stream'` IS WHY THE TWO
+         * DIFFER.** Measured while building this: for a non-2xx, `openapi-fetch` parses the error body
+         * ITSELF even under `parseAs: 'stream'` - `response.bodyUsed` is already `true` when this handler
+         * runs, and `error` holds the parsed problem document. A `response.clone()` after that never
+         * settles, so four cases sat on the in-flight line waiting for an outcome that could not arrive.
+         * The 200 is untouched by the library, which is the whole point of the stream, so it is cloned
+         * and parsed here.
          *
-         * It is also the better order on its own terms: `await` yields, so lowering the guard before it
-         * leaves a window in which a second click could start a second POST - and a second POST mints a
-         * third set and invalidates the one being rendered.
+         * The body is read BEFORE the ref is lowered. `await` yields, so lowering the guard first leaves
+         * a window in which a second click could start a second POST - and a second POST mints a third
+         * set and invalidates the one being rendered. It also keeps this call a `reader` to the census
+         * scan, whose statement window ends at the first `;`-terminated line below the call.
          */
         const body = response.status === 200
           ? await response.clone().json().catch(() => undefined) as
             { recoveryCodes?: string[] } | undefined
           : undefined;
-        const problem = response.status === 400
-          ? await response.clone().json().catch(() => undefined) as { type?: string } | undefined
-          : undefined;
+        const problem = error as { type?: string } | undefined;
         regenerating.current = false;
         if (response.status === 200) {
           /*
@@ -725,19 +744,6 @@ export function MfaEnrollmentScreen() {
                 : offeringDisable ? t('mfa.disableAction') : t('mfa.confirmAction')}
             </SubmitButton>
           </Form>
-          {/* T72. THE AFFORDANCE, AND IT IS SAFE INSIDE THE FORM BECAUSE OF THE PRIMITIVE, NOT THIS FILE:
-              `ActionButton` sets `type="button"` inside itself and deliberately does not expose it as a
-              prop, so this cannot submit the disable form it sits under.
-              It renders ONLY on `'offering'`: not on the enroll states (there is nothing to replace yet),
-              not while a disable is in flight, not after a disable succeeded (MFA is off and there are no
-              codes), and not while the regenerate form itself is open. */}
-          {status === 'offering'
-            ? <ActionButton onClick={() => {
-              setRegenerateRejection('unknown');
-              setFailureContext('regenerate');
-              setStatus('regenerating');
-            }}>{t('mfa.regenerateAction')}</ActionButton>
-            : null}
         </>
       ) : null}
       {showingCodes ? (
@@ -802,6 +808,36 @@ export function MfaEnrollmentScreen() {
           )}
         </>
       ) : null}
+      {/*
+        * T72. THE AFFORDANCE, OUTSIDE THE FORM AND AFTER THE CODES.
+        *
+        * It renders on TWO views and the second was found by this task's own AC5. `'offering'` is the
+        * enrolled-management view - the visitor has codes somewhere and wants different ones.
+        * `'regenerated'` is the same visitor one action later: without it, the action is available once
+        * per page load, so somebody who mistypes the new list as they copy it has no way to replace it
+        * again without signing out and back in.
+        *
+        * It does NOT render on `'confirmed'`. That view is the last step of an enrollment wizard, where
+        * the visitor has a set they have not yet acknowledged; offering to destroy it there would put a
+        * destructive action beside a gate asking them to confirm they have saved what it destroys.
+        *
+        * It is also not inside the `<Form>` any more. `ActionButton` sets `type="button"` itself, so it
+        * could not have submitted the disable form - but `'regenerated'` does not render that form at
+        * all, and a control that must appear on a view where its container does not is not a child of
+        * that container.
+        */}
+      {status === 'offering' || status === 'regenerated'
+        ? (
+          <ActionButton onClick={() => {
+            setRegenerateRejection('unknown');
+            setFailureContext('regenerate');
+            setStatus('regenerating');
+          }}
+          >
+            {t('mfa.regenerateAction')}
+          </ActionButton>
+        )
+        : null}
     </Screen>
   );
 }

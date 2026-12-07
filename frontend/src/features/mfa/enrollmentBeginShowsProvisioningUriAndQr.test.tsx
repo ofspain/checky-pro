@@ -1189,15 +1189,18 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * So `.json(` is asserted NOT to appear inside the begin call's handler, and counted elsewhere. The
        * other needles stay file-level because none of them is legitimate anywhere in this screen.
        *
-       * **THREE, NOT ONE, SINCE TASK 72 - AND COUNTED FROM THE FAILURE RATHER THAN GUESSED.** T68's
-       * confirm call parses its 200. T72's regenerate call parses TWO bodies: its 200, for the new codes,
-       * and its 400, because a 400 on that path is either `current-password-mismatch` or
-       * `validation-error` and the status alone cannot say which credential was refused - measured on the
-       * running stack. All three are clone-and-catch parses outside the begin handler, which is what this
+       * **TWO, NOT ONE, SINCE TASK 72 - AND THE NUMBER CAME DOWN FROM THREE WHILE T72 WAS BEING BUILT.**
+       * T68's confirm call parses its 200; T72's regenerate call parses its 200 for the new codes. T72
+       * first parsed its 400 the same way, to tell `current-password-mismatch` from `validation-error`,
+       * and that third parse NEVER SETTLED: measured, `openapi-fetch` parses a non-2xx body itself even
+       * under `parseAs: 'stream'`, so `response.bodyUsed` is already true when the handler runs and the
+       * clone waits forever. The problem document comes from the destructured `error` instead.
+       *
+       * Both remaining parses are clone-and-catch parses outside the begin handler, which is what this
        * case is actually about.
        */
       expect(code.match(/\.json\(/g) ?? [], 'a call started parsing a body itself')
-        .toHaveLength(3);
+        .toHaveLength(2);
       expect(code, 'the BEGIN call parses its own body, which openapi-fetch already does for it')
         .not.toMatch(/'\/accounts\/me\/mfa\/totp',[\s\S]{0,200}?\.json\(/);
       /*
@@ -1219,11 +1222,33 @@ describe('enrollmentBeginShowsProvisioningUriAndQr', () => {
        * This is the same narrowing T66 already performed on `.json(` eight lines above, for the same
        * reason in the same block: a file-level needle cannot tell two calls apart.
        */
+      /*
+       * **TASK 72 NARROWED THIS LIST TO THE BEGIN HANDLER, which is the narrowing the block above
+       * predicted in writing: "a file-level needle cannot tell two calls apart."** It is the third needle
+       * in this one case to need it, after `.json(` and `parseAs`.
+       *
+       * "Status: yes. Document: no." is still exactly right FOR THIS CALL. It is wrong for T72's, and
+       * measurably so: `POST /accounts/me/mfa/recovery-codes` answers 400 for a wrong password AND 400
+       * for a blank code, as `current-password-mismatch` and `validation-error` - measured on the running
+       * stack. The status alone cannot say which credential was refused, so that call must read the
+       * problem `type`, and a file-level needle would have forced it to blame the password for a code the
+       * visitor never typed.
+       *
+       * The window runs from the begin call to the end of the effect that holds it, which is where the
+       * next declaration begins.
+       */
+      const begun = code.indexOf(".POST('/accounts/me/mfa/totp', {})");
+      expect(begun, 'the begin call could not be located, so the needles below scan an empty string')
+        .toBeGreaterThan(-1);
+      const beginHandler = code.slice(begun, code.indexOf('\n  function ', begun));
+      // A SENTINEL, because a window that collapsed to nothing cannot fail any negative below.
+      expect(beginHandler, 'the begin window is empty or unbounded').toContain('provisioningUri');
+      expect(beginHandler.length, 'the begin window ran past its own effect').toBeLessThan(2600);
       for (const forbidden of [
         /\berror\b/, /error\.type/, /error\.title/, /error\.detail/,
         /classifyRejection/, /ProblemDetail/,
       ]) {
-        expect(code, 'the screen reads a response field this operation does not declare')
+        expect(beginHandler, 'the begin call reads a response field this operation does not declare')
           .not.toMatch(forbidden);
       }
       /*

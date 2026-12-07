@@ -731,13 +731,20 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        * refusal. T67's rule is what both follow - "the form stays mounted so the visitor can retry, and
        * moving focus to the heading would take it off the field they are about to correct."
        *
-       * The count is still the instrument, not the number: a fifth call is a focus decision somebody
+       * **SIX NOW, AND T72 ADDED TWO MORE - with one arm it deliberately does NOT focus.** The regenerate
+       * form has the same two fields, so a rejection lands on the one that was refused: the code field
+       * for a 401, the password field for a 400 `current-password-mismatch` or a local refusal. The
+       * `not-enrolled` arm moves focus NOWHERE, which is why this is two and not three: the password was
+       * accepted and the code was never reached, so there is no field to correct and taking focus to one
+       * would invite a visitor to retype a credential the server already accepted.
+       *
+       * The count is still the instrument, not the number: a seventh call is a focus decision somebody
        * should have to argue for.
        */
       expect((screen.match(/\.focus\(\)/g) ?? []).length,
-        'a fifth focus call was added; the four are the heading on arrival, the code field on a rejected '
-        + 'code, and T71\'s two on a rejected password or an incomplete disable form')
-        .toBe(4);
+        'a seventh focus call was added; the six are the heading on arrival, the code field on a '
+        + 'rejected code, T71\'s two on a rejected password or an incomplete disable form, and T72\'s '
+        + 'two on the same pair for a rejected regeneration').toBe(6);
     });
 
     /** The box follows the list in document order, so a visitor tabbing down meets the codes first. */
