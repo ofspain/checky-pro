@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
@@ -101,6 +101,16 @@ export function ApiKeysScreen() {
    */
   const listGeneration = useRef(0);
   /*
+   * TASK 79 (R26, "SHALL require confirmation"). ONE confirmation at a time, by `keyUuid` (frozen D1). The Revoke
+   * buttons are kept by key so Cancel and Confirm can hand focus back to the one that opened it. `inFlight` is
+   * PER KEY and cleared on settle: Phase 3 proposed one flag never reset, which would have refused every revoke
+   * after the first (T79 frozen §1 item 5).
+   */
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const revokeButtons = useRef(new Map<string, HTMLButtonElement>());
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const inFlight = useRef(new Set<string>());
+  /*
    * A REF, NOT `status`. Two submits dispatched before React commits `'submitting'` both read the previous
    * status, and a second `POST /api-keys` is a second live credential (D7).
    */
@@ -135,6 +145,32 @@ export function ApiKeysScreen() {
   useEffect(() => {
     loadKeys();
   }, []);
+
+  // T79 D3. Focus to CANCEL when a confirmation opens, never to Confirm: Enter twice must not revoke a key.
+  useEffect(() => {
+    if (confirming !== null) cancelRef.current?.focus();
+  }, [confirming]);
+
+  /** T79 D4. Close, send nothing, and give focus back to the Revoke that opened it. */
+  function cancelRevoke(keyUuid: string): void {
+    setConfirming(null);
+    revokeButtons.current.get(keyUuid)?.focus();
+  }
+
+  /**
+   * T79 D5. The ONLY place a `DELETE` is sent (D6). What it returns, and the refresh after it, are T80's: this
+   * reads nothing, so the census row is `non-reader` / `streams: true`.
+   */
+  function confirmRevoke(keyUuid: string): void {
+    if (inFlight.current.has(keyUuid)) return;
+    inFlight.current.add(keyUuid);
+    setConfirming(null);
+    revokeButtons.current.get(keyUuid)?.focus();
+    const settle = () => { inFlight.current.delete(keyUuid); };
+    void createAuthApi(tabSessionBoundary(navigate))
+      .DELETE('/api-keys/{keyUuid}', { params: { path: { keyUuid } }, parseAs: 'stream' })
+      .then(settle, settle);
+  }
 
   function submit(): void {
     if (creating.current) return;
@@ -266,7 +302,8 @@ export function ApiKeysScreen() {
       {keys.length > 0 ? (
         <EntryList label={t('apiKeys.listLabel')}>
           {keys.map((key) => (
-            <FieldList key={key.keyUuid}>
+            <Fragment key={key.keyUuid}>
+            <FieldList>
               <FieldListItem label={t('apiKeys.nameLabel')}>{key.name}</FieldListItem>
               <FieldListItem label={t('apiKeys.prefixLabel')}>{prefixForDisplay(key.prefix)}</FieldListItem>
               <FieldListItem label={t('apiKeys.scopesLabel')}>
@@ -285,6 +322,36 @@ export function ApiKeysScreen() {
                 {key.revokedAt ? <Timestamp value={key.revokedAt} locale={i18n.language} /> : t('apiKeys.active')}
               </FieldListItem>
             </FieldList>
+            {/* T79 D2. Only an ACTIVE key can be revoked; the text names it by name AND guarded prefix, so two
+                keys with one name still get two different buttons. */}
+            {key.revokedAt ? null : (
+              <ActionButton
+                ref={(button) => {
+                  if (button) revokeButtons.current.set(key.keyUuid, button);
+                  else revokeButtons.current.delete(key.keyUuid);
+                }}
+                onClick={() => setConfirming(key.keyUuid)}
+              >
+                {t('apiKeys.revokeAction', { name: key.name, prefix: prefixForDisplay(key.prefix) })}
+              </ActionButton>
+            )}
+            {/* T79 D3. Inline, in this key's entry. NOT a new live region: one inserted with its content is not
+                reliably announced. Cancel, focused on open, is DESCRIBED by the message, so focusing it reads it. */}
+            {confirming === key.keyUuid ? (
+              <>
+                <Text id="api-keys-revoke-message">
+                  {t('apiKeys.revokeConfirmMessage', { name: key.name, prefix: prefixForDisplay(key.prefix) })}
+                </Text>
+                <ActionButton ref={cancelRef} aria-describedby="api-keys-revoke-message"
+                  onClick={() => cancelRevoke(key.keyUuid)}>
+                  {t('apiKeys.revokeCancelAction')}
+                </ActionButton>
+                <ActionButton onClick={() => confirmRevoke(key.keyUuid)}>
+                  {t('apiKeys.revokeConfirmAction')}
+                </ActionButton>
+              </>
+            ) : null}
+            </Fragment>
           ))}
         </EntryList>
       ) : null}

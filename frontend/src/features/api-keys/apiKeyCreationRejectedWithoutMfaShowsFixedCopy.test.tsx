@@ -463,7 +463,9 @@ describe('apiKeyCreationRejectedWithoutMfaShowsFixedCopy', () => {
   describe('AC7 the words are the catalogue\'s, and the next tasks are cited', () => {
     it('uses every apiKeys key, and no key it does not define', async () => {
       const code = stripComments(await read(SCREEN));
-      const used = [...new Set([...code.matchAll(/t\('apiKeys\.([A-Za-z]+)'\)/g)].map((m) => m[1]!))].sort();
+      // TASK 79 widened `'\)` to `'[,)]`: an INTERPOLATED key, `t('apiKeys.revokeAction', { name })`, was invisible
+      // to the old pattern, so this case would have called a rendered key unused.
+      const used = [...new Set([...code.matchAll(/t\('apiKeys\.([A-Za-z]+)'[,)]/g)].map((m) => m[1]!))].sort();
       expect(used).toEqual(Object.keys(en.apiKeys).sort());
       expect(code, 'a key is chosen inside t(), which the catalogue scans cannot see').not.toMatch(/t\([^)'"]*\?/);
     });

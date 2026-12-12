@@ -263,6 +263,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse
       // throws on an unparseable body and would report a created key as a failure. So `reader` /
       // `streams: true`, the second such row after the MFA confirm call.
+      // TASK 79 (placed first: the census sorts by file, then METHOD, and `DELETE` < `GET` < `POST`) - `DELETE /api-keys/{keyUuid}`, sent only from a confirmation (R26). STREAMED AND NEVER READ: the
+      // 204 has no body, and T80 branches on the status alone.
+      { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
       // TASK 77 - `GET /api-keys`, the key list (R25). A READER that lets the client parse: the body is the list
       // itself, and a body that does not parse is a failed load, which is exactly what the rejected promise
       // gives (frozen D5). Nothing created hangs on it, unlike the POST above.

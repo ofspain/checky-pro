@@ -488,6 +488,13 @@ export const en = {
     doesNotExpire: 'Does not expire',
     active: 'Active',
     noScopes: 'No scopes',
+    // TASK 79 (R26). The button names its key by name AND prefix: the server allows two keys one name, and the
+    // prefix is the lookup handle that tells them apart. The confirmation says what revoking does, and that it
+    // is final; Cancel comes first and takes focus.
+    revokeAction: 'Revoke "{{name}}" ({{prefix}})',
+    revokeConfirmMessage: 'Integrations using "{{name}}" ({{prefix}}) will stop working at once. This cannot be undone.',
+    revokeCancelAction: 'Cancel',
+    revokeConfirmAction: 'Revoke',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
