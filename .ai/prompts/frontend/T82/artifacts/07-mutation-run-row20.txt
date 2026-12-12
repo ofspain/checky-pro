@@ -1,0 +1,18 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2833, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T82-20 the account ID field shows the email instead  (2 failed of 2833, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ pairs every label with its own value, and the time is a <time> carrying the instant
+
+regressions: 1/1 killed
+canaries:    ['TR-T82-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T82-20 expected own           got KILLED/own       as expected
+
+disagreements: none

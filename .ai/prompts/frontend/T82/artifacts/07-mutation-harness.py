@@ -73,8 +73,8 @@ MUTANTS = [
     ("TR-T82-11 no guard at all: the last response to ARRIVE wins",
      LOOKUP, ("      .then(({ data, response }) => {\n" + GUARD, "      }, () => {\n" + GUARD),
      ("      .then(({ data, response }) => {\n", "      }, () => {\n"), "own"),
-    ("TR-T82-12 a new lookup leaves the previous result on screen while it runs",
-     LOOKUP, "    setStatus('loading');\n    setAccount(null);\n", "    setStatus('loading');\n", "own"),
+    ("TR-T82-12 EQUIVALENT: a new lookup does not clear `account` (the render guard already hides it)",
+     LOOKUP, "    setStatus('loading');\n    setAccount(null);\n", "    setStatus('loading');\n", "survivor"),
 
     # --- what is announced (AC6, AC7) ---------------------------------------------------------------------
     ("TR-T82-13 a found account is not announced",
@@ -343,6 +343,20 @@ def main():
         print(f"  {key:<6} expected {expect:<13} got {outcome:<16} {flag}")
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
+
+# ---------------------------------------------------------------------------------------------------------
+# PASS 2, FROM THE PER-CASE AUDIT. TR-T82-12 survived as an EQUIVALENT: the result renders only while status is
+# 'result', so clearing `account` on a new lookup is redundant with the render guard. Each guards the other;
+# TR-T82-22 removes both. The 500 case was killed by no row; TR-T82-21 aims at it.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T82-21 an unexpected status is reported as not found",
+     LOOKUP, "        } else {\n          setOutcome({ kind: 'failed', accountUuid: target });",
+     "        } else {\n          setOutcome({ kind: 'notFound', accountUuid: target });", "own"),
+    ("TR-T82-22 the previous result stays on screen while the next lookup runs (both guards removed)",
+     LOOKUP, ("    setStatus('loading');\n    setAccount(null);\n", "      {status === 'result' && account ? (\n"),
+     ("    setStatus('loading');\n", "      {account ? (\n"), "own"),
+]
 
 if __name__ == "__main__":
     sys.exit(main())
