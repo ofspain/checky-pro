@@ -274,12 +274,15 @@ describe('apiKeyRevokeRequiresConfirmation', () => {
   });
 
   // =================================================================================================
-  describe('AC6 focus after Confirm', () => {
-    it('gives focus back to that key\'s Revoke, not <body>', async () => {
+  describe('AC6 after Confirm', () => {
+    it('closes the step and gives focus back to that key\'s Revoke, not <body>', async () => {
       installTransport();
       const container = await arrive();
       await press(revokeOf(container, 1));
+      expect(text(container), 'the driver: no confirmation opened').toContain(messageOf(TWIN));
       await press(buttonIn(entries(container)[1]!, en.apiKeys.revokeConfirmAction)!);
+      // Phase 7 pass 1: TR-T79-19 (Confirm leaves the step open) survived every case.
+      expect(text(container), 'Confirm left the confirmation open').not.toContain(messageOf(TWIN));
       expect(document.activeElement).not.toBe(document.body);
       expect(document.activeElement).toBe(revokeOf(container, 1));
     });

@@ -1,0 +1,123 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2772, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T79-1 CANARY: no key offers Revoke, so every driver's revokeOf() fails first  (10 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ offers Revoke on each active key, named by name and prefix, and none on a revoked key
+            └ gives two keys with one name two different Revoke texts
+            └ sends no request of any kind
+            └ names the key by name and prefix inside its own entry, and nowhere else
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+            └ sends exactly one DELETE for that key, with the bearer
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+            └ moves the confirmation to the second key, with focus on its Cancel
+            └ gives focus back to that key's Revoke, not <body>
+  KILLED    own            TR-T79-2 Revoke revokes at once: no confirmation step at all  (9 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends no request of any kind
+            └ names the key by name and prefix inside its own entry, and nowhere else
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+            └ sends exactly one DELETE for that key, with the bearer
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+            └ has exactly one DELETE call site in the screen, inside confirmRevoke
+            └ moves the confirmation to the second key, with focus on its Cancel
+            └ gives focus back to that key's Revoke, not <body>
+  KILLED    own            TR-T79-3 Revoke opens the step but also sends a request (a list reload)  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends no request of any kind
+  KILLED    own            TR-T79-4 Cancel revokes  (2 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+            └ has exactly one DELETE call site in the screen, inside confirmRevoke
+  KILLED    own            TR-T79-5 Confirm revokes the first listed key, not the one it named  (2 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends exactly one DELETE for that key, with the bearer
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+  KILLED    own            TR-T79-6 Revoke offered on a revoked key  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ offers Revoke on each active key, named by name and prefix, and none on a revoked key
+  KILLED    own            TR-T79-7 Revoke names the key by name only (twins share a text)  (10 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ offers Revoke on each active key, named by name and prefix, and none on a revoked key
+            └ gives two keys with one name two different Revoke texts
+            └ sends no request of any kind
+            └ names the key by name and prefix inside its own entry, and nowhere else
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+            └ sends exactly one DELETE for that key, with the bearer
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+            └ moves the confirmation to the second key, with focus on its Cancel
+            └ gives focus back to that key's Revoke, not <body>
+  KILLED    own            TR-T79-8 the message names the key without its prefix  (4 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends no request of any kind
+            └ names the key by name and prefix inside its own entry, and nowhere else
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ moves the confirmation to the second key, with focus on its Cancel
+  KILLED    own            TR-T79-9 the confirmation opens in EVERY entry  (3 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ names the key by name and prefix inside its own entry, and nowhere else
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ moves the confirmation to the second key, with focus on its Cancel
+  KILLED    own            TR-T79-10 focus lands on CONFIRM when the step opens (Enter twice revokes)  (2 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ moves the confirmation to the second key, with focus on its Cancel
+  KILLED    own            TR-T79-11 no focus move when the step opens  (2 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ puts focus on Cancel, described by the message, and never on Confirm
+            └ moves the confirmation to the second key, with focus on its Cancel
+  KILLED    own            TR-T79-12 Cancel is not described by the message  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ puts focus on Cancel, described by the message, and never on Confirm
+  KILLED    own            TR-T79-13 Cancel does not close the step  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+  KILLED    own            TR-T79-14 Cancel drops focus  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing, closes the confirmation, and gives focus back to that key's Revoke
+  KILLED    own            TR-T79-15 Confirm drops focus  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ gives focus back to that key's Revoke, not <body>
+  KILLED    own            TR-T79-16 KIMI'S PHASE 3 GUARD, in effect: any key in flight blocks every other key  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+  KILLED    own            TR-T79-17 no guard: a second Confirm on a key in flight sends a second DELETE  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+  KILLED    own            TR-T79-18 the guard is never cleared: a key stays blocked after its request settles  (1 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ sends nothing for a second Confirm on a key still in flight, and allows it once settled
+  SURVIVED  -              TR-T79-19 Confirm leaves the step open  (0 failed of 2772, exit 0)
+
+regressions: 17/18 killed
+canaries:    ['TR-T79-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T79-19']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T79-1 expected own           got KILLED/own       as expected
+  TR-T79-10 expected own           got KILLED/own       as expected
+  TR-T79-11 expected own           got KILLED/own       as expected
+  TR-T79-12 expected own           got KILLED/own       as expected
+  TR-T79-13 expected own           got KILLED/own       as expected
+  TR-T79-14 expected own           got KILLED/own       as expected
+  TR-T79-15 expected own           got KILLED/own       as expected
+  TR-T79-16 expected own           got KILLED/own       as expected
+  TR-T79-17 expected own           got KILLED/own       as expected
+  TR-T79-18 expected own           got KILLED/own       as expected
+  TR-T79-19 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T79-2 expected own           got KILLED/own       as expected
+  TR-T79-3 expected own           got KILLED/own       as expected
+  TR-T79-4 expected own           got KILLED/own       as expected
+  TR-T79-5 expected own           got KILLED/own       as expected
+  TR-T79-6 expected own           got KILLED/own       as expected
+  TR-T79-7 expected own           got KILLED/own       as expected
+  TR-T79-8 expected own           got KILLED/own       as expected
+  TR-T79-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T79-19']

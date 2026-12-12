@@ -344,5 +344,14 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# PASS 2, FROM THE PER-CASE AUDIT: TR-T79-19 survived (AC6 gained a "step closed" assertion), and the AC7
+# catalogue case was killed by no row.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T79-20 a revoke word chosen by a non-literal key, invisible to every catalogue scan",
+     SCREEN, "{t('apiKeys.revokeCancelAction')}", "{t(`apiKeys.${'revokeCancelAction'}`)}", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
