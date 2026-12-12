@@ -1,0 +1,121 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2729, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T76-1 CANARY: the key view never renders, so the driver's display probe and its state sentinel fail first  (24 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second create answered with an unreadable 201 shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+            └ to /app/home and back
+            └ back, then forward
+            └ a fresh mount of /app/api-keys
+            └ leaves the router location deep-equal, key and state included, from before create to after dismiss
+            └ leaves no trace in localStorage, sessionStorage or the console, across create, copy, acknowledge and dismiss
+  KILLED    own            TR-T76-2 TR-T75-33, REQUIRED: dismiss leaves the key in createdKey ('idle' hides it from every render case)  (3 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ is cleared by name in dismiss() (the secondary pin)
+            └ a second submit with a blank name is refused locally and never shows the first key
+  KILLED    own            TR-T76-3 a second holder a source pin cannot see: a useRef stash of the last key  (7 failed of 2729, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+  KILLED    own            TR-T76-4 the stash is used: an unreadable 201 falls back to the previous key  (6 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second create answered with an unreadable 201 shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+  KILLED    own            TR-T76-5 the key is kept and shown on the idle form  (4 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ is cleared by name in dismiss() (the secondary pin)
+            └ a second submit with a blank name is refused locally and never shows the first key
+  KILLED    own            TR-T76-6 the 201 navigates, putting an entry in history  (1 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ leaves the router location deep-equal, key and state included, from before create to after dismiss
+  KILLED    own            TR-T76-7 the key is put in history state  (7 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+            └ back, then forward
+            └ leaves the router location deep-equal, key and state included, from before create to after dismiss
+  KILLED    own            TR-T76-8 the key is written to sessionStorage  (15 failed of 2729, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+            └ to /app/home and back
+            └ back, then forward
+            └ a fresh mount of /app/api-keys
+            └ leaves no trace in localStorage, sessionStorage or the console, across create, copy, acknowledge and dismiss
+  KILLED    own            TR-T76-9 the key is logged  (4 failed of 2729, exit 1)
+            └ in: ['src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ leaves no trace in localStorage, sessionStorage or the console, across create, copy, acknowledge and dismiss
+  KILLED    own            TR-T76-10 a MODULE-SCOPE holder the state walk cannot see, restored on the next mount  (23 failed of 2729, exit 1)
+            └ in: ['src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second create answered with an unreadable 201 shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+            └ to /app/home and back
+            └ back, then forward
+            └ a fresh mount of /app/api-keys
+            └ leaves the router location deep-equal, key and state included, from before create to after dismiss
+            └ leaves no trace in localStorage, sessionStorage or the console, across create, copy, acknowledge and dismiss
+  KILLED    own            TR-T76-11 the state walk visits nothing, so every 'not in state' passes over an empty set  (10 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ finds a string held only in component state, and throws by name on a container React never rendered
+            └ is in no text, attribute or committed hook state
+            └ a second create answered with a 403 shows its own outcome and never the first key
+            └ a second create answered with a 500 shows its own outcome and never the first key
+            └ a second create answered with a transport failure shows its own outcome and never the first key
+            └ a second create answered with an unreadable 201 shows its own outcome and never the first key
+            └ a second submit with a blank name is refused locally and never shows the first key
+            └ to /app/home and back
+            └ back, then forward
+            └ a fresh mount of /app/api-keys
+  KILLED    own            TR-T76-12 GAP the state walk skips refs and objects: strings at depth 0 only (pass 1 SURVIVED: the instrument case proved only a depth-0 string)  (1 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ finds a string held only in component state, and throws by name on a container React never rendered
+  KILLED    own            TR-T76-13 GAP the worker may cache /api-keys: the prefix in the NetworkOnly list is misspelt  (4 failed of 2729, exit 1)
+            └ in: ['src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx', 'src/pwa/serviceWorkerNeverCachesApiResponses.test.ts']
+            └ cites the worker policy rather than searching a Cache Storage jsdom does not have
+
+regressions: 12/12 killed
+canaries:    ['TR-T76-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T76-1 expected own           got KILLED/own       as expected
+  TR-T76-10 expected own           got KILLED/own       as expected
+  TR-T76-11 expected own           got KILLED/own       as expected
+  TR-T76-12 expected own           got KILLED/own       as expected
+  TR-T76-13 expected own           got KILLED/own       as expected
+  TR-T76-2 expected own           got KILLED/own       as expected
+  TR-T76-3 expected own           got KILLED/own       as expected
+  TR-T76-4 expected own           got KILLED/own       as expected
+  TR-T76-5 expected own           got KILLED/own       as expected
+  TR-T76-6 expected own           got KILLED/own       as expected
+  TR-T76-7 expected own           got KILLED/own       as expected
+  TR-T76-8 expected own           got KILLED/own       as expected
+  TR-T76-9 expected own           got KILLED/own       as expected
+
+disagreements: none
