@@ -97,11 +97,22 @@ function installBrowserRequest(): void {
   });
 }
 
-/** Answers `POST /api-keys` with `answer`, or throws for `'rejects'`; anything else is a 404. */
-function installTransport(answer: Answer | 'rejects', hold?: Promise<void>): { sent: Sent[] } {
+/**
+ * Answers `POST /api-keys` with `answer`, or throws for `'rejects'`; anything else is a 404.
+ *
+ * TASK 77 ADDED A `GET /api-keys` ON MOUNT (the key list, R25), and it is answered `[]` and kept OUT of
+ * `sent`: every count in this suite is about the CREATE request, and a list read is not one. It is recorded
+ * in `listed` instead, so nothing here can mistake it for a second key.
+ */
+function installTransport(answer: Answer | 'rejects', hold?: Promise<void>): { sent: Sent[]; listed: () => number } {
   const sent: Sent[] = [];
+  let listed = 0;
   vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
     const path = new URL(request.url).pathname;
+    if (path === KEYS_PATH && request.method === 'GET') {
+      listed += 1;
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     sent.push({
       path, method: request.method, body: await request.clone().text(),
       authorization: request.headers.get('Authorization'),
@@ -111,7 +122,7 @@ function installTransport(answer: Answer | 'rejects', hold?: Promise<void>): { s
     if (answer === 'rejects') throw new TypeError('Failed to fetch');
     return new Response(answer.body ?? null, { status: answer.status, headers: answer.headers ?? {} });
   }));
-  return { sent };
+  return { sent, listed: () => listed };
 }
 
 let mounted: { root: Root; container: HTMLElement } | undefined;

@@ -470,6 +470,24 @@ export const en = {
     // (`mfa.recoveryCodesMissingMessage`). It reports what happened on this screen and promises no remedy,
     // because revoking a key is not built yet.
     keyUnreadableMessage: 'Your API key was created, but it could not be shown.',
+    // TASK 77 (R25). The list's accessible name, its three load states, the six labels it adds to `nameLabel`,
+    // and one word per null. THE THREE NULL WORDS ARE DIFFERENT ON PURPOSE: a null `lastUsedAt`, `expiresAt`
+    // and `revokedAt` mean three different things, and one shared dash would make them indistinguishable.
+    listLabel: 'Your API keys',
+    listLoading: 'Loading your API keys…',
+    listEmpty: 'You have no API keys.',
+    // Parallel to `failureMessage`: no cause, no retry advice, no server text.
+    listFailure: 'Your API keys could not be loaded.',
+    prefixLabel: 'Prefix',
+    scopesLabel: 'Scopes',
+    createdAtLabel: 'Created',
+    lastUsedAtLabel: 'Last used',
+    expiresAtLabel: 'Expires',
+    revokedAtLabel: 'Revoked',
+    neverUsed: 'Never used',
+    doesNotExpire: 'Does not expire',
+    active: 'Active',
+    noScopes: 'No scopes',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

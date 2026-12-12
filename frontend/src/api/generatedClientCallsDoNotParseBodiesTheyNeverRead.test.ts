@@ -263,6 +263,10 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse
       // throws on an unparseable body and would report a created key as a failure. So `reader` /
       // `streams: true`, the second such row after the MFA confirm call.
+      // TASK 77 - `GET /api-keys`, the key list (R25). A READER that lets the client parse: the body is the list
+      // itself, and a body that does not parse is a failed load, which is exactly what the rejected promise
+      // gives (frozen D5). Nothing created hangs on it, unlike the POST above.
+      { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'POST', kind: 'reader', streams: true },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is

@@ -359,8 +359,8 @@ describe('AC7 the instruments this task was obliged to grow', () => {
     // same loose-match defect T67 found and fixed in `unauthenticatedRoutesRedirectToSignIn`'s copy of
     // this trio, and which T68 found still live here and in task 43's suite. Matching the assertion's own
     // message string means a number moving in some other pin cannot stand in for this one.
-    expect(source, 'the union pin no longer says thirty-five, so a render site or a primitive is unpinned')
-      .toContain("'the union of the two pinned lists is no longer thirty-five').toBe(35)");
+    expect(source, 'the union pin no longer says thirty-nine, so a render site or a primitive is unpinned')
+      .toContain("'the union of the two pinned lists is no longer thirty-nine').toBe(39)");
   });
 
   it('names home in the attached-element pin, which is read from the route table itself', () => {

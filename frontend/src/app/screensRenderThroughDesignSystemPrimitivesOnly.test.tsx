@@ -57,7 +57,8 @@ import { createI18n } from '../i18n/i18n';
 import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
-  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, KeyText, PasswordField, Screen, TextField,
+  ActionButton, Banner, Checkbox, EmailField, EntryList, FieldList, FieldListItem, FocusHolder, Form, Heading, KeyText,
+  PasswordField, Screen, TextField, Timestamp,
   StatusRegion, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
@@ -162,6 +163,11 @@ const PRIMITIVES = [
   // no form. `EmailField` and `PasswordField` are two files rather than one parameterised field for the
   // same reason: the type is the contract, and a `type` prop would hand it back to the caller.
   'EmailField',
+  // TASK 77 - the API-key list (R25). A labelled list of entries, a description list per record and its
+  // label/value pair, and a point in time. Four, and no table: a key's fields are a record, not a grid row.
+  'EntryList',
+  'FieldList',
+  'FieldListItem',
   'FocusHolder',
   'Form',
   'Heading',
@@ -192,6 +198,7 @@ const PRIMITIVES = [
   // because 'Text' < 'TextField' < 'TextLink' ('F' before 'L').
   'TextField',
   'TextLink',
+  'Timestamp',
   // TASK 67 - the second primitive this one screen has needed, and the first that is an item from the list
   // of seven `index.ts` names. R11's second clause requires a live code to confirm the enrollment T66
   // begins, so the field is a real consumer arriving with the primitive rather than after it. It sorts last
@@ -255,6 +262,11 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   // 24px square above a sentence. The nesting is what avoids a wrapper `<div>`, which would have made this
   // the first primitive to render THREE elements and spent this table's sized exception on a layout detail.
   'app/ui/Checkbox.tsx': 2,
+  // TASK 77 - the NINTH and TENTH. `EntryList` is a `<ul>` and its `<li>`s for `RecoveryCodeList`'s reason;
+  // `FieldListItem` is a `<dt>` and its `<dd>`, which are one unit the way a label and its control are. Phase 3
+  // split the `<dl>` into `FieldList` precisely so no primitive renders three.
+  'app/ui/EntryList.tsx': 2,
+  'app/ui/FieldListItem.tsx': 2,
 };
 
 /**
@@ -372,7 +384,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
     // NINETEEN at task 75, which added `KeyText` for the key itself.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(19);
+    // TWENTY-THREE at task 77: `EntryList`, `FieldList`, `FieldListItem`, `Timestamp`.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(23);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -403,8 +416,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 70 raises it to 16 with `Checkbox`, which bears a `<label>` and the `<input>` it wraps.
     // TASK 74 raises it to 17 with `TextField`, which bears a `<label>` and an `<input>`.
     // TASK 75 raises it to 18 with `KeyText`, which bears a `<p>`.
+    // TASK 77 raises it to 22: `EntryList`, `FieldList`, `FieldListItem` and `Timestamp` each bear their own.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(18);
+      .toHaveLength(22);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -443,7 +457,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 74 TAKES IT TO 34, read from the failing line: one primitive (`TextField`) and one render site
       // (`ApiKeysScreen.tsx`), and neither file is in the other list.
       // TASK 75 TAKES IT TO 35: one primitive (`KeyText`); `ApiKeysScreen.tsx` was already a render site.
-      'the union of the two pinned lists is no longer thirty-five').toBe(35);
+      // TASK 77 TAKES IT TO 39: four primitives; `ApiKeysScreen.tsx` was already a render site.
+      'the union of the two pinned lists is no longer thirty-nine').toBe(39);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -558,7 +573,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS).sort(), 'the exception table names a file that is not a primitive')
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
     // EIGHT at task 74: `TextField` is a label and an input.
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(8);
+    // TEN at task 77: `EntryList` and `FieldListItem`.
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(10);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
@@ -803,6 +819,12 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
   TextField: ['text-step-0', 'text-text', 'bg-surface'],
   // TASK 75. `font-mono` is a token this primitive OWES, not a style: see its header.
   KeyText: ['text-step-0', 'text-text', 'font-mono'],
+  // TASK 77. The list and the record carry the body step and colour; a label is muted so the VALUE reads first.
+  // `Timestamp` owns no colour or step: it is inline inside a `FieldListItem`'s value and inherits them.
+  EntryList: ['text-step-0', 'text-text'],
+  FieldList: ['text-step-0', 'text-text'],
+  FieldListItem: ['text-muted', 'text-text'],
+  Timestamp: [],
   TotpCodeField: ['text-step-0', 'text-text', 'bg-surface'],
   SubmitButton: ['bg-accent', 'text-text-inverse', 'text-step-0'],
   Form: [],
@@ -1028,6 +1050,11 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
         <Heading ref={refs.Heading as React.Ref<HTMLHeadingElement>}>heading</Heading>
         <Text ref={refs.Text as React.Ref<HTMLParagraphElement>}>text</Text>
         <KeyText ref={refs.KeyText as React.Ref<HTMLParagraphElement>}>key</KeyText>
+        <EntryList ref={refs.EntryList as React.Ref<HTMLUListElement>} label="entries">entry</EntryList>
+        <FieldList ref={refs.FieldList as React.Ref<HTMLDListElement>}>
+          <FieldListItem ref={refs.FieldListItem} label="label">value</FieldListItem>
+        </FieldList>
+        <Timestamp ref={refs.Timestamp as React.Ref<HTMLTimeElement>} value="2026-12-12T10:56:31Z" locale="en" />
         <ActionButton ref={refs.ActionButton as React.Ref<HTMLButtonElement>}>button</ActionButton>
         <TextLink ref={refs.TextLink as React.Ref<HTMLAnchorElement>} to="/sign-in">link</TextLink>
         <StatusRegion ref={refs.StatusRegion as React.Ref<HTMLDivElement>}>status</StatusRegion>
@@ -1109,6 +1136,11 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       Surface: 'DIV',
       Text: 'P',
       KeyText: 'P',
+      // TASK 77. `FieldListItem` forwards to its VALUE, the `<dd>`.
+      EntryList: 'UL',
+      FieldList: 'DL',
+      FieldListItem: 'DD',
+      Timestamp: 'TIME',
       TextLink: 'A',
       // TASK 43. The two fields forward to the CONTROL, never to the `<label>` and never to a wrapper -
       // which is the only answer that lets a caller focus a field, and is why they render a fragment
@@ -1383,19 +1415,33 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'passwordResetRequest.unsent',
       // TASK 74 - the API-key screen (R24). Nine keys; the requirement copy and its link are the two R24 names.
       'apiKeys.acknowledgeLabel',
+      'apiKeys.active',
       'apiKeys.copiedMessage',
       'apiKeys.copyAction',
       'apiKeys.copyFailedMessage',
+      'apiKeys.createdAtLabel',
       'apiKeys.dismissAction',
+      'apiKeys.doesNotExpire',
+      'apiKeys.expiresAtLabel',
       'apiKeys.failureMessage',
       'apiKeys.heading',
       'apiKeys.keyUnreadableMessage',
       'apiKeys.keyWarning',
+      'apiKeys.lastUsedAtLabel',
+      'apiKeys.listEmpty',
+      'apiKeys.listFailure',
+      'apiKeys.listLabel',
+      'apiKeys.listLoading',
       'apiKeys.nameLabel',
       'apiKeys.nameRequired',
       'apiKeys.nameTooLong',
+      'apiKeys.neverUsed',
+      'apiKeys.noScopes',
+      'apiKeys.prefixLabel',
       'apiKeys.requirementAction',
       'apiKeys.requirementMessage',
+      'apiKeys.revokedAtLabel',
+      'apiKeys.scopesLabel',
       'apiKeys.submit',
       'apiKeys.submitting',
     ].sort());

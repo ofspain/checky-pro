@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
 import { MFA_PATH } from '../../app/routes';
 import {
-  ActionButton, Checkbox, Form, Heading, KeyText, Screen, StatusRegion, SubmitButton, Text, TextField, TextLink,
+  ActionButton, Checkbox, EntryList, FieldList, FieldListItem, Form, Heading, KeyText, Screen, StatusRegion,
+  SubmitButton, Text, TextField, TextLink, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 
@@ -39,6 +40,17 @@ const MAX_NAME_LENGTH = 100;
 type Status = 'idle' | 'invalid' | 'submitting' | 'rejected' | 'failed' | 'created';
 
 /**
+ * TASK 77 (R25). The seven fields R25 names, and `keyUuid` for React's key only - NEVER rendered. Declared
+ * here rather than taken whole from the generated type so the screen states, in one place, exactly what it
+ * reads. Anything else the server sends is never touched (D6): the list renders an allow-list, not an object.
+ */
+type KeyMetadata = {
+  keyUuid: string; name: string; prefix: string; scopes: string[];
+  createdAt: string; lastUsedAt?: string | null; expiresAt?: string | null; revokedAt?: string | null;
+};
+type ListStatus = 'loading' | 'loaded' | 'failed';
+
+/**
  * T75 D2. THE KEY IS USED ONLY IF IT IS A NON-EMPTY STRING. `?? ''` would render a number or an object the
  * contract does not allow; anything else is the unreadable view (D7). No prefix check: the contract declares
  * no pattern, and the server is the authority on its own key.
@@ -49,7 +61,7 @@ function keyFrom(body: unknown): string {
 }
 
 export function ApiKeysScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [status, setStatus] = useState<Status>('idle');
@@ -65,6 +77,14 @@ export function ApiKeysScreen() {
    * be told the NEW key was copied when only the old one was. Phase 3 missed it; the freeze added it.
    */
   const generation = useRef(0);
+  // T77. The list, orthogonal to the create flow (frozen D8).
+  const [keys, setKeys] = useState<readonly KeyMetadata[]>([]);
+  const [listStatus, setListStatus] = useState<ListStatus>('loading');
+  /*
+   * T77 D3. THE LATEST LOAD WINS. A mount load still in flight when a dismiss starts a second one must not
+   * overwrite the newer list when it finally resolves.
+   */
+  const listGeneration = useRef(0);
   /*
    * A REF, NOT `status`. Two submits dispatched before React commits `'submitting'` both read the previous
    * status, and a second `POST /api-keys` is a second live credential (D7).
@@ -75,6 +95,31 @@ export function ApiKeysScreen() {
   useEffect(() => {
     if (status === 'idle' || status === 'created') headingRef.current?.focus();
   }, [status]);
+
+  function loadKeys(): void {
+    listGeneration.current += 1;
+    const issued = listGeneration.current;
+    setListStatus('loading');
+    // A READER: the census row is `reader` / `streams: false`. A body `openapi-fetch` cannot parse rejects the
+    // promise, and a body that parses to something other than an array is not a list; both are `'failed'` (D5).
+    void createAuthApi(tabSessionBoundary(navigate))
+      .GET('/api-keys')
+      .then(({ data }) => {
+        if (listGeneration.current !== issued) return;
+        if (Array.isArray(data)) {
+          setKeys(data as KeyMetadata[]);
+          setListStatus('loaded');
+        } else setListStatus('failed');
+      }, () => {
+        if (listGeneration.current === issued) setListStatus('failed');
+      });
+  }
+
+  // T77 D4. Once on mount. Never again while a key is shown: the next load is the dismiss's. The empty
+  // dependency list is deliberate: `loadKeys` is recreated every render and reads only refs and setters.
+  useEffect(() => {
+    loadKeys();
+  }, []);
 
   function submit(): void {
     if (creating.current) return;
@@ -137,6 +182,8 @@ export function ApiKeysScreen() {
     setAcknowledged(false);
     setName('');
     setStatus('idle');
+    // T77 D4. The new key's metadata is fetched only now, after its plaintext has left the screen.
+    loadKeys();
   }
 
   const invalid = status === 'invalid';
@@ -167,6 +214,9 @@ export function ApiKeysScreen() {
         {status === 'failed' ? <Text>{t('apiKeys.failureMessage')}</Text> : null}
         {showingKey && copyOutcome === 'copied' ? <Text>{t('apiKeys.copiedMessage')}</Text> : null}
         {showingKey && copyOutcome === 'failed' ? <Text>{t('apiKeys.copyFailedMessage')}</Text> : null}
+        {listStatus === 'loading' ? <Text>{t('apiKeys.listLoading')}</Text> : null}
+        {listStatus === 'loaded' && keys.length === 0 ? <Text>{t('apiKeys.listEmpty')}</Text> : null}
+        {listStatus === 'failed' ? <Text>{t('apiKeys.listFailure')}</Text> : null}
       </StatusRegion>
       {/* T75. THE WARNING BEFORE THE KEY IN DOCUMENT ORDER, AND THE KEY AND THE BOX POINT BACK AT IT, so a
           visitor who lands on either by rotor still hears why it matters. The order is the sentence: here is
@@ -196,6 +246,33 @@ export function ApiKeysScreen() {
       {status === 'rejected'
         ? <TextLink to={`/${MFA_PATH}`}>{t('apiKeys.requirementAction')}</TextLink>
         : null}
+      {/* T77. R25's seven fields, IN R25's ORDER, each named - never the object (D6). `keyUuid` is React's key
+          and nothing else. The three nulls read as three different words (D7). */}
+      {keys.length > 0 ? (
+        <EntryList label={t('apiKeys.listLabel')}>
+          {keys.map((key) => (
+            <FieldList key={key.keyUuid}>
+              <FieldListItem label={t('apiKeys.nameLabel')}>{key.name}</FieldListItem>
+              <FieldListItem label={t('apiKeys.prefixLabel')}>{key.prefix}</FieldListItem>
+              <FieldListItem label={t('apiKeys.scopesLabel')}>
+                {key.scopes.length > 0 ? key.scopes.join(', ') : t('apiKeys.noScopes')}
+              </FieldListItem>
+              <FieldListItem label={t('apiKeys.createdAtLabel')}>
+                <Timestamp value={key.createdAt} locale={i18n.language} />
+              </FieldListItem>
+              <FieldListItem label={t('apiKeys.lastUsedAtLabel')}>
+                {key.lastUsedAt ? <Timestamp value={key.lastUsedAt} locale={i18n.language} /> : t('apiKeys.neverUsed')}
+              </FieldListItem>
+              <FieldListItem label={t('apiKeys.expiresAtLabel')}>
+                {key.expiresAt ? <Timestamp value={key.expiresAt} locale={i18n.language} /> : t('apiKeys.doesNotExpire')}
+              </FieldListItem>
+              <FieldListItem label={t('apiKeys.revokedAtLabel')}>
+                {key.revokedAt ? <Timestamp value={key.revokedAt} locale={i18n.language} /> : t('apiKeys.active')}
+              </FieldListItem>
+            </FieldList>
+          ))}
+        </EntryList>
+      ) : null}
     </Screen>
   );
 }
