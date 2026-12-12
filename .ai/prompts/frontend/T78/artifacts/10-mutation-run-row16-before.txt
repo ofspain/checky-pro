@@ -1,0 +1,18 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2759, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    inherited      TR-T78-16 the list response is logged with console.dir, which Node does not route through log  (1 failed of 2759, exit 1)
+            └ in: ['src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx']
+            └ contains no a console call, in any production file
+
+regressions: 1/1 killed
+canaries:    ['TR-T78-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T78-16 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+
+disagreements: ['TR-T78-16']
