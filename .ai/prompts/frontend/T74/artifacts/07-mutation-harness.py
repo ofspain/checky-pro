@@ -383,5 +383,21 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS THE PER-CASE AUDIT DEMANDED. Pass 1: 26/26 killed, and every case killed something - but AC1's
+# render case died only when the route was removed, and AC3's "renders neither title" half had never met a
+# mutant that renders a title. Tagged GAP.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T74-28 GAP the name field's label is no longer associated with its input",
+     "frontend/src/app/ui/TextField.tsx",
+     '<label htmlFor={id} className="text-step-0 font-medium text-text">',
+     '<label className="text-step-0 font-medium text-text">', "own"),
+    ("TR-T74-29 GAP the copy echoes the server's measured title before the requirement",
+     CATALOGUE, "    requirementMessage: 'API keys are available to merchant accounts with two-factor authentication turned on.',",
+     "    requirementMessage: 'Not authorized to perform this action. API keys are available to merchant accounts "
+     "with two-factor authentication turned on.',", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())

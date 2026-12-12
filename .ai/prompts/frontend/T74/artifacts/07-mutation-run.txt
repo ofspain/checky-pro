@@ -1,0 +1,159 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2697, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T74-1 CANARY: the form never renders, so every case's driver probe must fail before any negative claim about the screen can pass for free  (12 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ renders a heading, a labelled name field and a submit at /app/api-keys
+            └ sends exactly one POST /api-keys with { name } as typed, carrying the bearer
+            └ refuses a blank or whitespace-only name locally, saying so, and sends nothing
+            └ counts length the way the server does: 100 is sent, 101 units and sixty 🔑 are refused
+            └ sends one request for two submits made while the first is in flight
+            └ announces the requirement and links to the MFA wizard
+            └ renders byte-identical copy whatever the title says, and renders neither title
+            └ shows the same copy for a 403 with no body at all
+            └ renders no claimed cause on the refusal, and no apiKeys value claims one
+            └ shows the generic line for 400, 409, 500 and a transport failure, and nothing the server said
+            └ never shows the enrollment copy for the local refusal
+            └ removes the form, and the key reaches no text, attribute, storage, URL or console
+  KILLED    own            TR-T74-2 the 403 is read as an ordinary failure, so R24's copy never appears  (4 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ announces the requirement and links to the MFA wizard
+            └ renders byte-identical copy whatever the title says, and renders neither title
+            └ shows the same copy for a 403 with no body at all
+            └ renders no claimed cause on the refusal, and no apiKeys value claims one
+  KILLED    own            TR-T74-3 every non-201 shows the enrollment copy, including a suspended account's 409  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ shows the generic line for 400, 409, 500 and a transport failure, and nothing the server said
+  KILLED    own            TR-T74-4 the copy claims the cause, reading B: false for a USER who already has two-factor  (2 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ flags a cause-claiming sentence of every shape, and passes the frozen copy
+            └ renders no claimed cause on the refusal, and no apiKeys value claims one
+  KILLED    own            TR-T74-5 Kimi's Phase 3 copy: it drops the merchant requirement, so a USER with two-factor is sent to set up what they have  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ renders no claimed cause on the refusal, and no apiKeys value claims one
+  KILLED    own            TR-T74-6 the generic line advises retrying, which a suspended account cannot do  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ shows the generic line for 400, 409, 500 and a transport failure, and nothing the server said
+  KILLED    own            TR-T74-7 the link to enrollment is gone, so the copy directs nowhere  (4 failed of 2697, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ announces the requirement and links to the MFA wizard
+            └ shows the same copy for a 403 with no body at all
+            └ uses every apiKeys key, and no key it does not define
+  KILLED    own            TR-T74-8 the link goes to the wrong screen  (2 failed of 2697, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ announces the requirement and links to the MFA wizard
+  KILLED    own            TR-T74-9 the requirement renders OUTSIDE the live region, so it is shown but not announced  (2 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ announces the requirement and links to the MFA wizard
+            └ shows the same copy for a 403 with no body at all
+  KILLED    own            TR-T74-10 the name is trimmed before sending, though the server keeps padding (measured)  (2 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ sends exactly one POST /api-keys with { name } as typed, carrying the bearer
+            └ never names plaintextKey in the screen, and streams the reply rather than parsing it
+  KILLED    own            TR-T74-11 the blank check is gone, so an empty name goes to the server  (2 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ refuses a blank or whitespace-only name locally, saying so, and sends nothing
+            └ never shows the enrollment copy for the local refusal
+  KILLED    own            TR-T74-12 the length check is off by one, so a 100-unit name the server accepts is refused  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ counts length the way the server does: 100 is sent, 101 units and sixty 🔑 are refused
+  KILLED    own            TR-T74-13 length counted in code points, so sixty two-unit emoji (refused by the server) are sent  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ counts length the way the server does: 100 is sent, 101 units and sixty 🔑 are refused
+  KILLED    own            TR-T74-14 the ref guard is gone, so two quick submits create two live keys  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ sends one request for two submits made while the first is in flight
+  KILLED    own            TR-T74-15 the 201 is not recognised, so the form stays and the visitor believes nothing happened  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ removes the form, and the key reaches no text, attribute, storage, URL or console
+  KILLED    own            TR-T74-16 the 201 body is written to sessionStorage, which keeps a live credential past the tab's intent. The source never names `plaintextKey`, so only the behavioural search can see it  (5 failed of 2697, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ removes the form, and the key reaches no text, attribute, storage, URL or console
+  KILLED    own            TR-T74-17 the reply is parsed instead of streamed, so the client holds the key's JSON  (3 failed of 2697, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ never names plaintextKey in the screen, and streams the reply rather than parsing it
+  KILLED    own            TR-T74-18 Kimi's merged state: the local refusal shows the enrollment copy  (3 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ refuses a blank or whitespace-only name locally, saying so, and sends nothing
+            └ counts length the way the server does: 100 is sent, 101 units and sixty 🔑 are refused
+            └ never shows the enrollment copy for the local refusal
+  KILLED    own            TR-T74-19 a transport failure leaves the form silent  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ shows the generic line for 400, 409, 500 and a transport failure, and nothing the server said
+  KILLED    own            TR-T74-20 the screen is not attached, so /app/api-keys renders nothing  (15 failed of 2697, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ renders a heading, a labelled name field and a submit at /app/api-keys
+            └ sends exactly one POST /api-keys with { name } as typed, carrying the bearer
+            └ refuses a blank or whitespace-only name locally, saying so, and sends nothing
+            └ counts length the way the server does: 100 is sent, 101 units and sixty 🔑 are refused
+            └ sends one request for two submits made while the first is in flight
+            └ announces the requirement and links to the MFA wizard
+            └ renders byte-identical copy whatever the title says, and renders neither title
+            └ shows the same copy for a 403 with no body at all
+            └ renders no claimed cause on the refusal, and no apiKeys value claims one
+            └ shows the generic line for 400, 409, 500 and a transport failure, and nothing the server said
+            └ never shows the enrollment copy for the local refusal
+            └ removes the form, and the key reaches no text, attribute, storage, URL or console
+  KILLED    own            TR-T74-21 the path moves in the route set  (6 failed of 2697, exit 1)
+            └ in: ['src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/app/routesResolveUnderAppPrefixOnly.test.tsx', 'src/auth/failedRenewalTriggersCleanReauthWithoutHalfSession.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ keeps `api-keys` at its place in the route set, and sends a visitor with no session to sign-in
+  KILLED    own            TR-T74-22 a bare element in the screen, outside the primitives  (3 failed of 2697, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ renders through primitives only: the screen spells no lowercase JSX tag
+  KILLED    own            TR-T74-23 a key chosen inside t(), invisible to every catalogue scan  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ uses every apiKeys key, and no key it does not define
+  KILLED    own            TR-T74-24 a catalogue key nothing renders  (2 failed of 2697, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ uses every apiKeys key, and no key it does not define
+  KILLED    own            TR-T74-25 the cause scan drops `because`  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ flags a cause-claiming sentence of every shape, and passes the frozen copy
+  KILLED    own            TR-T74-26 the 403 fixture's title drifts from the measured one  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ pins every measured status, problem type and the key's length
+  KILLED    own            TR-T74-27 the T76 citation names a verification that tasks.md does not  (1 failed of 2697, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx']
+            └ cites T75, T76 and T77 by verification name, and each is still in tasks.md
+
+regressions: 26/26 killed
+canaries:    ['TR-T74-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T74-1 expected own           got KILLED/own       as expected
+  TR-T74-10 expected own           got KILLED/own       as expected
+  TR-T74-11 expected own           got KILLED/own       as expected
+  TR-T74-12 expected own           got KILLED/own       as expected
+  TR-T74-13 expected own           got KILLED/own       as expected
+  TR-T74-14 expected own           got KILLED/own       as expected
+  TR-T74-15 expected own           got KILLED/own       as expected
+  TR-T74-16 expected own           got KILLED/own       as expected
+  TR-T74-17 expected own           got KILLED/own       as expected
+  TR-T74-18 expected own           got KILLED/own       as expected
+  TR-T74-19 expected own           got KILLED/own       as expected
+  TR-T74-2 expected own           got KILLED/own       as expected
+  TR-T74-20 expected own           got KILLED/own       as expected
+  TR-T74-21 expected own           got KILLED/own       as expected
+  TR-T74-22 expected own           got KILLED/own       as expected
+  TR-T74-23 expected own           got KILLED/own       as expected
+  TR-T74-24 expected own           got KILLED/own       as expected
+  TR-T74-25 expected own           got KILLED/own       as expected
+  TR-T74-26 expected own           got KILLED/own       as expected
+  TR-T74-27 expected own           got KILLED/own       as expected
+  TR-T74-3 expected own           got KILLED/own       as expected
+  TR-T74-4 expected own           got KILLED/own       as expected
+  TR-T74-5 expected own           got KILLED/own       as expected
+  TR-T74-6 expected own           got KILLED/own       as expected
+  TR-T74-7 expected own           got KILLED/own       as expected
+  TR-T74-8 expected own           got KILLED/own       as expected
+  TR-T74-9 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+=== GAP: TR-T74-28, -29 run alone ===
+  KILLED own TR-T74-28 (1 failed of 2697) - renders a heading, a labelled name field and a submit
+  KILLED own TR-T74-29 (1 failed of 2697) - renders byte-identical copy whatever the title says
