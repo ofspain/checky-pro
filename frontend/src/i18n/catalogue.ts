@@ -495,6 +495,12 @@ export const en = {
     revokeConfirmMessage: 'Integrations using "{{name}}" ({{prefix}}) will stop working at once. This cannot be undone.',
     revokeCancelAction: 'Cancel',
     revokeConfirmAction: 'Revoke',
+    // TASK 80 (R26). What the confirmed DELETE came to, by name and prefix. THE 404 IS NOT "ALREADY REVOKED": a
+    // repeat DELETE of a revoked key is 204 (measured). The failure line says MAY: after a 5xx or a lost connection
+    // the server may have revoked it, and the refreshed list beneath is the truth. No retry advice (T74).
+    revokedMessage: 'The API key "{{name}}" ({{prefix}}) was revoked.',
+    revokeNotFoundMessage: 'The API key "{{name}}" ({{prefix}}) could not be found.',
+    revokeFailedMessage: 'The API key "{{name}}" ({{prefix}}) may not have been revoked.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

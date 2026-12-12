@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
 import { MFA_PATH } from '../../app/routes';
 import {
-  ActionButton, Checkbox, EntryList, FieldList, FieldListItem, Form, Heading, KeyText, Screen, StatusRegion,
+  ActionButton, Checkbox, EntryList, FieldList, FieldListItem, FocusHolder, Form, Heading, KeyText, Screen, StatusRegion,
   SubmitButton, Text, TextField, TextLink, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
@@ -111,6 +111,14 @@ export function ApiKeysScreen() {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const inFlight = useRef(new Set<string>());
   /*
+   * TASK 80 (R26, "...and then call DELETE"). What the confirmed DELETE came to, named, and the keys in flight
+   * MIRRORED IN STATE so their Revoke can render busy; the ref above still decides (T80 frozen D1, D4).
+   */
+  const [revokeOutcome, setRevokeOutcome] =
+    useState<{ kind: 'revoked' | 'notFound' | 'failed'; name: string; prefix: string } | null>(null);
+  const [revoking, setRevoking] = useState<ReadonlySet<string>>(new Set());
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  /*
    * A REF, NOT `status`. Two submits dispatched before React commits `'submitting'` both read the previous
    * status, and a second `POST /api-keys` is a second live credential (D7).
    */
@@ -151,6 +159,11 @@ export function ApiKeysScreen() {
     if (confirming !== null) cancelRef.current?.focus();
   }, [confirming]);
 
+  // T80 D3. Focus to the outcome line whenever a new outcome is set: after a 204 the Revoke that held focus is gone.
+  useEffect(() => {
+    if (revokeOutcome !== null) outcomeRef.current?.focus();
+  }, [revokeOutcome]);
+
   /** T79 D4. Close, send nothing, and give focus back to the Revoke that opened it. */
   function cancelRevoke(keyUuid: string): void {
     setConfirming(null);
@@ -158,18 +171,36 @@ export function ApiKeysScreen() {
   }
 
   /**
-   * T79 D5. The ONLY place a `DELETE` is sent (D6). What it returns, and the refresh after it, are T80's: this
-   * reads nothing, so the census row is `non-reader` / `streams: true`.
+   * T79 D5. The ONLY place a `DELETE` is sent (D6).
+   *
+   * T80 D2. It branches on the STATUS and reads no body, so the census row stays `non-reader` / `streams: true`.
+   * 401 is the session boundary's: it has renewed and re-sent, or it is signing the tab out (`sessionBoundary.ts`).
+   * A 404 is NOT "already revoked" - a repeat DELETE of a revoked key is 204 (measured) - so it says "not found".
+   * A failure MAY have revoked the key server-side, so EVERY outcome refreshes: the list is the truth.
    */
-  function confirmRevoke(keyUuid: string): void {
+  function confirmRevoke(key: KeyMetadata): void {
+    const { keyUuid } = key;
     if (inFlight.current.has(keyUuid)) return;
     inFlight.current.add(keyUuid);
+    setRevoking(new Set(inFlight.current));
     setConfirming(null);
     revokeButtons.current.get(keyUuid)?.focus();
-    const settle = () => { inFlight.current.delete(keyUuid); };
+    const named = { name: key.name, prefix: prefixForDisplay(key.prefix) };
+    const settle = (kind: 'revoked' | 'notFound' | 'failed' | null) => {
+      inFlight.current.delete(keyUuid);
+      setRevoking(new Set(inFlight.current));
+      if (kind === null) return;
+      setRevokeOutcome({ kind, ...named });
+      loadKeys();
+    };
     void createAuthApi(tabSessionBoundary(navigate))
       .DELETE('/api-keys/{keyUuid}', { params: { path: { keyUuid } }, parseAs: 'stream' })
-      .then(settle, settle);
+      .then(({ response }) => {
+        if (response.status === 401) settle(null);
+        else if (response.status === 204) settle('revoked');
+        else if (response.status === 404) settle('notFound');
+        else settle('failed');
+      }, () => settle('failed'));
   }
 
   function submit(): void {
@@ -268,6 +299,19 @@ export function ApiKeysScreen() {
         {listStatus === 'loading' ? <Text>{t('apiKeys.listLoading')}</Text> : null}
         {listStatus === 'loaded' && keys.length === 0 ? <Text>{t('apiKeys.listEmpty')}</Text> : null}
         {listStatus === 'failed' ? <Text>{t('apiKeys.listFailure')}</Text> : null}
+        {/* T80 D3. In the region that exists from first render, so the change is announced; in a holder, so focus
+            has somewhere to go when the Revoke that held it disappears. */}
+        {revokeOutcome ? (
+          <FocusHolder ref={outcomeRef}>
+            <Text>
+              {revokeOutcome.kind === 'revoked'
+                ? t('apiKeys.revokedMessage', { name: revokeOutcome.name, prefix: revokeOutcome.prefix })
+                : revokeOutcome.kind === 'notFound'
+                  ? t('apiKeys.revokeNotFoundMessage', { name: revokeOutcome.name, prefix: revokeOutcome.prefix })
+                  : t('apiKeys.revokeFailedMessage', { name: revokeOutcome.name, prefix: revokeOutcome.prefix })}
+            </Text>
+          </FocusHolder>
+        ) : null}
       </StatusRegion>
       {/* T75. THE WARNING BEFORE THE KEY IN DOCUMENT ORDER, AND THE KEY AND THE BOX POINT BACK AT IT, so a
           visitor who lands on either by rotor still hears why it matters. The order is the sentence: here is
@@ -330,7 +374,13 @@ export function ApiKeysScreen() {
                   if (button) revokeButtons.current.set(key.keyUuid, button);
                   else revokeButtons.current.delete(key.keyUuid);
                 }}
-                onClick={() => setConfirming(key.keyUuid)}
+                aria-busy={revoking.has(key.keyUuid)}
+                onClick={() => {
+                  // T80 D4, D5. Busy: nothing. Otherwise the step opens and the last outcome is cleared.
+                  if (revoking.has(key.keyUuid)) return;
+                  setRevokeOutcome(null);
+                  setConfirming(key.keyUuid);
+                }}
               >
                 {t('apiKeys.revokeAction', { name: key.name, prefix: prefixForDisplay(key.prefix) })}
               </ActionButton>
@@ -346,7 +396,7 @@ export function ApiKeysScreen() {
                   onClick={() => cancelRevoke(key.keyUuid)}>
                   {t('apiKeys.revokeCancelAction')}
                 </ActionButton>
-                <ActionButton onClick={() => confirmRevoke(key.keyUuid)}>
+                <ActionButton onClick={() => confirmRevoke(key)}>
                   {t('apiKeys.revokeConfirmAction')}
                 </ActionButton>
               </>

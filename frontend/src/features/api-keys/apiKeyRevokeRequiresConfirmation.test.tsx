@@ -229,21 +229,27 @@ describe('apiKeyRevokeRequiresConfirmation', () => {
     });
 
     it('sends nothing for a second Confirm on a key still in flight, and allows it once settled', async () => {
+      // TASK 80 made a busy Revoke open nothing (T80 D4), so the UI can no longer reach a second Confirm the slow
+      // way. The guard still matters for a DOUBLE press of Confirm inside one React batch, before the step
+      // closes - which is what this driver now does. The criterion is unchanged.
       let release!: () => void;
       const { deletes } = installTransport(new Promise<void>((r) => { release = r; }));
       const container = await arrive();
       await press(revokeOf(container, 1));
-      await press(buttonIn(entries(container)[1]!, en.apiKeys.revokeConfirmAction)!);
-      await press(revokeOf(container, 1));
-      await press(buttonIn(entries(container)[1]!, en.apiKeys.revokeConfirmAction)!);
+      const confirm = buttonIn(entries(container)[1]!, en.apiKeys.revokeConfirmAction)!;
+      await act(async () => {
+        confirm.focus();
+        confirm.click();
+        confirm.click();
+      });
+      await settle();
       expect(deletes(), 'a second DELETE for a key already in flight').toHaveLength(1);
       // Another key is not blocked by this one's flight.
       await press(revokeOf(container, 0));
       await press(buttonIn(entries(container)[0]!, en.apiKeys.revokeConfirmAction)!);
       expect(deletes().map((d) => d.path)).toEqual([`/api-keys/${TWIN.keyUuid}`, `/api-keys/${FIRST.keyUuid}`]);
       release();
-      await settle();
-      await settle();
+      for (let i = 0; i < 10; i += 1) await settle();
       await press(revokeOf(container, 1));
       await press(buttonIn(entries(container)[1]!, en.apiKeys.revokeConfirmAction)!);
       expect(deletes(), 'the key stayed blocked after its request settled').toHaveLength(3);
@@ -276,7 +282,8 @@ describe('apiKeyRevokeRequiresConfirmation', () => {
   // =================================================================================================
   describe('AC6 after Confirm', () => {
     it('closes the step and gives focus back to that key\'s Revoke, not <body>', async () => {
-      installTransport();
+      // HELD: T80 moves focus to the outcome line once the DELETE settles (T80 D3). This is the in-flight focus.
+      installTransport(new Promise<void>(() => undefined));
       const container = await arrive();
       await press(revokeOf(container, 1));
       expect(text(container), 'the driver: no confirmation opened').toContain(messageOf(TWIN));
