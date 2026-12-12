@@ -350,5 +350,18 @@ MUTANTS += [
      "frontend/src/pwa/apiRequestPolicy.ts", "  '/api-keys',\n", "  '/api-keyz',\n", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# PHASE 10. Kimi's Phase 8 §4.3 says a module-scope holder that is NEVER displayed would survive every suite.
+# TR-T76-10's record run named a third killer: T35's AC7 in signOutClearsMemoryAndEndsSasSession, which scans
+# every production module-scope mutable. This row measures the claim directly: stashed, never shown.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T76-14 PH10 a module-scope holder that is NEVER displayed (Kimi Ph8 4.3: 'invisible to every suite')",
+     SCREEN,
+     ("type Status = 'idle' | 'invalid' | 'submitting' | 'rejected' | 'failed' | 'created';\n", SET_KEY),
+     ("type Status = 'idle' | 'invalid' | 'submitting' | 'rejected' | 'failed' | 'created';\nlet lastCreated = '';\n",
+      "          lastCreated = keyFrom(body);\n          void lastCreated;\n" + SET_KEY), "inherited"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
