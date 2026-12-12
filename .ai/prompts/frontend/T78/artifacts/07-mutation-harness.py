@@ -341,5 +341,13 @@ MUTANTS += [
      "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# PHASE 10, FROM KIMI'S PHASE 8 §4.4 ("spies every console method"): the suite spies SIX. Frozen AC6 says ANY call.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T78-15 the list response is logged with a console method the suite did not spy (table)",
+     SCREEN, THEN, THEN + "        console.table(data);\n", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
