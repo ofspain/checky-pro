@@ -347,6 +347,8 @@ MUTANTS += [
 MUTANTS += [
     ("TR-T78-15 the list response is logged with a console method the suite did not spy (table)",
      SCREEN, THEN, THEN + "        console.table(data);\n", "own"),
+    ("TR-T78-16 the list response is logged with console.dir, which Node does not route through log",
+     SCREEN, THEN, THEN + "        console.dir(data);\n", "own"),
 ]
 
 if __name__ == "__main__":
