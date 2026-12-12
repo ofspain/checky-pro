@@ -276,6 +276,11 @@ describe('apiKeyNotRedisplayedAfterDismiss', () => {
       // The typed name is in `useState` and in the input's DOM value. The walk visits hook state only - never
       // props, never DOM nodes - so finding it here is finding it in STATE.
       expect(committedHookStrings(container)).toContain('held-only-in-state-QWZX');
+      // AND A STRING NESTED INSIDE A HOOK'S VALUE, not only one that IS the value. The router keeps its state
+      // object in a hook, with the pathname two levels down; a `useRef` stash is `{ current }`, one level down.
+      // Phase 7's TR-T76-12 (strings at depth 0 only) survived until this line existed.
+      expect(committedHookStrings(container), 'the walk sees no nested string, so a ref stash would be invisible')
+        .toContain(`${APP_BASENAME}/${API_KEYS_PATH}`);
       expect(() => committedHookStrings(document.createElement('div'))).toThrow(/__reactContainer\$/);
     });
   });

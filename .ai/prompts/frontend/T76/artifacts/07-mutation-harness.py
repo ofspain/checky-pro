@@ -88,7 +88,8 @@ MUTANTS = [
     # --- the instrument ---------------------------------------------------------------------------------------
     ("TR-T76-11 the state walk visits nothing, so every 'not in state' passes over an empty set",
      SUITE, "  walk(current.child);", "  walk(null);", "own"),
-    ("TR-T76-12 the state walk skips refs and objects: strings at depth 0 only",
+    ("TR-T76-12 GAP the state walk skips refs and objects: strings at depth 0 only (pass 1 SURVIVED: the "
+     "instrument case proved only a depth-0 string)",
      SUITE, "    if (depth > 6 || value === null || value === undefined) return;",
      "    if (depth > 0 || value === null || value === undefined) return;", "own"),
 ]
@@ -337,6 +338,14 @@ def main():
         print(f"  {key:<6} expected {expect:<13} got {outcome:<16} {flag}")
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
+
+# ---------------------------------------------------------------------------------------------------------
+# THE ROW THE PER-CASE AUDIT DEMANDED. Pass 1: the worker-policy case was killed by nothing. Tagged GAP.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T76-13 GAP the worker may cache /api-keys: the prefix leaves the NetworkOnly list",
+     "frontend/src/pwa/apiRequestPolicy.ts", "  '/api-keys',\n", "", "own"),
+]
 
 if __name__ == "__main__":
     sys.exit(main())
