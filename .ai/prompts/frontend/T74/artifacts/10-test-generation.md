@@ -21,7 +21,7 @@
 
 | Suspicion | Measured | Verdict |
 |---|---|---|
-| **AC6 searches five places for the key, and only storage had met a mutant** (TR-T74-16). A search no row has fired is a search nobody knows works | **TR-T74-30** logs the 201 body with `console.info`, and **TR-T74-31** navigates to `?k=<body>`. Both are **KILLED**, by AC6's case only | **Covered.** Text and attributes are covered by the `ZQXJ` searches, which TR-T74-29's sibling shape would hit. The remaining risk is a leak **after** the case settles (a later timer). The case cannot see that, and no case in this package can |
+| **AC6 searches five places for the key, and only storage had met a mutant** (TR-T74-16). A search no row has fired is a search nobody knows works | **TR-T74-30** logs the 201 body with `console.info`, and **TR-T74-31** navigates to `?k=<body>`. Both are **KILLED**, by AC6's case only | **Storage, console and URL are now exercised.** The **text and attribute** searches have **no row**: a DOM leak needs the key held in state, which the screen has no state for, so no one-line mutant can produce it. They are unexercised, not proven. A leak scheduled **after** the case settles (a later timer) is invisible to every case in this package |
 | The double-submit case clicks while a request is held, but might settle before the second click | Asserts the in-flight line is on screen between clicks; TR-T74-14 kills it | Covered |
 | The three-way length case reuses one mount | It unmounts after each name | Covered |
 | AC3's "no body" 403 could pass on a leftover render | Fresh mount; asserts the copy **and** the link | Covered (TR-T74-2, -7, -9) |
