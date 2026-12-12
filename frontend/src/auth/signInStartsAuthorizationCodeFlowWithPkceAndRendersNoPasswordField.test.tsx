@@ -109,6 +109,37 @@ async function turn(): Promise<void> {
 }
 
 /**
+ * EVERY `crypto.subtle.digest` IN FLIGHT, counted (T82, OQ-T78-2's second half). The sign-in handler awaits a real
+ * SHA-256 for the PKCE challenge, which Node runs off the main thread; a fixed number of turns is a guess about
+ * how long that takes, and under the load of a parallel run the guess lost. MEASURED: with `digest` slowed by
+ * 30 ms for the whole run, nine cases in this file and its sibling failed and every other suite passed.
+ * `settleDigests()` waits for the thing itself: turns until no digest is pending (bounded), then one more so React
+ * commits what the resolution caused.
+ */
+let digestsInFlight = 0;
+{
+  const subtle = globalThis.crypto.subtle;
+  const real = subtle.digest.bind(subtle);
+  Object.defineProperty(subtle, 'digest', {
+    configurable: true,
+    value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+      digestsInFlight += 1;
+      try {
+        return await real(...args);
+      } finally {
+        digestsInFlight -= 1;
+      }
+    },
+  });
+}
+
+async function settleDigests(): Promise<void> {
+  await turn();
+  for (let waited = 0; digestsInFlight > 0 && waited < 500; waited += 1) await turn();
+  await turn();
+}
+
+/**
  * Clicks, then waits for the handler to finish - which act alone does not do.
  *
  * Measured: the handler awaits a real SHA-256 through `crypto.subtle`, and that settles on a later macrotask than
@@ -120,7 +151,7 @@ async function clickAndSettle(target: HTMLButtonElement): Promise<void> {
   await act(async () => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
-  for (let index = 0; index < 5; index += 1) await turn();
+  await settleDigests();
 }
 
 describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', () => {
@@ -381,7 +412,7 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
         action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       });
-      for (let index = 0; index < 5; index += 1) await turn();
+      await settleDigests();
 
       expect(assign).toHaveBeenCalledTimes(1);
       expect(Object.keys(globalThis.sessionStorage).sort()).toEqual(
@@ -499,7 +530,7 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
         stubLocation();
         const container = await renderWithFailingRequest('escaping');
         await clickAndSettle(button(container));
-        for (let index = 0; index < 5; index += 1) await turn();
+        await settleDigests();
         expect(unhandled).toEqual([]);
       } finally {
         process.off('unhandledRejection', onUnhandled);

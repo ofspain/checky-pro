@@ -984,12 +984,42 @@ async function turn(): Promise<void> {
  * Bounded, so a hand-over that never comes still fails, on the length assertion after it.
  */
 async function untilHandover(handover: Handover): Promise<void> {
-  let waited = 0;
-  while (handover.seen.length === 0 && waited < 500) {
-    await turn();
-    waited += 1;
-  }
-  for (let i = 0; i < Math.max(2, waited); i += 1) await turn();
+  // Superseded by `settleDigests()`: every hand-over waits on a digest, so once none is in flight a second
+  // hand-over racing the first has landed too. The bounded wait for the first stays, for a hand-over that never
+  // comes (the length assertion after it then fails).
+  for (let waited = 0; handover.seen.length === 0 && waited < 500; waited += 1) await turn();
+  await settleDigests();
+}
+
+/**
+ * EVERY `crypto.subtle.digest` IN FLIGHT, counted (T82, OQ-T78-2's second half). The sign-in handler awaits a real
+ * SHA-256 for the PKCE challenge, which Node runs off the main thread; a fixed number of turns is a guess about
+ * how long that takes, and under the load of a parallel run the guess lost. MEASURED: with `digest` slowed by
+ * 30 ms for the whole run, nine cases in this file and its sibling failed and every other suite passed.
+ * `settleDigests()` waits for the thing itself: turns until no digest is pending (bounded), then one more so React
+ * commits what the resolution caused.
+ */
+let digestsInFlight = 0;
+{
+  const subtle = globalThis.crypto.subtle;
+  const real = subtle.digest.bind(subtle);
+  Object.defineProperty(subtle, 'digest', {
+    configurable: true,
+    value: async (...args: Parameters<SubtleCrypto['digest']>) => {
+      digestsInFlight += 1;
+      try {
+        return await real(...args);
+      } finally {
+        digestsInFlight -= 1;
+      }
+    },
+  });
+}
+
+async function settleDigests(): Promise<void> {
+  await turn();
+  for (let waited = 0; digestsInFlight > 0 && waited < 500; waited += 1) await turn();
+  await turn();
 }
 
 function stubFetch(answer: () => Response | Promise<Response>): Mock {
@@ -1132,8 +1162,7 @@ describe('the sign-in start hands over to the SAS flow and keeps nothing of the 
     await act(async () => {
       signInButton(container).click();
     });
-    await turn();
-    await turn();
+    await settleDigests();
 
     // The count is of HAND-OVERS, not of one method. A second navigation through `href` or `window.open`
     // alongside this one would raise this number, which an `assign`-only spy could not see (Kimi F1).
@@ -2146,8 +2175,7 @@ describe('the authorize request negotiates no factor (AC10, R9, L2)', () => {
     await act(async () => {
       signInButton(container).click();
     });
-    await turn();
-    await turn();
+    await settleDigests();
 
     const sent = new URL(handover.targets()[0] ?? '').searchParams;
     // EIGHT LITERALS, and the header says why at length. In short: T16:223 already compares this URL to a
@@ -2162,8 +2190,7 @@ describe('the authorize request negotiates no factor (AC10, R9, L2)', () => {
     await act(async () => {
       signInButton(container).click();
     });
-    await turn();
-    await turn();
+    await settleDigests();
 
     const url = handover.targets()[0] ?? '';
     // Named individually as well as excluded by the set above, because these are the specific additions R9
