@@ -509,8 +509,9 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       expect(routes, 'an admin route now has an element attached outside the session list')
         .not.toMatch(/path:\s*'admin/);
 
-      // AND NOTHING FETCHES ONE. The generated client CAN reach eight `/admin/accounts/...` operations,
-      // so the absence of a screen is not the whole claim - a module could call one without a route.
+      // TASK 82 TURNED L4'S CARVE-OUT LIVE for ADMIN. The old claim "nothing fetches one" becomes
+      // "exactly one admin endpoint is fetched, from exactly one module", so a second endpoint or a
+      // second module breaks this case and must be argued for (frozen D5, D6).
       const production: string[] = [];
       const walk = async (dir: string): Promise<void> => {
         for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -522,13 +523,23 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       await walk(srcDir);
       expect(production.length, 'the walk found no production files, so this scan proves nothing')
         .toBeGreaterThan(20);
+
+      const adminCallers: string[] = [];
       for (const file of production) {
         if (file.endsWith(join('pwa', 'navigationDenylist.ts'))) continue;
         const code = (await readFile(file, 'utf8'))
           .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
-        expect(code, `${file.slice(srcDir.length + 1)} reaches an admin account endpoint, so L4 D-033 is live`)
-          .not.toMatch(/['"`]\/admin\//);
+        if (/['"`]\/admin\//.test(code)) adminCallers.push(file);
       }
+      expect(adminCallers.map((f) => f.slice(srcDir.length + 1)),
+        'more than one production module reaches an admin endpoint')
+        .toEqual(['features/admin/AccountLookup.tsx']);
+
+      const lookupCode = (await readFile(join(srcDir, 'features/admin/AccountLookup.tsx'), 'utf8'))
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
+      const adminLiterals = [...lookupCode.matchAll(/['"`](\/admin\/[^'"`]+)['"`]/g)].map((m) => m[1]!);
+      expect(adminLiterals, 'the one admin module does not fetch exactly one admin endpoint')
+        .toEqual(['/admin/accounts/{accountUuid}']);
     });
   });
 

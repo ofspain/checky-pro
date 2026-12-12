@@ -1,0 +1,439 @@
+/**
+ * T82 - R27, D-033: **"An ADMIN can look an account up by UUID and see its state."** (`tasks.md:154`)
+ *
+ * The lookup lives inside the admin area (T81). COMPLIANCE reaches the shell but not this operation.
+ * The SPA validates the UUID, calls `GET /admin/accounts/{accountUuid}`, and renders the account or a
+ * neutral outcome line that names the UUID. Server problem titles/details are never shown.
+ */
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMIN_PATH, APP_BASENAME, appRoutes } from '../../app/routes';
+import { clearAccessToken, retainAccessToken } from '../../auth/accessToken';
+import { resetTabSessionBoundary } from '../../auth/tabSession';
+import { en } from '../../i18n/catalogue';
+import { createI18n } from '../../i18n/i18n';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const srcDir = dirname(dirname(dirname(expect.getState().testPath as string)));
+
+const TEST_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const OTHER_UUID = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+const ADMIN_ROUTE = `${APP_BASENAME}/${ADMIN_PATH}`;
+const ACCOUNT_PATH = '/admin/accounts';
+
+/** base64url, no padding, UTF-8 - the encoding a real JWT segment uses. */
+function segment(value: unknown): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(JSON.stringify(value))) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const jwt = (claims: Record<string, unknown>) =>
+  `${segment({ alg: 'RS256', kid: 'k' })}.${segment({ sub: 'the-subject', ...claims })}.signature`;
+
+function installBrowserRequest(): void {
+  const NodeRequest = globalThis.Request;
+  vi.stubGlobal('Request', class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+    }
+  });
+}
+
+type FetchHandler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+let mockFetch: ReturnType<typeof vi.fn<FetchHandler>>;
+
+let mounted: { root: Root; container: HTMLElement } | undefined;
+const settle = () => act(async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+});
+
+async function arrive(path: string): Promise<HTMLElement> {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const router = createMemoryRouter(appRoutes, { basename: APP_BASENAME, initialEntries: [path] });
+  const root = createRoot(container);
+  mounted = { root, container };
+  await act(async () => {
+    root.render(
+      <I18nextProvider i18n={createI18n()}>
+        <RouterProvider router={router} />
+      </I18nextProvider>,
+    );
+  });
+  for (let i = 0; i < 10; i += 1) await settle();
+  return container;
+}
+
+async function unmount(): Promise<void> {
+  if (!mounted) return;
+  const { root, container } = mounted;
+  await act(async () => {
+    root.unmount();
+  });
+  container.remove();
+  mounted = undefined;
+}
+
+function pathnameOf(request: Request): string {
+  return new URL(request.url, 'http://localhost').pathname;
+}
+
+function input(container: HTMLElement): HTMLInputElement | null {
+  return container.querySelector('input[type="text"]');
+}
+
+function submitButton(container: HTMLElement): HTMLButtonElement | null {
+  return container.querySelector('button[type="submit"]');
+}
+
+async function typeValue(container: HTMLElement, value: string): Promise<void> {
+  const field = input(container);
+  expect(field, 'text field is missing').not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field!, value);
+    field!.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  for (let i = 0; i < 5; i += 1) await settle();
+}
+
+async function submit(container: HTMLElement): Promise<void> {
+  const button = submitButton(container);
+  expect(button, 'submit button is missing').not.toBeNull();
+  await act(async () => {
+    button!.focus();
+    button!.click();
+  });
+  for (let i = 0; i < 10; i += 1) await settle();
+}
+
+function accountBody(status: string, uuid: string = TEST_UUID): string {
+  return JSON.stringify({
+    accountUuid: uuid,
+    email: 'a@example.com',
+    emailVerified: true,
+    status,
+    createdAt: '2026-01-01T00:00:00Z',
+  });
+}
+
+beforeEach(() => {
+  installBrowserRequest();
+  mockFetch = vi.fn<FetchHandler>(async (input) => {
+    throw new Error(`unexpected request: ${typeof input === 'string' ? input : (input as Request).url}`);
+  });
+  vi.stubGlobal('fetch', mockFetch);
+});
+
+afterEach(async () => {
+  await unmount();
+  clearAccessToken();
+  resetTabSessionBoundary();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
+  describe('AC1 role matrix', () => {
+    it('ADMIN sees the lookup form and button', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      expect(container.textContent).toContain(en.admin.heading);
+      expect(input(container)).not.toBeNull();
+      expect(submitButton(container)?.textContent).toBe(en.admin.lookupAction);
+    });
+
+    it('COMPLIANCE sees the shell but no lookup and sends no request', async () => {
+      retainAccessToken(jwt({ roles: ['COMPLIANCE'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      expect(container.textContent).toContain(en.admin.heading);
+      expect(input(container)).toBeNull();
+      expect(submitButton(container)).toBeNull();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('AC2 UUID validation', () => {
+    const VALID_CASES: ReadonlyArray<[string, string]> = [
+      ['lowercase', TEST_UUID],
+      ['uppercase', TEST_UUID.toUpperCase()],
+      ['mixed', '550E8400-e29b-41D4-A716-446655440000'],
+      ['trimmed spaces', `  ${TEST_UUID}  `],
+    ];
+
+    it.each(VALID_CASES)('accepts a valid UUID (%s)', async (_label, value) => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request).toLowerCase() === `${ACCOUNT_PATH}/${TEST_UUID.toLowerCase()}`) {
+          return new Response(accountBody('ACTIVE'), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, value);
+      await submit(container);
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      const request = mockFetch.mock.calls[0]![0] as Request;
+      expect(request.method).toBe('GET');
+      expect(pathnameOf(request).toLowerCase()).toBe(`${ACCOUNT_PATH}/${TEST_UUID.toLowerCase()}`);
+    });
+
+    const INVALID_CASES: ReadonlyArray<[string, string]> = [
+      ['empty', ''],
+      ['not a uuid', 'not-a-uuid'],
+      ['wrong version nibble', '550e8400-e29b-01d4-a716-446655440000'],
+      ['wrong variant', '550e8400-e29b-41d4-c716-446655440000'],
+      ['too short', '123'],
+    ];
+
+    it.each(INVALID_CASES)('rejects an invalid UUID (%s)', async (_label, value) => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, value);
+      await submit(container);
+
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(container.textContent).toContain(en.admin.enterAccountId);
+    });
+  });
+
+  describe('AC3 status and email-verified mapping', () => {
+    const STATUSES: ReadonlyArray<[string, string]> = [
+      ['PENDING_VERIFICATION', en.admin.statusPendingVerification],
+      ['ACTIVE', en.admin.statusActive],
+      ['LOCKED', en.admin.statusLocked],
+      ['SUSPENDED', en.admin.statusSuspended],
+      ['DELETED', en.admin.statusDeleted],
+    ];
+
+    it.each(STATUSES)('renders status %s as its catalogue word', async (status, word) => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(accountBody(status), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(word);
+    });
+
+    it('renders an unknown status as Unknown, never the raw string', async () => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(accountBody('GONE'), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(en.admin.statusUnknown);
+      expect(container.textContent).not.toContain('GONE');
+    });
+
+    it('maps emailVerified true and false to their catalogue words', async () => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          const body = JSON.stringify({
+            accountUuid: TEST_UUID,
+            email: 'a@example.com',
+            emailVerified: false,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01T00:00:00Z',
+          });
+          return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(en.admin.emailNotVerified);
+      expect(container.textContent).not.toContain(en.admin.emailVerified);
+    });
+  });
+
+  describe('AC4 outcome lines name the UUID and never echo server text', () => {
+    it('404 shows the not-found line with the UUID, not the server title/detail', async () => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(JSON.stringify({ title: 'Not Found', detail: 'server-side detail' }), {
+            status: 404,
+            headers: { 'content-type': 'application/problem+json' },
+          });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(
+        en.admin.accountNotFoundMessage.replace('{{accountUuid}}', TEST_UUID),
+      );
+      expect(container.textContent).not.toContain('Not Found');
+      expect(container.textContent).not.toContain('server-side detail');
+    });
+
+    it('403 shows the forbidden line with the UUID, not the server title/detail', async () => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(JSON.stringify({ title: 'Forbidden', detail: 'server-side denial' }), {
+            status: 403,
+            headers: { 'content-type': 'application/problem+json' },
+          });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(
+        en.admin.accountForbiddenMessage.replace('{{accountUuid}}', TEST_UUID),
+      );
+      expect(container.textContent).not.toContain('Forbidden');
+      expect(container.textContent).not.toContain('server-side denial');
+    });
+
+    it('500 shows the failed line with the UUID, not the server title/detail', async () => {
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(JSON.stringify({ title: 'Internal Server Error', detail: 'broken' }), {
+            status: 500,
+            headers: { 'content-type': 'application/problem+json' },
+          });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(
+        en.admin.accountLookupFailedMessage.replace('{{accountUuid}}', TEST_UUID),
+      );
+      expect(container.textContent).not.toContain('Internal Server Error');
+      expect(container.textContent).not.toContain('broken');
+    });
+
+    it('transport failure shows the failed line with the UUID', async () => {
+      mockFetch.mockImplementation(async () => {
+        throw new TypeError('Failed to fetch');
+      });
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(
+        en.admin.accountLookupFailedMessage.replace('{{accountUuid}}', TEST_UUID),
+      );
+    });
+  });
+
+  describe('AC5 a second lookup supersedes the first', () => {
+    it('keeps the newer result when an older response arrives later', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      let firstRelease: (() => void) | undefined;
+      const firstHold = new Promise<void>((resolve) => { firstRelease = resolve; });
+
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        const path = pathnameOf(request);
+        if (path === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          await firstHold;
+          return new Response(accountBody('ACTIVE', TEST_UUID), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        if (path === `${ACCOUNT_PATH}/${OTHER_UUID}`) {
+          return new Response(accountBody('SUSPENDED', OTHER_UUID), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      await typeValue(container, OTHER_UUID);
+      await submit(container);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      // Second response resolved before first because first is held.
+      expect(container.textContent).toContain(en.admin.statusSuspended);
+      expect(container.textContent).toContain(OTHER_UUID);
+
+      // Release first response.
+      firstRelease!();
+      for (let i = 0; i < 10; i += 1) await settle();
+
+      expect(container.textContent).toContain(en.admin.statusSuspended);
+      expect(container.textContent).not.toContain(en.admin.statusActive);
+      expect(container.textContent).not.toContain(TEST_UUID);
+    });
+  });
+
+  describe('AC6 catalogue and census', () => {
+    it('renders every new admin catalogue key through t()', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(async (input) => { const request = input as Request;
+        if (pathnameOf(request) === `${ACCOUNT_PATH}/${TEST_UUID}`) {
+          return new Response(accountBody('ACTIVE'), { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected request: ${request.method} ${request.url}`);
+      });
+
+      expect(container.textContent).toContain(en.admin.accountUuidLabel);
+      expect(submitButton(container)?.textContent).toBe(en.admin.lookupAction);
+
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+
+      expect(container.textContent).toContain(en.admin.emailLabel);
+      expect(container.textContent).toContain(en.admin.emailVerifiedLabel);
+      expect(container.textContent).toContain(en.admin.statusLabel);
+      expect(container.textContent).toContain(en.admin.createdAtLabel);
+      expect(container.textContent).toContain(en.admin.statusActive);
+      expect(container.textContent).toContain(en.admin.emailVerified);
+    });
+
+    it('still records T82 in tasks.md', async () => {
+      const tasks = await readFile(join(srcDir, '..', '..', 'spec', 'frontend', 'tasks.md'), 'utf8');
+      expect(tasks).toMatch(/T82|adminGetAccount/);
+    });
+  });
+});

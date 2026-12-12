@@ -41,6 +41,11 @@ export function currentRoles(): readonly string[] {
   }
 }
 
+/** Exact-case role membership. The token claim spells roles in uppercase; `admin` is not a role this service issues. */
+export function hasRole(roles: readonly string[], roleName: string): boolean {
+  return roles.includes(roleName);
+}
+
 /** R27's two roles, exactly as the claim spells them. Case matters: `admin` is not a role this service issues. */
 export function canSeeAdminArea(roles: readonly string[]): boolean {
   return roles.includes('ADMIN') || roles.includes('COMPLIANCE');

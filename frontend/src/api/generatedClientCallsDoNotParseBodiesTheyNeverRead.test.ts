@@ -258,6 +258,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/account/RegisterScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/ResendVerificationScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/VerifyScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 82 - `GET /admin/accounts/{accountUuid}` (R27, D-033). A READER: the 200 body is the account
+      // record, and a body that does not parse is a failed lookup. The settle handler reads `data` only on 200.
+      { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
       // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse
