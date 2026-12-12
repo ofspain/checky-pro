@@ -70,7 +70,8 @@ MUTANTS = [
     ("TR-T75-9 the checkbox is not described by the warning",
      SCREEN, "            onChange={setAcknowledged}\n            aria-describedby=\"api-keys-key-warning\"\n",
      "            onChange={setAcknowledged}\n", "own"),
-    ("TR-T75-10 focus is not placed on the heading after the 201",
+    ("TR-T75-10 GAP focus is not placed on the heading after the 201 (pass 1 SURVIVED: a bare .click() "
+     "moves no focus, so the heading kept the focus it took on mount)",
      SCREEN, "if (status === 'idle' || status === 'created') headingRef", "if (status === 'idle') headingRef", "own"),
 
     # --- AC2 the copy -----------------------------------------------------------------------------------
@@ -94,9 +95,11 @@ MUTANTS = [
      "own"),
 
     # --- AC3 the gate ------------------------------------------------------------------------------------
-    ("TR-T75-17 the acknowledgement starts ticked",
-     SCREEN, "const [acknowledged, setAcknowledged] = useState(false);",
-     "const [acknowledged, setAcknowledged] = useState(true);", "own"),
+    ("TR-T75-17 the acknowledgement starts ticked AND create does not reset it (pass 1 mutated the initial "
+     "state alone, which create's reset hides: moved to EQUIV as TR-T75-35)",
+     SCREEN, ("const [acknowledged, setAcknowledged] = useState(false);", CREATE_RESETS),
+     ("const [acknowledged, setAcknowledged] = useState(true);", CREATE_RESETS.replace("    setAcknowledged(false);\n", "")),
+     "own"),
     ("TR-T75-18 the dismiss is offered without the acknowledgement",
      SCREEN, "{acknowledged ? <ActionButton onClick={dismiss}>", "{true ? <ActionButton onClick={dismiss}>", "own"),
 
@@ -395,6 +398,21 @@ def main():
         print(f"  {key:<6} expected {expect:<13} got {outcome:<16} {flag}")
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
+
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS THE PER-CASE AUDIT DEMANDED. Pass 1: "keeps T74's searches" was killed by nothing, and the
+# re-render case only by TR-T75-2, which duplicates the key on EVERY render. Tagged GAP.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T75-35 EQUIV the acknowledgement starts ticked (create's reset hides it) - pass 1's TR-T75-17",
+     SCREEN, "const [acknowledged, setAcknowledged] = useState(false);",
+     "const [acknowledged, setAcknowledged] = useState(true);", "own"),
+    ("TR-T75-36 GAP T74's suite loses its attribute search, which D10 said stays",
+     "frontend/src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx",
+     "        expect(everyAttribute(container)).not.toContain(needle);\n", "", "own"),
+    ("TR-T75-37 GAP the key appears a second time only after a re-render: the copied line repeats it",
+     SCREEN, "<Text>{t('apiKeys.copiedMessage')}</Text>", "<Text>{t('apiKeys.copiedMessage')} {createdKey}</Text>", "own"),
+]
 
 if __name__ == "__main__":
     sys.exit(main())

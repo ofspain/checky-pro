@@ -128,8 +128,14 @@ async function arrive(): Promise<HTMLElement> {
   return container;
 }
 
+/**
+ * FOCUS FIRST, THEN CLICK - what a pointer or keyboard activation does in a browser. A bare `.click()` moves
+ * no focus, so the heading kept the focus it took on mount and every "focus rests on the heading" claim
+ * passed whether or not the screen moved it: Phase 7's TR-T75-10 survived for exactly that reason.
+ */
 async function click(element: HTMLElement): Promise<void> {
   await act(async () => {
+    element.focus();
     element.click();
   });
   await settle();
@@ -157,7 +163,9 @@ async function create(container: HTMLElement, name = 'ci deploys'): Promise<void
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await act(async () => {
-    container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    submit.focus();
+    submit.click();
   });
   await settleUntil(() => !text(container).includes(en.apiKeys.submitting));
 }
