@@ -1,0 +1,19 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2801, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    inherited      TR-T81-9 no UTF-8 step (atob's Latin-1 string straight to JSON.parse) - behaviourally equivalent for roles  (2 failed of 2801, exit 1)
+            └ in: ['src/auth/emailVerifiedClaimIsNotAccountState.test.ts', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ the allowlist is an upper AND a lower bound: one row, and its forms all still exist
+            └ still DECODES, which is the allowlist row lower bound
+
+regressions: 1/1 killed
+canaries:    ['TR-T81-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T81-9 expected inherited     got KILLED/inherited as expected
+
+disagreements: none
