@@ -327,5 +327,14 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# PASS 2, FROM THE PER-CASE AUDIT: TR-T80-4 survived (AC5 gained "no GET after the DELETE"), and AC1's case was
+# killed by no row.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T80-17 the DELETE goes to the first listed key, not the confirmed one",
+     SCREEN, "params: { path: { keyUuid } }", "params: { path: { keyUuid: keys[0]!.keyUuid } }", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())

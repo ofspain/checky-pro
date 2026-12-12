@@ -1,0 +1,96 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2783, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T80-1 CANARY: the outcome line never renders, so every outcome case's positive fails first  (7 failed of 2783, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ announces the revocation by name and prefix, refreshes once, and the key loses its Revoke
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+            └ is no longer busy once the request settles
+            └ puts focus on the holder of the line, never <body>, after the Revoke that held it is gone
+            └ replaces the line with the next outcome, and clears it when a new step opens
+  KILLED    own            TR-T80-2 any other status is reported as revoked  (3 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+            └ is no longer busy once the request settles
+            └ replaces the line with the next outcome, and clears it when a new step opens
+  KILLED    own            TR-T80-3 a 404 is reported as revoked  (1 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ says the key could not be found, shows no server text, and refreshes once
+  SURVIVED  -              TR-T80-4 a 401 is reported as a revoke failure  (0 failed of 2783, exit 0)
+  KILLED    own            TR-T80-5 a transport failure is reported as nothing  (1 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+  KILLED    own            TR-T80-6 the line names the first listed key, not the revoked one  (6 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ announces the revocation by name and prefix, refreshes once, and the key loses its Revoke
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+            └ is no longer busy once the request settles
+            └ puts focus on the holder of the line, never <body>, after the Revoke that held it is gone
+            └ replaces the line with the next outcome, and clears it when a new step opens
+  KILLED    own            TR-T80-7 the success line carries no prefix  (2 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ announces the revocation by name and prefix, refreshes once, and the key loses its Revoke
+            └ puts focus on the holder of the line, never <body>, after the Revoke that held it is gone
+  KILLED    own            TR-T80-8 the 404 line is the failure line  (3 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ renders the three outcome keys through t(), each by its literal name
+  KILLED    own            TR-T80-9 no refresh after any outcome  (3 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ announces the revocation by name and prefix, refreshes once, and the key loses its Revoke
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+  KILLED    own            TR-T80-10 MY BRIEF'S ORIGINAL: refresh only after a 204 (a failure that DID revoke is never shown)  (2 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+  KILLED    own            TR-T80-11 two refreshes per outcome  (3 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ announces the revocation by name and prefix, refreshes once, and the key loses its Revoke
+            └ says the key could not be found, shows no server text, and refreshes once
+            └ says so for 500, 403, an unexpected 200 and a transport failure, refreshing once each
+  KILLED    own            TR-T80-12 the in-flight Revoke is not marked busy  (1 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ marks that Revoke busy and opens nothing from it, while another key's step opens
+  KILLED    own            TR-T80-13 a busy Revoke still opens the step  (1 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ marks that Revoke busy and opens nothing from it, while another key's step opens
+  KILLED    own            TR-T80-14 busy is never cleared  (2 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx', 'src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ is no longer busy once the request settles
+  KILLED    own            TR-T80-15 focus is not moved to the outcome  (2 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ puts focus on the holder of the line, never <body>, after the Revoke that held it is gone
+            └ replaces the line with the next outcome, and clears it when a new step opens
+  KILLED    own            TR-T80-16 a new step does not clear the last outcome  (1 failed of 2783, exit 1)
+            └ in: ['src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx']
+            └ replaces the line with the next outcome, and clears it when a new step opens
+
+regressions: 14/15 killed
+canaries:    ['TR-T80-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T80-4']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T80-1 expected own           got KILLED/own       as expected
+  TR-T80-10 expected own           got KILLED/own       as expected
+  TR-T80-11 expected own           got KILLED/own       as expected
+  TR-T80-12 expected own           got KILLED/own       as expected
+  TR-T80-13 expected own           got KILLED/own       as expected
+  TR-T80-14 expected own           got KILLED/own       as expected
+  TR-T80-15 expected own           got KILLED/own       as expected
+  TR-T80-16 expected own           got KILLED/own       as expected
+  TR-T80-2 expected own           got KILLED/own       as expected
+  TR-T80-3 expected own           got KILLED/own       as expected
+  TR-T80-4 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T80-5 expected own           got KILLED/own       as expected
+  TR-T80-6 expected own           got KILLED/own       as expected
+  TR-T80-7 expected own           got KILLED/own       as expected
+  TR-T80-8 expected own           got KILLED/own       as expected
+  TR-T80-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T80-4']

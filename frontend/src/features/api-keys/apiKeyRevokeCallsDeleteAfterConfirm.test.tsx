@@ -258,7 +258,9 @@ describe('apiKeyRevokeCallsDeleteAfterConfirm', () => {
   // =================================================================================================
   describe('AC5 401: the session boundary\'s, not a revoke outcome', () => {
     it('ends the session (measured: renewal fails in this environment) and shows no revoke line', async () => {
-      installTransport({ revoke: { status: 401, headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' } } });
+      const { after } = installTransport({
+        revoke: { status: 401, headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' } },
+      });
       const container = await arrive();
       await revokeTwin(container);
       await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
@@ -266,6 +268,9 @@ describe('apiKeyRevokeCallsDeleteAfterConfirm', () => {
       expect(container.textContent, 'the boundary did not end the session, so this case says nothing')
         .toContain(en.signIn.sessionEnded);
       for (const line of LINES) expect(container.textContent).not.toContain(lineFor(line));
+      // Phase 7 pass 1: TR-T80-4 (a 401 reported as a failure) SURVIVED - the sign-out unmounts the screen before
+      // any line can show. What it leaves behind is the refresh a failure triggers; a 401 must trigger none.
+      expect(after('GET'), 'a 401 was treated as an outcome and refreshed the list').toEqual([]);
     });
   });
 
