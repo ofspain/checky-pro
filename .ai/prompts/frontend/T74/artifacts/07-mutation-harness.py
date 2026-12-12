@@ -399,5 +399,21 @@ MUTANTS += [
      "with two-factor authentication turned on.',", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS PHASE 10 DEMANDED. AC6 searches five places for the key - text, attributes, storage, URL and the
+# console - and only storage had ever met a mutant (TR-T74-16). A search no row has exercised is a search
+# nobody knows can fire. Tagged PH10.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T74-30 PH10 the 201 body is logged to the console, which agents.md:82 forbids for an API key",
+     SCREEN, "        if (response.status === 201) setStatus('created');",
+     "        if (response.status === 201) { void response.text().then((b) => console.info(b)); "
+     "setStatus('created'); }", "own"),
+    ("TR-T74-31 PH10 the 201 body is put in the URL, where history and referrers keep it",
+     SCREEN, "        if (response.status === 201) setStatus('created');",
+     "        if (response.status === 201) { void response.text().then((b) => navigate(`?k=${encodeURIComponent(b)}`)); "
+     "setStatus('created'); }", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
