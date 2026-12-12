@@ -1,0 +1,117 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2830, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T82-1 CANARY: the lookup is never rendered, so every ADMIN case fails first  (27 failed of 2830, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN sees the lookup form and button
+            └ accepts a valid UUID (lowercase)
+            └ accepts a valid UUID (uppercase)
+            └ accepts a valid UUID (mixed)
+            └ accepts a valid UUID (trimmed spaces)
+            └ rejects an invalid UUID (empty)
+            └ rejects an invalid UUID (not a uuid)
+            └ rejects an invalid UUID (wrong version nibble)
+            └ rejects an invalid UUID (wrong variant)
+            └ rejects an invalid UUID (too short)
+            └ renders status PENDING_VERIFICATION as its catalogue word
+            └ renders status ACTIVE as its catalogue word
+            └ renders status LOCKED as its catalogue word
+            └ renders status SUSPENDED as its catalogue word
+            └ renders status DELETED as its catalogue word
+            └ renders an unknown status as Unknown, never the raw string
+            └ maps emailVerified true and false to their catalogue words
+            └ 404 shows the not-found line with the UUID, not the server title/detail
+            └ 403 shows the forbidden line with the UUID, not the server title/detail
+            └ 500 shows the failed line with the UUID, not the server title/detail
+            └ transport failure shows the failed line with the UUID
+            └ keeps the newer result when an older response arrives later
+            └ an invalid entry made while a lookup is in flight is not overwritten by that lookup
+            └ announces a found account in the live region, naming it
+            └ leaves a 401 to the session boundary: no lookup line, the tab signs out
+            └ renders every new admin catalogue key through t()
+  KILLED    own            TR-T82-2 COMPLIANCE is offered the lookup too  (3 failed of 2830, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE sees the shell but no lookup and sends no request
+  KILLED    own            TR-T82-3 nothing is validated: any entry is sent  (6 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ rejects an invalid UUID (empty)
+            └ rejects an invalid UUID (not a uuid)
+            └ rejects an invalid UUID (wrong version nibble)
+            └ rejects an invalid UUID (wrong variant)
+            └ rejects an invalid UUID (too short)
+            └ an invalid entry made while a lookup is in flight is not overwritten by that lookup
+  KILLED    own            TR-T82-4 the entry is sent untrimmed  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ accepts a valid UUID (trimmed spaces)
+  KILLED    own            TR-T82-5 validation is case-sensitive, so an upper-case UUID is refused  (2 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ accepts a valid UUID (uppercase)
+            └ accepts a valid UUID (mixed)
+  KILLED    own            TR-T82-6 a 404 is reported as a failure  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ 404 shows the not-found line with the UUID, not the server title/detail
+  KILLED    own            TR-T82-7 a 403 is reported as a failure  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ 403 shows the forbidden line with the UUID, not the server title/detail
+  KILLED    own            TR-T82-8 a transport failure is reported as nothing  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ transport failure shows the failed line with the UUID
+  KILLED    own            TR-T82-9 the not-found line does not name the account  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ 404 shows the not-found line with the UUID, not the server title/detail
+  KILLED    own            TR-T82-10 KIMI'S DRAFT: an invalid submit does not start a new generation  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ an invalid entry made while a lookup is in flight is not overwritten by that lookup
+  KILLED    own            TR-T82-11 no guard at all: the last response to ARRIVE wins  (2 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ keeps the newer result when an older response arrives later
+            └ an invalid entry made while a lookup is in flight is not overwritten by that lookup
+  SURVIVED  -              TR-T82-12 a new lookup leaves the previous result on screen while it runs  (0 failed of 2830, exit 0)
+  KILLED    own            TR-T82-13 a found account is not announced  (2 failed of 2830, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ announces a found account in the live region, naming it
+  SURVIVED  -              TR-T82-14 no busy word on the button while looking up  (0 failed of 2830, exit 0)
+  KILLED    own            TR-T82-15 an unknown status is shown raw  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ renders an unknown status as Unknown, never the raw string
+  KILLED    own            TR-T82-16 LOCKED reads as Suspended  (1 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ renders status LOCKED as its catalogue word
+  KILLED    own            TR-T82-17 email verification is inverted  (2 failed of 2830, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ maps emailVerified true and false to their catalogue words
+            └ renders every new admin catalogue key through t()
+  SURVIVED  -              TR-T82-18 the email is not shown  (0 failed of 2830, exit 0)
+  SURVIVED  -              TR-T82-19 the creation time is shown raw, not through Timestamp  (0 failed of 2830, exit 0)
+  SURVIVED  -              TR-T82-20 the account ID field shows the email instead  (0 failed of 2830, exit 0)
+
+regressions: 14/19 killed
+canaries:    ['TR-T82-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T82-12', 'TR-T82-14', 'TR-T82-18', 'TR-T82-19', 'TR-T82-20']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T82-1 expected own           got KILLED/own       as expected
+  TR-T82-10 expected own           got KILLED/own       as expected
+  TR-T82-11 expected own           got KILLED/own       as expected
+  TR-T82-12 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T82-13 expected own           got KILLED/own       as expected
+  TR-T82-14 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T82-15 expected own           got KILLED/own       as expected
+  TR-T82-16 expected own           got KILLED/own       as expected
+  TR-T82-17 expected own           got KILLED/own       as expected
+  TR-T82-18 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T82-19 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T82-2 expected own           got KILLED/own       as expected
+  TR-T82-20 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T82-3 expected own           got KILLED/own       as expected
+  TR-T82-4 expected own           got KILLED/own       as expected
+  TR-T82-5 expected own           got KILLED/own       as expected
+  TR-T82-6 expected own           got KILLED/own       as expected
+  TR-T82-7 expected own           got KILLED/own       as expected
+  TR-T82-8 expected own           got KILLED/own       as expected
+  TR-T82-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T82-12', 'TR-T82-14', 'TR-T82-18', 'TR-T82-19', 'TR-T82-20']

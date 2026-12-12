@@ -459,6 +459,71 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
     });
   });
 
+  describe('AC8 (Phase 7 survivors) the result, field by field, and the in-flight state', () => {
+    const json = { 'content-type': 'application/json' };
+    /** The result as label -> cell, read off the `<dl>` the way a reader pairs them. */
+    const fields = (container: HTMLElement) => {
+      const list = container.querySelector('dl');
+      const pairs = new Map<string, Element>();
+      if (!list) return pairs;
+      const terms = [...list.querySelectorAll('dt')];
+      for (const term of terms) {
+        const cell = term.nextElementSibling;
+        if (cell?.tagName === 'DD') pairs.set(term.textContent ?? '', cell);
+      }
+      return pairs;
+    };
+
+    it('pairs every label with its own value, and the time is a <time> carrying the instant', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(async () => new Response(JSON.stringify({
+        accountUuid: TEST_UUID, email: 'owner@example.com', emailVerified: false, status: 'LOCKED',
+        createdAt: '2026-01-02T03:04:05Z',
+      }), { status: 200, headers: json }));
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      const got = fields(container);
+      expect([...got.keys()], 'the labels, in order').toEqual([
+        en.admin.accountUuidLabel, en.admin.emailLabel, en.admin.emailVerifiedLabel, en.admin.statusLabel,
+        en.admin.createdAtLabel,
+      ]);
+      expect(got.get(en.admin.accountUuidLabel)?.textContent).toBe(TEST_UUID);
+      expect(got.get(en.admin.emailLabel)?.textContent).toBe('owner@example.com');
+      expect(got.get(en.admin.emailVerifiedLabel)?.textContent).toBe(en.admin.emailNotVerified);
+      expect(got.get(en.admin.statusLabel)?.textContent).toBe(en.admin.statusLocked);
+      const time = got.get(en.admin.createdAtLabel)?.querySelector('time');
+      expect(time, 'the creation time is not a <time>').not.toBeNull();
+      expect(time!.getAttribute('dateTime')).toBe('2026-01-02T03:04:05Z');
+      expect(time!.textContent, 'the instant was shown raw, not formatted').not.toBe('2026-01-02T03:04:05Z');
+    });
+
+    it('says it is looking up, on the button, while the request is in flight', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(() => new Promise<Response>(() => undefined));
+      expect(submitButton(container)?.textContent).toBe(en.admin.lookupAction);
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      expect(submitButton(container)?.textContent).toBe(en.admin.lookupSubmitting);
+    });
+
+    it('clears the previous result while the next lookup is in flight', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementationOnce(async () => new Response(accountBody('ACTIVE'), { status: 200, headers: json }));
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      expect(fields(container).get(en.admin.statusLabel)?.textContent, 'the first result did not render')
+        .toBe(en.admin.statusActive);
+      mockFetch.mockImplementationOnce(() => new Promise<Response>(() => undefined));
+      await typeValue(container, OTHER_UUID);
+      await submit(container);
+      expect(container.querySelector('dl'), 'the previous account is still shown under a new lookup').toBeNull();
+      expect(container.textContent).not.toContain(TEST_UUID);
+    });
+  });
+
   describe('AC6 catalogue and census', () => {
     it('renders every new admin catalogue key through t()', async () => {
       retainAccessToken(jwt({ roles: ['ADMIN'] }));
