@@ -330,5 +330,16 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# PASS 2, FROM THE PER-CASE AUDIT: no row reached the URL surface of AC6. (TR-T78-13's history-state kill cannot
+# be attributed: AC6's `url` surface serialises the router's whole location, which includes its state.)
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T78-14 the list response is put in the URL's query string",
+     SCREEN, THEN,
+     THEN + "        if (Array.isArray(data)) navigate({ search: `?k=${encodeURIComponent(JSON.stringify(data))}` }, { replace: true });\n",
+     "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())

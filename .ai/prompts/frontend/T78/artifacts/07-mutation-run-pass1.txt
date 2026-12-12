@@ -1,0 +1,78 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2759, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T78-1 CANARY: the key view never renders, so createAndShow()'s probe fails first  (31 failed of 2759, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+            └ AC1 lists the new key after dismiss with its handle, and its secret half nowhere
+            └ AC2 while the key is shown, the secret half is once, in the key view, and not in the list
+            └ AC6 leaves the secret half and the extras in no storage, URL, history state or console call
+  KILLED    own            TR-T78-2 the guard is bypassed: the raw prefix is rendered  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC4 shows a prefix that carries a credential only up to its dot
+  KILLED    own            TR-T78-3 the guard cuts two characters late, leaking the start of the secret  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC4 shows a prefix that carries a credential only up to its dot
+  KILLED    own            TR-T78-4 the guard blanks a well-formed prefix  (5 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ shows name and prefix byte-for-byte, padding kept
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ AC1 lists the new key after dismiss with its handle, and its secret half nowhere
+            └ AC3 renders no extra field under any name, nested or in an array
+  KILLED    own            TR-T78-5 KIMI'S FALSE RISK: a second, unguarded prefix render the de-duplicating scan cannot see  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC4 shows a prefix that carries a credential only up to its dot
+  KILLED    own            TR-T78-6 the list shows the shown key's secret half beside it (AC2)  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC2 while the key is shown, the secret half is once, in the key view, and not in the list
+  KILLED    own            TR-T78-7 dismiss keeps the key, and the refreshed list shows its secret half (AC1)  (4 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ AC1 lists the new key after dismiss with its handle, and its secret half nowhere
+  KILLED    own            TR-T78-8 a nested extra is rendered  (5 failed of 2759, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ shows name and prefix byte-for-byte, padding kept
+            └ shows the revoked key with its revocation time
+            └ AC3 renders no extra field under any name, nested or in an array
+  KILLED    own            TR-T78-9 an extra named token is rendered  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC3 renders no extra field under any name, nested or in an array
+  KILLED    own            TR-T78-10 the failure arm puts the body's plaintext into the name field's value attribute  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC5 treats a create response returned to the list read as a failure, and shows none of it
+  KILLED    own            TR-T78-11 the list response is logged  (2 failed of 2759, exit 1)
+            └ in: ['src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC6 leaves the secret half and the extras in no storage, URL, history state or console call
+  KILLED    own            TR-T78-12 the list response is stored  (5 failed of 2759, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC6 leaves the secret half and the extras in no storage, URL, history state or console call
+  KILLED    own            TR-T78-13 the list response is put in history state  (1 failed of 2759, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ AC6 leaves the secret half and the extras in no storage, URL, history state or console call
+
+regressions: 12/12 killed
+canaries:    ['TR-T78-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T78-1 expected own           got KILLED/own       as expected
+  TR-T78-10 expected own           got KILLED/own       as expected
+  TR-T78-11 expected own           got KILLED/own       as expected
+  TR-T78-12 expected own           got KILLED/own       as expected
+  TR-T78-13 expected own           got KILLED/own       as expected
+  TR-T78-2 expected own           got KILLED/own       as expected
+  TR-T78-3 expected own           got KILLED/own       as expected
+  TR-T78-4 expected own           got KILLED/own       as expected
+  TR-T78-5 expected own           got KILLED/own       as expected
+  TR-T78-6 expected own           got KILLED/own       as expected
+  TR-T78-7 expected own           got KILLED/own       as expected
+  TR-T78-8 expected own           got KILLED/own       as expected
+  TR-T78-9 expected own           got KILLED/own       as expected
+
+disagreements: none
