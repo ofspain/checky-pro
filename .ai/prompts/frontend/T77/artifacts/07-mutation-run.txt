@@ -1,0 +1,216 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2752, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T77-1 CANARY: the list never renders, so showList()'s outcome probe fails first  (12 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ reads each null as its own word
+            └ shows an unparseable time as given, and the screen survives
+            └ lists every scope in order, and says when there are none
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ shows the revoked key with its revocation time
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-2 keyUuid shown as an eighth field  (2 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows no keyUuid and no extra field, in text or attribute
+  KILLED    own            TR-T77-3 a field beyond the contract leaks into a value (the spread a future refactor might write)  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ shows no keyUuid and no extra field, in text or attribute
+  KILLED    own            TR-T77-4 keyUuids leak into an ATTRIBUTE (the list's accessible name), not the text  (14 failed of 2752, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ reads each null as its own word
+            └ shows an unparseable time as given, and the screen survives
+            └ lists every scope in order, and says when there are none
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ shows the revoked key with its revocation time
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-5 name and prefix swap places (R25's order)  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ labels seven fields, in R25's order, and nothing else
+  KILLED    own            TR-T77-6 the name is trimmed  (2 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ shows name and prefix byte-for-byte, padding kept
+  KILLED    own            TR-T77-7 the prefix is shortened  (3 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ shows name and prefix byte-for-byte, padding kept
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+  KILLED    own            TR-T77-8 a field's label is the wrong catalogue word  (5 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ renders every list key through t(), each by its literal name
+  KILLED    own            TR-T77-9 only the first scope is shown  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ lists every scope in order, and says when there are none
+  KILLED    own            TR-T77-10 scopes joined with a space  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ lists every scope in order, and says when there are none
+  KILLED    own            TR-T77-11 an empty scope list renders blank  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ lists every scope in order, and says when there are none
+  KILLED    own            TR-T77-12 a null expiry reads as 'never used' (two nulls the same)  (3 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ reads each null as its own word
+            └ renders every list key through t(), each by its literal name
+  KILLED    own            TR-T77-13 revokedAt is never shown: every key reads active  (3 failed of 2752, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ shows the revoked key with its revocation time
+  KILLED    own            TR-T77-14 lastUsedAt never shown  (3 failed of 2752, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ shows an unparseable time as given, and the screen survives
+  KILLED    own            TR-T77-15 dateTime normalised to milliseconds, not the server's string  (2 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ shows the revoked key with its revocation time
+  KILLED    own            TR-T77-16 the unparseable guard is gone: Intl throws RangeError in render  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ shows an unparseable time as given, and the screen survives
+  KILLED    own            TR-T77-17 every time shown raw, never formatted  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+  KILLED    own            TR-T77-18 the visitor's language ignored  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+  KILLED    own            TR-T77-19 no load on mount  (15 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ reads each null as its own word
+            └ shows an unparseable time as given, and the screen survives
+            └ lists every scope in order, and says when there are none
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ announces the load while it is in flight
+            └ says there are no keys for an empty list
+            └ fails without server text for a 500, an unparseable body, a non-array and a transport failure
+            └ shows the revoked key with its revocation time
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-20 loading not announced  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ announces the load while it is in flight
+  KILLED    own            TR-T77-21 no empty line  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ says there are no keys for an empty list
+  KILLED    own            TR-T77-22 no failure line  (3 failed of 2752, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ fails without server text for a 500, an unparseable body, a non-array and a transport failure
+  KILLED    own            TR-T77-23 a non-array body accepted as a list  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ fails without server text for a 500, an unparseable body, a non-array and a transport failure
+  KILLED    own            TR-T77-24 a failed list hides the create form  (26 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx', 'src/features/api-keys/apiKeyNotRedisplayedAfterDismiss.test.tsx']
+            └ fails without server text for a 500, an unparseable body, a non-array and a transport failure
+  KILLED    own            TR-T77-25 dismiss does not refresh  (3 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-26 the list is fetched while the plaintext key is on screen  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+  KILLED    own            TR-T77-27 no latest-wins guard on success: a slow first load overwrites the refresh  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ does not let a slow first load overwrite a newer one
+  KILLED    own            TR-T77-28 no latest-wins guard on FAILURE: a stale rejection overwrites a loaded list  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-29 EntryList renders no <li>  (13 failed of 2752, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ reads each null as its own word
+            └ shows an unparseable time as given, and the screen survives
+            └ lists every scope in order, and says when there are none
+            └ shows no keyUuid and no extra field, in text or attribute
+            └ shows the revoked key with its revocation time
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+            └ does not let a slow first load overwrite a newer one
+            └ does not let a slow first load that FAILS mark a newer, loaded list as failed
+  KILLED    own            TR-T77-30 FieldListItem labels with a <div>, not a <dt>  (9 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ renders a labelled list with one entry per key, in the server's order
+            └ labels seven fields, in R25's order, and nothing else
+            └ shows name and prefix byte-for-byte, padding kept
+            └ puts the server's exact string in <time dateTime>, six and nine fractional digits alike
+            └ reads each null as its own word
+            └ shows an unparseable time as given, and the screen survives
+            └ lists every scope in order, and says when there are none
+            └ shows the revoked key with its revocation time
+            └ sends no GET while the key is shown, one on dismiss, and lists the new key
+  KILLED    own            TR-T77-31 SCAN: the metadata object is spread onto FieldList (which ignores it, so nothing renders)  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ never spreads or iterates a metadata object in the screen
+  KILLED    own            TR-T77-32 SCAN: the metadata object is iterated, harmlessly today  (1 failed of 2752, exit 1)
+            └ in: ['src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ never spreads or iterates a metadata object in the screen
+  KILLED    own            TR-T77-33 SCAN: the screen reads a field R25 does not name, rendering nothing (tsc would refuse; vitest does not typecheck)  (2 failed of 2752, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx']
+            └ never spreads or iterates a metadata object in the screen
+  SURVIVED  -              TR-T77-34 EQUIV-BY-DESIGN, A KNOWN LIMIT: the same read through a cast escapes the `key.` scan; nothing renders  (0 failed of 2752, exit 0)
+
+regressions: 32/33 killed
+canaries:    ['TR-T77-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T77-34']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T77-1 expected own           got KILLED/own       as expected
+  TR-T77-10 expected own           got KILLED/own       as expected
+  TR-T77-11 expected own           got KILLED/own       as expected
+  TR-T77-12 expected own           got KILLED/own       as expected
+  TR-T77-13 expected own           got KILLED/own       as expected
+  TR-T77-14 expected own           got KILLED/own       as expected
+  TR-T77-15 expected own           got KILLED/own       as expected
+  TR-T77-16 expected own           got KILLED/own       as expected
+  TR-T77-17 expected own           got KILLED/own       as expected
+  TR-T77-18 expected own           got KILLED/own       as expected
+  TR-T77-19 expected own           got KILLED/own       as expected
+  TR-T77-2 expected own           got KILLED/own       as expected
+  TR-T77-20 expected own           got KILLED/own       as expected
+  TR-T77-21 expected own           got KILLED/own       as expected
+  TR-T77-22 expected own           got KILLED/own       as expected
+  TR-T77-23 expected own           got KILLED/own       as expected
+  TR-T77-24 expected own           got KILLED/own       as expected
+  TR-T77-25 expected own           got KILLED/own       as expected
+  TR-T77-26 expected own           got KILLED/own       as expected
+  TR-T77-27 expected own           got KILLED/own       as expected
+  TR-T77-28 expected own           got KILLED/own       as expected
+  TR-T77-29 expected own           got KILLED/own       as expected
+  TR-T77-3 expected own           got KILLED/own       as expected
+  TR-T77-30 expected own           got KILLED/own       as expected
+  TR-T77-31 expected own           got KILLED/own       as expected
+  TR-T77-32 expected own           got KILLED/own       as expected
+  TR-T77-33 expected own           got KILLED/own       as expected
+  TR-T77-34 expected survivor      got SURVIVED         as expected
+  TR-T77-4 expected own           got KILLED/own       as expected
+  TR-T77-5 expected own           got KILLED/own       as expected
+  TR-T77-6 expected own           got KILLED/own       as expected
+  TR-T77-7 expected own           got KILLED/own       as expected
+  TR-T77-8 expected own           got KILLED/own       as expected
+  TR-T77-9 expected own           got KILLED/own       as expected
+
+disagreements: none
