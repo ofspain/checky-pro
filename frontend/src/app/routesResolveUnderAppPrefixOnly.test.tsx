@@ -72,6 +72,8 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // TASK 74 - the API-key screen, the FOURTH authenticated screen. `api-keys` is the fifth entry in
   // `AUTHENTICATED_ROUTE_PATHS`; `account/sessions`, between it and `account/mfa`, still has no element.
   'api-keys',
+  // TASK 81 - the admin area (R27), the FIFTH. Its element decides by role: the admin screen, or home.
+  'admin',
 ] as const;
 
 /**

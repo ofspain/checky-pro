@@ -301,13 +301,26 @@ const CLAIM_OIDC_SPELLING = '\\bemail_verified\\b';
  */
 const USERINFO_CALL = '\\.GET\\(\\s*[\'"]/userinfo[\'"]';
 
-/** The one production module permitted to decode a token at all, with what it reads and why. */
-const PERMITTED_DECODE = {
-  file: 'auth/idTokenNonce.ts',
-  reads: 'nonce',
-  why: 'R7 and L1 require `nonce` validation, and a nonce can only be read by decoding the id_token. It '
-    + 'reads the nonce and no claim besides - no PII, and no verification state (T19, T30, T31).',
-} as const;
+/**
+ * The production modules permitted to decode a token at all, with what each reads and why.
+ *
+ * ONE until task 81, which added `auth/roles.ts` for R27. Every case below runs over EACH row, so the second
+ * decoder is held to this task's claim bound exactly as the first is.
+ */
+const PERMITTED_DECODES = [
+  {
+    file: 'auth/idTokenNonce.ts',
+    reads: 'nonce',
+    why: 'R7 and L1 require `nonce` validation, and a nonce can only be read by decoding the id_token. It '
+      + 'reads the nonce and no claim besides - no PII, and no verification state (T19, T30, T31).',
+  },
+  {
+    file: 'auth/roles.ts',
+    reads: 'roles',
+    why: 'R27 offers the admin area by role, and the access token\'s `roles` claim is the only client-visible '
+      + 'source (measured, T81 phase 0). Display only; the server authorises every operation again.',
+  },
+] as const;
 
 describe('emailVerifiedClaimIsNotAccountState', () => {
   afterEach(() => {
@@ -332,30 +345,33 @@ describe('emailVerifiedClaimIsNotAccountState', () => {
   // -------------------------------------------------------------------------------------------------------
 
   describe('AC1 the files that decode a token are bounded, and none reads this claim', () => {
-    it('is exactly one file, and it is the nonce reader', async () => {
+    it('is exactly the allowlisted files: the nonce reader, and since task 81 the roles reader', async () => {
       const targets = await productionSources();
       const decoders = [...new Set(hitsOf(targets, new RegExp(TOKEN_DECODE, 'g')).map((hit) => hit.file))];
-      expect(decoders).toEqual([PERMITTED_DECODE.file]);
+      expect(decoders).toEqual(PERMITTED_DECODES.map((row) => row.file));
     });
 
     it('reads NEITHER spelling of the claim, in the one file that decodes', async () => {
       const targets = await productionSources();
-      const decoding = targets.filter((target) => target.path === PERMITTED_DECODE.file);
-      expect(decoding, 'the permitted decoder is missing from the scan').toHaveLength(1);
-      expect(hitsOf(decoding, new RegExp(CLAIM_EITHER_SPELLING, 'g'))).toEqual([]);
-      // And it still reads what its row claims, so the row cannot describe a file that moved on.
-      expect(decoding[0].code).toContain(PERMITTED_DECODE.reads);
+      for (const row of PERMITTED_DECODES) {
+        const decoding = targets.filter((target) => target.path === row.file);
+        expect(decoding, `${row.file}: the permitted decoder is missing from the scan`).toHaveLength(1);
+        expect(hitsOf(decoding, new RegExp(CLAIM_EITHER_SPELLING, 'g')), row.file).toEqual([]);
+        // And it still reads what its row claims, so the row cannot describe a file that moved on.
+        expect(decoding[0].code, row.file).toContain(row.reads);
+      }
     });
 
     it('still DECODES, which is the allowlist row lower bound', async () => {
       // An upper bound alone lets a row outlive the thing it permits: delete the decode and the row keeps
       // granting budget nobody is using, which is how an allowlist stops being evidence (T29's lesson).
       const targets = await productionSources();
-      const decoding = targets.find((target) => target.path === PERMITTED_DECODE.file);
-      expect(decoding).toBeDefined();
-      for (const form of DECODE_FORMS) {
-        expect((decoding as ScanTarget).code, `${PERMITTED_DECODE.file} no longer uses ${form}`)
-          .toContain(form);
+      for (const row of PERMITTED_DECODES) {
+        const decoding = targets.find((target) => target.path === row.file);
+        expect(decoding, row.file).toBeDefined();
+        for (const form of DECODE_FORMS) {
+          expect((decoding as ScanTarget).code, `${row.file} no longer uses ${form}`).toContain(form);
+        }
       }
     });
 

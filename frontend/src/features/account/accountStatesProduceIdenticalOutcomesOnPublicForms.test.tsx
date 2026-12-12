@@ -499,9 +499,14 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
        * legitimate reference, and the fix is to bound the scan and assert the positive half.
        */
       const routes = await readFile(join(srcDir, 'app/routes.tsx'), 'utf8');
+      // TASK 81 promoted the literal to `ADMIN_PATH` and attached `AdminRoute`: an admin AREA, offered to
+      // ADMIN and COMPLIANCE, that shows no account and fetches nothing. So the session half is asserted
+      // through the constant, and L4's carve-out is still inert because of the fetch scan below - which is
+      // the half that changes when `adminGetAccount` lands (task 82).
+      expect(routes, 'the admin path constant is gone or renamed').toMatch(/export const ADMIN_PATH = 'admin';/);
       expect(routes, "the admin path is no longer listed as session-requiring, so it is reachable anonymously")
-        .toMatch(/AUTHENTICATED_ROUTE_PATHS[\s\S]*?'admin'/);
-      expect(routes, 'an admin route now has an element attached, so L4 D-033 is live in the SPA')
+        .toMatch(/AUTHENTICATED_ROUTE_PATHS = \[[^\]]*\bADMIN_PATH\b/);
+      expect(routes, 'an admin route now has an element attached outside the session list')
         .not.toMatch(/path:\s*'admin/);
 
       // AND NOTHING FETCHES ONE. The generated client CAN reach eight `/admin/accounts/...` operations,

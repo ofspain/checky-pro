@@ -111,6 +111,9 @@ const RENDER_SITES = [
   'features/account/VerifyScreen.tsx',
   // TASK 66 - the MFA enrollment screen, and the first render site under a `features/` folder other than
   // `account/`. It is also the first to render a primitive built from COMPUTED geometry rather than copy.
+  // TASK 81 - the admin area's shell, the first under `features/admin/`. Its route element, `AdminRoute`,
+  // renders this screen or a redirect and imports no primitive, so it is not a render site.
+  'features/admin/AdminScreen.tsx',
   // TASK 74 - the API-key screen, the first under `features/api-keys/`.
   'features/api-keys/ApiKeysScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
@@ -379,7 +382,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // fired the key-set pin two steps before this task's plan expected a red suite, exactly as task 48 said.
     // FOURTEEN at task 55, which attached the first authenticated screen.
     // SIXTEEN at task 74, which attached the API-key screen.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(16);
+    // SEVENTEEN at task 81, which attached the admin area's screen.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(17);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -458,7 +462,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // (`ApiKeysScreen.tsx`), and neither file is in the other list.
       // TASK 75 TAKES IT TO 35: one primitive (`KeyText`); `ApiKeysScreen.tsx` was already a render site.
       // TASK 77 TAKES IT TO 39: four primitives; `ApiKeysScreen.tsx` was already a render site.
-      'the union of the two pinned lists is no longer thirty-nine').toBe(39);
+      // TASK 81 TAKES IT TO 40, read from the failing line: one render site (`AdminScreen.tsx`), no primitive.
+      'the union of the two pinned lists is no longer forty').toBe(40);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1451,6 +1456,10 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'apiKeys.scopesLabel',
       'apiKeys.submit',
       'apiKeys.submitting',
+      // TASK 81 - the admin area: the banner's link (shown to ADMIN and COMPLIANCE only) and the screen.
+      'shell.admin',
+      'admin.heading',
+      'admin.explanation',
     ].sort());
   });
 

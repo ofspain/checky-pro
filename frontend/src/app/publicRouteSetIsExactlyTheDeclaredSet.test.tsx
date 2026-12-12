@@ -38,6 +38,7 @@ import {
   ACCOUNT_PATH,
   MFA_PATH,
   API_KEYS_PATH,
+  ADMIN_PATH,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
   PASSWORD_RESET_PATH,
@@ -790,7 +791,9 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // `walk` reads the gate's children in `AUTHENTICATED_ROUTE_PATHS` order, where it is third.
         // GROWN BY TASK 74, the same story a third time: `api-keys` has been declared since task 40 and is
         // fifth in `AUTHENTICATED_ROUTE_PATHS`; `account/sessions`, fourth, still carries no element.
-        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, '*',
+        // GROWN BY TASK 81: `admin`, sixth in the list, carries `AdminRoute` - the admin screen for ADMIN and
+        // COMPLIANCE, a redirect home for everyone else.
+        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

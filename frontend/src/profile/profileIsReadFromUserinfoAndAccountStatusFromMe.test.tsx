@@ -231,6 +231,16 @@ const PERMITTED_TOKEN_READS: ReadonlyArray<{
     claim: 'nonce',
     why: 'R7 nonce validation only. It reads the nonce and no PII and no verification state (T19).',
   },
+  // TASK 81, the second decoder. R27 offers the admin area by role, and the access token's `roles` claim is the
+  // only client-visible source (measured: `/userinfo` returns `{sub}`, the ID token carries none). Roles are
+  // neither PII nor verification state, which is all R20 keeps off a token; the claim scans below still run
+  // over this file, so a forbidden read added beside `roles` fails them.
+  {
+    file: 'auth/roles.ts',
+    forms: DECODE_FORMS,
+    claim: 'roles',
+    why: 'R27 display only: which areas to OFFER. The server authorises every operation again (T81).',
+  },
 ];
 
 function tokenDecodes(): RegExp {
@@ -722,7 +732,7 @@ describe('T30: AC5 no production module reads PII or verification state from a t
      * is decoded, and the decode scan above is what bounds that set to one file.
      */
     const decoding = sources.filter((target) => hitsOf([target], tokenDecodes()).length > 0);
-    expect(decoding.map((target) => target.path)).toEqual(['auth/idTokenNonce.ts']);
+    expect(decoding.map((target) => target.path)).toEqual(['auth/idTokenNonce.ts', 'auth/roles.ts']);
     const claims = hitsOf(decoding, forbiddenClaims());
     expect(claims).toEqual([]);
   });
@@ -733,16 +743,18 @@ describe('T30: AC5 no production module reads PII or verification state from a t
      * decode since deleted leaves budget behind for a decode somebody adds later, and nothing would report
      * it - which is how T29's timer allowlist was built and why it is built the same way here.
      */
-    expect(PERMITTED_TOKEN_READS).toHaveLength(1);
-    const row = PERMITTED_TOKEN_READS[0];
-    const code = strip(await readFile(join(sourceRoot(), row.file), 'utf8'));
-    // Kimi's F1 row named three forms. The code uses five, and a row that under-claims leaves two decode
-    // forms unaccounted for.
-    for (const form of row.forms) expect(code, form).toContain(form);
-    expect(row.forms).toHaveLength(5);
-    // And it reads the claim it says it reads, and no other.
-    expect(code).toContain(row.claim);
-    expect(row.why).not.toBe('');
+    // TWO since task 81 (`auth/roles.ts`); each row is held to the same bound.
+    expect(PERMITTED_TOKEN_READS).toHaveLength(2);
+    for (const row of PERMITTED_TOKEN_READS) {
+      const code = strip(await readFile(join(sourceRoot(), row.file), 'utf8'));
+      // Kimi's F1 row named three forms. The code uses five, and a row that under-claims leaves two decode
+      // forms unaccounted for.
+      for (const form of row.forms) expect(code, `${row.file}: ${form}`).toContain(form);
+      expect(row.forms).toHaveLength(5);
+      // And it reads the claim it says it reads, and no other.
+      expect(code, row.file).toContain(row.claim);
+      expect(row.why).not.toBe('');
+    }
   });
 
   it('CONTROL: removing the row makes the scan report the file it protects', async () => {
@@ -755,6 +767,7 @@ describe('T30: AC5 no production module reads PII or verification state from a t
      * cannot be shown to be load-bearing is indistinguishable from a scan that matches nothing.
      */
     expect(hits.map((hit) => hit.file)).toContain('auth/idTokenNonce.ts');
+    expect(hits.map((hit) => hit.file)).toContain('auth/roles.ts');
     expect(hits.length).toBeGreaterThan(0);
     expect(unpermitted(hits)).toEqual([]);
   });
@@ -1760,15 +1773,17 @@ describe('T31: account status from GET /accounts/me', () => {
       // Re-asserted by T31 rather than assumed from T30, because T31's claim scan is only as sound as this
       // bound. If a second file started decoding tokens, T31's scan would silently stop covering the tree.
       const sources = await productionSources();
+      // TWO since task 81, and the point of this case survives: the set is still BOUNDED and named, and the
+      // case below runs T31's claim scan over both.
       const files = [...new Set(hitsOf(sources, tokenDecodes()).map((hit) => hit.file))];
-      expect(files).toEqual(['auth/idTokenNonce.ts']);
+      expect(files).toEqual(['auth/idTokenNonce.ts', 'auth/roles.ts']);
     });
 
     it('reads neither status nor emailVerified off a decoded token, in the one file that decodes', async () => {
       const sources = await productionSources();
       const decoding = new Set(hitsOf(sources, tokenDecodes()).map((hit) => hit.file));
       const inDecodingFiles = sources.filter((target) => decoding.has(target.path));
-      expect(inDecodingFiles).toHaveLength(1);
+      expect(inDecodingFiles).toHaveLength(2);
       expect(hitsOf(inDecodingFiles, t31ForbiddenClaims())).toEqual([]);
     });
 

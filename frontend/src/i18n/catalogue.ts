@@ -506,5 +506,13 @@ export const en = {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
     // journey are spelled the same way. Not 'Log out' - nothing in this catalogue says 'log'.
     signOut: 'Sign out',
+    // R27 (task 81): shown to ADMIN and COMPLIANCE only. The place's name, as `home.heading` is.
+    admin: 'Admin',
+  },
+  // The admin area (task 81). The line names what is coming without promising a date, as `home.explanation`
+  // does, and does not repeat the heading's word.
+  admin: {
+    heading: 'Administration',
+    explanation: 'Account and role tools will appear here.',
   },
 } as const;

@@ -33,7 +33,7 @@ import { accessToken, clearAccessToken, retainAccessToken } from './accessToken'
 import { RETURN_TARGET_KEY, clearReturnTarget, takeReturnTarget } from './returnTarget';
 import { createI18n } from '../i18n/i18n';
 import { en } from '../i18n/catalogue';
-import { APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, PUBLIC_ROUTE_PATHS,
+import { ADMIN_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, PUBLIC_ROUTE_PATHS,
   SIGNED_OUT_PATH, SIGN_IN_PATH, appRoutes } from '../app/routes';
 // TASK 42's four. `AuthenticatedLayout` is read as a component (the route table's element must BE it) and as
 // source (its import list is its contract); the channel constants are how a SIBLING tab is simulated.
@@ -44,6 +44,18 @@ import { SIGN_OUT_CHANNEL, SIGN_OUT_TYPE } from '../api/crossTabSignOut';
 const SAMPLE_ID = '9f1c2b7a-5d3e-4c8a-9b0f-21e6d4c7a8b3';
 function concrete(path: string): string {
   return path.replaceAll(':id', SAMPLE_ID);
+}
+
+/**
+ * The token a visitor allowed on `path` holds (task 81). Every authenticated path admits any session EXCEPT
+ * `/app/admin`, which R27 keeps from every role but ADMIN and COMPLIANCE: a plain session arriving there is
+ * redirected home, and that is T81's suite's to assert. These loops are about the SESSION gate, so the admin
+ * path gets a session that may see it - a JWT whose payload carries `roles: ["ADMIN"]`, the measured shape.
+ */
+function sessionTokenFor(path: string): string {
+  if (path !== ADMIN_PATH) return 'a-token-this-tab-holds';
+  const payload = btoa(JSON.stringify({ roles: ['ADMIN'] })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return `header.${payload}.signature`;
 }
 
 /** The paths that are NOT parameterised, which is the set `returnTarget.ts`'s allowlist is built from (T24-D5). */
@@ -337,7 +349,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
   describe('T41 AC5 a visitor WITH a session', () => {
     it('is not redirected from any of the eleven (AC5)', async () => {
       for (const path of AUTHENTICATED_ROUTE_PATHS) {
-        retainAccessToken('a-token-this-tab-holds');
+        retainAccessToken(sessionTokenFor(path));
         const { router } = await arrive(`${APP_BASENAME}/${concrete(path)}`);
         expect(router.state.location.pathname, path).toBe(`${APP_BASENAME}/${concrete(path)}`);
         expect(router.state.historyAction, `${path} was refused to a visitor holding a token`).toBe('POP');
@@ -661,13 +673,15 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // each is a later unit's - so the layout is the whole of what a visitor is shown on ten of them, and
       // the difference between "an empty document" and "the application" is this case.
       for (const path of AUTHENTICATED_ROUTE_PATHS) {
-        retainAccessToken('a-token-this-tab-holds');
+        retainAccessToken(sessionTokenFor(path));
         const { container, router } = await arrive(`${APP_BASENAME}/${concrete(path)}`);
 
         expect(router.state.location.pathname, path).toBe(`${APP_BASENAME}/${concrete(path)}`);
         expect(banner(container), `${path} rendered no chrome, so the visitor got an empty document`)
           .not.toBeNull();
-        expect(banner(container)?.textContent, path).toBe(en.shell.signOut);
+        // TASK 81: on `admin` the visitor holds ADMIN (`sessionTokenFor`), so the chrome offers the area too.
+        expect(banner(container)?.textContent, path)
+          .toBe(path === ADMIN_PATH ? `${en.shell.admin}${en.shell.signOut}` : en.shell.signOut);
         release();
       }
     });
@@ -795,6 +809,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       expect(imports.sort(), 'the layout reaches a module its contract does not allow').toEqual([
         '../api/crossTabSignOut', '../auth/RedirectToSignIn', '../auth/endSession', '../auth/signOut',
         './ui', 'react', 'react-i18next', 'react-router',
+        // Task 81: the R27 hook, which reads the token so this file does not (the `accessToken` bar below
+        // still holds), and the route table for `ADMIN_PATH`, read at render inside the component.
+        '../auth/roles', './routes',
       ].sort());
       // PHASE 8 I4. A bare `onClick={endSession}` hands the handler React's `MouseEvent`, which the current
       // signature drops and `tsc` cannot object to - `(hint?: string) => void` is assignable to `() => void`,
@@ -922,10 +939,19 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       const { container } = await arrive(`${APP_BASENAME}/account/sessions`);
 
       // (a) no copy in the component, and the one string it renders is the catalogue's.
+      // NOT INSIDE AN IDENTIFIER (task 81). `shell.admin` is the one-word 'Admin', and a bare substring test
+      // found it inside `showAdmin` and `useCanSeeAdminArea` - names, not copy. The bound below still sees the
+      // word anywhere it could be text: in a literal, in JSX, after a space. The control after the loop proves it.
+      const spelled = (text: string, sentence: string) => new RegExp(
+        `(?<![\\w$])${sentence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`).test(text);
       for (const sentence of Object.values(en).flatMap((group) => Object.values(group))) {
-        expect(code, `the layout spells "${sentence}" instead of taking it from the catalogue`)
-          .not.toContain(sentence);
+        expect(spelled(code, sentence), `the layout spells "${sentence}" instead of taking it from the catalogue`)
+          .toBe(false);
       }
+      expect(spelled("<TextLink to={x}>Admin</TextLink>", en.shell.admin), 'the bound misses JSX text').toBe(true);
+      expect(spelled("label = 'Admin';", en.shell.admin), 'the bound misses a literal').toBe(true);
+      expect(spelled('const showAdmin = useCanSeeAdminArea();', en.shell.admin), 'the bound fires on a name')
+        .toBe(false);
       expect(container.textContent).toBe(en.shell.signOut);
       // (b) no raw key leaked, which is what a missing catalogue entry looks like in the DOM (O3).
       expect(container.textContent, 'a raw catalogue key reached the DOM').not.toMatch(/shell\./);
@@ -994,11 +1020,11 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // T68 RAISED THE PRIMITIVE AND UNION NUMBERS AND LEFT THE RENDER-SITE ONE ALONE, which is the shape
       // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
       // has been a render site since T66, so the union moves by exactly one.
-      expect(only, 'the render-site count no longer says sixteen')
-        .toContain("'the render-site list changed size without the brief changing').toHaveLength(16)");
+      expect(only, 'the render-site count no longer says seventeen')
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(17)");
       expect(only, 'the primitive count no longer says twenty-three')
         .toContain("'the primitive list changed size without the brief changing').toHaveLength(23)");
-      expect(only, 'the union pin no longer says thirty-nine').toContain("'the union of the two pinned lists is no longer thirty-nine').toBe(39)");
+      expect(only, 'the union pin no longer says forty').toContain("'the union of the two pinned lists is no longer forty').toBe(40)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

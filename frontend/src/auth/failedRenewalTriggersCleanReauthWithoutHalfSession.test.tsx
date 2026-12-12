@@ -9,7 +9,7 @@ import { createI18n } from '../i18n/i18n';
 import { createAuthApi } from '../api/client';
 import { SiblingRenewalFailedError } from '../api/crossTabRenewal';
 import { createSessionBoundary, type SessionTokens } from '../api/sessionBoundary';
-import { ACCOUNT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, MFA_PATH, API_KEYS_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
+import { ACCOUNT_PATH, ADMIN_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, MFA_PATH, API_KEYS_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
 import { en } from '../i18n/catalogue';
 import { accessToken, clearAccessToken, retainAccessToken } from './accessToken';
 import { createRenewalFailureHandler, inAppPath } from './cleanReauth';
@@ -553,7 +553,8 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       // GROWN BY TASK 66: `account/mfa` carries a screen now, so the renewal guard must cover a third
       // authenticated route. That is what this pin's own message asks whoever attaches one to show.
       // GROWN BY TASK 74: `api-keys` carries a screen, and the loop below shows the guard covers it too.
-      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH]);
+      // GROWN BY TASK 81: `admin` carries its role guard, which sits INSIDE this one - the loop below.
+      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH]);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
 
@@ -572,7 +573,7 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       });
       expect(guards, 'the pathless guard route is gone, so nothing below is behind anything').toHaveLength(1);
       const behindGuard = walk(guards[0]?.children ?? []).map((route) => route.path);
-      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH]) {
+      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH]) {
         expect(behindGuard, `${path} carries a screen and is NOT behind the guard - R22 is broken`)
           .toContain(path);
       }

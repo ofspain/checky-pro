@@ -411,6 +411,29 @@ function accountStateGates(): RegExp {
   return new RegExp(ACCOUNT_STATE_GATE, 'g');
 }
 
+/**
+ * THE ONE PERMITTED ROLE GATE (task 81). R27 requires the SPA to offer the admin area to ADMIN and COMPLIANCE
+ * only, and `auth/roles.ts` is where that is decided. It is not a gate on a failed sign-in, which is what this
+ * scan exists for: it runs behind the session, over the access token's `roles`, and decides only what to
+ * OFFER. Exact file, exact hit, exact count, so a second role comparison anywhere - including a second one in
+ * this file - is still reported. The case beside the scan holds the lower bound: the hit is really there.
+ */
+const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: number }> = [
+  { file: 'auth/roles.ts', hit: ".includes('admin", count: 1 },
+];
+
+/** Real-tree gate hits that no `PERMITTED_ROLE_GATES` row accounts for. */
+function unpermittedGates(hits: ReadonlyArray<{ file: string; hit: string }>) {
+  const budget = new Map(PERMITTED_ROLE_GATES.map((row) => [`${row.file}\u0000${row.hit}`, row.count]));
+  return hits.filter((hit) => {
+    const key = `${hit.file}\u0000${hit.hit.toLowerCase()}`;
+    const left = budget.get(key) ?? 0;
+    if (left === 0) return true;
+    budget.set(key, left - 1);
+    return false;
+  });
+}
+
 function namesForbiddenState(text: string, scoped = true): boolean {
   return forbiddenStateCopy(scoped).test(text);
 }
@@ -1901,9 +1924,22 @@ describe('AC8: no user-facing string names an account state', () => {
 // ---------------------------------------------------------------------------------------------------------
 
 describe('AC9: nothing gates a failed sign-in on an account state or a role', () => {
+  it('CONTROL (task 81): the permitted role gate is really there, so its row is not spare budget', async () => {
+    const targets = await productionSources();
+    const hits = hitsOf(targets, accountStateGates());
+    for (const row of PERMITTED_ROLE_GATES) {
+      const found = hits.filter((hit) => hit.file === row.file && hit.hit.toLowerCase() === row.hit);
+      expect(found, `${row.file}: the permitted gate is gone, so its row grants budget nobody uses`)
+        .toHaveLength(row.count);
+    }
+    expect(unpermittedGates(hits)).toEqual([]);
+    // And the filter can still fail: the same hit in another file is reported.
+    expect(unpermittedGates([{ file: 'auth/Other.tsx', hit: ".includes('ADMIN" }])).toHaveLength(1);
+  });
+
   it('finds no account-state-shaped or role-shaped comparison in production source', async () => {
     const targets = await productionSources();
-    expect(hitsOf(targets, accountStateGates())).toEqual([]);
+    expect(unpermittedGates(hitsOf(targets, accountStateGates()))).toEqual([]);
   });
 
   it('CONTROL: the scan flags a gate on each of the five states', () => {
@@ -1978,7 +2014,7 @@ describe('AC9: nothing gates a failed sign-in on an account state or a role', ()
     // And the real tree agrees: those three comparisons are PRESENT and the scan is silent on all of them.
     const targets = await productionSources();
     expect(hitsOf(targets, /(?:\.state|\.status)\s*[=!]==/g).length).toBeGreaterThanOrEqual(3);
-    expect(hitsOf(targets, accountStateGates())).toEqual([]);
+    expect(unpermittedGates(hitsOf(targets, accountStateGates()))).toEqual([]);
   });
 
   it('CONTROL: the role variants Kimi I6 listed were ALREADY caught, and the suggested fix was refused', () => {
@@ -2019,7 +2055,7 @@ describe('AC9: nothing gates a failed sign-in on an account state or a role', ()
     );
     expect(bareState.length).toBeGreaterThanOrEqual(3);
     expect(bareState).toContain('auth/CallbackScreen.tsx');
-    expect(hitsOf(targets, accountStateGates())).toEqual([]);
+    expect(unpermittedGates(hitsOf(targets, accountStateGates()))).toEqual([]);
   });
 });
 

@@ -4,8 +4,10 @@ import { Outlet } from 'react-router';
 import { listenForSignOut } from '../api/crossTabSignOut';
 import { endSession } from '../auth/endSession';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
+import { useCanSeeAdminArea } from '../auth/roles';
 import { signOut } from '../auth/signOut';
-import { ActionButton, Banner } from './ui';
+import { ADMIN_PATH } from './routes';
+import { ActionButton, Banner, TextLink } from './ui';
 
 /**
  * The authenticated layout — task 42, and R28's positive clause: *"a session renders the shell and the
@@ -63,6 +65,9 @@ export function AuthenticatedLayout(): ReactElement {
   // again in place - would arrive with the latch still set and redirect straight back out. Whoever builds
   // that clears it here; today there is no such path, and a reset with no caller is a reset nothing holds.
   const [siblingSignedOut, setSiblingSignedOut] = useState(false);
+  // R27 (task 81): a hook, not a read here. This file may not reach the token (T41's AC13), and the hook
+  // subscribes to the location, which this pathless layout otherwise never re-renders on.
+  const showAdmin = useCanSeeAdminArea();
 
   useEffect(() => {
     // `signOut()` is called before the flag is set, which is the conventional order - clear the local state,
@@ -87,6 +92,7 @@ export function AuthenticatedLayout(): ReactElement {
   return (
     <>
       <Banner>
+        {showAdmin ? <TextLink to={`/${ADMIN_PATH}`}>{t('shell.admin')}</TextLink> : null}
         <ActionButton onClick={() => endSession()}>{t('shell.signOut')}</ActionButton>
       </Banner>
       <Outlet />

@@ -39,7 +39,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { AUTHENTICATED_ROUTE_PATHS, HOME_PATH } from '../app/routes';
+import { ADMIN_PATH, AUTHENTICATED_ROUTE_PATHS, HOME_PATH } from '../app/routes';
 import { createI18n } from '../i18n/i18n';
 import { AUTHORIZE_STORAGE_KEYS, buildAuthorizeRequest } from './authorizeRequest';
 import {
@@ -317,10 +317,13 @@ function deferredAnswer(response: () => Response): { answer: () => Promise<Respo
 }
 
 /** Signs a visitor in, all the way, and reports where the callback left them. */
-async function signInAndLand(options: { url?: (state: string) => string } = {}): Promise<Arrival> {
+async function signInAndLand(
+  options: { url?: (state: string) => string; accessToken?: string } = {},
+): Promise<Arrival> {
   const started = await startSignIn();
   const url = options.url ?? ((state: string) => `/callback?code=THE-CODE&state=${state}`);
-  return arriveAt(url(started.state), () => jsonResponse(tokensFor(started.nonce)));
+  const overrides = options.accessToken === undefined ? {} : { access_token: options.accessToken };
+  return arriveAt(url(started.state), () => jsonResponse(tokensFor(started.nonce, overrides)));
 }
 
 /**
@@ -539,11 +542,15 @@ describe('returnTargetOutsideAllowlistFallsBackToHome', () => {
      */
     it.each(EXPECTED_ALLOWLIST)('honours %s, the whole way through a sign-in', async (target) => {
       remember(target);
+      // TASK 81. `/admin` is honoured as a target for everyone, and then R27 sends anyone but ADMIN and
+      // COMPLIANCE home - that second step is T81's suite's. This case is about the FIRST, so the visitor
+      // signing in to `/admin` is one who may see it: an access token whose `roles` is `["ADMIN"]`.
+      const issued = target === `/${ADMIN_PATH}` ? tokenWith({ roles: ['ADMIN'] }) : ACCESS_TOKEN;
 
-      const arrival = await signInAndLand();
+      const arrival = await signInAndLand({ accessToken: issued });
 
       expect(arrival.router.state.location.pathname).toBe(`/app${target}`);
-      expect(arrival.holder.accessToken.current()).toBe(ACCESS_TOKEN);
+      expect(arrival.holder.accessToken.current()).toBe(issued);
       expect(storedKeys(), 'and the target did not outlive the navigation').not.toContain(RETURN_TARGET_KEY);
     });
 

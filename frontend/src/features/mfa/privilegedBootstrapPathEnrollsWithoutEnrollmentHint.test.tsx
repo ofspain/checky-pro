@@ -57,6 +57,7 @@ import {
   APP_BASENAME, appRoutes, AUTHENTICATED_ROUTE_PATHS, HOME_PATH, MFA_PATH, PUBLIC_ROUTE_PATHS,
 } from '../../app/routes';
 import { retainAccessToken } from '../../auth/accessToken';
+import { canSeeAdminArea } from '../../auth/roles';
 import { resetTabSessionBoundary } from '../../auth/tabSession';
 import { en } from '../../i18n/catalogue';
 import { createI18n } from '../../i18n/i18n';
@@ -71,6 +72,9 @@ const SCREEN = 'features/mfa/MfaEnrollmentScreen.tsx';
 const ROUTES = 'app/routes.tsx';
 const T70_SUITE = 'features/mfa/recoveryCodesRequireAcknowledgement.test.tsx';
 const ROOTS = [SCREEN, 'auth/RequireSession.tsx', 'app/AuthenticatedLayout.tsx', 'app/HomeScreen.tsx'];
+const LAYOUT = 'app/AuthenticatedLayout.tsx';
+/** R27's role read (task 81): on the path through the layout, and held by its own case in AC2. */
+const ROLES_MODULE = 'auth/roles.ts';
 
 /** Opaque, as the SPA treats it, and with no `.` - so nothing on the path could split it into claims. */
 const TOKEN = 'a-token-this-tab-holds';
@@ -445,9 +449,36 @@ describe('privilegedBootstrapPathEnrollsWithoutEnrollmentHint', () => {
     it('finds no role read, factor read or token decode in any module on the path (cites T28 AC7)', async () => {
       const graph = await pathGraph();
       for (const [file, code] of graph) {
-        expect(roleOrFactorFindings(code), `${file}: on the bootstrap path, something now distinguishes a `
+        // TASK 81: the one exempt edge, held by the case below. The layout imports R27's hook by the module's
+        // name, `'../auth/roles'`, and the module itself decodes the token for `roles`. Neither is exempt
+        // from anything else: only that one specifier is blanked, and only in the layout.
+        if (file === ROLES_MODULE) continue;
+        const scanned = file === LAYOUT ? code.replace(`'../auth/roles'`, "''") : code;
+        expect(roleOrFactorFindings(scanned), `${file}: on the bootstrap path, something now distinguishes a `
           + 'USER from a MERCHANT, which L5 says the wizard must not').toEqual([]);
       }
+    });
+
+    it('the one role read on the path (task 81, R27) cannot tell a USER from a MERCHANT', async () => {
+      /*
+       * L5 says the wizard must not distinguish a USER from a MERCHANT. Task 81 put a role read in the
+       * authenticated layout, which every screen on this path renders inside: the admin area is offered to
+       * ADMIN and COMPLIANCE, and to nobody else. That is a read of `roles`, and the case above exempts it,
+       * so THIS is what keeps L5 true: the read is reached, it names neither role L5 is about, and it answers
+       * the same for a USER, a MERCHANT and an account with no roles at all.
+       */
+      const graph = await pathGraph();
+      expect([...graph.keys()], 'the exemption above names a module that is not on the path').toContain(ROLES_MODULE);
+      const code = stripComments(graph.get(ROLES_MODULE)!);
+      expect(code, 'the role module now names MERCHANT, so it could tell one apart').not.toMatch(/MERCHANT/);
+      expect(code, 'the role module now names USER, so it could tell one apart').not.toMatch(/\bUSER\b/);
+      for (const roles of [[], ['USER'], ['MERCHANT'], ['USER', 'MERCHANT']]) {
+        expect(canSeeAdminArea(roles), JSON.stringify(roles)).toBe(false);
+      }
+      // And the layout reaches it through the hook alone, not the token or the decoder.
+      const layout = stripComments(graph.get(LAYOUT)!);
+      expect([...layout.matchAll(/import \{([^}]*)\} from '\.\.\/auth\/roles'/g)].map((m) => m[1]!.trim()))
+        .toEqual(['useCanSeeAdminArea']);
     });
   });
 

@@ -1,0 +1,61 @@
+import { useLocation } from 'react-router';
+import { accessToken } from './accessToken';
+
+/**
+ * The signed-in visitor's roles, for deciding what to OFFER (R27, task 81). Never for deciding what is ALLOWED.
+ *
+ * **THE ONLY CLIENT-VISIBLE SOURCE.** Measured 2026-12-12 against the running stack: the access token's `roles`
+ * claim is `["ADMIN"]`, `["COMPLIANCE"]`, `["MERCHANT"]`, or `[]` for a plain user (USER is implicit and never
+ * listed). `/userinfo` returns `{sub}` only, the ID token carries no roles, and `AccountResponse` has no such
+ * field. The claim is a contract claim (`contracts/api/token-claims.md:25`), which `design.md:182` lets the SPA
+ * depend on, and it is neither PII nor verification state, which is all R20 keeps off the token.
+ *
+ * **DISPLAY-ONLY, SO NO SIGNATURE CHECK.** The SPA holds no key to check one with, and does not need to: every
+ * admin operation is authorised by the server again (measured: ADMIN 200, COMPLIANCE and MERCHANT 403 on
+ * `GET /admin/roles`). A forged token buys a link to screens whose every call fails.
+ *
+ * **READ PER CALL, NEVER HELD.** `accessToken.ts` asks that the token be copied nowhere, and roles derived from
+ * it are a copy in all but name: a renewal re-resolves them (`token-claims.md:48`), and a cached set would keep
+ * offering the area to someone who has lost it. Nothing here is stored, logged or kept at module scope.
+ *
+ * The second module in the tree that decodes a token. The first is `idTokenNonce.ts` (the nonce); the bound on
+ * that set lives in `emailVerifiedClaimIsNotAccountState.test.ts`, which names both and what each reads.
+ */
+export function currentRoles(): readonly string[] {
+  const token = accessToken.current();
+  if (!token) return [];
+  const segments = token.split('.');
+  if (segments.length !== 3) return [];
+  try {
+    const base64 = segments[1].replace(/-/g, '+').replace(/_/g, '/');
+    const binary = globalThis.atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '='));
+    // Through TextDecoder, as `idTokenNonce.ts` does: atob yields one char per byte, so a payload holding any
+    // non-ASCII claim would otherwise reach JSON.parse as mojibake.
+    const payload: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0))));
+    if (typeof payload !== 'object' || payload === null) return [];
+    const { roles } = payload as { roles?: unknown };
+    if (!Array.isArray(roles)) return [];
+    return roles.filter((entry): entry is string => typeof entry === 'string');
+  } catch {
+    return [];
+  }
+}
+
+/** R27's two roles, exactly as the claim spells them. Case matters: `admin` is not a role this service issues. */
+export function canSeeAdminArea(roles: readonly string[]): boolean {
+  return roles.includes('ADMIN') || roles.includes('COMPLIANCE');
+}
+
+/**
+ * Whether to offer the admin area, re-read on EVERY navigation.
+ *
+ * **`useLocation()` IS THE POINT, NOT AN UNUSED READ.** The token changes without a render (a sibling tab's
+ * renewal is a plain assignment), and the authenticated layout is pathless, so a router change alone does not
+ * re-render it either: measured, zero renders across a navigation (T81 phase 4 §0). Subscribing to the location
+ * makes the caller re-render, and so re-read, whenever the visitor moves. Between navigations the answer can be
+ * one renewal old; T81 D6 records that, and the server refuses what a stale link would offer.
+ */
+export function useCanSeeAdminArea(): boolean {
+  useLocation();
+  return canSeeAdminArea(currentRoles());
+}

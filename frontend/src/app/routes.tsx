@@ -15,6 +15,7 @@ import { RequireSession } from '../auth/RequireSession';
 import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
 import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
+import { AdminRoute } from '../features/admin/AdminRoute';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
@@ -123,6 +124,10 @@ export const MFA_PATH = 'account/mfa';
  *  since task 40, for the reason MFA_PATH was: the screen is now routed, so the path has a second reader. */
 export const API_KEYS_PATH = 'api-keys';
 
+/** The admin area (R27, task 81). Promoted from the literal this list has carried since task 40: the banner's
+ *  link is a second reader. */
+export const ADMIN_PATH = 'admin';
+
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
   HOME_PATH,
@@ -130,7 +135,7 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   'account/sessions',
   MFA_PATH,
   API_KEYS_PATH,
-  'admin',
+  ADMIN_PATH,
   'invoices',
   'invoices/:id',
   'payments',
@@ -219,6 +224,7 @@ export const appRoutes: RouteObject[] = [
               if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };
               // TASK 74 - the FOURTH authenticated element, on a path listed since task 40.
               if (path === API_KEYS_PATH) return { path, element: <ApiKeysScreen /> };
+              if (path === ADMIN_PATH) return { path, element: <AdminRoute /> };
               return { path };
             }),
           },
