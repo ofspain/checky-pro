@@ -57,7 +57,7 @@ import { createI18n } from '../i18n/i18n';
 import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
-  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, PasswordField, Screen,
+  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, PasswordField, Screen, TextField,
   StatusRegion, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
@@ -110,6 +110,8 @@ const RENDER_SITES = [
   'features/account/VerifyScreen.tsx',
   // TASK 66 - the MFA enrollment screen, and the first render site under a `features/` folder other than
   // `account/`. It is also the first to render a primitive built from COMPUTED geometry rather than copy.
+  // TASK 74 - the API-key screen, the first under `features/api-keys/`.
+  'features/api-keys/ApiKeysScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
   // declared, for a whole task before anything rendered on it. It is also the second file in the bundle to
@@ -181,6 +183,10 @@ const PRIMITIVES = [
   'SubmitButton',
   'Surface',
   'Text',
+  // TASK 74 - the first free-text field, for an API key's name. A file of its own rather than a `type` prop
+  // on `EmailField`, for the reason TASK 43 gave for that pair: the type is the contract. It sorts here
+  // because 'Text' < 'TextField' < 'TextLink' ('F' before 'L').
+  'TextField',
   'TextLink',
   // TASK 67 - the second primitive this one screen has needed, and the first that is an item from the list
   // of seven `index.ts` names. R11's second clause requires a live code to confirm the enrollment T66
@@ -223,6 +229,8 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   [DELEGATES_ITS_ELEMENT]: 0,
   'app/ui/EmailField.tsx': 2,
   'app/ui/PasswordField.tsx': 2,
+  // TASK 74 - a labelled control, a label and an input, for the field pair's reason.
+  'app/ui/TextField.tsx': 2,
   // TASK 66 - the FOURTH row, and the deliberate edit this table's size pin exists to force. A QR symbol
   // is an <svg> plus the <path> that draws it, for the same structural reason the field pair is two: an SVG
   // canvas cannot draw without a child shape, just as a control's label is part of the control.
@@ -354,10 +362,12 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 50 moved it to eleven, and the four lines above went on being right: the catalogue step alone
     // fired the key-set pin two steps before this task's plan expected a red suite, exactly as task 48 said.
     // FOURTEEN at task 55, which attached the first authenticated screen.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(15);
+    // SIXTEEN at task 74, which attached the API-key screen.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(16);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(17);
+    // EIGHTEEN at task 74, which added `TextField` for an API key's name.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(18);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -386,8 +396,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 67 raises it to 14 with `TotpCodeField`, which bears its own `<label>` and `<input>`.
     // TASK 68 raises it to 15 with `RecoveryCodeList`, which bears a `<ul>` and an `<li>`.
     // TASK 70 raises it to 16 with `Checkbox`, which bears a `<label>` and the `<input>` it wraps.
+    // TASK 74 raises it to 17 with `TextField`, which bears a `<label>` and an `<input>`.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(16);
+      .toHaveLength(17);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -423,7 +434,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // 32 while refusing to write it until this line printed it. One new primitive, one more file in the
     // union, and `RENDER_SITES` unchanged: `MfaEnrollmentScreen.tsx` has been a render site since T66.
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
-      'the union of the two pinned lists is no longer thirty-two').toBe(32);
+      // TASK 74 TAKES IT TO 34, read from the failing line: one primitive (`TextField`) and one render site
+      // (`ApiKeysScreen.tsx`), and neither file is in the other list.
+      'the union of the two pinned lists is no longer thirty-four').toBe(34);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -537,7 +550,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // nothing while reading as though it excused something.
     expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS).sort(), 'the exception table names a file that is not a primitive')
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(7);
+    // EIGHT at task 74: `TextField` is a label and an input.
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(8);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
@@ -552,7 +566,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // of this loop would have left a hardcoded list reading as though it covered every labelled control,
     // which is the defect `I3`/`F3` recorded against the loop below this one.
     for (const field of ['app/ui/Checkbox.tsx', 'app/ui/EmailField.tsx', 'app/ui/PasswordField.tsx',
-      'app/ui/TotpCodeField.tsx']) {
+      'app/ui/TextField.tsx', 'app/ui/TotpCodeField.tsx']) {
       const tags = lowercaseJsxTags(await read(field));
       expect([...new Set(tags)].sort(), `${field} is excused two elements but they are not a label and a control`)
         .toEqual(['input', 'label']);
@@ -779,6 +793,7 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
   // empty row says so rather than inventing a token for it to own.
   EmailField: ['text-step-0', 'text-text', 'bg-surface'],
   PasswordField: ['text-step-0', 'text-text', 'bg-surface'],
+  TextField: ['text-step-0', 'text-text', 'bg-surface'],
   TotpCodeField: ['text-step-0', 'text-text', 'bg-surface'],
   SubmitButton: ['bg-accent', 'text-text-inverse', 'text-step-0'],
   Form: [],
@@ -803,7 +818,7 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
  * It is NOT pinned against `PRIMITIVES` even so, because most primitives are not focusable and a derived
  * list would have to carry an exception table larger than this list. The guard is the case below it.
  */
-const FOCUSABLE = ['ActionButton', 'Checkbox', 'EmailField', 'FocusHolder', 'PasswordField', 'TotpCodeField',
+const FOCUSABLE = ['ActionButton', 'Checkbox', 'EmailField', 'FocusHolder', 'PasswordField', 'TextField', 'TotpCodeField',
   'SubmitButton', 'TextLink'] as const;
 
 /**
@@ -1021,6 +1036,12 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
             value=""
             onChange={() => undefined}
           />
+          <TextField
+            ref={refs.TextField as React.Ref<HTMLInputElement>}
+            label="text"
+            value=""
+            onChange={() => undefined}
+          />
           {/* TASK 67. Inside the same `<Form>` as its siblings, because that is where a field lives and
               because the ref claim is about the `<input>`, not about the wrapper. */}
           <TotpCodeField
@@ -1084,6 +1105,7 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       EmailField: 'INPUT',
       Form: 'FORM',
       PasswordField: 'INPUT',
+      TextField: 'INPUT',
       TotpCodeField: 'INPUT',
       SubmitButton: 'BUTTON',
     };
@@ -1348,6 +1370,16 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'passwordResetRequest.submit',
       'passwordResetRequest.submitting',
       'passwordResetRequest.unsent',
+      // TASK 74 - the API-key screen (R24). Nine keys; the requirement copy and its link are the two R24 names.
+      'apiKeys.failureMessage',
+      'apiKeys.heading',
+      'apiKeys.nameLabel',
+      'apiKeys.nameRequired',
+      'apiKeys.nameTooLong',
+      'apiKeys.requirementAction',
+      'apiKeys.requirementMessage',
+      'apiKeys.submit',
+      'apiKeys.submitting',
     ].sort());
   });
 

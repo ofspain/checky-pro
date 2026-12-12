@@ -249,6 +249,13 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
       + 'modules from a boolean grid implements no factor of any kind.',
   },
   {
+    file: 'features/api-keys/ApiKeysScreen.tsx',
+    hit: 'mfa',
+    count: 2,
+    why: 'task 74: the import of MFA_PATH and the link built from it. R24 requires the refusal to direct the '
+      + 'visitor to enrollment, and that link is the direction. Names a route, conducts no factor.',
+  },
+  {
     file: 'features/mfa/MfaEnrollmentScreen.tsx',
     hit: 'mfa',
     // TASK 67 raised this from 8 to 22 by adding the confirm step: five more catalogue keys, a second
@@ -521,6 +528,14 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
     count: 1,
     why: "`type=\"password\"` set INSIDE the primitive (rule 2), so no consumer can ask for it and no other "
       + 'file in the bundle spells it. R1: the registration form submits a password to `POST /accounts`.',
+  },
+  {
+    file: 'features/api-keys/ApiKeysScreen.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 74. A `<Form>` behind the session gate that collects one free-text NAME for an API key, '
+      + 'sent to `POST /api-keys` with a bearer. No password and no code field: the scan has nothing '
+      + 'else to find here, and the row exists only because every `<Form>` render site is named.',
   },
   {
     file: 'features/account/ChangePasswordScreen.tsx',
@@ -1207,7 +1222,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // SEVEN at task 55, which added the first row behind the session gate.
     // NINE at task 67: the eighth `<Form>` site, and the first one-time-code row this table has ever
     // carried - the row the case below was written to make a visible edit rather than a quiet one.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(9);
+    // TEN at task 74: the API-key screen's `<Form>`, which collects a key name and no credential.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(10);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {
@@ -1824,6 +1840,8 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.regenerateCodeRejectedMessage', why: 'task 72: the 401, measured as `mfa-invalid-code`. Separate from the password line because the server distinguishes them.' },
     { key: 'mfa.regenerateNotEnrolledMessage', why: 'task 72: the 404, measured as `mfa-not-enrolled` and only when the password was RIGHT. NOT "try again" - there is no enrollment to mint codes against, so trying again can never work. It says what is true and what to do instead.' },
     { key: 'mfa.regenerateFailureMessage', why: 'task 72: the unknown arm. Reports the one thing certainly true: the codes the visitor has now still work.' },
+    { key: 'apiKeys.requirementMessage', why: 'task 74: R24\'s fixed copy for the 403. It states what an API key REQUIRES, never why this visitor was refused: measured, the same 403 answers a USER with two-factor, a USER without it and a MERCHANT without it. Behind the session gate; the sign-in surface is untouched.' },
+    { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". It names the destination, the MFA wizard, and conducts no login.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

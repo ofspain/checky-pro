@@ -317,6 +317,8 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'mfa.regenerateCodeRejectedMessage', why: 'task 72: the 401, measured as `mfa-invalid-code`.' },
   { key: 'mfa.regenerateNotEnrolledMessage', why: 'task 72: the 404, measured as `mfa-not-enrolled` and only when the password was RIGHT. Not "try again": there is no enrollment to mint codes against, so trying again can never work.' },
   { key: 'mfa.regenerateFailureMessage', why: 'task 72: the unknown arm. Reports the one thing certainly true: the codes the visitor has now still work.' },
+  { key: 'apiKeys.requirementMessage', why: 'task 74: R24\'s fixed copy for a refused API-key creation. States what a key REQUIRES, never the cause: the same 403 answers a USER with two-factor, a USER without it and a MERCHANT without it (measured). On an authenticated screen, so R10\'s sign-in rule does not reach it.' },
+  { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". Names the destination only.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {
@@ -1257,12 +1259,26 @@ describe('AC5: no production module names enrollment', () => {
       // `mfa.regenerateNotEnrolledMessage`, which names the phrase for the opposite purpose to the other
       // six: they say the protection is being removed or is still required, and this one says it was
       // never switched on, which is why "try again" would have been advice that can never work.
-      count: 7,
+      // EIGHT SINCE TASK 74: `apiKeys.requirementMessage`, R24's copy for a refused API-key creation. Its
+      // link, "Set up two-factor authentication", is counted by the `set up two` row below instead, because
+      // the scan's alternation consumes that phrase first. MEASURED as a budget, which is what this table
+      // is: 7 fails and 8 passes. A budget passes when set too HIGH, so a guessed 9 would have left room for
+      // one more unexplained string - which is the first number this row was given, and was wrong.
+      count: 8,
       why: "task 71's disable flow (R12), behind the session gate: the action, its in-flight line, the "
         + 'success message and all three rejection lines. Task 72 adds the `not-enrolled` line (R13). The '
         + 'only place in this application where the words appear, and they appear in order to stop '
         + 'requiring the thing they name - or, in the rejection lines, to say it is still required, or '
         + 'was never required at all.',
+    },
+    {
+      file: 'i18n/catalogue.ts',
+      hit: 'set up two',
+      count: 1,
+      why: 'task 74: `apiKeys.requirementAction`, "Set up two-factor authentication", the link R24 requires '
+        + 'when API-key creation is refused. On the authenticated API-key screen, never on the sign-in '
+        + 'surface this suite protects: there the hint would leak which accounts are privileged, and here '
+        + 'the visitor is already signed in and R24 asks for the direction.',
     },
     {
       file: 'i18n/catalogue.ts',

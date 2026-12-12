@@ -77,5 +77,6 @@ export { StatusRegion } from './StatusRegion';
 export { SubmitButton } from './SubmitButton';
 export { Surface } from './Surface';
 export { Text } from './Text';
+export { TextField } from './TextField';
 export { TextLink } from './TextLink';
 export { TotpCodeField } from './TotpCodeField';

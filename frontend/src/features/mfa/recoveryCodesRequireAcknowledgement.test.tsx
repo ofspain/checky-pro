@@ -1157,7 +1157,10 @@ describe('recoveryCodesRequireAcknowledgement', () => {
        * account destined for MERCHANT or ADMIN, and that the SIGN-IN surface shows no enrollment hint,
        * which `sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy` already scans.
        *
-       * T74 reads whether MFA is confirmed, from an API-key screen, and owns no endpoint here.
+       * T74 owns no endpoint here either, and it does NOT read whether MFA is confirmed, which is what this
+       * line said until T74 measured it: nothing in `auth.yaml` reads MFA status, and `POST /api-keys`
+       * answers one 403 for "no confirmed MFA" and "not a MERCHANT" alike. T74's API-key screen links to this
+       * screen's route when that 403 arrives, and adds no word to it.
        *
        * A table that forbids words a later task owns ON THIS SCREEN is therefore correctly empty - and
        * if either verification name changes, this is where it shows.

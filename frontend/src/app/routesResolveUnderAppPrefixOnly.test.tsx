@@ -69,6 +69,9 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // `AUTHENTICATED_ROUTE_PATHS`, where it has sat since task 40 with no element on it. Same story as the
   // line above: the path was declared long before anything rendered there.
   'account/mfa',
+  // TASK 74 - the API-key screen, the FOURTH authenticated screen. `api-keys` is the fifth entry in
+  // `AUTHENTICATED_ROUTE_PATHS`; `account/sessions`, between it and `account/mfa`, still has no element.
+  'api-keys',
 ] as const;
 
 /**

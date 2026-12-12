@@ -431,6 +431,26 @@ export const en = {
     regenerateFailureMessage: 'Your recovery codes could not be replaced. The codes you have now still '
       + 'work.',
   },
+  // TASK 74 (R24). THE REQUIREMENT COPY STATES WHAT AN API KEY NEEDS, NEVER WHY THIS VISITOR WAS REFUSED.
+  // Measured 2026-12-12: the server answers the SAME 403 `api-key-not-authorized` to a USER with two-factor,
+  // a USER without it, and a MERCHANT whose two-factor was turned off. Nothing tells the SPA which, so a
+  // sentence naming a cause ("turn on two-factor first") would be false for at least one of them. This one
+  // is true for all three. R24 asks for copy "directing the user to enrollment": that is the link.
+  apiKeys: {
+    heading: 'API keys',
+    nameLabel: 'Key name',
+    submit: 'Create API key',
+    submitting: 'Creating API key…',
+    nameRequired: 'Enter a name for the key.',
+    // 100 is the contract's `maxLength`, and the server counts it the way `String.length` does (measured:
+    // sixty two-unit emoji are refused). The screen counts the same way, so this line and the server agree.
+    nameTooLong: 'Use a name of 100 characters or fewer.',
+    requirementMessage: 'API keys are available to merchant accounts with two-factor authentication turned on.',
+    requirementAction: 'Set up two-factor authentication',
+    // No "try again": a suspended account (409) cannot succeed by retrying, and nothing here can tell it
+    // from a transient failure without reading a server string, which may carry an account identifier.
+    failureMessage: 'The API key could not be created.',
+  },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same
     // journey are spelled the same way. Not 'Log out' - nothing in this catalogue says 'log'.
