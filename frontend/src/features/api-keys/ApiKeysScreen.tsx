@@ -60,6 +60,21 @@ function keyFrom(body: unknown): string {
   return typeof key === 'string' ? key : '';
 }
 
+/**
+ * TASK 78 (R25, *"SHALL never display secret material"*). A key is `<prefix>.<secret>`, and `prefix` is MEASURED to
+ * be exactly the text before the `.` (T77 Phase 0 §2). The contract calls `prefix` *"never the credential itself"*,
+ * so a well-formed one holds no `.` and passes through unchanged. If a backend regression ever sent the whole
+ * credential in `prefix`, this shows only the handle: a visibly short prefix is a fixable bug, a live credential on
+ * a page re-shown every visit is not (frozen D1).
+ *
+ * THIS IS THE ONLY GUARD, AND ONLY BEHAVIOUR ENFORCES IT: the source scan de-duplicates the fields it finds, so a
+ * second, unguarded `key.prefix` render would pass it (T78 frozen §1 item 5).
+ */
+function prefixForDisplay(prefix: string): string {
+  const dot = prefix.indexOf('.');
+  return dot === -1 ? prefix : prefix.slice(0, dot);
+}
+
 export function ApiKeysScreen() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -253,7 +268,7 @@ export function ApiKeysScreen() {
           {keys.map((key) => (
             <FieldList key={key.keyUuid}>
               <FieldListItem label={t('apiKeys.nameLabel')}>{key.name}</FieldListItem>
-              <FieldListItem label={t('apiKeys.prefixLabel')}>{key.prefix}</FieldListItem>
+              <FieldListItem label={t('apiKeys.prefixLabel')}>{prefixForDisplay(key.prefix)}</FieldListItem>
               <FieldListItem label={t('apiKeys.scopesLabel')}>
                 {key.scopes.length > 0 ? key.scopes.join(', ') : t('apiKeys.noScopes')}
               </FieldListItem>

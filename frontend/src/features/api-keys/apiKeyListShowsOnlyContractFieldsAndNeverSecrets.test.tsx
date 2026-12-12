@@ -114,6 +114,7 @@ function installTransport({ lists, creates = [CREATED], hold = {} }: {
 }
 
 let mounted: { root: Root; container: HTMLElement } | undefined;
+let lastRouter: ReturnType<typeof createMemoryRouter> | undefined;
 const settle = () => act(async () => {
   await Promise.resolve();
   await Promise.resolve();
@@ -128,6 +129,7 @@ async function arrive(): Promise<HTMLElement> {
   const router = createMemoryRouter(appRoutes, {
     basename: APP_BASENAME, initialEntries: [`${APP_BASENAME}/${API_KEYS_PATH}`],
   });
+  lastRouter = router;
   const root = createRoot(container);
   mounted = { root, container };
   await act(async () => {
@@ -191,6 +193,24 @@ async function showList(keys: object[]): Promise<HTMLElement> {
   expect(entries(container).length, 'the list never rendered, so nothing below is about it').toBe(keys.length);
   return container;
 }
+
+  /** Types a name, submits, and PROVES the created key is on screen. (Hoisted from AC7 for T78.) */
+async function createAndShow(container: HTMLElement): Promise<void> {
+    await act(async () => {
+      const nameInput = container.querySelector<HTMLInputElement>('input[type="text"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(nameInput, 'new');
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      submit.focus();
+      submit.click();
+    });
+    await settleUntil(() => text(container).includes(NEW_KEY));
+    expect(text(container), 'the new key was never shown').toContain(NEW_KEY);
+  }
+  const button = (container: HTMLElement, name: string) =>
+    [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === name)!;
 
 const R25_LABELS = [
   en.apiKeys.nameLabel, en.apiKeys.prefixLabel, en.apiKeys.scopesLabel, en.apiKeys.createdAtLabel,
@@ -379,23 +399,6 @@ describe('apiKeyListShowsOnlyContractFieldsAndNeverSecrets', () => {
 
   // =================================================================================================
   describe('AC7 the list refreshes after dismiss, never while a key is shown, and the latest load wins', () => {
-    async function createAndShow(container: HTMLElement): Promise<void> {
-      await act(async () => {
-        const nameInput = container.querySelector<HTMLInputElement>('input[type="text"]')!;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(nameInput, 'new');
-        nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      await act(async () => {
-        const submit = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-        submit.focus();
-        submit.click();
-      });
-      await settleUntil(() => text(container).includes(NEW_KEY));
-      expect(text(container), 'the new key was never shown').toContain(NEW_KEY);
-    }
-    const button = (container: HTMLElement, name: string) =>
-      [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === name)!;
-
     it('sends no GET while the key is shown, one on dismiss, and lists the new key', async () => {
       const { gets } = installTransport({ lists: [listOf([USED]), listOf([USED, NEW_META])] });
       const container = await arrive();
@@ -446,6 +449,105 @@ describe('apiKeyListShowsOnlyContractFieldsAndNeverSecrets', () => {
       await settle();
       expect(text(container), 'the stale failure was announced over a loaded list').not.toContain(en.apiKeys.listFailure);
       expect(entries(container).length).toBe(2);
+    });
+  });
+
+  // =================================================================================================
+  // TASK 78 - R25's second half: "No secret field is rendered anywhere in the list." (`tasks.md:147`)
+  //
+  // A key is `<prefix>.<secret>`, and the prefix is LISTED (T77). So EVERY NEEDLE BELOW IS THE SECRET HALF, the text
+  // after the `.`: a search for the whole plaintext passes when the secret half leaks on its own (frozen D2). And
+  // every negative follows a positive proving the surface it searches was rendered.
+  // =================================================================================================
+  describe('T78 no secret anywhere in the list', () => {
+    const SECRET_HALF = NEW_KEY.slice(NEW_KEY.indexOf('.') + 1);
+    const HANDLE = NEW_KEY.slice(0, NEW_KEY.indexOf('.'));
+    const SENTINEL = 'T78NEEDLEb1f4c2';
+    const withExtras = (key: object) => ({
+      ...key, plaintextKey: SENTINEL, secret: SENTINEL, key: SENTINEL, token: SENTINEL, apiKey: SENTINEL,
+      secretHash: SENTINEL, nested: { value: SENTINEL }, list: [SENTINEL],
+    });
+    const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+
+    it('pins the fixture: the handle is the listed prefix, and the secret half is not inside it', () => {
+      expect(HANDLE).toBe(NEW_META.prefix);
+      expect(SECRET_HALF.length).toBeGreaterThan(16);
+      expect(HANDLE).not.toContain(SECRET_HALF);
+    });
+
+    it('AC1 lists the new key after dismiss with its handle, and its secret half nowhere', async () => {
+      installTransport({ lists: [listOf([USED]), listOf([USED, NEW_META])] });
+      const container = await arrive();
+      await settleUntil(() => entries(container).length === 1);
+      await createAndShow(container);
+      await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+      await click(button(container, en.apiKeys.dismissAction));
+      await settleUntil(() => entries(container).length === 2);
+      expect(field(entries(container)[1]!, en.apiKeys.prefixLabel)?.textContent, 'the new key never listed').toBe(HANDLE);
+      expect(text(container), 'the secret half reached the text').not.toContain(SECRET_HALF);
+      expect(everyAttribute(container), 'the secret half reached an attribute').not.toContain(SECRET_HALF);
+    });
+
+    it('AC2 while the key is shown, the secret half is once, in the key view, and not in the list', async () => {
+      installTransport({ lists: [listOf([USED])] });
+      const container = await arrive();
+      await settleUntil(() => entries(container).length === 1);
+      await createAndShow(container);
+      expect(list(container), 'the list is not on screen beside the key, so this case says nothing').not.toBeNull();
+      expect(occurrences(text(container), SECRET_HALF), 'the secret half is not shown exactly once').toBe(1);
+      expect(list(container)!.textContent, 'the list holds the secret half').not.toContain(SECRET_HALF);
+      expect(list(container)!.textContent, 'the list holds the key').not.toContain(NEW_KEY);
+      expect(everyAttribute(container), 'the secret half reached an attribute').not.toContain(SECRET_HALF);
+    });
+
+    it('AC3 renders no extra field under any name, nested or in an array', async () => {
+      const container = await showList([withExtras(USED), withExtras(REVOKED)]);
+      expect(text(container), 'the driver: the list is on screen').toContain(USED.prefix);
+      expect(text(container), 'an extra field reached the text').not.toContain(SENTINEL);
+      expect(everyAttribute(container), 'an extra field reached an attribute').not.toContain(SENTINEL);
+    });
+
+    it('AC4 shows a prefix that carries a credential only up to its dot', async () => {
+      const container = await showList([{ ...USED, prefix: NEW_KEY }]);
+      expect(field(entries(container)[0]!, en.apiKeys.prefixLabel)?.textContent).toBe(HANDLE);
+      expect(text(container), 'the secret half in a prefix reached the text').not.toContain(SECRET_HALF);
+      expect(everyAttribute(container), 'the secret half in a prefix reached an attribute').not.toContain(SECRET_HALF);
+    });
+
+    it('AC5 treats a create response returned to the list read as a failure, and shows none of it', async () => {
+      installTransport({ lists: [CREATED] });
+      const container = await arrive();
+      await settleUntil(() => !text(container).includes(en.apiKeys.listLoading));
+      expect(liveRegion(container)?.textContent, 'no failure line').toContain(en.apiKeys.listFailure);
+      for (const needle of [SECRET_HALF, HANDLE]) {
+        expect(text(container), `${needle} reached the text`).not.toContain(needle);
+        expect(everyAttribute(container), `${needle} reached an attribute`).not.toContain(needle);
+      }
+    });
+
+    it('AC6 leaves the secret half and the extras in no storage, URL, history state or console call', async () => {
+      const methods = ['log', 'info', 'warn', 'error', 'debug', 'trace'] as const;
+      const spies = methods.map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+      installTransport({ lists: [listOf([withExtras(USED)]), listOf([withExtras(USED), withExtras(NEW_META)])] });
+      const container = await arrive();
+      await settleUntil(() => entries(container).length === 1);
+      await createAndShow(container);
+      await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+      await click(button(container, en.apiKeys.dismissAction));
+      await settleUntil(() => entries(container).length === 2);
+      expect(entries(container).length, 'the flow never reached the refreshed list').toBe(2);
+      const stored = [localStorage, sessionStorage].flatMap((store) =>
+        Object.keys(store).map((k) => `${k}=${store.getItem(k)}`)).join('\n');
+      const surfaces = {
+        storage: stored,
+        url: window.location.href + JSON.stringify(lastRouter!.state.location),
+        history: JSON.stringify(window.history.state) + JSON.stringify(lastRouter!.state.location.state ?? null),
+        console: JSON.stringify(spies.flatMap((spy) => spy.mock.calls)),
+      };
+      for (const [surface, content] of Object.entries(surfaces)) {
+        expect(content, `the secret half reached ${surface}`).not.toContain(SECRET_HALF);
+        expect(content, `an extra field reached ${surface}`).not.toContain(SENTINEL);
+      }
     });
   });
 
