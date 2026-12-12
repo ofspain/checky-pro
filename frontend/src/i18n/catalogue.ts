@@ -531,6 +531,7 @@ export const en = {
     statusSuspended: 'Suspended',
     statusDeleted: 'Deleted',
     statusUnknown: 'Unknown',
+    accountFoundMessage: 'Showing account {{accountUuid}}.',
     accountNotFoundMessage: 'Account {{accountUuid}} was not found.',
     accountForbiddenMessage: 'You are not allowed to look up account {{accountUuid}}.',
     accountLookupFailedMessage: 'Could not look up account {{accountUuid}}.',

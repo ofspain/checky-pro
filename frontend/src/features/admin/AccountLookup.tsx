@@ -50,6 +50,9 @@ export function AccountLookup() {
   };
 
   function submit(): void {
+    // EVERY submit is a new generation, the invalid one included (T82 phase 4 review, measured): otherwise a
+    // lookup still in flight lands after the validation line and renders its result over it.
+    generation.current += 1;
     if (!isValidUuid(accountUuid)) {
       setOutcome({ kind: 'invalid', accountUuid: '' });
       setStatus('outcome');
@@ -57,7 +60,6 @@ export function AccountLookup() {
       return;
     }
 
-    generation.current += 1;
     const issued = generation.current;
     const target = accountUuid.trim();
     setStatus('loading');
@@ -101,6 +103,11 @@ export function AccountLookup() {
       </Form>
       <StatusRegion>
         {status === 'loading' ? <Text>{t('admin.lookupSubmitting')}</Text> : null}
+        {/* L11 (T82 phase 4 review): the result renders outside this region, so without this line a screen
+            reader hears "Looking up…" and then nothing. It names the account the fields below describe. */}
+        {status === 'result' && account
+          ? <Text>{t('admin.accountFoundMessage', { accountUuid: account.accountUuid })}</Text>
+          : null}
         {outcome?.kind === 'invalid' ? <Text>{t('admin.enterAccountId')}</Text> : null}
         {outcome?.kind === 'notFound' ? <Text>{t('admin.accountNotFoundMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'forbidden' ? <Text>{t('admin.accountForbiddenMessage', { accountUuid: outcome.accountUuid })}</Text> : null}

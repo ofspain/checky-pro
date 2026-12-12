@@ -113,6 +113,8 @@ const RENDER_SITES = [
   // `account/`. It is also the first to render a primitive built from COMPUTED geometry rather than copy.
   // TASK 81 - the admin area's shell, the first under `features/admin/`. Its route element, `AdminRoute`,
   // renders this screen or a redirect and imports no primitive, so it is not a render site.
+  // TASK 82 - the account lookup, the first admin OPERATION, rendered by `AdminScreen` for ADMIN only.
+  'features/admin/AccountLookup.tsx',
   'features/admin/AdminScreen.tsx',
   // TASK 74 - the API-key screen, the first under `features/api-keys/`.
   'features/api-keys/ApiKeysScreen.tsx',
@@ -383,7 +385,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // FOURTEEN at task 55, which attached the first authenticated screen.
     // SIXTEEN at task 74, which attached the API-key screen.
     // SEVENTEEN at task 81, which attached the admin area's screen.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(17);
+    // EIGHTEEN at task 82, which added the account lookup.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(18);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -463,7 +466,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 75 TAKES IT TO 35: one primitive (`KeyText`); `ApiKeysScreen.tsx` was already a render site.
       // TASK 77 TAKES IT TO 39: four primitives; `ApiKeysScreen.tsx` was already a render site.
       // TASK 81 TAKES IT TO 40, read from the failing line: one render site (`AdminScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer forty').toBe(40);
+      // TASK 82 TAKES IT TO 41: one render site (`AccountLookup.tsx`), no primitive.
+      'the union of the two pinned lists is no longer forty-one').toBe(41);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1460,6 +1464,28 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'shell.admin',
       'admin.heading',
       'admin.explanation',
+      // TASK 82 - the account lookup: its field and action, five labels, two verification words, six status
+      // words, and the four outcome lines (found, not found, forbidden, failed).
+      'admin.enterAccountId',
+      'admin.lookupAction',
+      'admin.lookupSubmitting',
+      'admin.accountUuidLabel',
+      'admin.emailLabel',
+      'admin.emailVerifiedLabel',
+      'admin.statusLabel',
+      'admin.createdAtLabel',
+      'admin.emailVerified',
+      'admin.emailNotVerified',
+      'admin.statusPendingVerification',
+      'admin.statusActive',
+      'admin.statusLocked',
+      'admin.statusSuspended',
+      'admin.statusDeleted',
+      'admin.statusUnknown',
+      'admin.accountFoundMessage',
+      'admin.accountNotFoundMessage',
+      'admin.accountForbiddenMessage',
+      'admin.accountLookupFailedMessage',
     ].sort());
   });
 

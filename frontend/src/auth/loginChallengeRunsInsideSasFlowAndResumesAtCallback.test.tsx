@@ -516,6 +516,13 @@ const CREDENTIAL_SOURCE_PATTERNS: ReadonlyArray<{ pattern: RegExp; what: string 
  */
 const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; count: number; why: string }> = [
   {
+    file: 'features/admin/AccountLookup.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 82. A `<Form>` behind the session gate AND the ADMIN role that collects one account UUID, '
+      + 'sent to `GET /admin/accounts/{accountUuid}` with a bearer. No password and no code field.',
+  },
+  {
     file: 'app/ui/Form.tsx',
     what: 'a form element',
     count: 1,
@@ -1240,7 +1247,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // NINE at task 67: the eighth `<Form>` site, and the first one-time-code row this table has ever
     // carried - the row the case below was written to make a visible edit rather than a quiet one.
     // TEN at task 74: the API-key screen's `<Form>`, which collects a key name and no credential.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(10);
+    // ELEVEN at task 82: the admin account lookup's `<Form>`, which collects an account ID.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(11);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

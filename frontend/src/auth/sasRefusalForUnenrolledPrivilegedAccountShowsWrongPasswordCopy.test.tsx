@@ -244,6 +244,9 @@ const SIGN_IN_SCOPED_PREFIXES = ['signIn.', 'callback.'] as const;
  * A future "Postal code" on a sign-in screen belongs here with a reason rather than in a narrowed pattern.
  */
 const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
+  // TASK 82: two status words whose KEY names a lockout or a suspension. D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.
+  { key: 'admin.statusLocked', why: 'task 82, D-033: an ADMIN reads an account status; behind the session gate and the role.' },
+  { key: 'admin.statusSuspended', why: 'task 82, D-033: an ADMIN reads an account status; behind the session gate and the role.' },
   /*
    * TASK 66, and `ALWAYS_FORBIDDEN_COPY`'s own note called this shot: "R11's voluntary enrollment wizard
    * ... when it does its copy will need a row in PERMITTED_COPY below with a reason - which is the friction

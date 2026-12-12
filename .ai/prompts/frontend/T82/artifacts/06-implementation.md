@@ -45,3 +45,21 @@ These are known, expected failures from adding the first admin operation; they s
 ## 4 · Deviation from the plan
 
 Phase 5 (plan) and Phase 6 (implementation) were executed in one session, ahead of the original instruction sequence, because Phase 4 did not exist and had to be created first.
+
+---
+
+<!-- MODEL: Claude Opus 5.5 — Phase 6 completion, after the Phase 4 review (04 §5). -->
+
+## 5 · Completion (Claude Opus 5.5)
+
+| Change | Why |
+|---|---|
+| `AccountLookup.tsx`: increment the generation on EVERY submit | 04 §5 R2 (measured) |
+| `AccountLookup.tsx` + catalogue: `admin.accountFoundMessage` in the live region on a result | 04 §5 R3 (measured) |
+| Suite: AC7, three cases (stale-over-invalid, found announced, 401 left to the boundary) | fail-first for the first two |
+| **T28** `identityErrorsIndistinguishable…`: `PERMITTED_STATE_COPY` gains `admin.statusLocked`, `admin.statusSuspended`, `admin.statusDeleted` (D-033); a **new `PERMITTED_STATE_DISPLAY`** table for `features/admin/AccountLookup.tsx` and `i18n/catalogue.ts` | T31's source licence requires a file that can carry NO word out (no `t(`, no JSX); a display screen cannot meet that, so D-033 gets its own table and bound. New control: removing the rows reports exactly their files; every claimed word is present; `AccountLookup` has ONE importer, `AdminScreen`, which renders it only under `hasRole(currentRoles(), 'ADMIN')` |
+| **T29** `sasRefusal…`: `PERMITTED_COPY` gains the two keys whose NAME matches (`statusLocked`, `statusSuspended`) | `admin.` group; the sign-in-scoped claim is untouched |
+| **T16** `loginChallenge…`: credential table row for `AccountLookup.tsx`'s `<Form>` (10 → 11) | collects an account ID, no credential |
+| primitives census: render sites 17 → **18**, union 40 → **41**, +20 keys; three witnesses | from the failing lines |
+
+**Gates:** named **28 / 28**; whole **2830 / 2830**, 66 files; `tsc` 0; `oxlint` 0.

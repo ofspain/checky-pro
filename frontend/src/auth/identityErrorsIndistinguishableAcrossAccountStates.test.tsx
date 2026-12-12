@@ -234,7 +234,13 @@ const SIGN_IN_SCOPED_STATE =
  * Kept, and its accounting exercised by a control with synthetic rows, because an empty table leaves the
  * accounting itself untested - T28 found exactly that hole in its own first draft.
  */
-const PERMITTED_STATE_COPY: ReadonlyArray<{ key: string; why: string }> = [];
+const PERMITTED_STATE_COPY: ReadonlyArray<{ key: string; why: string }> = [
+  // TASK 82, and the case 'a permitted-copy row admits exactly the key it names' was written for it: its
+  // synthetic key was `admin.account.status`. Three words, one per state the scan forbids.
+  { key: 'admin.statusLocked', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
+  { key: 'admin.statusSuspended', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
+  { key: 'admin.statusDeleted', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
+];
 
 /**
  * Production files permitted to NAME an account state, with the reason and the bound that makes it safe.
@@ -292,8 +298,25 @@ function carriersIn(code: string): string[] {
   return STATE_WORD_CARRIERS.filter((row) => row.pattern.test(code)).map((row) => row.carrier);
 }
 
-/** State-word hits in files no `PERMITTED_STATE_SOURCE` row covers. */
-function unpermittedState(hits: Hit[], rows = PERMITTED_STATE_SOURCE): Hit[] {
+/**
+ * Files permitted to SHOW an account state, under D-033 (task 82). A different licence from the one above, so
+ * a different table: `PERMITTED_STATE_SOURCE` licenses files that cannot carry a word out at all, and a display
+ * screen exists to carry one out. Its bound is WHO can reach it, held by the control beside the scan: the
+ * lookup is imported by `AdminScreen` alone, which renders it only under `hasRole(currentRoles(), 'ADMIN')`,
+ * and the catalogue's three words are exactly the `PERMITTED_STATE_COPY` rows (AC8 holds that).
+ */
+const PERMITTED_STATE_DISPLAY: ReadonlyArray<{ file: string; words: readonly string[]; why: string }> = [
+  { file: 'features/admin/AccountLookup.tsx', words: ['locked', 'suspended', 'deleted'],
+    why: 'D-033: maps the contract enum to the three catalogue words for an ADMIN.' },
+  { file: 'i18n/catalogue.ts', words: ['locked', 'suspended', 'deleted'],
+    why: 'D-033: the three `admin.status*` entries, each a PERMITTED_STATE_COPY row.' },
+];
+
+/** State-word hits in files no `PERMITTED_STATE_SOURCE` or `PERMITTED_STATE_DISPLAY` row covers. */
+function unpermittedState(
+  hits: Hit[],
+  rows: ReadonlyArray<{ file: string; words: readonly string[] }> = [...PERMITTED_STATE_SOURCE, ...PERMITTED_STATE_DISPLAY],
+): Hit[] {
   const allowed = new Map(rows.map((row) => [row.file, new Set(row.words)]));
   return hits.filter((hit) => !allowed.get(hit.file)?.has(hit.hit.toLowerCase()));
 }
@@ -1720,7 +1743,8 @@ describe('AC7: no production module names an account state', () => {
     const targets = await productionSources();
     const hits = hitsOf(targets, new RegExp(ALWAYS_FORBIDDEN_STATE, 'gi'));
 
-    expect(unpermittedState(hits, []).map((hit) => hit.file)).toEqual([
+    // Since task 82 the display rows stay in place here: this claim is about the SOURCE row alone.
+    expect(unpermittedState(hits, PERMITTED_STATE_DISPLAY).map((hit) => hit.file)).toEqual([
       'profile/accountStatus.ts',
       'profile/accountStatus.ts',
       'profile/accountStatus.ts',
@@ -1901,7 +1925,28 @@ describe('AC8: no user-facing string names an account state', () => {
     // A row for a DIFFERENT key explains nothing.
     const otherRow = new Set(['admin.account.other']);
     expect([entry].filter((row) => !otherRow.has(row.key))).toEqual([entry]);
-    expect(PERMITTED_STATE_COPY).toEqual([]);
+    // Task 82's three, and nothing else: every row is an `admin.` key and is still in the catalogue.
+    expect(PERMITTED_STATE_COPY.map((row) => row.key))
+      .toEqual(['admin.statusLocked', 'admin.statusSuspended', 'admin.statusDeleted']);
+  });
+
+  it('CONTROL (task 82): the D-033 display rows are load-bearing, current, and reachable by ADMIN alone', async () => {
+    const targets = await productionSources();
+    const hits = hitsOf(targets, new RegExp(ALWAYS_FORBIDDEN_STATE, 'gi'));
+    // 1. Remove them and the scan reports exactly their files.
+    const reported = new Set(unpermittedState(hits, PERMITTED_STATE_SOURCE).map((hit) => hit.file));
+    expect([...reported].sort()).toEqual(PERMITTED_STATE_DISPLAY.map((row) => row.file).sort());
+    // 2. Not stale: each file still names every word its row claims.
+    for (const row of PERMITTED_STATE_DISPLAY) {
+      const code = targets.find((target) => target.path === row.file)?.code ?? '';
+      for (const word of row.words) expect(new RegExp(word, 'i').test(code), `${row.file}: ${word}`).toBe(true);
+    }
+    // 3. The bound: one importer, and that importer renders it only for ADMIN.
+    const importers = targets.filter((target) => /from '\.\/AccountLookup'|features\/admin\/AccountLookup'/.test(target.code));
+    expect(importers.map((target) => target.path)).toEqual(['features/admin/AdminScreen.tsx']);
+    const screen = importers[0]!.code;
+    expect(screen).toMatch(/hasRole\(currentRoles\(\), 'ADMIN'\)/);
+    expect(screen).toMatch(/\{isAdmin \? <AccountLookup \/> : null\}/);
   });
 
   it('CONTROL: an array-valued entry is flattened, so a list of bullets cannot hide a state word', () => {

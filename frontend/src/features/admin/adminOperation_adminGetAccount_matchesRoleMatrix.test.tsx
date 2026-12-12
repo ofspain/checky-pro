@@ -406,6 +406,59 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
     });
   });
 
+  describe('AC7 (Phase 4 review) what the lookup announces, and what it leaves alone', () => {
+    const json = { 'content-type': 'application/json' };
+
+    it('an invalid entry made while a lookup is in flight is not overwritten by that lookup', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      let release: (() => void) | undefined;
+      const hold = new Promise<void>((resolve) => { release = resolve; });
+      mockFetch.mockImplementation(async () => {
+        await hold;
+        return new Response(accountBody('ACTIVE'), { status: 200, headers: json });
+      });
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      await typeValue(container, 'not-a-uuid');
+      await submit(container);
+      expect(mockFetch, 'the invalid entry sent a request').toHaveBeenCalledTimes(1);
+      expect(container.textContent, 'the validation line is not shown').toContain(en.admin.enterAccountId);
+      release!();
+      for (let i = 0; i < 10; i += 1) await settle();
+      expect(container.textContent, 'the stale lookup replaced the validation line').toContain(en.admin.enterAccountId);
+      expect(container.textContent, 'the stale result was rendered').not.toContain(en.admin.statusActive);
+    });
+
+    it('announces a found account in the live region, naming it', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(async () => new Response(accountBody('ACTIVE'), { status: 200, headers: json }));
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      expect(container.textContent, 'the result did not render').toContain(en.admin.statusActive);
+      const region = container.querySelector('[role="status"]');
+      expect(region, 'no live region').not.toBeNull();
+      expect(region!.textContent, 'the found account was not announced')
+        .toBe(en.admin.accountFoundMessage.replace('{{accountUuid}}', TEST_UUID));
+    });
+
+    it('leaves a 401 to the session boundary: no lookup line, the tab signs out', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(async () => new Response(null, { status: 401 }));
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      for (let i = 0; i < 30 && !(container.textContent ?? '').includes(en.signIn.sessionEnded); i += 1) {
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      }
+      expect(container.textContent, 'the boundary did not sign the tab out').toContain(en.signIn.sessionEnded);
+      for (const line of [en.admin.accountLookupFailedMessage, en.admin.accountForbiddenMessage]) {
+        expect(container.textContent).not.toContain(line.replace('{{accountUuid}}', TEST_UUID));
+      }
+    });
+  });
+
   describe('AC6 catalogue and census', () => {
     it('renders every new admin catalogue key through t()', async () => {
       retainAccessToken(jwt({ roles: ['ADMIN'] }));
