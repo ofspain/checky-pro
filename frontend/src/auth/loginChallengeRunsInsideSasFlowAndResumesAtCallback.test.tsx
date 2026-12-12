@@ -966,6 +966,25 @@ async function turn(): Promise<void> {
   });
 }
 
+/**
+ * Turns until the hand-over has happened, then as many again, so a SECOND hand-over racing the first has had
+ * the same time to land (T81, closing OQ-T78-2).
+ *
+ * THE FLAKE THIS REPLACES. Both click cases used to wait exactly two `turn()`s. The hand-over waits on real
+ * `crypto.subtle.digest` (the PKCE challenge, `pkce.ts:101`), which Node runs off the main thread, so under
+ * load it can take more than two turns and the case reads `[]`. MEASURED: slowing `digest` by 30 ms fails
+ * exactly these two cases, `expected [] to have a length of 1` - the count every sighting since T78 reported.
+ * Bounded, so a hand-over that never comes still fails, on the length assertion after it.
+ */
+async function untilHandover(handover: Handover): Promise<void> {
+  let waited = 0;
+  while (handover.seen.length === 0 && waited < 500) {
+    await turn();
+    waited += 1;
+  }
+  for (let i = 0; i < Math.max(2, waited); i += 1) await turn();
+}
+
 function stubFetch(answer: () => Response | Promise<Response>): Mock {
   const NodeRequest = globalThis.Request;
   vi.stubGlobal(
@@ -1138,8 +1157,7 @@ describe('the sign-in start hands over to the SAS flow and keeps nothing of the 
       button.click();
       button.click();
     });
-    await turn();
-    await turn();
+    await untilHandover(handover);
 
     expect(handover.seen).toHaveLength(1);
     // And the store did not grow. A second `buildAuthorizeRequest` that overwrote the verifier without
@@ -1176,8 +1194,7 @@ describe('the sign-in start hands over to the SAS flow and keeps nothing of the 
     await act(async () => {
       signInButton(container).click();
     });
-    await turn();
-    await turn();
+    await untilHandover(first);
     expect(first.seen).toHaveLength(1);
 
     // Installed too late. Every spy mistake in this package has had this shape, and the row above is only

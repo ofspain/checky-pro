@@ -1,0 +1,155 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2801, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T81-1 CANARY: nobody may see the area, so every AC1 positive fails first  (11 failed of 2801, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/returnTargetOutsideAllowlistFallsBackToHome.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+            └ renders the admin screen on arrival at /app/admin, focused, with the link still offered
+            └ decodes base64url with "-", "_" and no padding, and a payload carrying non-ASCII text
+            └ withdraws the area at the next navigation after the token loses ADMIN
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+            └ decides by exact name: R27 two roles, and no other spelling
+  KILLED    own            TR-T81-2 everybody may see the area  (16 failed of 2801, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ offers no link and says "admin" nowhere, on home
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ renders AC2 for each, and offers nothing
+            └ withdraws the area at the next navigation after the token loses ADMIN
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+            └ decides by exact name: R27 two roles, and no other spelling
+  KILLED    own            TR-T81-3 COMPLIANCE is dropped (ADMIN only)  (5 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+            └ renders the admin screen on arrival at /app/admin, focused, with the link still offered
+            └ decodes base64url with "-", "_" and no padding, and a payload carrying non-ASCII text
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+            └ decides by exact name: R27 two roles, and no other spelling
+  KILLED    own            TR-T81-4 the names are matched without case  (5 failed of 2801, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ offers no link and says "admin" nowhere, on home
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ decides by exact name: R27 two roles, and no other spelling
+  KILLED    own            TR-T81-5 MERCHANT is admitted too  (12 failed of 2801, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx', 'src/features/mfa/privilegedBootstrapPathEnrollsWithoutEnrollmentHint.test.tsx']
+            └ offers no link and says "admin" nowhere, on home
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ decides by exact name: R27 two roles, and no other spelling
+  KILLED    own            TR-T81-6 non-string entries are kept as roles  (2 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ reads each as no roles, without throwing
+            └ CONTROL: each malformed token differs from a readable one only in what makes it malformed
+  KILLED    own            TR-T81-7 a string `roles` is read as one role  (2 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ reads each as no roles, without throwing
+            └ renders AC2 for each, and offers nothing
+  KILLED    own            TR-T81-8 base64url is decoded as plain base64 (no - and _ translation)  (1 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ decodes base64url with "-", "_" and no padding, and a payload carrying non-ASCII text
+  KILLED    inherited      TR-T81-9 EXPECTED SURVIVOR: no UTF-8 step (atob's Latin-1 string straight to JSON.parse)  (4 failed of 2801, exit 1)
+            └ in: ['src/auth/emailVerifiedClaimIsNotAccountState.test.ts', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ adds no second hand-over and no fifth stored key when the button is clicked twice
+            └ CONTROL: a counter installed after the click sees nothing at all
+            └ the allowlist is an upper AND a lower bound: one row, and its forms all still exist
+            └ still DECODES, which is the allowlist row lower bound
+  SURVIVED  -              TR-T81-10 EXPECTED SURVIVOR: no padding restored before atob  (0 failed of 2801, exit 0)
+  KILLED    own            TR-T81-11 a token with more than three segments is read  (2 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ reads each as no roles, without throwing
+            └ renders AC2 for each, and offers nothing
+  KILLED    own            TR-T81-12 the first answer is cached at module scope  (11 failed of 2801, exit 1)
+            └ in: ['src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ offers no link and says "admin" nowhere, on home
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ reads each as no roles, without throwing
+            └ renders AC2 for each, and offers nothing
+            └ decodes base64url with "-", "_" and no padding, and a payload carrying non-ASCII text
+            └ withdraws the area at the next navigation after the token loses ADMIN
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+            └ reads the token inside the function, and holds, stores and logs nothing
+  KILLED    own            TR-T81-13 the hook does not subscribe to the location, so the pathless layout never re-reads  (2 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ withdraws the area at the next navigation after the token loses ADMIN
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+  KILLED    own            TR-T81-14 KIMI'S ORIGINAL: the redirect is relative, and lands on /app/admin/home  (3 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ renders AC2 for each, and offers nothing
+            └ withdraws the area at the next navigation after the token loses ADMIN
+  KILLED    own            TR-T81-15 the redirect pushes, leaving /app/admin in history  (1 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+  SURVIVED  -              TR-T81-16 EXPECTED SURVIVOR: KIMI'S ORIGINAL relative link (resolves only because the layout is pathless)  (0 failed of 2801, exit 0)
+  KILLED    own            TR-T81-17 the admin screen mounts, then the redirect removes it  (1 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+  KILLED    own            TR-T81-18 the route admits everyone while the link still hides  (3 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ renders AC2 for each, and offers nothing
+            └ withdraws the area at the next navigation after the token loses ADMIN
+  KILLED    own            TR-T81-19 the link is offered to everyone while the route still guards  (12 failed of 2801, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/sasRefusalForUnenrolledPrivilegedAccountShowsWrongPasswordCopy.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx']
+            └ offers no link and says "admin" nowhere, on home
+            └ sends /app/admin home, replacing the entry, and the admin screen never mounts
+            └ renders AC2 for each, and offers nothing
+            └ withdraws the area at the next navigation after the token loses ADMIN
+            └ offers the area at the next navigation after the token gains COMPLIANCE
+  KILLED    own            TR-T81-20 the link sits outside the banner  (3 failed of 2801, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+  KILLED    own            TR-T81-21 the link carries the wrong word  (3 failed of 2801, exit 1)
+            └ in: ['src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+            └ takes every word from the catalogue
+  KILLED    own            TR-T81-22 focus is not moved to the admin heading  (2 failed of 2801, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+            └ renders the admin screen on arrival at /app/admin, focused, with the link still offered
+  KILLED    own            TR-T81-23 the explanation is not rendered  (3 failed of 2801, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ shows one banner link to /app/admin, and following it focuses the admin heading
+            └ takes every word from the catalogue
+  KILLED    own            TR-T81-24 the decoded roles are logged  (3 failed of 2801, exit 1)
+            └ in: ['src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ reads the token inside the function, and holds, stores and logs nothing
+            └ calls no console method and writes no storage across every arrival above
+  KILLED    own            TR-T81-25 the decoded roles are remembered in sessionStorage  (6 failed of 2801, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx']
+            └ reads the token inside the function, and holds, stores and logs nothing
+            └ calls no console method and writes no storage across every arrival above
+
+regressions: 22/24 killed
+canaries:    ['TR-T81-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T81-10', 'TR-T81-16']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T81-1 expected own           got KILLED/own       as expected
+  TR-T81-10 expected survivor      got SURVIVED         as expected
+  TR-T81-11 expected own           got KILLED/own       as expected
+  TR-T81-12 expected own           got KILLED/own       as expected
+  TR-T81-13 expected own           got KILLED/own       as expected
+  TR-T81-14 expected own           got KILLED/own       as expected
+  TR-T81-15 expected own           got KILLED/own       as expected
+  TR-T81-16 expected survivor      got SURVIVED         as expected
+  TR-T81-17 expected own           got KILLED/own       as expected
+  TR-T81-18 expected own           got KILLED/own       as expected
+  TR-T81-19 expected own           got KILLED/own       as expected
+  TR-T81-2 expected own           got KILLED/own       as expected
+  TR-T81-20 expected own           got KILLED/own       as expected
+  TR-T81-21 expected own           got KILLED/own       as expected
+  TR-T81-22 expected own           got KILLED/own       as expected
+  TR-T81-23 expected own           got KILLED/own       as expected
+  TR-T81-24 expected own           got KILLED/own       as expected
+  TR-T81-25 expected own           got KILLED/own       as expected
+  TR-T81-3 expected own           got KILLED/own       as expected
+  TR-T81-4 expected own           got KILLED/own       as expected
+  TR-T81-5 expected own           got KILLED/own       as expected
+  TR-T81-6 expected own           got KILLED/own       as expected
+  TR-T81-7 expected own           got KILLED/own       as expected
+  TR-T81-8 expected own           got KILLED/own       as expected
+  TR-T81-9 expected survivor      got KILLED/inherited DISAGREES - predicted survivor, got KILLED/inherited
+
+disagreements: ['TR-T81-9']
