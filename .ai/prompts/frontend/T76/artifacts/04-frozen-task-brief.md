@@ -37,7 +37,7 @@ Three facts follow:
 | 3 | AC2: a later create of every outcome shows no first key | ACCEPTED | — |
 | 4 | AC3: navigate away and back, back/forward, fresh mount | ACCEPTED | — |
 | 5 | AC4: location unchanged; *"history length"* | **ACCEPTED, narrowed** | A memory router exposes no history length. The whole `router.state.location` (pathname, search, hash, `state`, `key`) is compared; an unchanged `key` means no navigation happened |
-| 6 | AC5: search `caches` **if present, else skip** | **REJECTED in part** | jsdom has no `caches`, so the search would run over **nothing** and pass ([[assertion-over-an-empty-set]]). The worker's NetworkOnly policy is pinned by `serviceWorkerNeverCachesApiResponses`, which is **cited**. Storage and console are searched |
+| 6 | AC5: search `caches` **if present, else skip** | **REJECTED in part** | jsdom has no `caches`, so the search would run over **nothing** and pass (an assertion over an empty set). The worker's NetworkOnly policy is pinned by `serviceWorkerNeverCachesApiResponses`, which is **cited**. Storage and console are searched |
 | 7 | Harness rows 2-12 | ACCEPTED in spirit | Rows are written from the code, with TR-T75-33's mutant a **required kill** |
 
 ## 2 · Frozen decisions
