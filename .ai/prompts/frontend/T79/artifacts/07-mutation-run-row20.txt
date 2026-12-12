@@ -1,0 +1,18 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2772, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T79-20 a revoke word chosen by a non-literal key, invisible to every catalogue scan  (2 failed of 2772, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx']
+            └ renders the four revoke keys through t(), each by its literal name
+
+regressions: 1/1 killed
+canaries:    ['TR-T79-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T79-20 expected own           got KILLED/own       as expected
+
+disagreements: none
