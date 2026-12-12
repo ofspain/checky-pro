@@ -61,7 +61,7 @@
   three requirements are built.
 - **`design.md:127-129` now contradicts T73's own L5.** It lists `accounts/me/mfa/totp` and
   `…/totp/confirm`, which are **this task's path**, under *"Not present in `auth.yaml` (do NOT invent)"*,
-  with *"T19 is not built"*. Twenty-eight lines earlier, in the same file, L5 (`:29-30`) says those
+  with *"T19 is not built"*. Earlier in the same file, L5 (`:29-30`) says those
   endpoints *"are now built … all in `auth.yaml`"*. A reader starting from §4c would conclude the
   bootstrap path cannot exist.
 
@@ -69,8 +69,8 @@
 
 ## 6 · Kimi's Phase 11
 
-**Verdict accepted** (no test changes). Its manifest is right: 17 cases, and AC2 has 5. That is the
-first correct recited count in seven reviews. **Its row table is not right:**
+**Verdict accepted** (no test changes). Its manifest is right: 17 cases, and AC2 has 5. This
+breaks the run of miscounted manifests recorded at T72 Phase 12 §6. **Its row table is not right:**
 
 | Kimi | Actual |
 |---|---|
