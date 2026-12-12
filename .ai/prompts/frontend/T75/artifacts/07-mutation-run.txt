@@ -1,0 +1,183 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2715, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T75-1 CANARY: the key view never renders, so every driver probe must fail first  (13 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the key byte-for-byte, exactly once in the text and in exactly one element
+            └ puts the warning first, and the key and the box are described by it
+            └ leaves the key readable by a screen reader: no role and no label replacing it
+            └ does not duplicate the key when the view re-renders, and focus rests on the heading
+            └ writes exactly the key, once, and announces that it was copied
+            └ announces "not copied" when the write is refused, and when there is no clipboard at all
+            └ moves no focus and ticks nothing
+            └ reports nothing about an earlier key when its write resolves after dismiss and a new create
+            └ starts unticked, and the dismiss exists only while it is ticked
+            └ removes the key, brings the form back empty, and focuses the heading
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+            └ reaches no storage, console, URL or attribute
+  KILLED    own            TR-T75-2 the key rendered twice  (4 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the key byte-for-byte, exactly once in the text and in exactly one element
+            └ does not duplicate the key when the view re-renders, and focus rests on the heading
+            └ announces "not copied" when the write is refused, and when there is no clipboard at all
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+  KILLED    own            TR-T75-3 the key in proportional Text, where l/I/1 and 0/O cannot be told apart  (3 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the key byte-for-byte, exactly once in the text and in exactly one element
+            └ puts the warning first, and the key and the box are described by it
+            └ leaves the key readable by a screen reader: no role and no label replacing it
+  KILLED    own            TR-T75-4 KeyText loses font-mono  (4 failed of 2715, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the key byte-for-byte, exactly once in the text and in exactly one element
+            └ puts the warning first, and the key and the box are described by it
+            └ leaves the key readable by a screen reader: no role and no label replacing it
+  KILLED    own            TR-T75-5 KeyText loses break-all, so 65 unbroken characters overflow a phone  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the key byte-for-byte, exactly once in the text and in exactly one element
+  KILLED    own            TR-T75-6 Kimi's Phase 3 primitive: role=img with a label, which a screen reader reads INSTEAD of the key  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ leaves the key readable by a screen reader: no role and no label replacing it
+  KILLED    own            TR-T75-7 the key is not described by the warning  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ puts the warning first, and the key and the box are described by it
+  KILLED    own            TR-T75-8 the warning comes after the key  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ puts the warning first, and the key and the box are described by it
+  KILLED    own            TR-T75-9 the checkbox is not described by the warning  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ puts the warning first, and the key and the box are described by it
+  KILLED    own            TR-T75-10 GAP focus is not placed on the heading after the 201 (pass 1 SURVIVED: a bare .click() moves no focus, so the heading kept the focus it took on mount)  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ does not duplicate the key when the view re-renders, and focus rests on the heading
+  KILLED    own            TR-T75-11 the copy hands over a truncated key  (2 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ writes exactly the key, once, and announces that it was copied
+  KILLED    own            TR-T75-12 the copy writes twice  (2 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ writes exactly the key, once, and announces that it was copied
+  KILLED    own            TR-T75-13 no clipboard is silent  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ announces "not copied" when the write is refused, and when there is no clipboard at all
+  KILLED    own            TR-T75-14 a refused write is reported as copied  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ announces "not copied" when the write is refused, and when there is no clipboard at all
+  KILLED    own            TR-T75-15 the generation guard is gone, so a late write reports on the NEW key  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ reports nothing about an earlier key when its write resolves after dismiss and a new create
+  KILLED    own            TR-T75-16 the copy outcome is shown but not announced: rendered outside the live region  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ writes exactly the key, once, and announces that it was copied
+  KILLED    own            TR-T75-17 the acknowledgement starts ticked AND create does not reset it (pass 1 mutated the initial state alone, which create's reset hides: moved to EQUIV as TR-T75-35)  (5 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ moves no focus and ticks nothing
+            └ reports nothing about an earlier key when its write resolves after dismiss and a new create
+            └ starts unticked, and the dismiss exists only while it is ticked
+            └ removes the key, brings the form back empty, and focuses the heading
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+  KILLED    own            TR-T75-18 the dismiss is offered without the acknowledgement  (3 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ moves no focus and ticks nothing
+            └ starts unticked, and the dismiss exists only while it is ticked
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+  KILLED    own            TR-T75-19 the acknowledgement is reset neither on create nor on dismiss  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+  KILLED    own            TR-T75-20 the copy outcome is reset neither on create nor on dismiss  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+  KILLED    own            TR-T75-21 dismiss keeps the old name  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ removes the key, brings the form back empty, and focuses the heading
+  KILLED    own            TR-T75-22 dismiss does not leave the key view  (4 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ reports nothing about an earlier key when its write resolves after dismiss and a new create
+            └ removes the key, brings the form back empty, and focuses the heading
+            └ shows the second key alone, with no outcome and no acknowledgement carried over
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+  KILLED    own            TR-T75-23 the key is written to sessionStorage  (6 failed of 2715, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ reaches no storage, console, URL or attribute
+  KILLED    own            TR-T75-24 the key is logged, which agents.md:82 forbids  (3 failed of 2715, exit 1)
+            └ in: ['src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ reaches no storage, console, URL or attribute
+  KILLED    own            TR-T75-25 the key reaches an attribute  (3 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ puts the warning first, and the key and the box are described by it
+            └ reaches no storage, console, URL or attribute
+  KILLED    own            TR-T75-26 a non-string plaintextKey is rendered  (2 failed of 2715, exit 1)
+            └ in: ['src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+  KILLED    own            TR-T75-27 a created key with nothing readable is reported as a failure  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+  KILLED    own            TR-T75-28 the unreadable view is a dead end: no way back  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+  KILLED    own            TR-T75-29 a new catalogue key is never rendered: the unreadable message is hardcoded away  (3 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+            └ renders every new apiKeys key through t(), each by its literal name
+  KILLED    own            TR-T75-30 the fixture secret loses its confusable characters  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ pins 65 characters, ck_live_ + 24 + . + 32 base62, holding every confusable character
+  KILLED    own            TR-T75-31 the T76 citation names a verification tasks.md does not  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ cites T76 by verification name, and it is still in tasks.md
+  SURVIVED  -              TR-T75-32 EQUIV dismiss does not bump the generation (create still does)  (0 failed of 2715, exit 0)
+  SURVIVED  -              TR-T75-33 EQUIV dismiss does not clear the key (status 'idle' hides it; T76 owns what remains in state)  (0 failed of 2715, exit 0)
+  SURVIVED  -              TR-T75-34 EQUIV create does not reset the acknowledgement (dismiss still does)  (0 failed of 2715, exit 0)
+  SURVIVED  -              TR-T75-35 EQUIV the acknowledgement starts ticked (create's reset hides it) - pass 1's TR-T75-17  (0 failed of 2715, exit 0)
+  KILLED    own            TR-T75-36 GAP T74's suite loses its attribute search, which D10 said stays  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ keeps T74's storage, URL, console and attribute searches (frozen D10 lifted only two halves)
+  KILLED    own            TR-T75-37 GAP the key appears a second time only after a re-render: the copied line repeats it  (1 failed of 2715, exit 1)
+            └ in: ['src/features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx']
+            └ does not duplicate the key when the view re-renders, and focus rests on the heading
+
+regressions: 32/36 killed
+canaries:    ['TR-T75-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T75-32', 'TR-T75-33', 'TR-T75-34', 'TR-T75-35']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T75-1 expected own           got KILLED/own       as expected
+  TR-T75-10 expected own           got KILLED/own       as expected
+  TR-T75-11 expected own           got KILLED/own       as expected
+  TR-T75-12 expected own           got KILLED/own       as expected
+  TR-T75-13 expected own           got KILLED/own       as expected
+  TR-T75-14 expected own           got KILLED/own       as expected
+  TR-T75-15 expected own           got KILLED/own       as expected
+  TR-T75-16 expected own           got KILLED/own       as expected
+  TR-T75-17 expected own           got KILLED/own       as expected
+  TR-T75-18 expected own           got KILLED/own       as expected
+  TR-T75-19 expected own           got KILLED/own       as expected
+  TR-T75-2 expected own           got KILLED/own       as expected
+  TR-T75-20 expected own           got KILLED/own       as expected
+  TR-T75-21 expected own           got KILLED/own       as expected
+  TR-T75-22 expected own           got KILLED/own       as expected
+  TR-T75-23 expected own           got KILLED/own       as expected
+  TR-T75-24 expected own           got KILLED/own       as expected
+  TR-T75-25 expected own           got KILLED/own       as expected
+  TR-T75-26 expected own           got KILLED/own       as expected
+  TR-T75-27 expected own           got KILLED/own       as expected
+  TR-T75-28 expected own           got KILLED/own       as expected
+  TR-T75-29 expected own           got KILLED/own       as expected
+  TR-T75-3 expected own           got KILLED/own       as expected
+  TR-T75-30 expected own           got KILLED/own       as expected
+  TR-T75-31 expected own           got KILLED/own       as expected
+  TR-T75-32 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T75-33 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T75-34 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T75-35 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T75-36 expected own           got KILLED/own       as expected
+  TR-T75-37 expected own           got KILLED/own       as expected
+  TR-T75-4 expected own           got KILLED/own       as expected
+  TR-T75-5 expected own           got KILLED/own       as expected
+  TR-T75-6 expected own           got KILLED/own       as expected
+  TR-T75-7 expected own           got KILLED/own       as expected
+  TR-T75-8 expected own           got KILLED/own       as expected
+  TR-T75-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T75-32', 'TR-T75-33', 'TR-T75-34', 'TR-T75-35']
