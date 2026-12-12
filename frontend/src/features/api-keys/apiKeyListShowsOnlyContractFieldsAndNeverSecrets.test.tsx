@@ -526,7 +526,12 @@ describe('apiKeyListShowsOnlyContractFieldsAndNeverSecrets', () => {
     });
 
     it('AC6 leaves the secret half and the extras in no storage, URL, history state or console call', async () => {
-      const methods = ['log', 'info', 'warn', 'error', 'debug', 'trace'] as const;
+      // EVERY console method, not a list of six: `console.dir` does not route through `log` in Node, and a six-name
+      // list let it through (TR-T78-16, Phase 10). The count probe proves the set is not empty or tiny.
+      const methods = (Object.keys(console) as (keyof Console)[])
+        .filter((m) => typeof console[m] === 'function') as ('log')[];
+      expect(methods.length, 'the console method set is suspiciously small').toBeGreaterThan(15);
+      expect(methods, 'console.dir is not watched').toContain('dir');
       const spies = methods.map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
       installTransport({ lists: [listOf([withExtras(USED)]), listOf([withExtras(USED), withExtras(NEW_META)])] });
       const container = await arrive();
