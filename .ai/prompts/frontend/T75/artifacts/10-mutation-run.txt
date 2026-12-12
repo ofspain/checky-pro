@@ -1,0 +1,9 @@
+=== T75 Phase 10: PH10 rows run alone (python3 07-mutation-harness.py PH10), baseline 0 failed of 2715 ===
+  KILLED    own  TR-T75-38 PH10 focus is moved only on 'created', so after dismiss it falls to <body>  (2 failed of 2715)
+            └ removes the key, brings the form back empty, and focuses the heading
+  KILLED    own  TR-T75-39 PH10 an unparseable 201 rejects the handler, so the screen hangs on 'Creating…'  (1 failed of 2715)
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+  KILLED    own  TR-T75-40 PH10 an empty-string key is treated as a key: an empty KeyText, copy and box  (1 failed of 2715)
+            └ says the key was created but could not be shown, offers no copy or box, and is not a failure
+regressions: 3/3 killed
+disagreements: none
