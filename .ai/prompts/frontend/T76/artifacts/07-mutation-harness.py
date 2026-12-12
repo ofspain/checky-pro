@@ -343,8 +343,11 @@ def main():
 # THE ROW THE PER-CASE AUDIT DEMANDED. Pass 1: the worker-policy case was killed by nothing. Tagged GAP.
 # ---------------------------------------------------------------------------------------------------------
 MUTANTS += [
-    ("TR-T76-13 GAP the worker may cache /api-keys: the prefix leaves the NetworkOnly list",
-     "frontend/src/pwa/apiRequestPolicy.ts", "  '/api-keys',\n", "", "own"),
+    # RENAMED, NOT REMOVED. Pass 2's first draft deleted the line and the harness scored it BROKEN: the worker
+    # suite builds one case per prefix with `it.each`, so the run simply had two fewer tests, which the
+    # machinery reads as a file that did not load. Renaming keeps the count and still drops /api-keys.
+    ("TR-T76-13 GAP the worker may cache /api-keys: the prefix in the NetworkOnly list is misspelt",
+     "frontend/src/pwa/apiRequestPolicy.ts", "  '/api-keys',\n", "  '/api-keyz',\n", "own"),
 ]
 
 if __name__ == "__main__":
