@@ -414,5 +414,20 @@ MUTANTS += [
      SCREEN, "<Text>{t('apiKeys.copiedMessage')}</Text>", "<Text>{t('apiKeys.copiedMessage')} {createdKey}</Text>", "own"),
 ]
 
+# ---------------------------------------------------------------------------------------------------------
+# THE ROWS PHASE 10 DEMANDED. Claims no earlier row aimed at alone: dismiss's focus (Phase 7 §4 said so), the
+# unparseable-201 arm (TR-T75-26 only feeds a number), and the empty-string key. Tagged PH10.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T75-38 PH10 focus is moved only on 'created', so after dismiss it falls to <body>",
+     SCREEN, "if (status === 'idle' || status === 'created') headingRef", "if (status === 'created') headingRef", "own"),
+    ("TR-T75-39 PH10 an unparseable 201 rejects the handler, so the screen hangs on 'Creating…'",
+     SCREEN, "await response.clone().json().catch(() => undefined) as unknown",
+     "await response.clone().json() as unknown", "own"),
+    ("TR-T75-40 PH10 an empty-string key is treated as a key: an empty KeyText, copy and box",
+     SCREEN, "const showingKey = status === 'created' && createdKey !== '';",
+     "const showingKey = status === 'created';", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
