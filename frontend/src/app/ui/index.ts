@@ -61,6 +61,10 @@
  * column would have stacked a 24px square above a sentence. Its own header argues both. The conclusion
  * about the seven components above is unchanged a fourth time: nothing in this application renders a
  * dialog, dropdown, popover, menu, tooltip, tab set or table.
+ *
+ * **TASK 75: `KeyText`, the nineteenth, for a single secret token.** `Text` is proportional and a screen may
+ * not pass `className`; `RecoveryCodeList` is a list of many. The measured reason it must be monospace is in
+ * its own header.
  */
 export { ActionButton } from './ActionButton';
 export { Banner } from './Banner';
@@ -69,6 +73,7 @@ export { EmailField } from './EmailField';
 export { FocusHolder } from './FocusHolder';
 export { Form } from './Form';
 export { Heading } from './Heading';
+export { KeyText } from './KeyText';
 export { PasswordField } from './PasswordField';
 export { QrSymbol, QUIET_ZONE_MODULES } from './QrSymbol';
 export { RecoveryCodeList } from './RecoveryCodeList';

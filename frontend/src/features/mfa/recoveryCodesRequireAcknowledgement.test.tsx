@@ -935,7 +935,10 @@ describe('recoveryCodesRequireAcknowledgement', () => {
      * clipboard caller; this asserts the same thing from this side, so neither suite can be the only
      * witness.
      */
-    it('is the only clipboard caller in the tree, and T69 still says so', async () => {
+    // TASK 75 RENAMED THIS AND MOVED ONE PIN. T69's census now admits a SECOND caller, the API-key screen,
+    // with its own argument (R24 names a copy action) and its own pins. What this case holds is unchanged:
+    // T69 still asserts the caller list, and still names this screen in it.
+    it('is one of exactly two clipboard callers in the tree, and T69 still says so', async () => {
       /*
        * **THE CASE TITLE IS NOT THE CLAIM, AND `TR-T70-33` PROVED IT.** This read
        * `.toMatch(/permits exactly one clipboard caller/)` - T69's case NAME - and survived a mutant that
@@ -946,7 +949,7 @@ describe('recoveryCodesRequireAcknowledgement', () => {
       const t69 = stripComments(await read(T69_SUITE));
       expect(t69, 'T69 stopped asserting which files may call the clipboard, so nothing holds the '
         + 'tree-wide half of this claim any more')
-        .toMatch(/expect\(callers\.map\(\(\{ path \}\) => path\),[\s\S]*?\.toEqual\(\[SCREEN\]\);/);
+        .toMatch(/expect\(callers\.map\(\(\{ path \}\) => path\)\.sort\(\),[\s\S]*?\.toEqual\(\[API_KEYS_SCREEN, SCREEN\]\.sort\(\)\);/);
       expect(t69, 'T69 no longer names the one file permitted to call it').toContain(SCREEN);
       const screen = stripComments(await read(SCREEN));
       expect(screen.match(/writeText\(/g) ?? [],

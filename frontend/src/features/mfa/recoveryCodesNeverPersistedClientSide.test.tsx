@@ -656,14 +656,31 @@ describe('recoveryCodesNeverPersistedClientSide', () => {
      * alone is the TREE-WIDE one - that exactly one production file reaches for the clipboard at all, and
      * that what it hands over is the codes in React state rather than anything read back out of a store.
      */
-    it('permits exactly one clipboard caller, and only the codes in state reach it', async () => {
+    it('permits exactly two clipboard callers, and only the secret in state reaches either', async () => {
+      /*
+       * THE SECOND CALLER CAME WITH ITS ARGUMENT, AS THIS CASE DEMANDED. Task 75: R24 itself says the API
+       * key is shown "with a copy action", and the key is 65 characters whose base62 secret contains `l`,
+       * `I`, `1`, `0` and `O` (measured, T75 frozen §0). Its write is pinned below as tightly as T70's, and
+       * its behaviour is owned by `apiKeyIsShownExactlyOnceWithAcknowledgement`. A THIRD caller still needs
+       * its own argument.
+       */
+      const API_KEYS_SCREEN = 'features/api-keys/ApiKeysScreen.tsx';
       const callers = (await productionFiles()).filter(({ code }) =>
         /navigator\s*\.\s*clipboard|\bclipboard\s*\.\s*write/.test(code));
-      expect(callers.map(({ path }) => path),
-        'a production file other than the MFA enrollment screen now calls a clipboard API. T70 built ONE '
-          + 'copy control, for the recovery codes, argued from the fact that ten 43-character base64url '
-          + 'strings cannot honestly be transcribed by hand. A second caller is a new decision and needs a '
-          + 'new argument - not a row added here.').toEqual([SCREEN]);
+      expect(callers.map(({ path }) => path).sort(),
+        'a production file other than the MFA enrollment screen and the API-key screen now calls a clipboard '
+          + 'API. T70 built a copy control for ten 43-character recovery codes and T75 one for a 65-character '
+          + 'key R24 names; each argued it. A third caller is a new decision and needs a new argument - not '
+          + 'a row added here.').toEqual([API_KEYS_SCREEN, SCREEN].sort());
+
+      const keys = stripComments(await read(API_KEYS_SCREEN));
+      expect(keys.match(/writeText\(/g) ?? [], 'the API-key screen makes more than one clipboard write')
+        .toHaveLength(1);
+      expect(keys, 'the API-key write reads something other than the key held in state')
+        .toMatch(/writeText\(createdKey\)/);
+      expect(keys).toMatch(/function copyKey\(\): void \{/);
+      const t75 = await read('features/api-keys/apiKeyIsShownExactlyOnceWithAcknowledgement.test.tsx');
+      expect(t75, 'T75 no longer observes the clipboard write').toMatch(/writes exactly the key, once/);
 
       const screen = stripComments(await read(SCREEN));
       expect(screen.match(/writeText\(/g) ?? [], 'the screen makes more than one clipboard write')

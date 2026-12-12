@@ -258,10 +258,12 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/account/RegisterScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/ResendVerificationScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/VerifyScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
-      // TASK 74 - `POST /api-keys`. A NON-READER BY DESIGN, and the one where that matters most: its 201 carries
-      // `plaintextKey`, a live credential returned once, which this screen must not hold (frozen D6 - showing
-      // it is task 75's). It branches on status alone, so it reads no body on any arm, and it streams.
-      { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
+      // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201
+      // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse
+      // throws on an unparseable body and would report a created key as a failure. So `reader` /
+      // `streams: true`, the second such row after the MFA confirm call.
+      { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'POST', kind: 'reader', streams: true },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.

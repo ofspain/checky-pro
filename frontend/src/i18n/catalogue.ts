@@ -450,6 +450,26 @@ export const en = {
     // No "try again": a suspended account (409) cannot succeed by retrying, and nothing here can tell it
     // from a transient failure without reading a server string, which may carry an account identifier.
     failureMessage: 'The API key could not be created.',
+    // TASK 75 (R24's success clause). THE ONE-TIME FACT, WITH NO REMEDY, BECAUSE THERE IS NONE: the server
+    // keeps only a hash, and `auth.yaml` says the key is "never retrievable again". The same rule as
+    // `mfa.recoveryCodesWarning`.
+    keyWarning: 'Save this key now. This is the only time it is shown.',
+    // A verb and its object, never 'Copy to clipboard' (see `mfa.recoveryCodesCopyAction`).
+    copyAction: 'Copy key',
+    // Past tense, and no destination: the clipboard belongs to the operating system once the write resolves.
+    copiedMessage: 'Your API key was copied.',
+    // No blame and no retry; it names the alternative the warning already assumes.
+    copyFailedMessage: 'Your API key was not copied. Write it down instead.',
+    // NAMES WHAT IS ACKNOWLEDGED. 'I understand' would acknowledge a feeling; this can only be true if the
+    // visitor has done what the warning asks.
+    acknowledgeLabel: 'I have saved this API key somewhere I can get to it.',
+    // 'Done', NOT 'Finish' or 'Close': the key was created when the server said 201, so nothing is being
+    // completed, and the button leads back to the empty form.
+    dismissAction: 'Done',
+    // The key WAS created - the server said so - so this is not a failure and must not read like one
+    // (`mfa.recoveryCodesMissingMessage`). It reports what happened on this screen and promises no remedy,
+    // because revoking a key is not built yet.
+    keyUnreadableMessage: 'Your API key was created, but it could not be shown.',
   },
   shell: {
     // Not invented either: the mirror of `signedOut.action`'s 'Sign in', so the two directions of the same

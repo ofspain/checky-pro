@@ -57,7 +57,7 @@ import { createI18n } from '../i18n/i18n';
 import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
-  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, PasswordField, Screen, TextField,
+  ActionButton, Banner, Checkbox, EmailField, FocusHolder, Form, Heading, KeyText, PasswordField, Screen, TextField,
   StatusRegion, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
@@ -165,6 +165,10 @@ const PRIMITIVES = [
   'FocusHolder',
   'Form',
   'Heading',
+  // TASK 75 - one secret token, shown once. Monospace and `break-all` are its contract, MEASURED: the key's
+  // base62 secret contains `l`, `I`, `1`, `0` and `O`, and 65 characters hold no break opportunity.
+  // 'Heading' < 'KeyText' < 'PasswordField'.
+  'KeyText',
   'PasswordField',
   // TASK 66 - the first primitive added since T173 installed this layer, and `index.ts` predicted the
   // occasion: "the first screen that needs one (MFA enrollment, R11-R13, is the likely first) should
@@ -367,7 +371,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(18);
+    // NINETEEN at task 75, which added `KeyText` for the key itself.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(19);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -397,8 +402,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 68 raises it to 15 with `RecoveryCodeList`, which bears a `<ul>` and an `<li>`.
     // TASK 70 raises it to 16 with `Checkbox`, which bears a `<label>` and the `<input>` it wraps.
     // TASK 74 raises it to 17 with `TextField`, which bears a `<label>` and an `<input>`.
+    // TASK 75 raises it to 18 with `KeyText`, which bears a `<p>`.
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(17);
+      .toHaveLength(18);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -436,7 +442,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     expect(new Set([...PRIMITIVE_FILES, ...RENDER_SITES]).size,
       // TASK 74 TAKES IT TO 34, read from the failing line: one primitive (`TextField`) and one render site
       // (`ApiKeysScreen.tsx`), and neither file is in the other list.
-      'the union of the two pinned lists is no longer thirty-four').toBe(34);
+      // TASK 75 TAKES IT TO 35: one primitive (`KeyText`); `ApiKeysScreen.tsx` was already a render site.
+      'the union of the two pinned lists is no longer thirty-five').toBe(35);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -794,6 +801,8 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
   EmailField: ['text-step-0', 'text-text', 'bg-surface'],
   PasswordField: ['text-step-0', 'text-text', 'bg-surface'],
   TextField: ['text-step-0', 'text-text', 'bg-surface'],
+  // TASK 75. `font-mono` is a token this primitive OWES, not a style: see its header.
+  KeyText: ['text-step-0', 'text-text', 'font-mono'],
   TotpCodeField: ['text-step-0', 'text-text', 'bg-surface'],
   SubmitButton: ['bg-accent', 'text-text-inverse', 'text-step-0'],
   Form: [],
@@ -1018,6 +1027,7 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
         <Screen ref={refs.Screen}>screen</Screen>
         <Heading ref={refs.Heading as React.Ref<HTMLHeadingElement>}>heading</Heading>
         <Text ref={refs.Text as React.Ref<HTMLParagraphElement>}>text</Text>
+        <KeyText ref={refs.KeyText as React.Ref<HTMLParagraphElement>}>key</KeyText>
         <ActionButton ref={refs.ActionButton as React.Ref<HTMLButtonElement>}>button</ActionButton>
         <TextLink ref={refs.TextLink as React.Ref<HTMLAnchorElement>} to="/sign-in">link</TextLink>
         <StatusRegion ref={refs.StatusRegion as React.Ref<HTMLDivElement>}>status</StatusRegion>
@@ -1098,6 +1108,7 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       StatusRegion: 'DIV',
       Surface: 'DIV',
       Text: 'P',
+      KeyText: 'P',
       TextLink: 'A',
       // TASK 43. The two fields forward to the CONTROL, never to the `<label>` and never to a wrapper -
       // which is the only answer that lets a caller focus a field, and is why they render a fragment
@@ -1371,8 +1382,15 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'passwordResetRequest.submitting',
       'passwordResetRequest.unsent',
       // TASK 74 - the API-key screen (R24). Nine keys; the requirement copy and its link are the two R24 names.
+      'apiKeys.acknowledgeLabel',
+      'apiKeys.copiedMessage',
+      'apiKeys.copyAction',
+      'apiKeys.copyFailedMessage',
+      'apiKeys.dismissAction',
       'apiKeys.failureMessage',
       'apiKeys.heading',
+      'apiKeys.keyUnreadableMessage',
+      'apiKeys.keyWarning',
       'apiKeys.nameLabel',
       'apiKeys.nameRequired',
       'apiKeys.nameTooLong',

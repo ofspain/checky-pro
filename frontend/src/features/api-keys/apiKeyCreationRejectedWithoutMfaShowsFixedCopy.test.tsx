@@ -12,7 +12,9 @@
  *
  * **WHAT THIS SUITE DOES NOT CLAIM, AND WHO DOES.**
  * - Showing the 201's key once, with copy and acknowledgement, is T75's
- *   (`apiKeyIsShownExactlyOnceWithAcknowledgement`). AC6 proves only that T74 does not hold it.
+ *   (`apiKeyIsShownExactlyOnceWithAcknowledgement`). T74's AC6 pinned the key's ABSENCE until T75 existed;
+ *   T75's frozen D10 lifted exactly the two halves that said "not on screen" and "never named", and kept
+ *   the storage, URL, console and attribute searches here.
  * - Not redisplaying it is T76's; the list is T77's. Both are cited in AC7.
  * - The sign-in refusal's silence about enrollment is T28's (R10), and that suite's `PERMITTED_COPY`
  *   carries this screen's two keys with R24 as the reason.
@@ -416,8 +418,8 @@ describe('apiKeyCreationRejectedWithoutMfaShowsFixedCopy', () => {
   });
 
   // =================================================================================================
-  describe('AC6 the 201 leaves the form and holds no key (T75 shows it)', () => {
-    it('removes the form, and the key reaches no text, attribute, storage, URL or console', async () => {
+  describe('AC6 the 201 leaves the form, and the key leaks nowhere (T75 shows it once)', () => {
+    it('removes the form, and the key reaches no attribute, storage, URL or console', async () => {
       const logged: unknown[] = [];
       for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
         vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { logged.push(...args); });
@@ -426,8 +428,11 @@ describe('apiKeyCreationRejectedWithoutMfaShowsFixedCopy', () => {
       expect(nameField(container), 'the form is still there, so "created" was never reached').toBeNull();
       expect(container.querySelector('h1')?.textContent, 'the screen went blank').toBe(en.apiKeys.heading);
       const secret = PLAINTEXT_KEY.slice(PLAINTEXT_KEY.indexOf('.') + 1);
+      // THE DRIVER PROBE T75 MADE POSSIBLE: the key IS on screen, so the searches below are over a page
+      // that holds it, not one that never received it.
+      expect(text(container), 'the 201 was never shown, so nothing below searched a page holding the key')
+        .toContain(PLAINTEXT_KEY);
       for (const needle of [PLAINTEXT_KEY, secret, 'ck_live_ZQXJ']) {
-        expect(text(container)).not.toContain(needle);
         expect(everyAttribute(container)).not.toContain(needle);
         expect(JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })).not.toContain(needle);
         expect(router!.state.location.pathname + router!.state.location.search + router!.state.location.hash)
@@ -436,9 +441,8 @@ describe('apiKeyCreationRejectedWithoutMfaShowsFixedCopy', () => {
       }
     });
 
-    it('never names plaintextKey in the screen, and streams the reply rather than parsing it', async () => {
+    it('streams the reply rather than letting the client parse it, and destructures no body', async () => {
       const code = stripComments(await read(SCREEN));
-      expect(code, 'the screen reads the key T75 owns').not.toMatch(/plaintextKey/);
       expect(code).toMatch(/\.POST\('\/api-keys', \{ body: \{ name \}, parseAs: 'stream' \}\)/);
       expect(code, 'the reply\'s body is destructured, so it can be read').not.toMatch(/\{\s*response,\s*(data|error)/);
     });
