@@ -369,5 +369,22 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# ---------------------------------------------------------------------------------------------------------
+# PASS 2, FROM THE PER-CASE AUDIT. TR-T77-28 survived (no case had a stale load FAIL); the source scan was
+# killed by no row, because every leak row above is visible on screen. These three are invisible on screen.
+# ---------------------------------------------------------------------------------------------------------
+MUTANTS += [
+    ("TR-T77-31 SCAN: the metadata object is spread onto FieldList (which ignores it, so nothing renders)",
+     SCREEN, "<FieldList key={key.keyUuid}>", "<FieldList key={key.keyUuid} {...key}>", "own"),
+    ("TR-T77-32 SCAN: the metadata object is iterated, harmlessly today",
+     SCREEN, "{key.name}</FieldListItem>", "{key.name}{Object.entries(key).length > 99 ? '!' : ''}</FieldListItem>", "own"),
+    ("TR-T77-33 SCAN: the screen reads a field R25 does not name, rendering nothing (tsc would refuse; vitest does not typecheck)",
+     SCREEN, "{key.name}</FieldListItem>",
+     "{key.name}{key.secretHash === '' ? '!' : ''}</FieldListItem>", "own"),
+    ("TR-T77-34 EQUIV-BY-DESIGN, A KNOWN LIMIT: the same read through a cast escapes the `key.` scan; nothing renders",
+     SCREEN, "{key.name}</FieldListItem>",
+     "{key.name}{(key as { secretHash?: string }).secretHash === '' ? '!' : ''}</FieldListItem>", "survivor"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())

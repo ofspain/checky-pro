@@ -428,6 +428,25 @@ describe('apiKeyListShowsOnlyContractFieldsAndNeverSecrets', () => {
       await settle();
       expect(entries(container).length, 'the stale first load overwrote the newer list').toBe(2);
     });
+
+    it('does not let a slow first load that FAILS mark a newer, loaded list as failed', async () => {
+      let releaseFirst!: () => void;
+      installTransport({
+        lists: ['rejects', listOf([USED, NEW_META])],
+        hold: { 0: new Promise<void>((r) => { releaseFirst = r; }) },
+      });
+      const container = await arrive();
+      await createAndShow(container);
+      await click(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
+      await click(button(container, en.apiKeys.dismissAction));
+      await settleUntil(() => entries(container).length === 2);
+      expect(entries(container).length, 'the refresh never rendered').toBe(2);
+      releaseFirst();
+      await settle();
+      await settle();
+      expect(text(container), 'the stale failure was announced over a loaded list').not.toContain(en.apiKeys.listFailure);
+      expect(entries(container).length).toBe(2);
+    });
   });
 
   // =================================================================================================
