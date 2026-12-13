@@ -238,6 +238,14 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/admin/ComplianceAccountActions.tsx',
+    declarations: 2,
+    why:
+      'COMPLIANCE\'s action tables (task 86): display order and catalogue keys, fixed at build time and keyed by '
+      + 'action name. The ID, the step, the outcome and the in-flight guard live in component state and refs, '
+      + 'which unmount with the screen on sign-out.',
+  },
+  {
     file: 'features/admin/AccountLookup.tsx',
     declarations: 3,
     why:

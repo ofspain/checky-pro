@@ -571,6 +571,20 @@ export const en = {
     suspendForbiddenMessage: 'You do not have access to suspend account {{accountUuid}}.',
     suspendConflictMessage: 'Account {{accountUuid}} could not be suspended in its current state.',
     suspendFailedMessage: 'Account {{accountUuid}} may not have been suspended.',
+    // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
+    // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
+    // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).
+    reinstateAction: 'Reinstate this account',
+    reinstateConfirmMessage: 'Account {{accountUuid}} will be reinstated.',
+    reinstateCancelAction: 'Cancel',
+    reinstateConfirmAction: 'Reinstate',
+    reinstateSubmitting: 'Reinstating…',
+    reinstateSucceededMessage: 'Account {{accountUuid}} was reinstated.',
+    reinstateNotFoundMessage: 'No account was found with ID {{accountUuid}}.',
+    reinstateForbiddenMessage: 'You do not have access to reinstate account {{accountUuid}}.',
+    reinstateAlreadyLiftedMessage: 'Account {{accountUuid}} is no longer suspended.',
+    reinstateConflictMessage: 'Account {{accountUuid}} could not be reinstated in its current state.',
+    reinstateFailedMessage: 'Account {{accountUuid}} may not have been reinstated.',
     complianceIdLabel: 'Account ID',
     complianceExplanation: 'Enter the ID of the account to act on.',
   },

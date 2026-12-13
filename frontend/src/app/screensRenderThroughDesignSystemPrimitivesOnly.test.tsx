@@ -1524,6 +1524,18 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.suspendConflictMessage',
       'admin.suspendFailedMessage',
       'admin.complianceIdLabel',
+      // TASK 86 - reinstate (frozen D6).
+      'admin.reinstateAction',
+      'admin.reinstateConfirmMessage',
+      'admin.reinstateCancelAction',
+      'admin.reinstateConfirmAction',
+      'admin.reinstateSubmitting',
+      'admin.reinstateSucceededMessage',
+      'admin.reinstateNotFoundMessage',
+      'admin.reinstateForbiddenMessage',
+      'admin.reinstateAlreadyLiftedMessage',
+      'admin.reinstateConflictMessage',
+      'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());
   });

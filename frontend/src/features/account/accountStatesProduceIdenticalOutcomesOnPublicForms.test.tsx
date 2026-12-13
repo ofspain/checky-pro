@@ -549,15 +549,20 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // TASK 83 (frozen D10): ONE path, called with GET (lookup) and DELETE. A set, so the second use of the same
       // path is not a second endpoint; the methods are pinned beside it, one entry per call.
       // TASK 84 (frozen D7): a SECOND path, activate's. TASK 85 (frozen D2): a THIRD, suspend's - a second POST.
+      // TASK 86 (frozen D7): a FOURTH, reinstate's - a third POST.
       expect(await adminUse('features/admin/AccountLookup.tsx'), 'the lookup does not reach exactly its admin calls')
         .toEqual({
           paths: ['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
-            '/admin/accounts/{accountUuid}/suspend'],
-          methods: ['DELETE', 'GET', 'POST', 'POST'],
+            '/admin/accounts/{accountUuid}/reinstate', '/admin/accounts/{accountUuid}/suspend'],
+          methods: ['DELETE', 'GET', 'POST', 'POST', 'POST'],
         });
       expect(await adminUse('features/admin/ComplianceAccountActions.tsx'),
-        "COMPLIANCE's form reaches more than suspend - a GET here would be a lookup")
-        .toEqual({ paths: ['/admin/accounts/{accountUuid}/suspend'], methods: ['POST'] });
+        "COMPLIANCE's form reaches more than its actions - a GET here would be a lookup")
+        // TASK 86 (frozen D7): reinstate joins suspend, a second POST.
+        .toEqual({
+          paths: ['/admin/accounts/{accountUuid}/reinstate', '/admin/accounts/{accountUuid}/suspend'],
+          methods: ['POST', 'POST'],
+        });
     });
   });
 

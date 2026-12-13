@@ -219,10 +219,10 @@ async function compliance(): Promise<HTMLElement> {
   return container;
 }
 
-/** COMPLIANCE: enter `uuid`, Suspend, then Confirm. */
+/** COMPLIANCE: enter `uuid`, press its Suspend (an action button since T86 D2), then Confirm. */
 async function suspendById(container: HTMLElement, uuid: string = TEST_UUID): Promise<void> {
   await typeValue(container, uuid);
-  await submit(container);
+  await press(suspendButton(container), 'Suspend');
   await press(confirmButton(container), 'Confirm');
 }
 
@@ -244,7 +244,9 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
   describe('AC1 role matrix, and where Suspend is offered', () => {
     it('COMPLIANCE gets the ID form with Suspend, no lookup, and sends nothing on arrival', async () => {
       const container = await compliance();
-      expect(submitButton(container)?.textContent, "the form's action is not Suspend").toBe(en.admin.suspendAction);
+      // T86 D3: the form has no submit button now; Suspend is one of its action buttons.
+      expect(submitButton(container), 'the form has a submit button again').toBeNull();
+      expect(suspendButton(container), "the form's Suspend is missing").not.toBeNull();
       expect(lookupButton(container), 'COMPLIANCE was given the lookup').toBeNull();
       expect(container.querySelectorAll('input[type="text"]')).toHaveLength(1);
       expect(mockFetch).not.toHaveBeenCalled();
@@ -313,7 +315,7 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       route({}, async () => new Response(null, { status: 500 }));
       const container = await compliance();
       await typeValue(container, TEST_UUID);
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       expect(container.textContent).toContain(line(en.admin.suspendConfirmMessage));
       expect(document.activeElement, 'the step did not focus Cancel').toBe(cancelButton(container));
       await typeValue(container, OTHER_UUID);
@@ -339,17 +341,17 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
     it('Cancel sends nothing, closes the step and returns focus to Suspend', async () => {
       const container = await compliance();
       await typeValue(container, TEST_UUID);
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       await press(cancelButton(container), 'Cancel');
       expect(confirmButton(container)).toBeNull();
-      expect(document.activeElement).toBe(submitButton(container));
+      expect(document.activeElement).toBe(suspendButton(container));
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
     it('an invalid ID is refused with the lookup\'s own line, no step, no request', async () => {
       const container = await compliance();
       await typeValue(container, 'not-a-uuid');
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       expectAnnouncedAndFocused(container, en.admin.enterAccountId);
       expect(confirmButton(container)).toBeNull();
       expect(mockFetch).not.toHaveBeenCalled();
@@ -385,17 +387,17 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       const container = await compliance();
       await suspendById(container);
       expect(region(container)?.textContent).toContain(en.admin.suspendSubmitting);
-      expect(submitButton(container)?.getAttribute('aria-busy')).toBe('true');
+      expect(suspendButton(container)?.getAttribute('aria-busy')).toBe('true');
       await typeValue(container, OTHER_UUID);
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       expect(confirmButton(container), 'a step opened while busy').toBeNull();
       await typeValue(container, 'not-a-uuid');
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       expect(container.textContent, 'a validation line appeared while busy').not.toContain(en.admin.enterAccountId);
       await act(async () => control.release(new Response(null, { status: 200 })));
       for (let i = 0; i < 10; i += 1) await settle();
       expectAnnouncedAndFocused(container, line(en.admin.suspendSucceededMessage));
-      expect(submitButton(container)?.getAttribute('aria-busy')).toBe('false');
+      expect(suspendButton(container)?.getAttribute('aria-busy')).toBe('false');
       expect(sent('POST')).toEqual([suspendPath()]);
     });
   });
@@ -405,7 +407,7 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       route({}, async () => problem(409));
       const container = await compliance();
       await typeValue(container, TEST_UUID);
-      await submit(container);
+      await press(suspendButton(container), 'Suspend');
       expect(container.textContent).not.toMatch(/admin\./);
       await press(confirmButton(container), 'Confirm');
       expect(container.textContent).not.toMatch(/admin\./);

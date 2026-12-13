@@ -2,40 +2,67 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
-import { ActionButton, FocusHolder, Form, StatusRegion, SubmitButton, Text, TextField } from '../../app/ui';
+import { ActionButton, FocusHolder, Form, StatusRegion, Text, TextField } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isValidUuid } from './accountUuid';
 
-/** What a confirmed action came to, or a refused entry. Every line names only the ID (T85 D6). */
-type Outcome = {
-  kind: 'invalid' | 'succeeded' | 'notFound' | 'forbidden' | 'conflict' | 'failed';
-  accountUuid: string;
-};
+/** T86 D2. COMPLIANCE's actions, in display order. T87 adds unlock. */
+type ActionName = 'suspend' | 'reinstate';
+const ACTION_ORDER: readonly ActionName[] = ['suspend', 'reinstate'];
 
-const MESSAGE_ID = 'compliance-suspend-message';
+type Kind = 'succeeded' | 'notFound' | 'forbidden' | 'conflict' | 'failed';
+
+/** What a confirmed action came to, or a refused entry. Every line names only the ID (T85 D6). */
+type Outcome = { action: ActionName; kind: Kind; accountUuid: string } | { kind: 'invalid' };
 
 /**
- * T85 - the COMPLIANCE surface for R27's shared account operations (owner's decision on OQ-T84-4, 2026-12-13).
+ * T86 D2, D5. Each action's words: ADMIN's keys, except the 409, which here names no state - COMPLIANCE is told only
+ * that the account "could not be … in its current state", never which state that is.
+ */
+const KEYS = {
+  suspend: {
+    action: 'admin.suspendAction', confirmMessage: 'admin.suspendConfirmMessage',
+    cancel: 'admin.suspendCancelAction', confirm: 'admin.suspendConfirmAction',
+    submitting: 'admin.suspendSubmitting', succeeded: 'admin.suspendSucceededMessage',
+    notFound: 'admin.suspendNotFoundMessage', forbidden: 'admin.suspendForbiddenMessage',
+    conflict: 'admin.suspendConflictMessage', failed: 'admin.suspendFailedMessage',
+  },
+  reinstate: {
+    action: 'admin.reinstateAction', confirmMessage: 'admin.reinstateConfirmMessage',
+    cancel: 'admin.reinstateCancelAction', confirm: 'admin.reinstateConfirmAction',
+    submitting: 'admin.reinstateSubmitting', succeeded: 'admin.reinstateSucceededMessage',
+    notFound: 'admin.reinstateNotFoundMessage', forbidden: 'admin.reinstateForbiddenMessage',
+    conflict: 'admin.reinstateConflictMessage', failed: 'admin.reinstateFailedMessage',
+  },
+} as const satisfies Record<ActionName, Record<string, string>>;
+
+const MESSAGE_ID = 'compliance-action-message';
+
+/**
+ * T85-T86 - the COMPLIANCE surface for R27's shared account operations (owner's decision on OQ-T84-4, 2026-12-13).
  *
- * COMPLIANCE may suspend (and, from T86-T87, reinstate and unlock) but may not SEE an account: D-033's status view is
- * ADMIN's alone, and the server answers COMPLIANCE's `GET` with 403 (measured). So this form takes an ID, asks
- * first, sends, and reports a line naming that ID and nothing else. The 200's body carries the email and the new
- * status (measured); it is NEVER READ here, which is what keeps both off the screen (frozen D6).
+ * COMPLIANCE may suspend, reinstate (and from T87 unlock) but may not SEE an account: D-033's status view is ADMIN's
+ * alone, and the server answers COMPLIANCE's `GET` with 403 (measured). So this form takes an ID; each action asks
+ * first, sends, and reports a line naming that ID and nothing else. A 200's body carries the email and the new status
+ * (measured); it is NEVER READ here, which is what keeps both off the screen (T85 D6).
+ *
+ * The form has no submit button (T86 D3): with more than one action, Enter cannot know which was meant. Enter only
+ * validates.
  */
 export function ComplianceAccountActions() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [accountUuid, setAccountUuid] = useState('');
-  // D5. The ID the step was opened for. Confirm acts on THIS, never on whatever the field says by then.
-  const [pending, setPending] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // T85 D5 / T86 D4. The action and ID the step was opened for. Confirm acts on THESE, never on the field.
+  const [pending, setPending] = useState<{ action: ActionName; accountUuid: string } | null>(null);
+  const [busy, setBusy] = useState<ActionName | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
-  const actionRef = useRef<HTMLButtonElement>(null);
+  const actionButtons = useRef<Partial<Record<ActionName, HTMLButtonElement | null>>>({});
   const cancelRef = useRef<HTMLButtonElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
 
-  // T79 D3. Focus to CANCEL when the step opens, never to Confirm.
+  // T79 D3. Focus to CANCEL when a step opens (or is replaced), never to Confirm.
   useEffect(() => {
     if (pending !== null) cancelRef.current?.focus();
   }, [pending]);
@@ -45,59 +72,73 @@ export function ComplianceAccountActions() {
     if (outcome !== null) outcomeRef.current?.focus();
   }, [outcome]);
 
-  /** D5. While a request is in flight the form does NOTHING: no new step, and no line its late reply could cover. */
+  /**
+   * T86 D3. Enter in the field: in flight, nothing; invalid, the line. Valid: an open step and any outcome stay, but a
+   * refusal of the entry is withdrawn - it no longer describes what the field holds (Phase 6 deviation from D3).
+   */
   function submit(): void {
+    if (inFlight.current) return;
+    if (!isValidUuid(accountUuid)) {
+      setPending(null);
+      setOutcome({ kind: 'invalid' });
+    } else if (outcome?.kind === 'invalid') {
+      setOutcome(null);
+    }
+  }
+
+  /** T86 D4. While a request is in flight, nothing; otherwise the step for THIS action replaces any open one. */
+  function open(action: ActionName): void {
     if (inFlight.current) return;
     setOutcome(null);
     if (!isValidUuid(accountUuid)) {
       setPending(null);
-      setOutcome({ kind: 'invalid', accountUuid: '' });
+      setOutcome({ kind: 'invalid' });
       return;
     }
-    setPending(accountUuid.trim());
+    setPending({ action, accountUuid: accountUuid.trim() });
   }
 
-  function cancel(): void {
+  function cancel(action: ActionName): void {
     setPending(null);
-    actionRef.current?.focus();
+    actionButtons.current[action]?.focus();
   }
 
-  /** D6. Settled on the STATUS alone: the body is never read, so nothing in it can reach the screen. */
-  function confirm(target: string): void {
+  /** T85 D6. Settled on the STATUS alone: the body is never read, so nothing in it can reach the screen. */
+  function confirm(action: ActionName, target: string): void {
     if (inFlight.current) return;
     inFlight.current = true;
     setPending(null);
     setOutcome(null);
-    setBusy(true);
-    actionRef.current?.focus();
-    const finish = (kind: Outcome['kind'] | null) => {
+    setBusy(action);
+    actionButtons.current[action]?.focus();
+    const finish = (kind: Kind | null) => {
       inFlight.current = false;
-      setBusy(false);
-      if (kind !== null) setOutcome({ kind, accountUuid: target });
+      setBusy(null);
+      if (kind !== null) setOutcome({ action, kind, accountUuid: target });
     };
-    void createAuthApi(tabSessionBoundary(navigate))
-      .POST('/admin/accounts/{accountUuid}/suspend', { params: { path: { accountUuid: target } }, parseAs: 'stream' })
-      .then(({ response }) => {
-        if (response.status === 200) finish('succeeded');
-        else if (response.status === 401) finish(null);
-        else if (response.status === 404) finish('notFound');
-        else if (response.status === 403) finish('forbidden');
-        else if (response.status === 409) finish('conflict');
-        else finish('failed');
-      }, () => finish('failed'));
+    const settle = ({ response }: { response: Response }) => {
+      if (response.status === 200) finish('succeeded');
+      else if (response.status === 401) finish(null);
+      else if (response.status === 404) finish('notFound');
+      else if (response.status === 403) finish('forbidden');
+      else if (response.status === 409) finish('conflict');
+      else finish('failed');
+    };
+    const client = createAuthApi(tabSessionBoundary(navigate));
+    const params = { path: { accountUuid: target } };
+    // One literal call per action (T84 D3): the census and T56's per-module pin each see every endpoint.
+    if (action === 'suspend') {
+      void client.POST('/admin/accounts/{accountUuid}/suspend', { params, parseAs: 'stream' })
+        .then(settle, () => finish('failed'));
+    } else {
+      void client.POST('/admin/accounts/{accountUuid}/reinstate', { params, parseAs: 'stream' })
+        .then(settle, () => finish('failed'));
+    }
   }
 
-  const line = (shown: Outcome): string => {
-    const named = { accountUuid: shown.accountUuid };
-    switch (shown.kind) {
-      case 'invalid': return t('admin.enterAccountId');
-      case 'succeeded': return t('admin.suspendSucceededMessage', named);
-      case 'notFound': return t('admin.suspendNotFoundMessage', named);
-      case 'forbidden': return t('admin.suspendForbiddenMessage', named);
-      case 'conflict': return t('admin.suspendConflictMessage', named);
-      default: return t('admin.suspendFailedMessage', named);
-    }
-  };
+  const line = (shown: Outcome): string => shown.kind === 'invalid'
+    ? t('admin.enterAccountId')
+    : t(KEYS[shown.action][shown.kind], { accountUuid: shown.accountUuid });
 
   return (
     <>
@@ -109,21 +150,30 @@ export function ComplianceAccountActions() {
           onChange={setAccountUuid}
           aria-invalid={outcome?.kind === 'invalid'}
         />
-        <SubmitButton ref={actionRef} aria-busy={busy}>{t('admin.suspendAction')}</SubmitButton>
       </Form>
+      {ACTION_ORDER.map((action) => (
+        <ActionButton
+          key={action}
+          ref={(button) => { actionButtons.current[action] = button; }}
+          aria-busy={busy !== null}
+          onClick={() => open(action)}
+        >
+          {t(KEYS[action].action)}
+        </ActionButton>
+      ))}
       {pending !== null ? (
         <>
-          <Text id={MESSAGE_ID}>{t('admin.suspendConfirmMessage', { accountUuid: pending })}</Text>
-          <ActionButton ref={cancelRef} aria-describedby={MESSAGE_ID} onClick={cancel}>
-            {t('admin.suspendCancelAction')}
+          <Text id={MESSAGE_ID}>{t(KEYS[pending.action].confirmMessage, { accountUuid: pending.accountUuid })}</Text>
+          <ActionButton ref={cancelRef} aria-describedby={MESSAGE_ID} onClick={() => cancel(pending.action)}>
+            {t(KEYS[pending.action].cancel)}
           </ActionButton>
-          <ActionButton aria-describedby={MESSAGE_ID} onClick={() => confirm(pending)}>
-            {t('admin.suspendConfirmAction')}
+          <ActionButton aria-describedby={MESSAGE_ID} onClick={() => confirm(pending.action, pending.accountUuid)}>
+            {t(KEYS[pending.action].confirm)}
           </ActionButton>
         </>
       ) : null}
       <StatusRegion>
-        {busy ? <Text>{t('admin.suspendSubmitting')}</Text> : null}
+        {busy !== null ? <Text>{t(KEYS[busy].submitting)}</Text> : null}
         {outcome ? (
           <FocusHolder ref={outcomeRef}>
             <Text>{line(outcome)}</Text>
