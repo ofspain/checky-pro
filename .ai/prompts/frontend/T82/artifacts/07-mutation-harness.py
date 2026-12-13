@@ -358,5 +358,11 @@ MUTANTS += [
      ("    setStatus('loading');\n", "      {account ? (\n"), "own"),
 ]
 
+# PASS 3, PHASE 9: Kimi 08 §5.1 said the busy word was asserted in the live region; no case did.
+MUTANTS += [
+    ("TR-T82-23 the live region does not say it is looking up",
+     LOOKUP, "        {status === 'loading' ? <Text>{t('admin.lookupSubmitting')}</Text> : null}\n", "", "own"),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
