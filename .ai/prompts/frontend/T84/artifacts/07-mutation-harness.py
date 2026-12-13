@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[5]
 FRONTEND = REPO / "frontend"
 
 LOOKUP = "frontend/src/features/admin/AccountLookup.tsx"
+SCREEN = "frontend/src/features/admin/AdminScreen.tsx"
 
 REVERT_PATHS = ["frontend/src"]
 
@@ -336,6 +337,20 @@ def main():
         print(f"  {key:<6} expected {expect:<13} got {outcome:<16} {flag}")
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
+
+# PASS 2, FROM THE PER-CASE AUDIT: COMPLIANCE, 404, 403, 500 and the superseded 200 were each killed by row 6 alone.
+MUTANTS += [
+    ("TR-T84-21 COMPLIANCE is offered the lookup, and with it Activate",
+     SCREEN, "hasRole(currentRoles(), 'ADMIN')", "currentRoles().length > 0", "own"),
+    ("TR-T84-22 no generation check: a superseded activation renders over the next lookup",
+     LOOKUP, "      if (generation.current !== issued) return;\n      setBusyAction(null);", "      setBusyAction(null);", "own"),
+    ("TR-T84-23 a 404 is reported as a failure",
+     LOOKUP, "      else if (status === 404) finish('notFound');\n", "", "own"),
+    ("TR-T84-24 a 403 is reported as a failure",
+     LOOKUP, "      else if (status === 403) finish('forbidden');\n", "", "own"),
+    ("TR-T84-25 any other status is reported as a conflict",
+     LOOKUP, "      else finish('failed');\n    };", "      else finish('conflict');\n    };", "own"),
+]
 
 
 if __name__ == "__main__":

@@ -1,0 +1,131 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2877, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T84-1 CANARY: Activate is never offered  (16 failed of 2877, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ a PENDING_VERIFICATION account gets Activate, then Delete, in that order
+            └ activates A after the field was changed to B, and deletes nothing
+            └ focuses Cancel, described by a message naming the account and the unconfirmed email; sends nothing
+            └ Cancel closes it, sends nothing, and gives focus back to Activate
+            └ opening Activate's step after Delete's replaces it: one step, Activate's
+            └ shows Active and Verified, withdraws Activate, keeps Delete, and announces and focuses the line
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been activated
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+            └ every activate key is a catalogue word, and no key name leaks
+  KILLED    own            TR-T84-2 Activate is offered in every state  (7 failed of 2877, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ ACTIVE: Delete only, no Activate
+            └ LOCKED: Delete only, no Activate
+            └ SUSPENDED: Delete only, no Activate
+            └ SOMETHING_NEW: Delete only, no Activate
+            └ DELETED: neither
+            └ shows Active and Verified, withdraws Activate, keeps Delete, and announces and focuses the line
+  KILLED    own            TR-T84-3 Delete is offered before Activate  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ a PENDING_VERIFICATION account gets Activate, then Delete, in that order
+  KILLED    own            TR-T84-4 the two calls are swapped: Activate sends DELETE  (13 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ activates A after the field was changed to B, and deletes nothing
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+  KILLED    own            TR-T84-5 the target is the field, not the shown account  (2 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ activates A after the field was changed to B, and deletes nothing
+  KILLED    own            TR-T84-6 no confirmation: Activate acts at once  (31 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ activates A after the field was changed to B, and deletes nothing
+            └ focuses Cancel, described by a message naming the account and the unconfirmed email; sends nothing
+            └ Cancel closes it, sends nothing, and gives focus back to Activate
+            └ opening Activate's step after Delete's replaces it: one step, Activate's
+            └ shows Active and Verified, withdraws Activate, keeps Delete, and announces and focuses the line
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been activated
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+            └ every activate key is a catalogue word, and no key name leaks
+  KILLED    own            TR-T84-7 Cancel does not give focus back  (2 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel closes it, sends nothing, and gives focus back to Activate
+  KILLED    own            TR-T84-8 Activate's step shows Delete's message  (2 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ focuses Cancel, described by a message naming the account and the unconfirmed email; sends nothing
+            └ opening Activate's step after Delete's replaces it: one step, Activate's
+  KILLED    own            TR-T84-9 a 409 is reported as a failure  (3 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; the result cleared
+  KILLED    own            TR-T84-10 KIMI'S PHASE 3: a lookup releases the guard of the request in flight  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+  KILLED    own            TR-T84-11 only the acting button is marked busy  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+  KILLED    own            TR-T84-12 a press while busy opens a step  (3 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+  SURVIVED  -              TR-T84-13 PREDICTED SURVIVOR: the step renders without checking the action is still offered  (0 failed of 2877, exit 0)
+  KILLED    own            TR-T84-14 the activated line says deleted  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ shows Active and Verified, withdraws Activate, keeps Delete, and announces and focuses the line
+  KILLED    own            TR-T84-15 the busy line says deleting  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+  KILLED    own            TR-T84-16 the activate 200's body is not read: the result is cleared, not updated  (2 failed of 2877, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ shows Active and Verified, withdraws Activate, keeps Delete, and announces and focuses the line
+  KILLED    own            TR-T84-17 an activate transport failure reports nothing  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ a transport failure says the account MAY not have been activated
+  KILLED    own            TR-T84-18 the 409 line is Delete's 'already deleted'  (1 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; the result cleared
+  KILLED    own            TR-T84-19 confirming does not return focus to the button  (2 failed of 2877, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Activating, marks BOTH buttons busy, and neither opens a step while it runs
+  KILLED    own            TR-T84-20 Activate is offered on DELETED too (status !== ACTIVE)  (5 failed of 2877, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx']
+            └ LOCKED: Delete only, no Activate
+            └ SUSPENDED: Delete only, no Activate
+            └ SOMETHING_NEW: Delete only, no Activate
+            └ DELETED: neither
+
+regressions: 18/19 killed
+canaries:    ['TR-T84-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T84-13']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T84-1 expected own           got KILLED/own       as expected
+  TR-T84-10 expected own           got KILLED/own       as expected
+  TR-T84-11 expected own           got KILLED/own       as expected
+  TR-T84-12 expected own           got KILLED/own       as expected
+  TR-T84-13 expected survivor      got SURVIVED         as expected
+  TR-T84-14 expected own           got KILLED/own       as expected
+  TR-T84-15 expected own           got KILLED/own       as expected
+  TR-T84-16 expected own           got KILLED/own       as expected
+  TR-T84-17 expected own           got KILLED/own       as expected
+  TR-T84-18 expected own           got KILLED/own       as expected
+  TR-T84-19 expected own           got KILLED/own       as expected
+  TR-T84-2 expected own           got KILLED/own       as expected
+  TR-T84-20 expected own           got KILLED/own       as expected
+  TR-T84-3 expected own           got KILLED/own       as expected
+  TR-T84-4 expected own           got KILLED/own       as expected
+  TR-T84-5 expected own           got KILLED/own       as expected
+  TR-T84-6 expected own           got KILLED/own       as expected
+  TR-T84-7 expected own           got KILLED/own       as expected
+  TR-T84-8 expected own           got KILLED/own       as expected
+  TR-T84-9 expected own           got KILLED/own       as expected
+
+disagreements: none
