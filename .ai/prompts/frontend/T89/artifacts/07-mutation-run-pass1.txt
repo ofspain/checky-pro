@@ -1,0 +1,234 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3005, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T89-1 CANARY: Assign is offered nowhere  (32 failed of 3005, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ ADMIN, a ACTIVE account: a role-name field and Assign
+            └ ADMIN, a LOCKED account: a role-name field and Assign
+            └ ADMIN, a SUSPENDED account: a role-name field and Assign
+            └ ADMIN, a PENDING_VERIFICATION account: a role-name field and Assign
+            └ Assign opens a step naming role and account, focused on Cancel; Confirm sends the name snapshotted at Assign
+            └ Cancel sends nothing, closes the step and returns focus to Assign
+            └ Enter in the field is Assign
+            └ the name is trimmed, and never re-cased
+            └ the holds line, announced and focused; the account stays; the Roles row is re-read
+            └ the lookup's own roles read, landing after the re-read, never puts the old list back (Kimi 03 §2.1)
+            └ while the POST is out, the row keeps what it had and the busy line shows
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+            └ 403: its own line, the account kept, roles re-read only if the role may now be held
+            └ 500: its own line, the account kept, roles re-read only if the role may now be held
+            └ transport failure: its own line, the account kept, roles re-read only if the role may now be held
+            └ empty: refused here, nothing sent, no step
+            └ blank: refused here, nothing sent, no step
+            └ a slash: refused here, nothing sent, no step
+            └ a backslash: refused here, nothing sent, no step
+            └ a percent: refused here, nothing sent, no step
+            └ a semicolon: refused here, nothing sent, no step
+            └ a dot: refused here, nothing sent, no step
+            └ two dots: refused here, nothing sent, no step
+            └ 65 characters: refused here, nothing sent, no step
+            └ 64 characters, a dot inside, ? # + are all sendable
+            └ a space and an é are sent, encoded
+            └ a refused name closes a step that was open, and a sendable one clears the refusal
+            └ while Assign is out, every action is busy and none opens; while Suspend is out, Assign opens nothing
+            └ a new lookup supersedes it: A's late line never shows beside B, and the field is cleared
+            └ no key name leaks, in the step, the refusal or a line
+  KILLED    own            TR-T89-2 Assign is offered on DELETED too  (2 failed of 3005, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ ADMIN, a DELETED account: neither, though the server would accept it (OQ-T89-3)
+  KILLED    own            TR-T89-3 Confirm sends the live field, not the snapshot  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ Assign opens a step naming role and account, focused on Cancel; Confirm sends the name snapshotted at Assign
+  KILLED    own            TR-T89-4 the step follows the live field  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ Assign opens a step naming role and account, focused on Cancel; Confirm sends the name snapshotted at Assign
+  KILLED    own            TR-T89-5 the name is not trimmed  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the name is trimmed, and never re-cased
+            └ blank: refused here, nothing sent, no step
+  KILLED    own            TR-T89-6 the name is upper-cased  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the name is trimmed, and never re-cased
+            └ a space and an é are sent, encoded
+  KILLED    own            TR-T89-7 a 204 is not success  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the holds line, announced and focused; the account stays; the Roles row is re-read
+  KILLED    own            TR-T89-8 no re-read after a 204  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the holds line, announced and focused; the account stays; the Roles row is re-read
+            └ the lookup's own roles read, landing after the re-read, never puts the old list back (Kimi 03 §2.1)
+  KILLED    own            TR-T89-9 no re-read after a failed answer  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 500: its own line, the account kept, roles re-read only if the role may now be held
+            └ transport failure: its own line, the account kept, roles re-read only if the role may now be held
+  KILLED    own            TR-T89-10 re-read after every answer  (3 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+            └ 403: its own line, the account kept, roles re-read only if the role may now be held
+  KILLED    own            TR-T89-11 an assign outcome clears the shown account (T83 D8 applied)  (6 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+            └ 403: its own line, the account kept, roles re-read only if the role may now be held
+            └ 500: its own line, the account kept, roles re-read only if the role may now be held
+            └ transport failure: its own line, the account kept, roles re-read only if the role may now be held
+            └ a space and an é are sent, encoded
+  KILLED    own            TR-T89-12 loadRoles takes no new generation (Kimi 03 §2.1 undone)  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the lookup's own roles read, landing after the re-read, never puts the old list back (Kimi 03 §2.1)
+  KILLED    own            TR-T89-13 a lookup leaves the role name in the field  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a new lookup supersedes it: A's late line never shows beside B, and the field is cleared
+  KILLED    own            TR-T89-14 slash is sendable  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a slash: refused here, nothing sent, no step
+            └ a refused name closes a step that was open, and a sendable one clears the refusal
+  KILLED    own            TR-T89-15 percent is sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a percent: refused here, nothing sent, no step
+  KILLED    own            TR-T89-16 semicolon is sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a semicolon: refused here, nothing sent, no step
+  KILLED    own            TR-T89-17 backslash is sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a backslash: refused here, nothing sent, no step
+  KILLED    own            TR-T89-18 too wide: a dot anywhere is refused  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 64 characters, a dot inside, ? # + are all sendable
+  KILLED    own            TR-T89-19 '.' is sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a dot: refused here, nothing sent, no step
+  KILLED    own            TR-T89-20 '..' is sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ two dots: refused here, nothing sent, no step
+  KILLED    own            TR-T89-21 65 characters are sendable  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 65 characters: refused here, nothing sent, no step
+  KILLED    own            TR-T89-22 64 characters are refused  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 64 characters, a dot inside, ? # + are all sendable
+  KILLED    own            TR-T89-23 an empty name is sendable  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ empty: refused here, nothing sent, no step
+            └ blank: refused here, nothing sent, no step
+  KILLED    own            TR-T89-24 a refusal leaves an open step open  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a refused name closes a step that was open, and a sendable one clears the refusal
+  KILLED    own            TR-T89-25 a sendable name leaves the refusal  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ a refused name closes a step that was open, and a sendable one clears the refusal
+  KILLED    own            TR-T89-26 Assign ignores the in-flight guard  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ while Assign is out, every action is busy and none opens; while Suspend is out, Assign opens nothing
+  KILLED    own            TR-T89-27 the field is not marked invalid  (9 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ empty: refused here, nothing sent, no step
+            └ blank: refused here, nothing sent, no step
+            └ a slash: refused here, nothing sent, no step
+            └ a backslash: refused here, nothing sent, no step
+            └ a percent: refused here, nothing sent, no step
+            └ a semicolon: refused here, nothing sent, no step
+            └ a dot: refused here, nothing sent, no step
+            └ two dots: refused here, nothing sent, no step
+            └ 65 characters: refused here, nothing sent, no step
+  KILLED    own            TR-T89-28 Enter in the field does nothing  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ Enter in the field is Assign
+  KILLED    own            TR-T89-29 Assign sends to reinstate  (11 failed of 3005, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ Assign opens a step naming role and account, focused on Cancel; Confirm sends the name snapshotted at Assign
+            └ the name is trimmed, and never re-cased
+            └ the holds line, announced and focused; the account stays; the Roles row is re-read
+            └ while the POST is out, the row keeps what it had and the busy line shows
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+            └ 403: its own line, the account kept, roles re-read only if the role may now be held
+            └ a space and an é are sent, encoded
+            └ while Assign is out, every action is busy and none opens; while Suspend is out, Assign opens nothing
+            └ a new lookup supersedes it: A's late line never shows beside B, and the field is cleared
+  KILLED    own            TR-T89-30 the 409 shows the may-not-hold line  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+  KILLED    own            TR-T89-31 the 404 shows the forbidden line  (2 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the name is trimmed, and never re-cased
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+  KILLED    own            TR-T89-32 the line is given no role name  (7 failed of 3005, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the name is trimmed, and never re-cased
+            └ the holds line, announced and focused; the account stays; the Roles row is re-read
+            └ 404: its own line, the account kept, roles re-read only if the role may now be held
+            └ 409: its own line, the account kept, roles re-read only if the role may now be held
+            └ 500: its own line, the account kept, roles re-read only if the role may now be held
+            └ transport failure: its own line, the account kept, roles re-read only if the role may now be held
+  KILLED    own            TR-T89-33 Cancel returns focus nowhere  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ Cancel sends nothing, closes the step and returns focus to Assign
+  KILLED    own            TR-T89-34 busy line is Suspend's  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ while the POST is out, the row keeps what it had and the busy line shows
+  KILLED    own            TR-T89-35 the success copy says 'was assigned'  (1 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ the success line says what is held, never that anything changed (the 204 is idempotent)
+  KILLED    own            TR-T89-36 the refusal line is not rendered  (9 failed of 3005, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx']
+            └ empty: refused here, nothing sent, no step
+            └ blank: refused here, nothing sent, no step
+            └ a slash: refused here, nothing sent, no step
+            └ a backslash: refused here, nothing sent, no step
+            └ a percent: refused here, nothing sent, no step
+            └ a semicolon: refused here, nothing sent, no step
+            └ a dot: refused here, nothing sent, no step
+            └ two dots: refused here, nothing sent, no step
+            └ 65 characters: refused here, nothing sent, no step
+  SURVIVED  -              TR-T89-37 PREDICTED SURVIVOR: a 401 shows a failure line (OQ-T85-4)  (0 failed of 3005, exit 0)
+
+regressions: 35/36 killed
+canaries:    ['TR-T89-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T89-37']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T89-1 expected own           got KILLED/own       as expected
+  TR-T89-10 expected own           got KILLED/own       as expected
+  TR-T89-11 expected own           got KILLED/own       as expected
+  TR-T89-12 expected own           got KILLED/own       as expected
+  TR-T89-13 expected own           got KILLED/own       as expected
+  TR-T89-14 expected own           got KILLED/own       as expected
+  TR-T89-15 expected own           got KILLED/own       as expected
+  TR-T89-16 expected own           got KILLED/own       as expected
+  TR-T89-17 expected own           got KILLED/own       as expected
+  TR-T89-18 expected own           got KILLED/own       as expected
+  TR-T89-19 expected own           got KILLED/own       as expected
+  TR-T89-2 expected own           got KILLED/own       as expected
+  TR-T89-20 expected own           got KILLED/own       as expected
+  TR-T89-21 expected own           got KILLED/own       as expected
+  TR-T89-22 expected own           got KILLED/own       as expected
+  TR-T89-23 expected own           got KILLED/own       as expected
+  TR-T89-24 expected own           got KILLED/own       as expected
+  TR-T89-25 expected own           got KILLED/own       as expected
+  TR-T89-26 expected own           got KILLED/own       as expected
+  TR-T89-27 expected own           got KILLED/own       as expected
+  TR-T89-28 expected own           got KILLED/own       as expected
+  TR-T89-29 expected own           got KILLED/own       as expected
+  TR-T89-3 expected own           got KILLED/own       as expected
+  TR-T89-30 expected own           got KILLED/own       as expected
+  TR-T89-31 expected own           got KILLED/own       as expected
+  TR-T89-32 expected own           got KILLED/own       as expected
+  TR-T89-33 expected own           got KILLED/own       as expected
+  TR-T89-34 expected own           got KILLED/own       as expected
+  TR-T89-35 expected own           got KILLED/own       as expected
+  TR-T89-36 expected own           got KILLED/own       as expected
+  TR-T89-37 expected survivor      got SURVIVED         as expected
+  TR-T89-4 expected own           got KILLED/own       as expected
+  TR-T89-5 expected own           got KILLED/own       as expected
+  TR-T89-6 expected own           got KILLED/own       as expected
+  TR-T89-7 expected own           got KILLED/own       as expected
+  TR-T89-8 expected own           got KILLED/own       as expected
+  TR-T89-9 expected own           got KILLED/own       as expected
+
+disagreements: none
