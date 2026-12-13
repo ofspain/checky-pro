@@ -386,6 +386,29 @@ describe('adminOperation_adminDeleteAccount_matchesRoleMatrix', () => {
     });
   });
 
+  describe('AC7b (Phase 7, TR-T83-26) a superseded delete still releases the guard', () => {
+    it('after A settles under B, Delete on B opens and sends', async () => {
+      const first = held();
+      let call = 0;
+      route({ [TEST_UUID]: accountBody('ACTIVE'), [OTHER_UUID]: accountBody('ACTIVE', OTHER_UUID) },
+        () => (call++ === 0 ? first.promise : Promise.resolve(new Response(null, { status: 409 }))));
+      const container = await shown();
+      await press(deleteButton(container), 'Delete');
+      await press(confirmButton(container), 'Confirm');
+      await typeValue(container, OTHER_UUID);
+      await submit(container);
+      await act(async () => { first.control.release(new Response(null, { status: 404 })); });
+      for (let i = 0; i < 10; i += 1) await settle();
+      await press(deleteButton(container), 'Delete on B');
+      expect(confirmButton(container), 'the step did not open for B: the guard is still held').not.toBeNull();
+      await press(confirmButton(container), 'Confirm on B');
+      expect(deletes().map((request) => pathnameOf(request))).toEqual([
+        `${ACCOUNT_PATH}/${TEST_UUID}`, `${ACCOUNT_PATH}/${OTHER_UUID}`,
+      ]);
+      expectAnnouncedAndFocused(container, line(en.admin.deleteAlreadyDeletedMessage, OTHER_UUID));
+    });
+  });
+
   describe('AC8 catalogue and record', () => {
     it('every delete key is a catalogue word that renders, and no key name leaks', async () => {
       for (const key of ['deleteAction', 'deleteConfirmMessage', 'deleteCancelAction', 'deleteConfirmAction',
