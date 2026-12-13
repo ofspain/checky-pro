@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[5]
 FRONTEND = REPO / "frontend"
 
 LOOKUP = "frontend/src/features/admin/AccountLookup.tsx"
+SCREEN = "frontend/src/features/admin/AdminScreen.tsx"
 
 REVERT_PATHS = ["frontend/src"]
 
@@ -354,6 +355,12 @@ def main():
         print(f"  {key:<6} expected {expect:<13} got {outcome:<16} {flag}")
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
+
+# PASS 2, FROM THE PER-CASE AUDIT: the COMPLIANCE case was killed by no row; its gate is AdminScreen's (T82).
+MUTANTS += [
+    ("TR-T83-27 COMPLIANCE is offered the lookup, and with it Delete",
+     SCREEN, "hasRole(currentRoles(), 'ADMIN')", "currentRoles().length > 0", "own"),
+]
 
 
 if __name__ == "__main__":
