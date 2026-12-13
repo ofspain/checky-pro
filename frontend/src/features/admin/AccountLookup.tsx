@@ -22,7 +22,7 @@ type Outcome = {
  * T84 D1 (generalising T83). The actions an ADMIN can take on the SHOWN account. Each is offered only where the
  * server would accept it (D2), asks first (T79's step), and reports every outcome as one line (T83 D6, D8).
  */
-type ActionName = 'activate' | 'reinstate' | 'suspend' | 'delete';
+type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete';
 
 /** What a confirmed action came to. Every kind names the account it was sent for. */
 type ActionOutcome = {
@@ -32,11 +32,13 @@ type ActionOutcome = {
 };
 
 /** T84 D2. Display order (the routine action before the terminal one) and availability, by the shown status. */
-const ACTION_ORDER: readonly ActionName[] = ['activate', 'reinstate', 'suspend', 'delete'];
+const ACTION_ORDER: readonly ActionName[] = ['activate', 'reinstate', 'unlock', 'suspend', 'delete'];
 const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   activate: (shown) => shown.status === 'PENDING_VERIFICATION',
   // T86 D1: `Account.reinstate()` requires SUSPENDED (every other state 409s, measured).
   reinstate: (shown) => shown.status === 'SUSPENDED',
+  // T87 D1: the only state unlock changes. The server answers 200 in EVERY state (measured), changing nothing else.
+  unlock: (shown) => shown.status === 'LOCKED',
   // T85 D2: the server's own rule (`Account.suspend()` refuses these two), written so T28's gate scan sees it.
   suspend: (shown) => shown.status !== 'SUSPENDED' && shown.status !== 'DELETED',
   delete: (shown) => shown.status !== 'DELETED',
@@ -59,6 +61,14 @@ const KEYS = {
     notFound: 'admin.reinstateNotFoundMessage', forbidden: 'admin.reinstateForbiddenMessage',
     conflict: 'admin.reinstateAlreadyLiftedMessage', failed: 'admin.reinstateFailedMessage',
   },
+  // T87 D3: shared with the COMPLIANCE form. Every line names the OPERATION, true whatever the account's state.
+  unlock: {
+    action: 'admin.unlockAction', confirmMessage: 'admin.unlockConfirmMessage',
+    cancel: 'admin.unlockCancelAction', confirm: 'admin.unlockConfirmAction',
+    submitting: 'admin.unlockSubmitting', succeeded: 'admin.unlockSucceededMessage',
+    notFound: 'admin.unlockNotFoundMessage', forbidden: 'admin.unlockForbiddenMessage',
+    conflict: 'admin.unlockConflictMessage', failed: 'admin.unlockFailedMessage',
+  },
   // T85 D4: shared with the COMPLIANCE form; no key NAME carries a state word (T28's source scan).
   suspend: {
     action: 'admin.suspendAction', confirmMessage: 'admin.suspendConfirmMessage',
@@ -77,7 +87,8 @@ const KEYS = {
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID: Record<ActionName, string> = {
-  activate: 'admin-activate-message', reinstate: 'admin-reinstate-message', suspend: 'admin-suspend-message',
+  activate: 'admin-activate-message', reinstate: 'admin-reinstate-message', unlock: 'admin-unlock-message',
+  suspend: 'admin-suspend-message',
   delete: 'admin-delete-message',
 };
 
@@ -232,6 +243,10 @@ export function AccountLookup() {
           ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
     } else if (name === 'reinstate') {
       void client.POST('/admin/accounts/{accountUuid}/reinstate', { params, parseAs: 'stream' })
+        .then(async ({ response }) => settle(response.status, response.status === 200
+          ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
+    } else if (name === 'unlock') {
+      void client.POST('/admin/accounts/{accountUuid}/unlock', { params, parseAs: 'stream' })
         .then(async ({ response }) => settle(response.status, response.status === 200
           ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
     } else if (name === 'suspend') {

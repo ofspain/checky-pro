@@ -291,12 +291,14 @@ describe('adminOperation_adminReinstateAccount_matchesRoleMatrix', () => {
       expect(names).toEqual([en.admin.reinstateAction, en.admin.deleteAction]);
     });
 
-    it('COMPLIANCE: Suspend then Reinstate, no submit button, no lookup, nothing sent', async () => {
+    it('COMPLIANCE: Suspend then Reinstate (then Unlock), no submit button, no lookup, nothing sent', async () => {
       const container = await compliance();
-      const actions: string[] = [en.admin.suspendAction, en.admin.reinstateAction, en.admin.lookupAction];
+      const actions: string[] = [en.admin.suspendAction, en.admin.reinstateAction, en.admin.unlockAction,
+        en.admin.lookupAction];
       const names = [...container.querySelectorAll('button')].map((button) => button.textContent)
         .filter((name) => actions.includes(name ?? ''));
-      expect(names).toEqual([en.admin.suspendAction, en.admin.reinstateAction]);
+      // T87 D5: Unlock joined the form after Reinstate.
+      expect(names).toEqual([en.admin.suspendAction, en.admin.reinstateAction, en.admin.unlockAction]);
       expect(submitButton(container)).toBeNull();
       expect(lookupButton(container)).toBeNull();
       expect(mockFetch).not.toHaveBeenCalled();

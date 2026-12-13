@@ -252,6 +252,12 @@ const PERMITTED_STATE_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'admin.suspendFailedMessage', why: 'D-033 (task 85) and the owner\'s decision on OQ-T84-4: suspend, offered to ADMIN on the shown account and to COMPLIANCE by ID, says what the operator\'s OWN action will do and did to the ID they named. It names the state the action produces, never one the server reported; told to the operator who acts, never to a visitor; in the admin. group.' },
   // TASK 86: ADMIN's reinstate 409 names the state the shown account has left.
   { key: 'admin.reinstateAlreadyLiftedMessage', why: 'D-033 (task 86): the ADMIN-only reinstate, offered on the account the lookup shows, answers a 409 by saying the shown account is no longer in the state it was offered in. Told to the operator who acts, never to a visitor; COMPLIANCE\'s 409 is `reinstateConflictMessage`, which names no state.' },
+  // TASK 87: unlock's five lines that say "lockout" or "unlocked".
+  { key: 'admin.unlockConfirmMessage', why: 'D-033 (task 87): unlock, offered to ADMIN on a shown LOCKED account and to COMPLIANCE by ID, names the OPERATION (clearing any lockout), true whatever the account\'s state: the server answers 200 in every state (measured). Told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.unlockSubmitting', why: 'D-033 (task 87): unlock, offered to ADMIN on a shown LOCKED account and to COMPLIANCE by ID, names the OPERATION (clearing any lockout), true whatever the account\'s state: the server answers 200 in every state (measured). Told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.unlockSucceededMessage', why: 'D-033 (task 87): unlock, offered to ADMIN on a shown LOCKED account and to COMPLIANCE by ID, names the OPERATION (clearing any lockout), true whatever the account\'s state: the server answers 200 in every state (measured). Told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.unlockConflictMessage', why: 'D-033 (task 87): unlock, offered to ADMIN on a shown LOCKED account and to COMPLIANCE by ID, names the OPERATION (clearing any lockout), true whatever the account\'s state: the server answers 200 in every state (measured). Told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.unlockFailedMessage', why: 'D-033 (task 87): unlock, offered to ADMIN on a shown LOCKED account and to COMPLIANCE by ID, names the OPERATION (clearing any lockout), true whatever the account\'s state: the server answers 200 in every state (measured). Told to the operator who acts, never to a visitor; in the admin. group.' },
 ];
 
 /**
@@ -315,13 +321,16 @@ function carriersIn(code: string): string[] {
  * a different table: `PERMITTED_STATE_SOURCE` licenses files that cannot carry a word out at all, and a display
  * screen exists to carry one out. Its bound is WHO can reach it, held by the control beside the scan: the
  * lookup is imported by `AdminScreen` alone, which renders it only under `hasRole(currentRoles(), 'ADMIN')`,
- * and the catalogue's three words are exactly the `PERMITTED_STATE_COPY` rows (AC8 holds that).
+ * and every catalogue entry carrying one of these words is a `PERMITTED_STATE_COPY` row (AC8 holds that). Since
+ * task 85 some of those rows are COMPLIANCE's too: action lines naming the operator's own operation, never a state
+ * the server reported (`ComplianceAccountActions.tsx` reads no body, so it can show no state it was told).
  */
 const PERMITTED_STATE_DISPLAY: ReadonlyArray<{ file: string; words: readonly string[]; why: string }> = [
   { file: 'features/admin/AccountLookup.tsx', words: ['locked', 'suspended', 'deleted'],
     why: 'D-033: maps the contract enum to the three catalogue words for an ADMIN.' },
-  { file: 'i18n/catalogue.ts', words: ['locked', 'suspended', 'deleted'],
-    why: 'D-033: the three `admin.status*` entries, each a PERMITTED_STATE_COPY row.' },
+  { file: 'i18n/catalogue.ts', words: ['locked', 'suspended', 'deleted', 'lockout'],
+    why: 'D-033: the three `admin.status*` entries, each a PERMITTED_STATE_COPY row. TASK 87 adds `lockout`: four '
+      + 'unlock lines name the operation (clearing any lockout), each a PERMITTED_STATE_COPY row too.' },
 ];
 
 /** State-word hits in files no `PERMITTED_STATE_SOURCE` or `PERMITTED_STATE_DISPLAY` row covers. */
@@ -464,6 +473,8 @@ const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: nu
   { file: 'features/admin/AccountLookup.tsx', hit: "!== 'suspended'", count: 1 },
   // TASK 86 (frozen D1): Reinstate is offered only on a shown SUSPENDED account (`Account.reinstate()`).
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'suspended'", count: 1 },
+  // TASK 87 (frozen D1): Unlock is offered only on a shown LOCKED account, the one state it changes.
+  { file: 'features/admin/AccountLookup.tsx', hit: "=== 'locked'", count: 1 },
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'pending_verification'", count: 1 },
 ];
 
@@ -1947,13 +1958,15 @@ describe('AC8: no user-facing string names an account state', () => {
     // A row for a DIFFERENT key explains nothing.
     const otherRow = new Set(['admin.account.other']);
     expect([entry].filter((row) => !otherRow.has(row.key))).toEqual([entry]);
-    // Task 82's three, task 83's four, task 85's four and task 86's one, and nothing else: every row is an `admin.` key.
+    // Task 82's three, task 83's four, task 85's four, task 86's one and task 87's five, and nothing else: every row is an `admin.` key.
     expect(PERMITTED_STATE_COPY.map((row) => row.key)).toEqual([
       'admin.statusLocked', 'admin.statusSuspended', 'admin.statusDeleted',
       'admin.deleteConfirmMessage', 'admin.deletedMessage', 'admin.deleteAlreadyDeletedMessage',
       'admin.deleteFailedMessage',
       'admin.suspendConfirmMessage', 'admin.suspendSucceededMessage', 'admin.suspendConflictMessage',
       'admin.suspendFailedMessage', 'admin.reinstateAlreadyLiftedMessage',
+      'admin.unlockConfirmMessage', 'admin.unlockSubmitting', 'admin.unlockSucceededMessage',
+      'admin.unlockConflictMessage', 'admin.unlockFailedMessage',
     ]);
   });
 

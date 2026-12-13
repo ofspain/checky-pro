@@ -6,9 +6,9 @@ import { ActionButton, FocusHolder, Form, StatusRegion, Text, TextField } from '
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isValidUuid } from './accountUuid';
 
-/** T86 D2. COMPLIANCE's actions, in display order. T87 adds unlock. */
-type ActionName = 'suspend' | 'reinstate';
-const ACTION_ORDER: readonly ActionName[] = ['suspend', 'reinstate'];
+/** T86 D2, T87 D2. COMPLIANCE's actions, in display order. */
+type ActionName = 'suspend' | 'reinstate' | 'unlock';
+const ACTION_ORDER: readonly ActionName[] = ['suspend', 'reinstate', 'unlock'];
 
 type Kind = 'succeeded' | 'notFound' | 'forbidden' | 'conflict' | 'failed';
 
@@ -34,14 +34,22 @@ const KEYS = {
     notFound: 'admin.reinstateNotFoundMessage', forbidden: 'admin.reinstateForbiddenMessage',
     conflict: 'admin.reinstateConflictMessage', failed: 'admin.reinstateFailedMessage',
   },
+  // T87 D3: ADMIN's keys exactly - every line names the OPERATION, true whatever the account's state.
+  unlock: {
+    action: 'admin.unlockAction', confirmMessage: 'admin.unlockConfirmMessage',
+    cancel: 'admin.unlockCancelAction', confirm: 'admin.unlockConfirmAction',
+    submitting: 'admin.unlockSubmitting', succeeded: 'admin.unlockSucceededMessage',
+    notFound: 'admin.unlockNotFoundMessage', forbidden: 'admin.unlockForbiddenMessage',
+    conflict: 'admin.unlockConflictMessage', failed: 'admin.unlockFailedMessage',
+  },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID = 'compliance-action-message';
 
 /**
- * T85-T86 - the COMPLIANCE surface for R27's shared account operations (owner's decision on OQ-T84-4, 2026-12-13).
+ * T85-T87 - the COMPLIANCE surface for R27's shared account operations (owner's decision on OQ-T84-4, 2026-12-13).
  *
- * COMPLIANCE may suspend, reinstate (and from T87 unlock) but may not SEE an account: D-033's status view is ADMIN's
+ * COMPLIANCE may suspend, reinstate and unlock but may not SEE an account: D-033's status view is ADMIN's
  * alone, and the server answers COMPLIANCE's `GET` with 403 (measured). So this form takes an ID; each action asks
  * first, sends, and reports a line naming that ID and nothing else. A 200's body carries the email and the new status
  * (measured); it is NEVER READ here, which is what keeps both off the screen (T85 D6).
@@ -130,8 +138,11 @@ export function ComplianceAccountActions() {
     if (action === 'suspend') {
       void client.POST('/admin/accounts/{accountUuid}/suspend', { params, parseAs: 'stream' })
         .then(settle, () => finish('failed'));
-    } else {
+    } else if (action === 'reinstate') {
       void client.POST('/admin/accounts/{accountUuid}/reinstate', { params, parseAs: 'stream' })
+        .then(settle, () => finish('failed'));
+    } else {
+      void client.POST('/admin/accounts/{accountUuid}/unlock', { params, parseAs: 'stream' })
         .then(settle, () => finish('failed'));
     }
   }

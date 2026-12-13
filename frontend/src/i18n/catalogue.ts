@@ -585,6 +585,18 @@ export const en = {
     reinstateAlreadyLiftedMessage: 'Account {{accountUuid}} is no longer suspended.',
     reinstateConflictMessage: 'Account {{accountUuid}} could not be reinstated in its current state.',
     reinstateFailedMessage: 'Account {{accountUuid}} may not have been reinstated.',
+    // T87 (frozen D3). Unlock, shared by both surfaces. The server answers 200 whether or not the account was locked
+    // (measured), so no line says "was unlocked": each names the OPERATION, true whatever the account's state.
+    unlockAction: 'Unlock this account',
+    unlockConfirmMessage: 'Any lockout on account {{accountUuid}} will be cleared.',
+    unlockCancelAction: 'Cancel',
+    unlockConfirmAction: 'Unlock',
+    unlockSubmitting: 'Clearing lockout…',
+    unlockSucceededMessage: 'Any lockout on account {{accountUuid}} has been cleared.',
+    unlockNotFoundMessage: 'No account was found with ID {{accountUuid}}.',
+    unlockForbiddenMessage: 'You do not have access to unlock account {{accountUuid}}.',
+    unlockConflictMessage: 'Account {{accountUuid}} could not be unlocked in its current state.',
+    unlockFailedMessage: 'Any lockout on account {{accountUuid}} may not have been cleared.',
     complianceIdLabel: 'Account ID',
     complianceExplanation: 'Enter the ID of the account to act on.',
   },

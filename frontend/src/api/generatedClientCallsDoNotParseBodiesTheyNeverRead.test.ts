@@ -276,8 +276,12 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // settled on its status alone and streamed so the client parses nothing either.
       // TASK 86 (frozen D1) - ADMIN's reinstate, reading its 200 (the shown status), as T84's and T85's.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 87 (frozen D1) - ADMIN's unlock, reading its 200: whatever status the server returns is shown.
+      { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 86 (frozen D5) - COMPLIANCE's reinstate, never read, as its suspend.
+      { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 87 (frozen D2) - COMPLIANCE's unlock, never read.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
       // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201

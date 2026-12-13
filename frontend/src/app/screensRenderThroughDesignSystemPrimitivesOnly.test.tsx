@@ -1523,6 +1523,17 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.suspendForbiddenMessage',
       'admin.suspendConflictMessage',
       'admin.suspendFailedMessage',
+      // TASK 87 - unlock (frozen D3).
+      'admin.unlockAction',
+      'admin.unlockConfirmMessage',
+      'admin.unlockCancelAction',
+      'admin.unlockConfirmAction',
+      'admin.unlockSubmitting',
+      'admin.unlockSucceededMessage',
+      'admin.unlockNotFoundMessage',
+      'admin.unlockForbiddenMessage',
+      'admin.unlockConflictMessage',
+      'admin.unlockFailedMessage',
       'admin.complianceIdLabel',
       // TASK 86 - reinstate (frozen D6).
       'admin.reinstateAction',
