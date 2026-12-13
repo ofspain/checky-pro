@@ -219,6 +219,10 @@ describe('adminOperation_adminDeleteAccount_matchesRoleMatrix', () => {
       retainAccessToken(jwt({ roles: ['COMPLIANCE'] }));
       const container = await arrive(ADMIN_ROUTE);
       expect(container.textContent, 'the admin screen did not render').toContain(en.admin.heading);
+      // Delete exists only on a looked-up account, so its absence alone proves nothing until the lookup is shown
+      // absent too: no field, no button to submit one (Phase 7, TR-T83-27 passed this case without these lines).
+      expect(input(container), 'COMPLIANCE was given the lookup, and with it a way to Delete').toBeNull();
+      expect(submitButton(container)).toBeNull();
       expect(deleteButton(container)).toBeNull();
       expect(mockFetch).not.toHaveBeenCalled();
     });
