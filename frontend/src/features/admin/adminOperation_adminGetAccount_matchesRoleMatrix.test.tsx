@@ -508,6 +508,17 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
       expect(submitButton(container)?.textContent).toBe(en.admin.lookupSubmitting);
     });
 
+    it('announces that it is looking up, inside the live region, while the request is in flight', async () => {
+      retainAccessToken(jwt({ roles: ['ADMIN'] }));
+      const container = await arrive(ADMIN_ROUTE);
+      mockFetch.mockImplementation(() => new Promise<Response>(() => undefined));
+      await typeValue(container, TEST_UUID);
+      await submit(container);
+      const region = container.querySelector('[role="status"]');
+      expect(region, 'no live region on the screen').not.toBeNull();
+      expect(region!.textContent).toBe(en.admin.lookupSubmitting);
+    });
+
     it('clears the previous result while the next lookup is in flight', async () => {
       retainAccessToken(jwt({ roles: ['ADMIN'] }));
       const container = await arrive(ADMIN_ROUTE);
