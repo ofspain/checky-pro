@@ -1,0 +1,18 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2877, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T84-21 COMPLIANCE is offered the lookup, and with it Activate  (4 failed of 2877, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE: no lookup surface, so no Activate and no request
+
+regressions: 1/1 killed
+canaries:    ['TR-T84-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T84-21 expected own           got KILLED/own       as expected
+
+disagreements: none
