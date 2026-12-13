@@ -25,7 +25,7 @@ type Outcome = {
 /** T88 D3. The shown account's effective roles: on their way, read, or not readable. */
 type RolesState = { kind: 'loading' } | { kind: 'loaded'; names: string[] } | { kind: 'failed' };
 
-type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole';
+type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole' | 'removeRole';
 
 /**
  * T89 D3. Names the server cannot take in a path, refused before sending (measured 2026-12-13): `/` and `\\` answer
@@ -59,6 +59,8 @@ const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   delete: (shown) => shown.status !== 'DELETED',
   // T89 D1 (OQ-T89-3). The server accepts a role for a DELETED account (measured); this screen never offers it.
   assignRole: (shown) => shown.status !== 'DELETED',
+  // T90 D1. Beside Assign, on the same field, so offered wherever it is.
+  removeRole: (shown) => shown.status !== 'DELETED',
 };
 
 /** T84 D4. Each action's words. Delete's are exactly T83's ten keys. */
@@ -109,6 +111,15 @@ const KEYS = {
     notFound: 'admin.assignRoleNotFoundMessage', forbidden: 'admin.assignRoleForbiddenMessage',
     conflict: 'admin.assignRoleConflictMessage', failed: 'admin.assignRoleFailedMessage',
   },
+  // T90 D4. Only a DIRECT role is removed: a template-held one stays after the same 204 (measured), so every line
+  // says "directly". No 409 was ever measured; it reads as the failed line.
+  removeRole: {
+    action: 'admin.removeRoleAction', confirmMessage: 'admin.removeRoleConfirmMessage',
+    cancel: 'admin.removeRoleCancelAction', confirm: 'admin.removeRoleConfirmAction',
+    submitting: 'admin.removeRoleSubmitting', succeeded: 'admin.removeRoleSucceededMessage',
+    notFound: 'admin.removeRoleNotFoundMessage', forbidden: 'admin.removeRoleForbiddenMessage',
+    conflict: 'admin.removeRoleFailedMessage', failed: 'admin.removeRoleFailedMessage',
+  },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID: Record<ActionName, string> = {
@@ -116,6 +127,7 @@ const MESSAGE_ID: Record<ActionName, string> = {
   suspend: 'admin-suspend-message',
   delete: 'admin-delete-message',
   assignRole: 'admin-assign-role-message',
+  removeRole: 'admin-remove-role-message',
 };
 
 
@@ -253,8 +265,8 @@ export function AccountLookup() {
       });
   }
 
-  /** T89 D2, D3. Snapshot the trimmed name and open the step, or refuse it and send nothing. */
-  function openAssign(): void {
+  /** T89 D2, D3; T90 D2. Snapshot the trimmed name and open Assign's or Remove's step, or refuse it and send nothing. */
+  function openRoleStep(action: 'assignRole' | 'removeRole'): void {
     if (actionInFlight.current !== null) return;
     setActionOutcome(null);
     const name = roleName.trim();
@@ -265,7 +277,7 @@ export function AccountLookup() {
     }
     setRoleNameRefused(false);
     setPendingRoleName(name);
-    setConfirmingAction('assignRole');
+    setConfirmingAction(action);
   }
 
   /** T83 D3. Close, send nothing, and give focus back to the button that opened it. */
@@ -299,7 +311,7 @@ export function AccountLookup() {
       if (generation.current !== issued) return;
       setBusyAction(null);
       if (kind === null) return;
-      if (name === 'assignRole') {
+      if (name === 'assignRole' || name === 'removeRole') {
         // T89 D6. Roles are not the account's status, so the shown account stays. The row is re-read wherever the
         // role may now be held: after a 204, and after an answer that cannot say.
         if (kind === 'succeeded' || kind === 'failed') loadRoles(target);
@@ -311,7 +323,7 @@ export function AccountLookup() {
       setActionOutcome({ action: name, kind, accountUuid: target, roleName: role });
     };
     const settle = (status: number, body: unknown) => {
-      if (status === (name === 'assignRole' ? 204 : 200)) finish('succeeded', sameAccount(body, target));
+      if (status === (name === 'assignRole' || name === 'removeRole' ? 204 : 200)) finish('succeeded', sameAccount(body, target));
       else if (status === 401) finish(null);
       else if (status === 404) finish('notFound');
       else if (status === 403) finish('forbidden');
@@ -339,6 +351,11 @@ export function AccountLookup() {
     } else if (name === 'assignRole') {
       // T89 D4. A 204 has nothing to read: streamed, and the body is never touched. The client encodes the name.
       void client.POST('/admin/accounts/{accountUuid}/roles/{roleName}', {
+        params: { path: { accountUuid: target, roleName: role } }, parseAs: 'stream',
+      }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
+    } else if (name === 'removeRole') {
+      // T90 D3. As Assign's: a 204, streamed, the body never touched.
+      void client.DELETE('/admin/accounts/{accountUuid}/roles/{roleName}', {
         params: { path: { accountUuid: target, roleName: role } }, parseAs: 'stream',
       }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
     } else {
@@ -426,7 +443,7 @@ export function AccountLookup() {
           {/* T89 D1. Under the actions: a role name, and Assign. Enter in the field is Assign (one field, no submit). */}
           {OFFERED.assignRole(account) ? (
             <>
-              <Form onSubmit={openAssign}>
+              <Form onSubmit={() => openRoleStep('assignRole')}>
                 <TextField
                   label={t('admin.assignRoleLabel')}
                   value={roleName}
@@ -439,9 +456,18 @@ export function AccountLookup() {
                   actionButtons.current.assignRole = button;
                 }}
                 aria-busy={busyAction !== null}
-                onClick={openAssign}
+                onClick={() => openRoleStep('assignRole')}
               >
                 {t(KEYS.assignRole.action)}
+              </ActionButton>
+              <ActionButton
+                ref={(button) => {
+                  actionButtons.current.removeRole = button;
+                }}
+                aria-busy={busyAction !== null}
+                onClick={() => openRoleStep('removeRole')}
+              >
+                {t(KEYS.removeRole.action)}
               </ActionButton>
             </>
           ) : null}

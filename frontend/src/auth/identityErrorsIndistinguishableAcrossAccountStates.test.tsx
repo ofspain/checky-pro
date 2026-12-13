@@ -471,7 +471,8 @@ const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: nu
   // (`Account.suspend()`), written as two comparisons so this scan sees both. Hence 'deleted' twice.
   // TASK 89 (frozen D1, OQ-T89-3): a third - Assign role is not offered on a DELETED account, though the server
   // accepts it (measured). Availability, never a sign-in outcome.
-  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 3 },
+  // TASK 90 (frozen D1): a fourth - Remove role sits beside Assign, on the same field, and is offered where it is.
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 4 },
   { file: 'features/admin/AccountLookup.tsx', hit: "!== 'suspended'", count: 1 },
   // TASK 86 (frozen D1): Reinstate is offered only on a shown SUSPENDED account (`Account.reinstate()`).
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'suspended'", count: 1 },

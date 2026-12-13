@@ -264,6 +264,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // confirmation. T75's shape: STREAMED, and only the 200 is read with `response.clone().json()`, because the
       // account WAS deleted whatever that body says, and the client's own parse would turn a bad body into a
       // reported failure (frozen D5).
+      // TASK 90 (frozen D3; placed first: `non-reader` < `reader`) - `DELETE …/roles/{roleName}`: a 204, never
+      // read and streamed, as T89's POST on the same path.
+      { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 88 (frozen D1) - `GET …/roles`, sent only after the lookup's 200 for the shown account. A SECOND GET,

@@ -589,6 +589,16 @@ export const en = {
     assignRoleConflictMessage: 'The role {{roleName}} needs an authenticator app set up on account {{accountUuid}} first.',
     assignRoleFailedMessage: 'Account {{accountUuid}} may not hold the role {{roleName}}.',
     assignRoleNameRefused: 'Enter a role name the server can take.',
+    // T90 (frozen D4). Removing a DIRECT role: one held through a template stays after the same 204 (measured).
+    removeRoleAction: 'Remove role',
+    removeRoleConfirmMessage: 'Account {{accountUuid}} will no longer hold the role {{roleName}} directly. A role held through a template stays.',
+    removeRoleCancelAction: 'Cancel',
+    removeRoleConfirmAction: 'Remove',
+    removeRoleSubmitting: 'Removing the role…',
+    removeRoleSucceededMessage: 'Account {{accountUuid}} no longer holds the role {{roleName}} directly.',
+    removeRoleNotFoundMessage: 'There is no role named {{roleName}}.',
+    removeRoleForbiddenMessage: 'You do not have access to remove roles from account {{accountUuid}}.',
+    removeRoleFailedMessage: 'Account {{accountUuid}} may still hold the role {{roleName}} directly.',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).

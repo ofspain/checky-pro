@@ -1564,6 +1564,16 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.assignRoleConflictMessage',
       'admin.assignRoleFailedMessage',
       'admin.assignRoleNameRefused',
+      // TASK 90 (frozen D4): removing a direct role, nine words (its conflict shares the failed line).
+      'admin.removeRoleAction',
+      'admin.removeRoleConfirmMessage',
+      'admin.removeRoleCancelAction',
+      'admin.removeRoleConfirmAction',
+      'admin.removeRoleSubmitting',
+      'admin.removeRoleSucceededMessage',
+      'admin.removeRoleNotFoundMessage',
+      'admin.removeRoleForbiddenMessage',
+      'admin.removeRoleFailedMessage',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());
