@@ -285,10 +285,13 @@ describe('adminOperation_assignRole_matchesRoleMatrix', () => {
       expect(assignButton(container)).toBeNull();
     });
 
-    it('COMPLIANCE: neither, and nothing is sent', async () => {
+    it('COMPLIANCE: no lookup to reach it, neither, and nothing is sent', async () => {
       retainAccessToken(jwt({ roles: ['COMPLIANCE'] }));
       const container = await arrive(ADMIN_ROUTE);
       expect(container.textContent, "COMPLIANCE's form did not render").toContain(en.admin.complianceExplanation);
+      // The role field appears only beside a looked-up account, so its absence alone proves nothing here: the
+      // lookup that would reach it must be absent too (the T89 per-case audit, row 41).
+      expect(buttonNamed(container, en.admin.lookupAction), 'COMPLIANCE can look an account up').toBeNull();
       expect(roleField(container)).toBeNull();
       expect(assignButton(container)).toBeNull();
       expect(requests()).toEqual([]);
