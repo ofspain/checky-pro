@@ -1,0 +1,161 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2854, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T83-1 CANARY: Delete is never offered  (19 failed of 2854, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN with a shown account gets exactly one Delete
+            └ deletes A after the field was changed to B
+            └ opens with focus on Cancel, which is described by a message naming the account
+            └ Cancel closes it, sends nothing, and gives focus back to Delete
+            └ only Confirm sends
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+            └ with an unparseable body still says deleted, and clears the result rather than show the old status
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been deleted
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+            └ a 404 landing after a lookup of B renders nothing of A
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ every delete key is a catalogue word that renders, and no key name leaks
+  KILLED    own            TR-T83-2 Delete is offered on an account already DELETED  (3 failed of 2854, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ offers no Delete before a lookup, beside an outcome line, or on an account already DELETED
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+  KILLED    own            TR-T83-3 the target is the field's text, not the shown account  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ deletes A after the field was changed to B
+  KILLED    own            TR-T83-4 no confirmation: Delete deletes  (16 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ deletes A after the field was changed to B
+            └ opens with focus on Cancel, which is described by a message naming the account
+            └ Cancel closes it, sends nothing, and gives focus back to Delete
+            └ only Confirm sends
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+            └ with an unparseable body still says deleted, and clears the result rather than show the old status
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been deleted
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+            └ a 404 landing after a lookup of B renders nothing of A
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ every delete key is a catalogue word that renders, and no key name leaks
+  KILLED    own            TR-T83-5 opening the step moves no focus  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ opens with focus on Cancel, which is described by a message naming the account
+  KILLED    own            TR-T83-6 Cancel does not give focus back to Delete  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel closes it, sends nothing, and gives focus back to Delete
+  KILLED    own            TR-T83-7 Cancel deletes  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel closes it, sends nothing, and gives focus back to Delete
+  KILLED    own            TR-T83-8 Cancel is not described by the message  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ opens with focus on Cancel, which is described by a message naming the account
+  KILLED    own            TR-T83-9 the 200 body is ignored: the result is cleared, not updated  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+  KILLED    own            TR-T83-10 any 200 body is shown, another account's included  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+  KILLED    own            TR-T83-11 a failed delete leaves the old status on screen  (7 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ with an unparseable body still says deleted, and clears the result rather than show the old status
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been deleted
+  KILLED    own            TR-T83-12 a 409 is reported as a failure  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; the result cleared
+  KILLED    own            TR-T83-13 a 404 is reported as a failure  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 404: its own line, announced and focused; the result cleared
+  KILLED    own            TR-T83-14 a 403 is reported as a failure  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 403: its own line, announced and focused; the result cleared
+  KILLED    own            TR-T83-15 a transport failure reports nothing  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ a transport failure says the account MAY not have been deleted
+  SURVIVED  -              TR-T83-16 PREDICTED SURVIVOR: a 401 is reported as a failure (the boundary signs the tab out first)  (0 failed of 2854, exit 0)
+  KILLED    own            TR-T83-17 no generation check: a superseded delete renders over the next lookup  (2 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ a 404 landing after a lookup of B renders nothing of A
+            └ a 200 landing after a lookup of B renders nothing of A
+  KILLED    own            TR-T83-18 a lookup leaves the last delete outcome on screen  (2 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ a 404 landing after a lookup of B renders nothing of A
+            └ a 200 landing after a lookup of B renders nothing of A
+  KILLED    own            TR-T83-19 no busy line in the region  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+  KILLED    own            TR-T83-20 Delete is not marked busy  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+  KILLED    own            TR-T83-21 a press while busy opens the step again  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+  SURVIVED  -              TR-T83-22 PREDICTED SURVIVOR: confirmDelete's own in-flight guard (the step closes before a second Confirm can land)  (0 failed of 2854, exit 0)
+  KILLED    own            TR-T83-23 the outcome is not focused  (8 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+            └ with an unparseable body still says deleted, and clears the result rather than show the old status
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+            └ 404: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+            └ 409: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+            └ a transport failure says the account MAY not have been deleted
+  KILLED    own            TR-T83-24 the success is not announced  (3 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ shows the new state, withdraws Delete, and announces and focuses the deleted line
+            └ with an unparseable body still says deleted, and clears the result rather than show the old status
+            └ with the body of a different account still says deleted, and clears the result rather than show the old status
+  KILLED    own            TR-T83-25 confirming does not move focus back to Delete  (1 failed of 2854, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ says Deleting in the region, marks Delete busy, and a press while busy opens nothing and sends nothing
+  SURVIVED  -              TR-T83-26 a superseded delete never releases the in-flight guard  (0 failed of 2854, exit 0)
+
+regressions: 22/25 killed
+canaries:    ['TR-T83-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T83-16', 'TR-T83-22', 'TR-T83-26']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T83-1 expected own           got KILLED/own       as expected
+  TR-T83-10 expected own           got KILLED/own       as expected
+  TR-T83-11 expected own           got KILLED/own       as expected
+  TR-T83-12 expected own           got KILLED/own       as expected
+  TR-T83-13 expected own           got KILLED/own       as expected
+  TR-T83-14 expected own           got KILLED/own       as expected
+  TR-T83-15 expected own           got KILLED/own       as expected
+  TR-T83-16 expected survivor      got SURVIVED         as expected
+  TR-T83-17 expected own           got KILLED/own       as expected
+  TR-T83-18 expected own           got KILLED/own       as expected
+  TR-T83-19 expected own           got KILLED/own       as expected
+  TR-T83-2 expected own           got KILLED/own       as expected
+  TR-T83-20 expected own           got KILLED/own       as expected
+  TR-T83-21 expected own           got KILLED/own       as expected
+  TR-T83-22 expected survivor      got SURVIVED         as expected
+  TR-T83-23 expected own           got KILLED/own       as expected
+  TR-T83-24 expected own           got KILLED/own       as expected
+  TR-T83-25 expected own           got KILLED/own       as expected
+  TR-T83-26 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T83-3 expected own           got KILLED/own       as expected
+  TR-T83-4 expected own           got KILLED/own       as expected
+  TR-T83-5 expected own           got KILLED/own       as expected
+  TR-T83-6 expected own           got KILLED/own       as expected
+  TR-T83-7 expected own           got KILLED/own       as expected
+  TR-T83-8 expected own           got KILLED/own       as expected
+  TR-T83-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T83-26']
