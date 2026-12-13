@@ -1,0 +1,191 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2900, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T85-1 CANARY: COMPLIANCE never gets its form  (15 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE gets the ID form with Suspend, no lookup, and sends nothing on arrival
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still suspends A
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+            └ Cancel sends nothing, closes the step and returns focus to Suspend
+            └ an invalid ID is refused with the lookup's own line, no step, no request
+            └ 404
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+            └ every suspend key is a catalogue word, and no key name leaks
+  KILLED    own            TR-T85-2 ADMIN does not win: ADMIN+COMPLIANCE gets both surfaces  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN","COMPLIANCE"] gets the lookup and not the ID form
+  KILLED    own            TR-T85-3 COMPLIANCE is given the lookup too  (16 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE gets the ID form with Suspend, no lookup, and sends nothing on arrival
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still suspends A
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+            └ Cancel sends nothing, closes the step and returns focus to Suspend
+            └ an invalid ID is refused with the lookup's own line, no step, no request
+            └ 404
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+            └ every suspend key is a catalogue word, and no key name leaks
+  KILLED    own            TR-T85-4 ADMIN: Suspend offered in every state  (4 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a SUSPENDED account is not offered Suspend
+            └ ADMIN: a DELETED account is not offered Suspend
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+  KILLED    own            TR-T85-5 ADMIN: Suspend offered on SUSPENDED  (3 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a SUSPENDED account is not offered Suspend
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+  KILLED    own            TR-T85-6 ADMIN: Suspend offered on DELETED  (2 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a DELETED account is not offered Suspend
+  KILLED    own            TR-T85-7 ADMIN: Suspend after Delete  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the order is Activate, Suspend, Delete
+  KILLED    own            TR-T85-8 ADMIN: Suspend sends to activate  (2 failed of 2900, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+  KILLED    own            TR-T85-9 ADMIN: the 200 body is not read, so the shown status stays  (2 failed of 2900, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+  KILLED    own            TR-T85-10 COMPLIANCE: Confirm acts on the field, not the ID the step named  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still suspends A
+  KILLED    own            TR-T85-11 COMPLIANCE: the 200 body is parsed  (2 failed of 2900, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+  KILLED    own            TR-T85-12 COMPLIANCE: submit while busy opens a step  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-13 COMPLIANCE: an invalid entry while busy shows its line (guard after validation)  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-14 COMPLIANCE: confirming takes no guard  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-15 COMPLIANCE: 404 reported as no access  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ 404
+  KILLED    own            TR-T85-16 COMPLIANCE: 409 reported as may-not-have  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ 409
+  KILLED    own            TR-T85-17 COMPLIANCE: transport failure reports nothing  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ transport failure
+  KILLED    own            TR-T85-18 COMPLIANCE: the outcome is not focused  (8 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+            └ an invalid ID is refused with the lookup's own line, no step, no request
+            └ 404
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-19 COMPLIANCE: the step does not focus Cancel  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still suspends A
+  KILLED    own            TR-T85-20 COMPLIANCE: Cancel does not return focus  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel sends nothing, closes the step and returns focus to Suspend
+  KILLED    own            TR-T85-21 COMPLIANCE: Suspend is not marked busy  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-22 COMPLIANCE: no busy line  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-23 COMPLIANCE: an invalid ID opens the step anyway  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ an invalid ID is refused with the lookup's own line, no step, no request
+  KILLED    own            TR-T85-24 COMPLIANCE: success reported as may-not-have  (2 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-25 SubmitButton drops aria-busy again  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+  KILLED    own            TR-T85-26 COMPLIANCE: 403 reported as not found  (1 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ 403
+  SURVIVED  -              TR-T85-27 PREDICTED SURVIVOR: COMPLIANCE 401 reports a failure line (no case drives a 401)  (0 failed of 2900, exit 0)
+  KILLED    own            TR-T84-21 COMPLIANCE is offered the lookup, and with it Activate  (16 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE gets the ID form with Suspend, no lookup, and sends nothing on arrival
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still suspends A
+            └ a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read
+            └ Cancel sends nothing, closes the step and returns focus to Suspend
+            └ an invalid ID is refused with the lookup's own line, no step, no request
+            └ 404
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ is busy, ignores a valid or invalid entry, and the late line names A
+            └ every suspend key is a catalogue word, and no key name leaks
+  KILLED    inherited      TR-T84-22 no generation check: a superseded activation renders over the next lookup  (5 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ A in flight, look up B: B cannot be acted on until A settles, and then sends exactly once
+            └ a 404 landing after a lookup of B renders nothing of A
+            └ a 200 landing after a lookup of B renders nothing of A
+            └ after A settles under B, Delete on B opens and sends
+  KILLED    inherited      TR-T84-23 a 404 is reported as a failure  (2 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 404: its own line, announced and focused; the result cleared
+            └ 404: its own line, announced and focused; the result cleared
+  KILLED    inherited      TR-T84-24 a 403 is reported as a failure  (2 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 403: its own line, announced and focused; the result cleared
+            └ 403: its own line, announced and focused; the result cleared
+  KILLED    inherited      TR-T84-25 any other status is reported as a conflict  (2 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx']
+            └ 500: its own line, announced and focused; the result cleared
+            └ 500: its own line, announced and focused; the result cleared
+
+regressions: 30/31 killed
+canaries:    ['TR-T85-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T85-27']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T84-21 expected own           got KILLED/own       as expected
+  TR-T84-22 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T84-23 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T84-24 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T84-25 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T85-1 expected own           got KILLED/own       as expected
+  TR-T85-10 expected own           got KILLED/own       as expected
+  TR-T85-11 expected own           got KILLED/own       as expected
+  TR-T85-12 expected own           got KILLED/own       as expected
+  TR-T85-13 expected own           got KILLED/own       as expected
+  TR-T85-14 expected own           got KILLED/own       as expected
+  TR-T85-15 expected own           got KILLED/own       as expected
+  TR-T85-16 expected own           got KILLED/own       as expected
+  TR-T85-17 expected own           got KILLED/own       as expected
+  TR-T85-18 expected own           got KILLED/own       as expected
+  TR-T85-19 expected own           got KILLED/own       as expected
+  TR-T85-2 expected own           got KILLED/own       as expected
+  TR-T85-20 expected own           got KILLED/own       as expected
+  TR-T85-21 expected own           got KILLED/own       as expected
+  TR-T85-22 expected own           got KILLED/own       as expected
+  TR-T85-23 expected own           got KILLED/own       as expected
+  TR-T85-24 expected own           got KILLED/own       as expected
+  TR-T85-25 expected own           got KILLED/own       as expected
+  TR-T85-26 expected own           got KILLED/own       as expected
+  TR-T85-27 expected survivor      got SURVIVED         as expected
+  TR-T85-3 expected own           got KILLED/own       as expected
+  TR-T85-4 expected own           got KILLED/own       as expected
+  TR-T85-5 expected own           got KILLED/own       as expected
+  TR-T85-6 expected own           got KILLED/own       as expected
+  TR-T85-7 expected own           got KILLED/own       as expected
+  TR-T85-8 expected own           got KILLED/own       as expected
+  TR-T85-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T84-22', 'TR-T84-23', 'TR-T84-24', 'TR-T84-25']

@@ -1,0 +1,23 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2900, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T85-28 ADMIN-only gets the ID form too  (6 failed of 2900, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"] gets the lookup and not the ID form
+            └ ["ADMIN","COMPLIANCE"] gets the lookup and not the ID form
+            └ ADMIN: a SUSPENDED account is not offered Suspend
+            └ ADMIN: a DELETED account is not offered Suspend
+            └ ADMIN: the order is Activate, Suspend, Delete
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+
+regressions: 1/1 killed
+canaries:    ['TR-T85-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T85-28 expected own           got KILLED/own       as expected
+
+disagreements: none

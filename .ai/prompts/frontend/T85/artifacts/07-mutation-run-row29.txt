@@ -1,0 +1,23 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2900, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T85-29 ADMIN: Suspend never offered  (7 failed of 2900, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a ACTIVE account is offered Suspend
+            └ ADMIN: a LOCKED account is offered Suspend
+            └ ADMIN: a PENDING_VERIFICATION account is offered Suspend
+            └ ADMIN: the order is Activate, Suspend, Delete
+            └ suspends A after the field changed to B; the 200 shows Suspended, withdraws Suspend, keeps Delete
+            └ ADMIN: a 409 is its own line, and the server text is not shown
+
+regressions: 1/1 killed
+canaries:    ['TR-T85-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T85-29 expected own           got KILLED/own       as expected
+
+disagreements: none
