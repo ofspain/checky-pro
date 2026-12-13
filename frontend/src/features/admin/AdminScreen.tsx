@@ -9,9 +9,10 @@ import { ComplianceAccountActions } from './ComplianceAccountActions';
  * The admin area (R27, task 81): the home every admin operation (tasks 82 onward) will be added to.
  *
  * It is reached only through `AdminRoute`, which decides before this mounts, so it never renders for a visitor
- * who may not see the shell at all. ADMIN sees the first operation (T82, account lookup); COMPLIANCE sees only
- * the shell. Focus goes to the heading on arrival, as on `HomeScreen`, so a screen reader announces where the
- * visitor is.
+ * who may not see the shell at all. ADMIN gets the account lookup and the actions on the account it shows (T82-T85).
+ * COMPLIANCE, which may not look accounts up (D-033), gets an ID-only action form instead (T85, the owner's decision
+ * on OQ-T84-4); holding both roles gets ADMIN's surface. Focus goes to the heading on arrival, as on `HomeScreen`,
+ * so a screen reader announces where the visitor is.
  */
 export function AdminScreen() {
   const { t } = useTranslation();
