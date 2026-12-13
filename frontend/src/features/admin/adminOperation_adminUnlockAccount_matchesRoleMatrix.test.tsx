@@ -442,6 +442,14 @@ describe('adminOperation_adminUnlockAccount_matchesRoleMatrix', () => {
       expect(container.textContent).not.toMatch(/admin\./);
     });
 
+    it('the success line claims nothing about whether a lock existed (frozen D3)', () => {
+      // Every other case reads its expectation from the catalogue, so they would follow a reworded line anywhere.
+      // This one holds the decision itself: the server answers 200 in every state, so "was unlocked" is usually false.
+      expect(en.admin.unlockSucceededMessage).toMatch(/^Any lockout on account \{\{accountUuid\}\} has been cleared\.$/);
+      expect(en.admin.unlockSucceededMessage).not.toMatch(/\bunlocked\b/i);
+      expect(en.admin.unlockFailedMessage).not.toMatch(/\bunlocked\b/i);
+    });
+
     it('still records T87 in tasks.md', async () => {
       const tasks = await readFile(join(srcDir, '..', '..', 'spec', 'frontend', 'tasks.md'), 'utf8');
       expect(tasks).toMatch(/87\. \*\*adminUnlockAccount\.\*\*/);
