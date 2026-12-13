@@ -448,9 +448,11 @@ function accountStateGates(): RegExp {
  */
 const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: number }> = [
   { file: 'auth/roles.ts', hit: ".includes('admin", count: 1 },
-  // TASK 83 (frozen D1): the one STATE comparison permitted, and it is not on a failed sign-in either. Behind the
-  // ADMIN-only lookup, it withholds Delete from an account that is already DELETED (the server would 409).
-  { file: 'features/admin/AccountLookup.tsx', hit: 'account.status !==', count: 1 },
+  // TASKS 83-84 (frozen T83 D1, T84 D2): the two STATE comparisons permitted, and neither is on a failed sign-in.
+  // Behind the ADMIN-only lookup, they decide which actions to OFFER on the shown account: no Delete on one
+  // already DELETED, and Activate only on one PENDING_VERIFICATION (the server 409s every other case, measured).
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 1 },
+  { file: 'features/admin/AccountLookup.tsx', hit: "=== 'pending_verification'", count: 1 },
 ];
 
 /** Real-tree gate hits that no `PERMITTED_ROLE_GATES` row accounts for. */

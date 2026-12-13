@@ -547,5 +547,17 @@ export const en = {
     deleteForbiddenMessage: 'You do not have access to delete account {{accountUuid}}.',
     deleteAlreadyDeletedMessage: 'Account {{accountUuid}} is already deleted.',
     deleteFailedMessage: 'Account {{accountUuid}} may not have been deleted.',
+    // T84 (frozen D6). Activation marks the email verified although its holder never confirmed it, so the step says
+    // so. 409 means NOT PENDING, whichever of four states the account is in (measured), never "already active".
+    activateAction: 'Activate this account',
+    activateConfirmMessage: 'Account {{accountUuid}} will be activated and its email marked verified, without the account holder confirming it.',
+    activateCancelAction: 'Cancel',
+    activateConfirmAction: 'Activate',
+    activateSubmitting: 'Activating…',
+    activatedMessage: 'Account {{accountUuid}} was activated.',
+    activateNotFoundMessage: 'No account was found with ID {{accountUuid}}.',
+    activateForbiddenMessage: 'You do not have access to activate account {{accountUuid}}.',
+    activateNoLongerPendingMessage: 'Account {{accountUuid}} is no longer waiting for verification.',
+    activateFailedMessage: 'Account {{accountUuid}} may not have been activated.',
   },
 } as const;

@@ -238,6 +238,19 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/admin/AccountLookup.tsx',
+    declarations: 3,
+    why:
+      'the admin account actions\' tables (task 84): display order, catalogue keys, and message ids, each '
+      + 'fixed at build time and keyed by action name. Nothing a visitor or a session supplies is written to '
+      + 'them; the account, the outcome and the in-flight guard live in component state and refs, which '
+      + 'unmount with the screen on sign-out. '
+      // FU-T39-1 AGAIN: the scan sees 3 and the file holds FOUR. `OFFERED` is typed
+      // `Record<ActionName, (account: AccountResponse) => boolean>`, and the `=` of that `=>` ends the
+      // pattern's `[^=\n]*` before the real `= {`. Same hole as encodeQr's below; recorded, not widened here.
+      + 'The fourth table, the availability predicates, is the same kind and is invisible to this scan.',
+  },
+  {
     file: 'features/mfa/qr/encodeQr.ts',
     declarations: 4,
     why:

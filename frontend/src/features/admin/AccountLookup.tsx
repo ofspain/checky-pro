@@ -17,13 +17,45 @@ type Outcome = {
   accountUuid: string;
 };
 
-/** T83 D6, D8. What a confirmed delete came to. Every kind names the account it was sent for. */
-type DeleteOutcome = {
-  kind: 'deleted' | 'notFound' | 'forbidden' | 'alreadyDeleted' | 'failed';
+/**
+ * T84 D1 (generalising T83). The actions an ADMIN can take on the SHOWN account. Each is offered only where the
+ * server would accept it (D2), asks first (T79's step), and reports every outcome as one line (T83 D6, D8).
+ */
+type ActionName = 'activate' | 'delete';
+
+/** What a confirmed action came to. Every kind names the account it was sent for. */
+type ActionOutcome = {
+  action: ActionName;
+  kind: 'succeeded' | 'notFound' | 'forbidden' | 'conflict' | 'failed';
   accountUuid: string;
 };
 
-const DELETE_MESSAGE_ID = 'admin-delete-message';
+/** T84 D2. Display order (the routine action before the terminal one) and availability, by the shown status. */
+const ACTION_ORDER: readonly ActionName[] = ['activate', 'delete'];
+const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
+  activate: (shown) => shown.status === 'PENDING_VERIFICATION',
+  delete: (shown) => shown.status !== 'DELETED',
+};
+
+/** T84 D4. Each action's words. Delete's are exactly T83's ten keys. */
+const KEYS = {
+  activate: {
+    action: 'admin.activateAction', confirmMessage: 'admin.activateConfirmMessage',
+    cancel: 'admin.activateCancelAction', confirm: 'admin.activateConfirmAction',
+    submitting: 'admin.activateSubmitting', succeeded: 'admin.activatedMessage',
+    notFound: 'admin.activateNotFoundMessage', forbidden: 'admin.activateForbiddenMessage',
+    conflict: 'admin.activateNoLongerPendingMessage', failed: 'admin.activateFailedMessage',
+  },
+  delete: {
+    action: 'admin.deleteAction', confirmMessage: 'admin.deleteConfirmMessage',
+    cancel: 'admin.deleteCancelAction', confirm: 'admin.deleteConfirmAction',
+    submitting: 'admin.deleteSubmitting', succeeded: 'admin.deletedMessage',
+    notFound: 'admin.deleteNotFoundMessage', forbidden: 'admin.deleteForbiddenMessage',
+    conflict: 'admin.deleteAlreadyDeletedMessage', failed: 'admin.deleteFailedMessage',
+  },
+} as const satisfies Record<ActionName, Record<string, string>>;
+
+const MESSAGE_ID: Record<ActionName, string> = { activate: 'admin-activate-message', delete: 'admin-delete-message' };
 
 /**
  * RFC 4122 UUID: 8-4-4-4-12 hex, version nibble 1-8, variant 8/9/a/b. Case-insensitive.
@@ -57,24 +89,26 @@ export function AccountLookup() {
   const [account, setAccount] = useState<AccountResponse | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const generation = useRef(0);
-  // T83 D3, D9. One confirmation and one delete at a time, for the RENDERED account (D2).
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteOutcome, setDeleteOutcome] = useState<DeleteOutcome | null>(null);
-  const deleteInFlight = useRef(false);
-  const deleteButtonRef = useRef<HTMLButtonElement>(null);
-  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
-  const deleteOutcomeRef = useRef<HTMLDivElement>(null);
+  // T83 D3, D9; T84 D1, D5. One confirmation and one action at a time, for the RENDERED account (T83 D2). The REF
+  // is the guard (synchronous); `busyAction` only renders it. Only the request that set the ref clears it, and
+  // `submit()` never does: clearing it there let a superseded request release the guard of a newer one (T84 §0).
+  const [confirmingAction, setConfirmingAction] = useState<ActionName | null>(null);
+  const [busyAction, setBusyAction] = useState<ActionName | null>(null);
+  const [actionOutcome, setActionOutcome] = useState<ActionOutcome | null>(null);
+  const actionInFlight = useRef<ActionName | null>(null);
+  const actionButtons = useRef<Partial<Record<ActionName, HTMLButtonElement | null>>>({});
+  const cancelActionRef = useRef<HTMLButtonElement>(null);
+  const actionOutcomeRef = useRef<HTMLDivElement>(null);
 
-  // T79 D3. Focus to CANCEL when the step opens, never to Confirm: Enter twice must not delete an account.
+  // T79 D3. Focus to CANCEL when a step opens, never to Confirm: Enter twice must not act on an account.
   useEffect(() => {
-    if (confirmingDelete) cancelDeleteRef.current?.focus();
-  }, [confirmingDelete]);
+    if (confirmingAction !== null) cancelActionRef.current?.focus();
+  }, [confirmingAction]);
 
-  // T80 D3 (T83 D6). Focus to the outcome line when one is set: after a delete the button that held focus is gone.
+  // T80 D3 (T83 D6). Focus to the outcome line when one is set: after an action the button that held focus may be gone.
   useEffect(() => {
-    if (deleteOutcome !== null) deleteOutcomeRef.current?.focus();
-  }, [deleteOutcome]);
+    if (actionOutcome !== null) actionOutcomeRef.current?.focus();
+  }, [actionOutcome]);
 
   const statusWord: Record<string, string> = {
     PENDING_VERIFICATION: t('admin.statusPendingVerification'),
@@ -88,10 +122,10 @@ export function AccountLookup() {
     // EVERY submit is a new generation, the invalid one included (T82 phase 4 review, measured): otherwise a
     // lookup still in flight lands after the validation line and renders its result over it.
     generation.current += 1;
-    // T83 D4. A lookup supersedes any delete step or outcome; a delete still in flight will find its generation gone.
-    setConfirmingDelete(false);
-    setDeleteOutcome(null);
-    setDeleting(false);
+    // T83 D4. A lookup supersedes any step or outcome; an action still in flight will find its generation gone.
+    setConfirmingAction(null);
+    setActionOutcome(null);
+    setBusyAction(null);
     if (!isValidUuid(accountUuid)) {
       setOutcome({ kind: 'invalid', accountUuid: '' });
       setStatus('outcome');
@@ -129,65 +163,67 @@ export function AccountLookup() {
       });
   }
 
-  /** T83 D3. Close, send nothing, and give focus back to the Delete that opened it. */
-  function cancelDelete(): void {
-    setConfirmingDelete(false);
-    deleteButtonRef.current?.focus();
+  /** T83 D3. Close, send nothing, and give focus back to the button that opened it. */
+  function cancelAction(name: ActionName): void {
+    setConfirmingAction(null);
+    actionButtons.current[name]?.focus();
   }
 
   /**
-   * T83 D4, D5. The ONLY place a `DELETE` is sent. Its target is the RENDERED account (D2), never the field.
+   * T83 D4, D5 (shared by T84). Its target is the RENDERED account, never the field.
    *
    * Streamed, and only the 200 is read, with `response.clone().json()` (T75's shape): the 200 is a success whatever
-   * its body, because the account WAS deleted. A body that is that same account replaces the shown one; anything
-   * else clears the result rather than leave the old status on screen. Every other status clears it too (D8): the
+   * its body, because the action WAS taken. A body that is that same account replaces the shown one; anything else
+   * clears the result rather than leave the old status on screen. Every other status clears it too (T83 D8): the
    * shown state may no longer be true. 401 is the session boundary's and renders nothing.
+   *
+   * T84 D3: ONE LITERAL CALL PER ACTION, each reading its own 200 in its own statement. The client census classifies
+   * a call by its statement alone, so a shared `send()` returning the call made both read as non-readers (measured).
    */
-  function confirmDelete(target: string): void {
-    if (deleteInFlight.current) return;
-    deleteInFlight.current = true;
+  function confirmAction(name: ActionName, target: string): void {
+    if (actionInFlight.current !== null) return;
+    actionInFlight.current = name;
     generation.current += 1;
     const issued = generation.current;
-    setConfirmingDelete(false);
-    setDeleteOutcome(null);
-    setDeleting(true);
-    deleteButtonRef.current?.focus();
-    const finish = (kind: DeleteOutcome['kind'] | null, replacement: AccountResponse | null = null) => {
-      deleteInFlight.current = false;
+    setConfirmingAction(null);
+    setActionOutcome(null);
+    setBusyAction(name);
+    actionButtons.current[name]?.focus();
+    const finish = (kind: ActionOutcome['kind'] | null, replacement: AccountResponse | null = null) => {
+      actionInFlight.current = null;
       if (generation.current !== issued) return;
-      setDeleting(false);
+      setBusyAction(null);
       if (kind === null) return;
       if (replacement) setAccount(replacement);
       else {
         setAccount(null);
         setStatus('idle');
       }
-      setDeleteOutcome({ kind, accountUuid: target });
+      setActionOutcome({ action: name, kind, accountUuid: target });
     };
-    void createAuthApi(tabSessionBoundary(navigate))
-      .DELETE('/admin/accounts/{accountUuid}', { params: { path: { accountUuid: target } }, parseAs: 'stream' })
-      .then(async ({ response }) => {
-        if (response.status === 200) {
-          const body = await response.clone().json().catch(() => undefined) as unknown;
-          finish('deleted', sameAccount(body, target));
-        } else if (response.status === 401) finish(null);
-        else if (response.status === 404) finish('notFound');
-        else if (response.status === 403) finish('forbidden');
-        else if (response.status === 409) finish('alreadyDeleted');
-        else finish('failed');
-      }, () => finish('failed'));
+    const settle = (status: number, body: unknown) => {
+      if (status === 200) finish('succeeded', sameAccount(body, target));
+      else if (status === 401) finish(null);
+      else if (status === 404) finish('notFound');
+      else if (status === 403) finish('forbidden');
+      else if (status === 409) finish('conflict');
+      else finish('failed');
+    };
+    const client = createAuthApi(tabSessionBoundary(navigate));
+    const params = { path: { accountUuid: target } };
+    if (name === 'activate') {
+      void client.POST('/admin/accounts/{accountUuid}/activate', { params, parseAs: 'stream' })
+        .then(async ({ response }) => settle(response.status, response.status === 200
+          ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
+    } else {
+      void client.DELETE('/admin/accounts/{accountUuid}', { params, parseAs: 'stream' })
+        .then(async ({ response }) => settle(response.status, response.status === 200
+          ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
+    }
   }
 
-  const deleteLine = (outcome: DeleteOutcome): string => {
-    const named = { accountUuid: outcome.accountUuid };
-    switch (outcome.kind) {
-      case 'deleted': return t('admin.deletedMessage', named);
-      case 'notFound': return t('admin.deleteNotFoundMessage', named);
-      case 'forbidden': return t('admin.deleteForbiddenMessage', named);
-      case 'alreadyDeleted': return t('admin.deleteAlreadyDeletedMessage', named);
-      default: return t('admin.deleteFailedMessage', named);
-    }
-  };
+  const actionLine = (outcome: ActionOutcome): string =>
+    t(KEYS[outcome.action][outcome.kind], { accountUuid: outcome.accountUuid });
 
   return (
     <>
@@ -211,12 +247,12 @@ export function AccountLookup() {
         {outcome?.kind === 'notFound' ? <Text>{t('admin.accountNotFoundMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'forbidden' ? <Text>{t('admin.accountForbiddenMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'failed' ? <Text>{t('admin.accountLookupFailedMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
-        {deleting ? <Text>{t('admin.deleteSubmitting')}</Text> : null}
+        {busyAction ? <Text>{t(KEYS[busyAction].submitting)}</Text> : null}
         {/* T83 D6. In the region that exists from first render, so it is announced; in a holder, so focus has somewhere
-            to go when the Delete that held it disappears. */}
-        {deleteOutcome ? (
-          <FocusHolder ref={deleteOutcomeRef}>
-            <Text>{deleteLine(deleteOutcome)}</Text>
+            to go when the button that held it disappears. */}
+        {actionOutcome ? (
+          <FocusHolder ref={actionOutcomeRef}>
+            <Text>{actionLine(actionOutcome)}</Text>
           </FocusHolder>
         ) : null}
       </StatusRegion>
@@ -235,28 +271,42 @@ export function AccountLookup() {
           </FieldListItem>
         </FieldList>
       ) : null}
-      {/* T83 D1. Only on a shown account that can still be deleted. */}
-      {status === 'result' && account && account.status !== 'DELETED' ? (
+      {/* T83 D1, T84 D2. Only on a shown account, and only the actions its status allows. */}
+      {status === 'result' && account ? (
         <>
-          <ActionButton
-            ref={deleteButtonRef}
-            aria-busy={deleting}
-            onClick={() => {
-              if (deleteInFlight.current) return;
-              setDeleteOutcome(null);
-              setConfirmingDelete(true);
-            }}
-          >
-            {t('admin.deleteAction')}
-          </ActionButton>
-          {confirmingDelete ? (
+          {ACTION_ORDER.filter((name) => OFFERED[name](account)).map((name) => (
+            <ActionButton
+              key={name}
+              ref={(button) => {
+                actionButtons.current[name] = button;
+              }}
+              aria-busy={busyAction !== null}
+              onClick={() => {
+                if (actionInFlight.current !== null) return;
+                setActionOutcome(null);
+                setConfirmingAction(name);
+              }}
+            >
+              {t(KEYS[name].action)}
+            </ActionButton>
+          ))}
+          {confirmingAction !== null && OFFERED[confirmingAction](account) ? (
             <>
-              <Text id={DELETE_MESSAGE_ID}>{t('admin.deleteConfirmMessage', { accountUuid: account.accountUuid })}</Text>
-              <ActionButton ref={cancelDeleteRef} aria-describedby={DELETE_MESSAGE_ID} onClick={cancelDelete}>
-                {t('admin.deleteCancelAction')}
+              <Text id={MESSAGE_ID[confirmingAction]}>
+                {t(KEYS[confirmingAction].confirmMessage, { accountUuid: account.accountUuid })}
+              </Text>
+              <ActionButton
+                ref={cancelActionRef}
+                aria-describedby={MESSAGE_ID[confirmingAction]}
+                onClick={() => cancelAction(confirmingAction)}
+              >
+                {t(KEYS[confirmingAction].cancel)}
               </ActionButton>
-              <ActionButton aria-describedby={DELETE_MESSAGE_ID} onClick={() => confirmDelete(account.accountUuid)}>
-                {t('admin.deleteConfirmAction')}
+              <ActionButton
+                aria-describedby={MESSAGE_ID[confirmingAction]}
+                onClick={() => confirmAction(confirmingAction, account.accountUuid)}
+              >
+                {t(KEYS[confirmingAction].confirm)}
               </ActionButton>
             </>
           ) : null}

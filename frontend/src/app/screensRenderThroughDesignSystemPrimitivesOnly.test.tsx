@@ -1497,6 +1497,17 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.deleteForbiddenMessage',
       'admin.deleteAlreadyDeletedMessage',
       'admin.deleteFailedMessage',
+      // TASK 84 - activate on the shown account (frozen D6).
+      'admin.activateAction',
+      'admin.activateConfirmMessage',
+      'admin.activateCancelAction',
+      'admin.activateConfirmAction',
+      'admin.activateSubmitting',
+      'admin.activatedMessage',
+      'admin.activateNotFoundMessage',
+      'admin.activateForbiddenMessage',
+      'admin.activateNoLongerPendingMessage',
+      'admin.activateFailedMessage',
     ].sort());
   });
 

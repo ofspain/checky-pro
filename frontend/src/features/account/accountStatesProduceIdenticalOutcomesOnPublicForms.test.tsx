@@ -541,11 +541,13 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // TASK 83 (frozen D10): still ONE path, now called with TWO methods - the lookup's GET and the delete's
       // DELETE. A set, so the second use of the same path is not a second endpoint; the methods are pinned
       // beside it, so a third operation on the path (or a renamed one) still breaks this case.
-      expect([...new Set(adminLiterals)], 'the one admin module does not reach exactly one admin path')
-        .toEqual(['/admin/accounts/{accountUuid}']);
+      // TASK 84 (frozen D7): a SECOND path, activate's, in the same module and nowhere else.
+      expect([...new Set(adminLiterals)].sort(), 'the one admin module does not reach exactly its two admin paths')
+        .toEqual(['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate']);
       const adminMethods = [...lookupCode.matchAll(/\.(GET|POST|PUT|PATCH|DELETE)\(\s*['"`]\/admin\//g)]
         .map((m) => m[1]!).sort();
-      expect(adminMethods, 'the admin path is called with other than GET and DELETE').toEqual(['DELETE', 'GET']);
+      expect(adminMethods, 'the admin paths are called with other than GET, DELETE and POST')
+        .toEqual(['DELETE', 'GET', 'POST']);
     });
   });
 

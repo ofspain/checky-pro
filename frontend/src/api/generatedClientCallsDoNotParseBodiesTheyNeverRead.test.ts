@@ -266,6 +266,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // reported failure (frozen D5).
       { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
+      // TASK 84 - `POST /admin/accounts/{accountUuid}/activate`, sent only from a confirmation. The same shape as
+      // T83's DELETE above, and for the same reason: the account WAS activated whatever the 200's body says.
+      { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
       // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse
