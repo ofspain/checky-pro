@@ -15,7 +15,7 @@
 | Regressions | **24 / 24 killed, all own** (rows 2-15, 17-21, 23-27) |
 | Predicted survivors | **TR-T83-16** (401 → failed): the session boundary signs the tab out and unmounts the screen first (as T82's 401 case). **TR-T83-22** (`confirmDelete`'s own in-flight check): the step closes on the first Confirm in the same discrete event, so a second Confirm cannot land; Delete's own busy check (row 21, killed) is the reachable guard |
 | Canary | TR-T83-1 (Delete never offered): 19 failures |
-| Per-case | **18 / 20** `it` instances by a non-canary row (counting `it.each` instances). The rest: "ADMIN gets one Delete" (canary only) and the `tasks.md` record |
+| Per-case | **19 / 21** test instances by a non-canary row (counting `it.each` instances; corrected at Phase 9 from "18 / 20", which predates AC7b and row 27). The rest: "ADMIN gets one Delete" (canary only) and the `tasks.md` record |
 
 ## 2 · What the runs found
 
