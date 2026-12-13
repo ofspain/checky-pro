@@ -1,0 +1,158 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2924, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T86-1 CANARY: COMPLIANCE has no Reinstate  (13 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE: Suspend then Reinstate, no submit button, no lookup, nothing sent
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+            └ a 200 carrying the email and ACTIVE: one line naming A; neither appears, and the body is not read
+            └ Cancel sends nothing, closes the step and returns focus to Reinstate
+            └ 404
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ opening Suspend while Reinstate's step is open replaces it
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+            └ a valid Enter while a step is open leaves it open
+            └ every reinstate key is a catalogue word, and no key name leaks
+  KILLED    own            TR-T86-2 ADMIN: Reinstate offered in every state  (7 failed of 2924, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a ACTIVE account is not offered Reinstate
+            └ ADMIN: a LOCKED account is not offered Reinstate
+            └ ADMIN: a PENDING_VERIFICATION account is not offered Reinstate
+            └ ADMIN: a DELETED account is not offered Reinstate
+            └ A after the field changed to B; a 200 ACTIVE shows Active, withdraws Reinstate, offers Suspend
+            └ a 200 PENDING_VERIFICATION (never verified) shows that, and offers Activate and Suspend
+  KILLED    own            TR-T86-3 ADMIN: Reinstate offered unless DELETED  (9 failed of 2924, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a ACTIVE account is not offered Reinstate
+            └ ADMIN: a LOCKED account is not offered Reinstate
+            └ ADMIN: a PENDING_VERIFICATION account is not offered Reinstate
+            └ A after the field changed to B; a 200 ACTIVE shows Active, withdraws Reinstate, offers Suspend
+            └ a 200 PENDING_VERIFICATION (never verified) shows that, and offers Activate and Suspend
+  KILLED    own            TR-T86-4 ADMIN: Reinstate after Delete  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a SUSPENDED account is offered exactly Reinstate, then Delete
+  KILLED    own            TR-T86-5 ADMIN: Reinstate sends to suspend  (2 failed of 2924, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ A after the field changed to B; a 200 ACTIVE shows Active, withdraws Reinstate, offers Suspend
+  KILLED    own            TR-T86-6 ADMIN: the 200 is not read, so the shown status stays  (3 failed of 2924, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ A after the field changed to B; a 200 ACTIVE shows Active, withdraws Reinstate, offers Suspend
+            └ a 200 PENDING_VERIFICATION (never verified) shows that, and offers Activate and Suspend
+  KILLED    own            TR-T86-7 ADMIN: a 409 uses the stateless line  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ ADMIN: a 409 says the suspension is already lifted, and no server text
+  KILLED    own            TR-T86-8 COMPLIANCE: Reinstate sends to suspend  (3 failed of 2924, exit 1)
+            └ in: ['src/features/account/accountStatesProduceIdenticalOutcomesOnPublicForms.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-9 COMPLIANCE: the two calls are swapped  (4 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-10 COMPLIANCE: Confirm acts on the field  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+  KILLED    own            TR-T86-11 COMPLIANCE: Confirm always suspends  (7 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+            └ a 200 carrying the email and ACTIVE: one line naming A; neither appears, and the body is not read
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-12 COMPLIANCE: the 409 names the state (ADMIN's line)  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ 409
+  KILLED    own            TR-T86-13 COMPLIANCE: a second action does not replace the open step  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ opening Suspend while Reinstate's step is open replaces it
+  KILLED    own            TR-T86-14 COMPLIANCE: an action opens while in flight  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-15 COMPLIANCE: only the acting button is busy  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-16 COMPLIANCE: Enter while in flight shows its line  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-17 COMPLIANCE: a valid Enter closes the step (Kimi 3.2)  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ a valid Enter while a step is open leaves it open
+  KILLED    own            TR-T86-18 COMPLIANCE: a valid Enter leaves the refusal standing (frozen D3)  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ a valid ID: no step, nothing sent, and the earlier refusal is withdrawn
+  KILLED    own            TR-T86-19 COMPLIANCE: Enter refuses nothing  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ an invalid ID: the line, announced and focused; nothing sent
+            └ a valid ID: no step, nothing sent, and the earlier refusal is withdrawn
+  KILLED    own            TR-T86-20 COMPLIANCE: Cancel returns no focus  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel sends nothing, closes the step and returns focus to Reinstate
+  KILLED    own            TR-T86-21 COMPLIANCE: Cancel focuses Suspend whatever was opened  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ Cancel sends nothing, closes the step and returns focus to Reinstate
+  KILLED    own            TR-T86-22 COMPLIANCE: the busy line is always Suspend's  (1 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-23 COMPLIANCE: outcome lines are always Suspend's  (6 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 carrying the email and ACTIVE: one line naming A; neither appears, and the body is not read
+            └ 403
+            └ 409
+            └ 500
+            └ transport failure
+            └ while Reinstate is in flight: both busy, neither opens, Enter shows nothing; the late line names A
+  KILLED    own            TR-T86-24 COMPLIANCE: the 200 body is parsed  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ a 200 carrying the email and ACTIVE: one line naming A; neither appears, and the body is not read
+  KILLED    own            TR-T86-25 COMPLIANCE: the step names the field, not the snapshot  (2 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+  KILLED    own            TR-T86-26 COMPLIANCE: the step names Suspend whatever was opened  (3 failed of 2924, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx']
+            └ the step names A and focuses Cancel; Confirm after the field changed to B still reinstates A
+            └ opening Suspend while Reinstate's step is open replaces it
+            └ a valid Enter while a step is open leaves it open
+  SURVIVED  -              TR-T86-27 PREDICTED SURVIVOR: a 401 shows a failure line (no case drives a 401; OQ-T85-4)  (0 failed of 2924, exit 0)
+
+regressions: 25/26 killed
+canaries:    ['TR-T86-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T86-27']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T86-1 expected own           got KILLED/own       as expected
+  TR-T86-10 expected own           got KILLED/own       as expected
+  TR-T86-11 expected own           got KILLED/own       as expected
+  TR-T86-12 expected own           got KILLED/own       as expected
+  TR-T86-13 expected own           got KILLED/own       as expected
+  TR-T86-14 expected own           got KILLED/own       as expected
+  TR-T86-15 expected own           got KILLED/own       as expected
+  TR-T86-16 expected own           got KILLED/own       as expected
+  TR-T86-17 expected own           got KILLED/own       as expected
+  TR-T86-18 expected own           got KILLED/own       as expected
+  TR-T86-19 expected own           got KILLED/own       as expected
+  TR-T86-2 expected own           got KILLED/own       as expected
+  TR-T86-20 expected own           got KILLED/own       as expected
+  TR-T86-21 expected own           got KILLED/own       as expected
+  TR-T86-22 expected own           got KILLED/own       as expected
+  TR-T86-23 expected own           got KILLED/own       as expected
+  TR-T86-24 expected own           got KILLED/own       as expected
+  TR-T86-25 expected own           got KILLED/own       as expected
+  TR-T86-26 expected own           got KILLED/own       as expected
+  TR-T86-27 expected survivor      got SURVIVED         as expected
+  TR-T86-3 expected own           got KILLED/own       as expected
+  TR-T86-4 expected own           got KILLED/own       as expected
+  TR-T86-5 expected own           got KILLED/own       as expected
+  TR-T86-6 expected own           got KILLED/own       as expected
+  TR-T86-7 expected own           got KILLED/own       as expected
+  TR-T86-8 expected own           got KILLED/own       as expected
+  TR-T86-9 expected own           got KILLED/own       as expected
+
+disagreements: none
