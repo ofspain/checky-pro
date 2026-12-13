@@ -319,6 +319,9 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       expect(container.textContent).toContain(line(en.admin.suspendConfirmMessage));
       expect(document.activeElement, 'the step did not focus Cancel').toBe(cancelButton(container));
       await typeValue(container, OTHER_UUID);
+      // The step still names the ID it acts on, not the one the field now holds.
+      expect(container.textContent).toContain(line(en.admin.suspendConfirmMessage));
+      expect(container.textContent).not.toContain(line(en.admin.suspendConfirmMessage, OTHER_UUID));
       await press(confirmButton(container), 'Confirm');
       expect(sent('POST')).toEqual([suspendPath()]);
       expect(sent('GET')).toEqual([]);

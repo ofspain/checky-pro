@@ -350,6 +350,9 @@ describe('adminOperation_adminReinstateAccount_matchesRoleMatrix', () => {
       expect(container.textContent).toContain(line(en.admin.reinstateConfirmMessage));
       expect(document.activeElement, 'the step did not focus Cancel').toBe(reinstateCancel(container));
       await typeValue(container, OTHER_UUID);
+      // The step still names the ID it acts on, not the one the field now holds.
+      expect(container.textContent).toContain(line(en.admin.reinstateConfirmMessage));
+      expect(container.textContent).not.toContain(line(en.admin.reinstateConfirmMessage, OTHER_UUID));
       await press(reinstateConfirm(container), 'Confirm');
       expect(sent('POST')).toEqual([reinstatePath()]);
       expect(sent('GET')).toEqual([]);
