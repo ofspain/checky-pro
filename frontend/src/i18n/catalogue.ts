@@ -535,5 +535,17 @@ export const en = {
     accountNotFoundMessage: 'Account {{accountUuid}} was not found.',
     accountForbiddenMessage: 'You are not allowed to look up account {{accountUuid}}.',
     accountLookupFailedMessage: 'Could not look up account {{accountUuid}}.',
+    // T83 (frozen D7). 409 is ALREADY DELETED and nothing else (`Account.markDeleted`, measured). The failure line
+    // says MAY: after a 5xx or a lost connection the account may have been deleted (T80's reasoning).
+    deleteAction: 'Delete this account',
+    deleteConfirmMessage: 'Account {{accountUuid}} will be deleted. This cannot be undone.',
+    deleteCancelAction: 'Cancel',
+    deleteConfirmAction: 'Delete',
+    deleteSubmitting: 'Deleting…',
+    deletedMessage: 'Account {{accountUuid}} was deleted.',
+    deleteNotFoundMessage: 'No account was found with ID {{accountUuid}}.',
+    deleteForbiddenMessage: 'You do not have access to delete account {{accountUuid}}.',
+    deleteAlreadyDeletedMessage: 'Account {{accountUuid}} is already deleted.',
+    deleteFailedMessage: 'Account {{accountUuid}} may not have been deleted.',
   },
 } as const;

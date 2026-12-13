@@ -240,6 +240,11 @@ const PERMITTED_STATE_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'admin.statusLocked', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
   { key: 'admin.statusSuspended', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
   { key: 'admin.statusDeleted', why: 'D-033 (task 82): the ADMIN-only account lookup shows the status of an account to a trusted operator, the one disclosure L4 was scoped to exclude. It is in the admin. group, so the sign-in-scoped claim is untouched.' },
+  // TASK 83: the delete's confirmation and three of its outcome lines name the state the action produces.
+  { key: 'admin.deleteConfirmMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
+  { key: 'admin.deletedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
+  { key: 'admin.deleteAlreadyDeletedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
+  { key: 'admin.deleteFailedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
 ];
 
 /**
@@ -443,6 +448,9 @@ function accountStateGates(): RegExp {
  */
 const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: number }> = [
   { file: 'auth/roles.ts', hit: ".includes('admin", count: 1 },
+  // TASK 83 (frozen D1): the one STATE comparison permitted, and it is not on a failed sign-in either. Behind the
+  // ADMIN-only lookup, it withholds Delete from an account that is already DELETED (the server would 409).
+  { file: 'features/admin/AccountLookup.tsx', hit: 'account.status !==', count: 1 },
 ];
 
 /** Real-tree gate hits that no `PERMITTED_ROLE_GATES` row accounts for. */
@@ -1925,9 +1933,12 @@ describe('AC8: no user-facing string names an account state', () => {
     // A row for a DIFFERENT key explains nothing.
     const otherRow = new Set(['admin.account.other']);
     expect([entry].filter((row) => !otherRow.has(row.key))).toEqual([entry]);
-    // Task 82's three, and nothing else: every row is an `admin.` key and is still in the catalogue.
-    expect(PERMITTED_STATE_COPY.map((row) => row.key))
-      .toEqual(['admin.statusLocked', 'admin.statusSuspended', 'admin.statusDeleted']);
+    // Task 82's three and task 83's four, and nothing else: every row is an `admin.` key.
+    expect(PERMITTED_STATE_COPY.map((row) => row.key)).toEqual([
+      'admin.statusLocked', 'admin.statusSuspended', 'admin.statusDeleted',
+      'admin.deleteConfirmMessage', 'admin.deletedMessage', 'admin.deleteAlreadyDeletedMessage',
+      'admin.deleteFailedMessage',
+    ]);
   });
 
   it('CONTROL (task 82): the D-033 display rows are load-bearing, current, and reachable by ADMIN alone', async () => {
