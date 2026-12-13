@@ -1,0 +1,127 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2970, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T88-1 CANARY: the roles are never read  (17 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the shown account gains a Roles row, after Created
+            └ the lookup first, then the roles of the same account: nothing else
+            └ the field changed to B while A was looked up: the roles read is A's
+            └ names, sorted, joined by a comma
+            └ an empty list is None
+            └ in flight it is Loading, with the account already shown; then the names
+            └ 500: Could not be loaded, and the account is still shown
+            └ 403: Could not be loaded, and the account is still shown
+            └ transport failure: Could not be loaded, and the account is still shown
+            └ a 200 that is an object: Could not be loaded, and the account is still shown
+            └ a 200 holding a number: Could not be loaded, and the account is still shown
+            └ a 200 that is not JSON: Could not be loaded, and the account is still shown
+            └ A's roles landing after B is shown never render; B's do
+            └ A's roles FAILING after B is shown do not mark B's as failed
+            └ an action confirmed while the roles load does not stop them: they land (frozen D2)
+            └ a name with markup is its own text, and an unknown name is itself
+            └ no key name leaks, loading, empty or failed
+  KILLED    own            TR-T88-2 roles share the actions' generation (Kimi's 03 §3.2)  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ an action confirmed while the roles load does not stop them: they land (frozen D2)
+  KILLED    own            TR-T88-3 a late roles reply is not checked against the lookup that asked  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ A's roles landing after B is shown never render; B's do
+  KILLED    own            TR-T88-4 a late roles FAILURE is not checked  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ A's roles FAILING after B is shown do not mark B's as failed
+  KILLED    own            TR-T88-5 a new lookup does not supersede roles in flight  (2 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ A's roles landing after B is shown never render; B's do
+            └ A's roles FAILING after B is shown do not mark B's as failed
+  KILLED    own            TR-T88-6 a confirmed action supersedes roles in flight  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ an action confirmed while the roles load does not stop them: they land (frozen D2)
+  SURVIVED  -              TR-T88-7 roles are read for the field, not the account the lookup proved  (0 failed of 2970, exit 0)
+  KILLED    own            TR-T88-8 roles are read on a 404 too  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ a lookup answered 404 reads no roles and shows no Roles row
+  KILLED    own            TR-T88-9 the names keep the server's order  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ names, sorted, joined by a comma
+  KILLED    own            TR-T88-10 the names run together with a space  (2 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ names, sorted, joined by a comma
+            └ a name with markup is its own text, and an unknown name is itself
+  KILLED    own            TR-T88-11 an empty list is shown as nothing, not None  (2 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ an empty list is None
+            └ no key name leaks, loading, empty or failed
+  KILLED    own            TR-T88-12 a failed read says Loading  (6 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ 500: Could not be loaded, and the account is still shown
+            └ 403: Could not be loaded, and the account is still shown
+            └ transport failure: Could not be loaded, and the account is still shown
+            └ a 200 that is an object: Could not be loaded, and the account is still shown
+            └ a 200 holding a number: Could not be loaded, and the account is still shown
+            └ a 200 that is not JSON: Could not be loaded, and the account is still shown
+  KILLED    own            TR-T88-13 any array is accepted, numbers included  (1 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ a 200 holding a number: Could not be loaded, and the account is still shown
+  KILLED    own            TR-T88-14 a transport failure reads as no roles  (2 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ transport failure: Could not be loaded, and the account is still shown
+            └ a 200 that is not JSON: Could not be loaded, and the account is still shown
+  KILLED    own            TR-T88-15 the row is labelled Loading  (17 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the shown account gains a Roles row, after Created
+            └ the field changed to B while A was looked up: the roles read is A's
+            └ names, sorted, joined by a comma
+            └ an empty list is None
+            └ in flight it is Loading, with the account already shown; then the names
+            └ 500: Could not be loaded, and the account is still shown
+            └ 403: Could not be loaded, and the account is still shown
+            └ transport failure: Could not be loaded, and the account is still shown
+            └ a 200 that is an object: Could not be loaded, and the account is still shown
+            └ a 200 holding a number: Could not be loaded, and the account is still shown
+            └ a 200 that is not JSON: Could not be loaded, and the account is still shown
+            └ A's roles landing after B is shown never render; B's do
+            └ A's roles FAILING after B is shown do not mark B's as failed
+            └ an action confirmed while the roles load does not stop them: they land (frozen D2)
+            └ a name with markup is its own text, and an unknown name is itself
+            └ no key name leaks, loading, empty or failed
+  KILLED    own            TR-T88-16 role names are parsed as markup  (3 failed of 2970, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ a name with markup is its own text, and an unknown name is itself
+  KILLED    own            TR-T88-17 a non-200 read keeps Loading  (4 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ 500: Could not be loaded, and the account is still shown
+            └ 403: Could not be loaded, and the account is still shown
+            └ a 200 that is an object: Could not be loaded, and the account is still shown
+            └ a 200 holding a number: Could not be loaded, and the account is still shown
+  SURVIVED  -              TR-T88-18 PREDICTED SURVIVOR: a 401 roles read shows the failed line (no case drives a 401; OQ-T85-4)  (0 failed of 2970, exit 0)
+  SURVIVED  -              TR-T88-19 PREDICTED SURVIVOR: a new lookup does not clear the roles (EQUIVALENT: the 200 that shows the next account sets Loading in the same batch)  (0 failed of 2970, exit 0)
+
+regressions: 15/18 killed
+canaries:    ['TR-T88-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T88-7', 'TR-T88-18', 'TR-T88-19']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T88-1 expected own           got KILLED/own       as expected
+  TR-T88-10 expected own           got KILLED/own       as expected
+  TR-T88-11 expected own           got KILLED/own       as expected
+  TR-T88-12 expected own           got KILLED/own       as expected
+  TR-T88-13 expected own           got KILLED/own       as expected
+  TR-T88-14 expected own           got KILLED/own       as expected
+  TR-T88-15 expected own           got KILLED/own       as expected
+  TR-T88-16 expected own           got KILLED/own       as expected
+  TR-T88-17 expected own           got KILLED/own       as expected
+  TR-T88-18 expected survivor      got SURVIVED         as expected
+  TR-T88-19 expected survivor      got SURVIVED         as expected
+  TR-T88-2 expected own           got KILLED/own       as expected
+  TR-T88-3 expected own           got KILLED/own       as expected
+  TR-T88-4 expected own           got KILLED/own       as expected
+  TR-T88-5 expected own           got KILLED/own       as expected
+  TR-T88-6 expected own           got KILLED/own       as expected
+  TR-T88-7 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T88-8 expected own           got KILLED/own       as expected
+  TR-T88-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T88-7']

@@ -1,0 +1,19 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 2970, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T88-21 the roles are read twice  (2 failed of 2970, exit 1)
+            └ in: ['src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ the lookup first, then the roles of the same account: nothing else
+            └ the field changed to B while A was looked up: the roles read is A's
+
+regressions: 1/1 killed
+canaries:    ['TR-T88-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T88-21 expected own           got KILLED/own       as expected
+
+disagreements: none
