@@ -323,7 +323,8 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
     // warning and the heading name no app at all.
     // TASK 71: three more, in the disable heading, the intro and the code field's shared label as the
     // disable form reuses it. The word names the DEVICE, which implements no factor by itself.
-    count: 12,
+    // TASK 89: one more - `admin.assignRoleConflictMessage`, ADMIN told that a role needs the app on ANOTHER account.
+    count: 13,
     why: 'task 66: the enrollment screen\'s heading, manual-entry hint and QR accessible name all say '
       + '"authenticator app", because that is what the user must open. All three are in the `mfa.` group, '
       + 'reachable only behind the session gate - never on a sign-in or callback screen, which is the '
@@ -518,9 +519,10 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
   {
     file: 'features/admin/AccountLookup.tsx',
     what: 'a form element',
-    count: 1,
+    count: 2,
     why: 'TASK 82. A `<Form>` behind the session gate AND the ADMIN role that collects one account UUID, '
-      + 'sent to `GET /admin/accounts/{accountUuid}` with a bearer. No password and no code field.',
+      + 'sent to `GET /admin/accounts/{accountUuid}` with a bearer. No password and no code field. '
+      + 'TASK 89: a second, collecting one ROLE NAME for `POST …/roles/{roleName}`. No credential either.',
   },
   {
     file: 'features/admin/ComplianceAccountActions.tsx',
@@ -1903,6 +1905,7 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'mfa.regenerateNotEnrolledMessage', why: 'task 72: the 404, measured as `mfa-not-enrolled` and only when the password was RIGHT. NOT "try again" - there is no enrollment to mint codes against, so trying again can never work. It says what is true and what to do instead.' },
     { key: 'mfa.regenerateFailureMessage', why: 'task 72: the unknown arm. Reports the one thing certainly true: the codes the visitor has now still work.' },
     { key: 'apiKeys.requirementMessage', why: 'task 74: R24\'s fixed copy for the 403. It states what an API key REQUIRES, never why this visitor was refused: measured, the same 403 answers a USER with two-factor, a USER without it and a MERCHANT without it. Behind the session gate; the sign-in surface is untouched.' },
+    { key: 'admin.assignRoleConflictMessage', why: 'task 89: the 409 for assigning MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role. Says what the ROLE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it, and it reveals nothing to the account it names.' },
     { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". It names the destination, the MFA wizard, and conducts no login.' },
   ];
 

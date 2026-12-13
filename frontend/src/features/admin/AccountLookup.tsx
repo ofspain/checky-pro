@@ -25,13 +25,25 @@ type Outcome = {
 /** T88 D3. The shown account's effective roles: on their way, read, or not readable. */
 type RolesState = { kind: 'loading' } | { kind: 'loaded'; names: string[] } | { kind: 'failed' };
 
-type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete';
+type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole';
+
+/**
+ * T89 D3. Names the server cannot take in a path, refused before sending (measured 2026-12-13): `/` and `\\` answer
+ * a 400 page; `%`, `;`, `.` and `..` answer 401, which the session boundary would treat as a sign-out. 64 is the
+ * server's own limit on a role name.
+ */
+const UNSENDABLE_ROLE_NAME = /[/\\%;]/;
+function isSendableRoleName(name: string): boolean {
+  return name.length > 0 && name.length <= 64 && !UNSENDABLE_ROLE_NAME.test(name) && name !== '.' && name !== '..';
+}
 
 /** What a confirmed action came to. Every kind names the account it was sent for. */
 type ActionOutcome = {
   action: ActionName;
   kind: 'succeeded' | 'notFound' | 'forbidden' | 'conflict' | 'failed';
   accountUuid: string;
+  /** T89 D2. The role name snapshotted at Assign; empty for every other action. */
+  roleName: string;
 };
 
 /** T84 D2. Display order (the routine action before the terminal one) and availability, by the shown status. */
@@ -45,6 +57,8 @@ const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   // T85 D2: the server's own rule (`Account.suspend()` refuses these two), written so T28's gate scan sees it.
   suspend: (shown) => shown.status !== 'SUSPENDED' && shown.status !== 'DELETED',
   delete: (shown) => shown.status !== 'DELETED',
+  // T89 D1 (OQ-T89-3). The server accepts a role for a DELETED account (measured); this screen never offers it.
+  assignRole: (shown) => shown.status !== 'DELETED',
 };
 
 /** T84 D4. Each action's words. Delete's are exactly T83's ten keys. */
@@ -87,12 +101,21 @@ const KEYS = {
     notFound: 'admin.deleteNotFoundMessage', forbidden: 'admin.deleteForbiddenMessage',
     conflict: 'admin.deleteAlreadyDeletedMessage', failed: 'admin.deleteFailedMessage',
   },
+  // T89 D5. True under idempotence: a 204 does not say whether the role was already held (measured).
+  assignRole: {
+    action: 'admin.assignRoleAction', confirmMessage: 'admin.assignRoleConfirmMessage',
+    cancel: 'admin.assignRoleCancelAction', confirm: 'admin.assignRoleConfirmAction',
+    submitting: 'admin.assignRoleSubmitting', succeeded: 'admin.assignRoleSucceededMessage',
+    notFound: 'admin.assignRoleNotFoundMessage', forbidden: 'admin.assignRoleForbiddenMessage',
+    conflict: 'admin.assignRoleConflictMessage', failed: 'admin.assignRoleFailedMessage',
+  },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID: Record<ActionName, string> = {
   activate: 'admin-activate-message', reinstate: 'admin-reinstate-message', unlock: 'admin-unlock-message',
   suspend: 'admin-suspend-message',
   delete: 'admin-delete-message',
+  assignRole: 'admin-assign-role-message',
 };
 
 
@@ -132,6 +155,10 @@ export function AccountLookup() {
   const actionButtons = useRef<Partial<Record<ActionName, HTMLButtonElement | null>>>({});
   const cancelActionRef = useRef<HTMLButtonElement>(null);
   const actionOutcomeRef = useRef<HTMLDivElement>(null);
+  // T89 D2, D3. The field, the name snapshotted when Assign opened the step, and the local refusal.
+  const [roleName, setRoleName] = useState('');
+  const [pendingRoleName, setPendingRoleName] = useState('');
+  const [roleNameRefused, setRoleNameRefused] = useState(false);
 
   // T79 D3. Focus to CANCEL when a step opens, never to Confirm: Enter twice must not act on an account.
   useEffect(() => {
@@ -157,6 +184,9 @@ export function AccountLookup() {
     generation.current += 1;
     rolesGeneration.current += 1;
     setRoles(null);
+    // T89 D7. A name typed for one account must not wait beside the next.
+    setRoleName('');
+    setRoleNameRefused(false);
     // T83 D4. A lookup supersedes any step or outcome; an action still in flight will find its generation gone.
     setConfirmingAction(null);
     setActionOutcome(null);
@@ -204,6 +234,9 @@ export function AccountLookup() {
    * empty list means "no roles" only once the account is proven. Sorted, because the contract gives no order.
    */
   function loadRoles(target: string): void {
+    // T89 D6 (Kimi 03 §2.1). Each read takes a NEW generation, so a read still on its way from before an assignment
+    // cannot land after the re-read and put the old list back.
+    rolesGeneration.current += 1;
     const issued = rolesGeneration.current;
     setRoles({ kind: 'loading' });
     void createAuthApi(tabSessionBoundary(navigate))
@@ -218,6 +251,21 @@ export function AccountLookup() {
       }, () => {
         if (rolesGeneration.current === issued) setRoles({ kind: 'failed' });
       });
+  }
+
+  /** T89 D2, D3. Snapshot the trimmed name and open the step, or refuse it and send nothing. */
+  function openAssign(): void {
+    if (actionInFlight.current !== null) return;
+    setActionOutcome(null);
+    const name = roleName.trim();
+    if (!isSendableRoleName(name)) {
+      setConfirmingAction(null);
+      setRoleNameRefused(true);
+      return;
+    }
+    setRoleNameRefused(false);
+    setPendingRoleName(name);
+    setConfirmingAction('assignRole');
   }
 
   /** T83 D3. Close, send nothing, and give focus back to the button that opened it. */
@@ -237,7 +285,7 @@ export function AccountLookup() {
    * T84 D3: ONE LITERAL CALL PER ACTION, each reading its own 200 in its own statement. The client census classifies
    * a call by its statement alone, so a shared `send()` returning the call made both read as non-readers (measured).
    */
-  function confirmAction(name: ActionName, target: string): void {
+  function confirmAction(name: ActionName, target: string, role = ''): void {
     if (actionInFlight.current !== null) return;
     actionInFlight.current = name;
     generation.current += 1;
@@ -251,15 +299,19 @@ export function AccountLookup() {
       if (generation.current !== issued) return;
       setBusyAction(null);
       if (kind === null) return;
-      if (replacement) setAccount(replacement);
+      if (name === 'assignRole') {
+        // T89 D6. Roles are not the account's status, so the shown account stays. The row is re-read wherever the
+        // role may now be held: after a 204, and after an answer that cannot say.
+        if (kind === 'succeeded' || kind === 'failed') loadRoles(target);
+      } else if (replacement) setAccount(replacement);
       else {
         setAccount(null);
         setStatus('idle');
       }
-      setActionOutcome({ action: name, kind, accountUuid: target });
+      setActionOutcome({ action: name, kind, accountUuid: target, roleName: role });
     };
     const settle = (status: number, body: unknown) => {
-      if (status === 200) finish('succeeded', sameAccount(body, target));
+      if (status === (name === 'assignRole' ? 204 : 200)) finish('succeeded', sameAccount(body, target));
       else if (status === 401) finish(null);
       else if (status === 404) finish('notFound');
       else if (status === 403) finish('forbidden');
@@ -284,6 +336,11 @@ export function AccountLookup() {
       void client.POST('/admin/accounts/{accountUuid}/suspend', { params, parseAs: 'stream' })
         .then(async ({ response }) => settle(response.status, response.status === 200
           ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
+    } else if (name === 'assignRole') {
+      // T89 D4. A 204 has nothing to read: streamed, and the body is never touched. The client encodes the name.
+      void client.POST('/admin/accounts/{accountUuid}/roles/{roleName}', {
+        params: { path: { accountUuid: target, roleName: role } }, parseAs: 'stream',
+      }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
     } else {
       void client.DELETE('/admin/accounts/{accountUuid}', { params, parseAs: 'stream' })
         .then(async ({ response }) => settle(response.status, response.status === 200
@@ -292,7 +349,7 @@ export function AccountLookup() {
   }
 
   const actionLine = (outcome: ActionOutcome): string =>
-    t(KEYS[outcome.action][outcome.kind], { accountUuid: outcome.accountUuid });
+    t(KEYS[outcome.action][outcome.kind], { accountUuid: outcome.accountUuid, roleName: outcome.roleName });
 
   return (
     <>
@@ -316,6 +373,7 @@ export function AccountLookup() {
         {outcome?.kind === 'notFound' ? <Text>{t('admin.accountNotFoundMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'forbidden' ? <Text>{t('admin.accountForbiddenMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'failed' ? <Text>{t('admin.accountLookupFailedMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
+        {roleNameRefused ? <Text>{t('admin.assignRoleNameRefused')}</Text> : null}
         {busyAction ? <Text>{t(KEYS[busyAction].submitting)}</Text> : null}
         {/* T83 D6. In the region that exists from first render, so it is announced; in a holder, so focus has somewhere
             to go when the button that held it disappears. */}
@@ -365,10 +423,32 @@ export function AccountLookup() {
               {t(KEYS[name].action)}
             </ActionButton>
           ))}
+          {/* T89 D1. Under the actions: a role name, and Assign. Enter in the field is Assign (one field, no submit). */}
+          {OFFERED.assignRole(account) ? (
+            <>
+              <Form onSubmit={openAssign}>
+                <TextField
+                  label={t('admin.assignRoleLabel')}
+                  value={roleName}
+                  onChange={setRoleName}
+                  aria-invalid={roleNameRefused}
+                />
+              </Form>
+              <ActionButton
+                ref={(button) => {
+                  actionButtons.current.assignRole = button;
+                }}
+                aria-busy={busyAction !== null}
+                onClick={openAssign}
+              >
+                {t(KEYS.assignRole.action)}
+              </ActionButton>
+            </>
+          ) : null}
           {confirmingAction !== null && OFFERED[confirmingAction](account) ? (
             <>
               <Text id={MESSAGE_ID[confirmingAction]}>
-                {t(KEYS[confirmingAction].confirmMessage, { accountUuid: account.accountUuid })}
+                {t(KEYS[confirmingAction].confirmMessage, { accountUuid: account.accountUuid, roleName: pendingRoleName })}
               </Text>
               <ActionButton
                 ref={cancelActionRef}
@@ -379,7 +459,7 @@ export function AccountLookup() {
               </ActionButton>
               <ActionButton
                 aria-describedby={MESSAGE_ID[confirmingAction]}
-                onClick={() => confirmAction(confirmingAction, account.accountUuid)}
+                onClick={() => confirmAction(confirmingAction, account.accountUuid, pendingRoleName)}
               >
                 {t(KEYS[confirmingAction].confirm)}
               </ActionButton>

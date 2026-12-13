@@ -281,6 +281,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
       // TASK 87 (frozen D1) - ADMIN's unlock, reading its 200: whatever status the server returns is shown.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 89 (frozen D4) - `POST …/roles/{roleName}`: a 204 with nothing to read, so NEVER READ and streamed, as
+      // this census requires of every non-reader. The Roles row is re-read through T88's GET instead.
+      { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 86 (frozen D5) - COMPLIANCE's reinstate, never read, as its suspend.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },

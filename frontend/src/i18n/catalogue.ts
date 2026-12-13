@@ -576,6 +576,19 @@ export const en = {
     suspendForbiddenMessage: 'You do not have access to suspend account {{accountUuid}}.',
     suspendConflictMessage: 'Account {{accountUuid}} could not be suspended in its current state.',
     suspendFailedMessage: 'Account {{accountUuid}} may not have been suspended.',
+    // T89 (frozen D5). Assigning a role. The 204 is idempotent (measured), so success says what IS, not what changed.
+    assignRoleLabel: 'Role name',
+    assignRoleAction: 'Assign role',
+    assignRoleConfirmMessage: 'Account {{accountUuid}} will hold the role {{roleName}}.',
+    assignRoleCancelAction: 'Cancel',
+    assignRoleConfirmAction: 'Assign',
+    assignRoleSubmitting: 'Assigning the role…',
+    assignRoleSucceededMessage: 'Account {{accountUuid}} holds the role {{roleName}}.',
+    assignRoleNotFoundMessage: 'There is no role named {{roleName}}.',
+    assignRoleForbiddenMessage: 'You do not have access to assign roles to account {{accountUuid}}.',
+    assignRoleConflictMessage: 'The role {{roleName}} needs an authenticator app set up on account {{accountUuid}} first.',
+    assignRoleFailedMessage: 'Account {{accountUuid}} may not hold the role {{roleName}}.',
+    assignRoleNameRefused: 'Enter a role name the server can take.',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).
