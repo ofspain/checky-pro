@@ -550,12 +550,13 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // path is not a second endpoint; the methods are pinned beside it, one entry per call.
       // TASK 84 (frozen D7): a SECOND path, activate's. TASK 85 (frozen D2): a THIRD, suspend's - a second POST.
       // TASK 86 (frozen D7): a FOURTH, reinstate's - a third POST. TASK 87: a FIFTH, unlock's - a fourth.
+      // TASK 88 (frozen D1): a SIXTH, the roles read - a second GET, sent only after the lookup's 200.
       expect(await adminUse('features/admin/AccountLookup.tsx'), 'the lookup does not reach exactly its admin calls')
         .toEqual({
           paths: ['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
-            '/admin/accounts/{accountUuid}/reinstate', '/admin/accounts/{accountUuid}/suspend',
-            '/admin/accounts/{accountUuid}/unlock'],
-          methods: ['DELETE', 'GET', 'POST', 'POST', 'POST', 'POST'],
+            '/admin/accounts/{accountUuid}/reinstate', '/admin/accounts/{accountUuid}/roles',
+            '/admin/accounts/{accountUuid}/suspend', '/admin/accounts/{accountUuid}/unlock'],
+          methods: ['DELETE', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST'],
         });
       expect(await adminUse('features/admin/ComplianceAccountActions.tsx'),
         "COMPLIANCE's form reaches more than its actions - a GET here would be a lookup")

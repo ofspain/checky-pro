@@ -1546,6 +1546,11 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.reinstateForbiddenMessage',
       'admin.reinstateAlreadyLiftedMessage',
       'admin.reinstateConflictMessage',
+      // TASK 88 (frozen D4): the effective-roles row. Role names themselves are the server's, never keys.
+      'admin.rolesLabel',
+      'admin.rolesNone',
+      'admin.rolesLoading',
+      'admin.rolesFailed',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());

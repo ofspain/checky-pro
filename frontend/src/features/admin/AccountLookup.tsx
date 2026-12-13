@@ -22,6 +22,9 @@ type Outcome = {
  * T84 D1 (generalising T83). The actions an ADMIN can take on the SHOWN account. Each is offered only where the
  * server would accept it (D2), asks first (T79's step), and reports every outcome as one line (T83 D6, D8).
  */
+/** T88 D3. The shown account's effective roles: on their way, read, or not readable. */
+type RolesState = { kind: 'loading' } | { kind: 'loaded'; names: string[] } | { kind: 'failed' };
+
 type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete';
 
 /** What a confirmed action came to. Every kind names the account it was sent for. */
@@ -115,6 +118,10 @@ export function AccountLookup() {
   const [account, setAccount] = useState<AccountResponse | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const generation = useRef(0);
+  // T88 D2. The roles of the SHOWN account, and their own counter: bumped by every lookup, never by an action. No
+  // action changes roles (measured), so a confirmed action must not orphan a roles reply still on its way.
+  const [roles, setRoles] = useState<RolesState | null>(null);
+  const rolesGeneration = useRef(0);
   // T83 D3, D9; T84 D1, D5. One confirmation and one action at a time, for the RENDERED account (T83 D2). The REF
   // is the guard (synchronous); `busyAction` only renders it. Only the request that set the ref clears it, and
   // `submit()` never does: clearing it there let a superseded request release the guard of a newer one (T84 §0).
@@ -148,6 +155,8 @@ export function AccountLookup() {
     // EVERY submit is a new generation, the invalid one included (T82 phase 4 review, measured): otherwise a
     // lookup still in flight lands after the validation line and renders its result over it.
     generation.current += 1;
+    rolesGeneration.current += 1;
+    setRoles(null);
     // T83 D4. A lookup supersedes any step or outcome; an action still in flight will find its generation gone.
     setConfirmingAction(null);
     setActionOutcome(null);
@@ -172,6 +181,7 @@ export function AccountLookup() {
         if (response.status === 200 && data) {
           setAccount(data as AccountResponse);
           setStatus('result');
+          loadRoles(target);
         } else if (response.status === 404) {
           setOutcome({ kind: 'notFound', accountUuid: target });
           setStatus('outcome');
@@ -186,6 +196,27 @@ export function AccountLookup() {
         if (generation.current !== issued) return;
         setOutcome({ kind: 'failed', accountUuid: target });
         setStatus('outcome');
+      });
+  }
+
+  /**
+   * T88 D1, D3. Only after the lookup's 200: the server answers an UNKNOWN account with `200 []` (measured), so an
+   * empty list means "no roles" only once the account is proven. Sorted, because the contract gives no order.
+   */
+  function loadRoles(target: string): void {
+    const issued = rolesGeneration.current;
+    setRoles({ kind: 'loading' });
+    void createAuthApi(tabSessionBoundary(navigate))
+      .GET('/admin/accounts/{accountUuid}/roles', { params: { path: { accountUuid: target } } })
+      .then(({ data, response }) => {
+        if (rolesGeneration.current !== issued) return;
+        if (response.status === 200 && Array.isArray(data) && data.every((name) => typeof name === 'string')) {
+          setRoles({ kind: 'loaded', names: [...data].sort() });
+        } else if (response.status !== 401) {
+          setRoles({ kind: 'failed' });
+        }
+      }, () => {
+        if (rolesGeneration.current === issued) setRoles({ kind: 'failed' });
       });
   }
 
@@ -306,6 +337,12 @@ export function AccountLookup() {
           </FieldListItem>
           <FieldListItem label={t('admin.createdAtLabel')}>
             <Timestamp value={account.createdAt} locale={i18n.language} />
+          </FieldListItem>
+          {/* T88 D3. Names are the server's, an open set (custom roles, T93): shown as given, as text. */}
+          <FieldListItem label={t('admin.rolesLabel')}>
+            {roles === null || roles.kind === 'loading' ? t('admin.rolesLoading')
+              : roles.kind === 'failed' ? t('admin.rolesFailed')
+                : roles.names.length === 0 ? t('admin.rolesNone') : roles.names.join(', ')}
           </FieldListItem>
         </FieldList>
       ) : null}

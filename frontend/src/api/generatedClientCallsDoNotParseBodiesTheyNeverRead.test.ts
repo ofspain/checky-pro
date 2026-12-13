@@ -266,6 +266,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // reported failure (frozen D5).
       { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
+      // TASK 88 (frozen D1) - `GET …/roles`, sent only after the lookup's 200 for the shown account. A SECOND GET,
+      // the lookup's shape: the client parses, and `data` is read on 200 (a string array; anything else is failed).
+      { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 84 - `POST /admin/accounts/{accountUuid}/activate`, sent only from a confirmation. The same shape as
       // T83's DELETE above, and for the same reason: the account WAS activated whatever the 200's body says.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },

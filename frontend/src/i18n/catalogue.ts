@@ -523,6 +523,11 @@ export const en = {
     emailVerifiedLabel: 'Email verified',
     statusLabel: 'Status',
     createdAtLabel: 'Created',
+    // T88 (frozen D4). The effective-roles row on the ADMIN lookup. Role NAMES are the server's and are never keys.
+    rolesLabel: 'Roles',
+    rolesNone: 'None',
+    rolesLoading: 'Loading…',
+    rolesFailed: 'Could not be loaded',
     emailVerified: 'Verified',
     emailNotVerified: 'Not verified',
     statusPendingVerification: 'Pending verification',

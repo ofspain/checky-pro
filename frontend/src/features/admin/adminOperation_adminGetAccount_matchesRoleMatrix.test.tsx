@@ -86,6 +86,9 @@ function pathnameOf(request: Request): string {
   return new URL(request.url, 'http://localhost').pathname;
 }
 
+/** T88: a successful lookup now also reads the account's roles; these cases count the LOOKUPS. */
+const lookups = () => mockFetch.mock.calls.filter(([request]) => !pathnameOf(request as Request).endsWith('/roles'));
+
 function input(container: HTMLElement): HTMLInputElement | null {
   return container.querySelector('input[type="text"]');
 }
@@ -197,7 +200,7 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
       await typeValue(container, value);
       await submit(container);
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(lookups()).toHaveLength(1);
       const request = mockFetch.mock.calls[0]![0] as Request;
       expect(request.method).toBe('GET');
       expect(pathnameOf(request).toLowerCase()).toBe(`${ACCOUNT_PATH}/${TEST_UUID.toLowerCase()}`);
@@ -401,7 +404,7 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
 
       await typeValue(container, OTHER_UUID);
       await submit(container);
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(lookups()).toHaveLength(2);
 
       // Second response resolved before first because first is held.
       expect(container.textContent).toContain(en.admin.statusSuspended);
@@ -497,7 +500,7 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
       const got = fields(container);
       expect([...got.keys()], 'the labels, in order').toEqual([
         en.admin.accountUuidLabel, en.admin.emailLabel, en.admin.emailVerifiedLabel, en.admin.statusLabel,
-        en.admin.createdAtLabel,
+        en.admin.createdAtLabel, en.admin.rolesLabel,
       ]);
       expect(got.get(en.admin.accountUuidLabel)?.textContent).toBe(TEST_UUID);
       expect(got.get(en.admin.emailLabel)?.textContent).toBe('owner@example.com');
