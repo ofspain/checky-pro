@@ -18,12 +18,15 @@ import { forwardRef, type ReactNode } from 'react';
  * two. Both files are pinned to the same token list by the design-system suite, which is the pair pin task
  * 42 learned to ask for: two literals that happen to agree are not the same claim as two that must.
  */
-export const SubmitButton = forwardRef<HTMLButtonElement, { children: ReactNode }>(
-  function SubmitButton({ children }, ref) {
+// `aria-busy` (task 85): ActionButton's prop, for a form whose own submit is the control a request runs under. A
+// hyphenated JSX attribute is NOT type-checked against props, so without it here the attribute was silently dropped.
+export const SubmitButton = forwardRef<HTMLButtonElement, { children: ReactNode; 'aria-busy'?: boolean }>(
+  function SubmitButton({ children, 'aria-busy': ariaBusy }, ref) {
     return (
       <button
         ref={ref}
         type="submit"
+        aria-busy={ariaBusy}
         className="self-start rounded-md bg-accent px-4 py-2 text-step-0 font-medium text-text-inverse outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
       >
         {children}

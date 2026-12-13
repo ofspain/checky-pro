@@ -269,6 +269,12 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 84 - `POST /admin/accounts/{accountUuid}/activate`, sent only from a confirmation. The same shape as
       // T83's DELETE above, and for the same reason: the account WAS activated whatever the 200's body says.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 85 (frozen D2) - `POST …/suspend` on the shown account, ADMIN's: T84's shape exactly, a second POST row.
+      { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 85 (frozen D6) - the same `POST …/suspend` from COMPLIANCE's ID-only form. NEVER READ: the 200 carries
+      // the email and the new status (measured), which COMPLIANCE must not see (owner, OQ-T84-4), so the call is
+      // settled on its status alone and streamed so the client parses nothing either.
+      { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
       // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse

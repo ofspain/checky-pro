@@ -531,23 +531,33 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
           .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
         if (/['"`]\/admin\//.test(code)) adminCallers.push(file);
       }
-      expect(adminCallers.map((f) => f.slice(srcDir.length + 1)),
-        'more than one production module reaches an admin endpoint')
-        .toEqual(['features/admin/AccountLookup.tsx']);
+      // TASK 85 (frozen D7, owner's decision on OQ-T84-4): a SECOND module, COMPLIANCE's ID-only form. Each
+      // module's paths and methods are pinned on their own, so the second module cannot quietly grow a GET -
+      // which would be a lookup, the status view D-033 keeps ADMIN's alone.
+      expect(adminCallers.map((f) => f.slice(srcDir.length + 1)).sort(),
+        'the production modules reaching an admin endpoint are not exactly the lookup and the COMPLIANCE form')
+        .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/ComplianceAccountActions.tsx']);
 
-      const lookupCode = (await readFile(join(srcDir, 'features/admin/AccountLookup.tsx'), 'utf8'))
-        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
-      const adminLiterals = [...lookupCode.matchAll(/['"`](\/admin\/[^'"`]+)['"`]/g)].map((m) => m[1]!);
-      // TASK 83 (frozen D10): still ONE path, now called with TWO methods - the lookup's GET and the delete's
-      // DELETE. A set, so the second use of the same path is not a second endpoint; the methods are pinned
-      // beside it, so a third operation on the path (or a renamed one) still breaks this case.
-      // TASK 84 (frozen D7): a SECOND path, activate's, in the same module and nowhere else.
-      expect([...new Set(adminLiterals)].sort(), 'the one admin module does not reach exactly its two admin paths')
-        .toEqual(['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate']);
-      const adminMethods = [...lookupCode.matchAll(/\.(GET|POST|PUT|PATCH|DELETE)\(\s*['"`]\/admin\//g)]
-        .map((m) => m[1]!).sort();
-      expect(adminMethods, 'the admin paths are called with other than GET, DELETE and POST')
-        .toEqual(['DELETE', 'GET', 'POST']);
+      const adminUse = async (file: string): Promise<{ paths: string[]; methods: string[] }> => {
+        const code = (await readFile(join(srcDir, file), 'utf8'))
+          .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
+        return {
+          paths: [...new Set([...code.matchAll(/['"`](\/admin\/[^'"`]+)['"`]/g)].map((m) => m[1]!))].sort(),
+          methods: [...code.matchAll(/\.(GET|POST|PUT|PATCH|DELETE)\(\s*['"`]\/admin\//g)].map((m) => m[1]!).sort(),
+        };
+      };
+      // TASK 83 (frozen D10): ONE path, called with GET (lookup) and DELETE. A set, so the second use of the same
+      // path is not a second endpoint; the methods are pinned beside it, one entry per call.
+      // TASK 84 (frozen D7): a SECOND path, activate's. TASK 85 (frozen D2): a THIRD, suspend's - a second POST.
+      expect(await adminUse('features/admin/AccountLookup.tsx'), 'the lookup does not reach exactly its admin calls')
+        .toEqual({
+          paths: ['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
+            '/admin/accounts/{accountUuid}/suspend'],
+          methods: ['DELETE', 'GET', 'POST', 'POST'],
+        });
+      expect(await adminUse('features/admin/ComplianceAccountActions.tsx'),
+        "COMPLIANCE's form reaches more than suspend - a GET here would be a lookup")
+        .toEqual({ paths: ['/admin/accounts/{accountUuid}/suspend'], methods: ['POST'] });
     });
   });
 

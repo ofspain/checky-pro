@@ -523,6 +523,13 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'sent to `GET /admin/accounts/{accountUuid}` with a bearer. No password and no code field.',
   },
   {
+    file: 'features/admin/ComplianceAccountActions.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 85 (owner, OQ-T84-4). A `<Form>` behind the session gate AND the COMPLIANCE role that collects one '
+      + 'account UUID, sent to `POST /admin/accounts/{accountUuid}/suspend` with a bearer. No password and no code field.',
+  },
+  {
     file: 'app/ui/Form.tsx',
     what: 'a form element',
     count: 1,
@@ -1277,7 +1284,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // carried - the row the case below was written to make a visible edit rather than a quiet one.
     // TEN at task 74: the API-key screen's `<Form>`, which collects a key name and no credential.
     // ELEVEN at task 82: the admin account lookup's `<Form>`, which collects an account ID.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(11);
+    // TWELVE at task 85: COMPLIANCE's ID-only action form, which collects an account ID too.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(12);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

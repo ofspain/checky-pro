@@ -90,6 +90,16 @@ function input(container: HTMLElement): HTMLInputElement | null {
   return container.querySelector('input[type="text"]');
 }
 
+/** The lookup's own button. Since T85, COMPLIANCE has an ID field too (its ID-only form), so a field proves nothing. */
+function lookupButton(container: HTMLElement): HTMLButtonElement | null {
+  return [...container.querySelectorAll('button')].find((b) => b.textContent === en.admin.lookupAction) ?? null;
+}
+
+/** T85: COMPLIANCE's ID-only form, there to prove the screen rendered past the shell before an absence is read. */
+function complianceForm(container: HTMLElement): HTMLButtonElement | null {
+  return [...container.querySelectorAll('button')].find((b) => b.textContent === en.admin.suspendAction) ?? null;
+}
+
 function submitButton(container: HTMLElement): HTMLButtonElement | null {
   return container.querySelector('button[type="submit"]');
 }
@@ -252,8 +262,9 @@ describe('adminOperation_adminActivateAccount_matchesRoleMatrix', () => {
       retainAccessToken(jwt({ roles: ['COMPLIANCE'] }));
       const container = await arrive(ADMIN_ROUTE);
       expect(container.textContent, 'the admin screen did not render').toContain(en.admin.heading);
-      expect(input(container), 'COMPLIANCE was given the lookup, and with it a way to Activate').toBeNull();
-      expect(submitButton(container)).toBeNull();
+      // T85: COMPLIANCE has its own ID-only form now, so the lookup is identified by its own button.
+      expect(complianceForm(container), 'probe: the COMPLIANCE form rendered').not.toBeNull();
+      expect(lookupButton(container), 'COMPLIANCE was given the lookup, and with it a way to Activate').toBeNull();
       expect(activateButton(container)).toBeNull();
       expect(mockFetch).not.toHaveBeenCalled();
     });

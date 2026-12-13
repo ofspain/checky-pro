@@ -559,5 +559,19 @@ export const en = {
     activateForbiddenMessage: 'You do not have access to activate account {{accountUuid}}.',
     activateNoLongerPendingMessage: 'Account {{accountUuid}} is no longer waiting for verification.',
     activateFailedMessage: 'Account {{accountUuid}} may not have been activated.',
+    // T85 (frozen D4). Shared by ADMIN's lookup and COMPLIANCE's ID form; every line names the ID and nothing from the
+    // reply. Key NAMES carry no state word: the COMPLIANCE module names them, and no D-033 row may cover it.
+    suspendAction: 'Suspend this account',
+    suspendConfirmMessage: 'Account {{accountUuid}} will be suspended until it is reinstated.',
+    suspendCancelAction: 'Cancel',
+    suspendConfirmAction: 'Suspend',
+    suspendSubmitting: 'Suspending…',
+    suspendSucceededMessage: 'Account {{accountUuid}} was suspended.',
+    suspendNotFoundMessage: 'No account was found with ID {{accountUuid}}.',
+    suspendForbiddenMessage: 'You do not have access to suspend account {{accountUuid}}.',
+    suspendConflictMessage: 'Account {{accountUuid}} could not be suspended in its current state.',
+    suspendFailedMessage: 'Account {{accountUuid}} may not have been suspended.',
+    complianceIdLabel: 'Account ID',
+    complianceExplanation: 'Enter the ID of the account to act on.',
   },
 } as const;

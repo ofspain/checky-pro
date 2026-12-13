@@ -7,6 +7,7 @@ import {
   ActionButton, FieldList, FieldListItem, FocusHolder, Form, StatusRegion, SubmitButton, Text, TextField, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
+import { isValidUuid } from './accountUuid';
 
 type AccountResponse = components['schemas']['AccountResponse'];
 
@@ -21,7 +22,7 @@ type Outcome = {
  * T84 D1 (generalising T83). The actions an ADMIN can take on the SHOWN account. Each is offered only where the
  * server would accept it (D2), asks first (T79's step), and reports every outcome as one line (T83 D6, D8).
  */
-type ActionName = 'activate' | 'delete';
+type ActionName = 'activate' | 'suspend' | 'delete';
 
 /** What a confirmed action came to. Every kind names the account it was sent for. */
 type ActionOutcome = {
@@ -31,9 +32,11 @@ type ActionOutcome = {
 };
 
 /** T84 D2. Display order (the routine action before the terminal one) and availability, by the shown status. */
-const ACTION_ORDER: readonly ActionName[] = ['activate', 'delete'];
+const ACTION_ORDER: readonly ActionName[] = ['activate', 'suspend', 'delete'];
 const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   activate: (shown) => shown.status === 'PENDING_VERIFICATION',
+  // T85 D2: the server's own rule (`Account.suspend()` refuses these two), written so T28's gate scan sees it.
+  suspend: (shown) => shown.status !== 'SUSPENDED' && shown.status !== 'DELETED',
   delete: (shown) => shown.status !== 'DELETED',
 };
 
@@ -46,6 +49,14 @@ const KEYS = {
     notFound: 'admin.activateNotFoundMessage', forbidden: 'admin.activateForbiddenMessage',
     conflict: 'admin.activateNoLongerPendingMessage', failed: 'admin.activateFailedMessage',
   },
+  // T85 D4: shared with the COMPLIANCE form; no key NAME carries a state word (T28's source scan).
+  suspend: {
+    action: 'admin.suspendAction', confirmMessage: 'admin.suspendConfirmMessage',
+    cancel: 'admin.suspendCancelAction', confirm: 'admin.suspendConfirmAction',
+    submitting: 'admin.suspendSubmitting', succeeded: 'admin.suspendSucceededMessage',
+    notFound: 'admin.suspendNotFoundMessage', forbidden: 'admin.suspendForbiddenMessage',
+    conflict: 'admin.suspendConflictMessage', failed: 'admin.suspendFailedMessage',
+  },
   delete: {
     action: 'admin.deleteAction', confirmMessage: 'admin.deleteConfirmMessage',
     cancel: 'admin.deleteCancelAction', confirm: 'admin.deleteConfirmAction',
@@ -55,17 +66,10 @@ const KEYS = {
   },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
-const MESSAGE_ID: Record<ActionName, string> = { activate: 'admin-activate-message', delete: 'admin-delete-message' };
+const MESSAGE_ID: Record<ActionName, string> = {
+  activate: 'admin-activate-message', suspend: 'admin-suspend-message', delete: 'admin-delete-message',
+};
 
-/**
- * RFC 4122 UUID: 8-4-4-4-12 hex, version nibble 1-8, variant 8/9/a/b. Case-insensitive.
- * Trimming happens before the test, but the regex itself does not accept whitespace.
- */
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function isValidUuid(value: string): boolean {
-  return UUID_RE.test(value.trim());
-}
 
 /** T83 D5. The delete's 200 body, if it is the account that was deleted; otherwise nothing. */
 function sameAccount(body: unknown, target: string): AccountResponse | null {
@@ -213,6 +217,10 @@ export function AccountLookup() {
     const params = { path: { accountUuid: target } };
     if (name === 'activate') {
       void client.POST('/admin/accounts/{accountUuid}/activate', { params, parseAs: 'stream' })
+        .then(async ({ response }) => settle(response.status, response.status === 200
+          ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
+    } else if (name === 'suspend') {
+      void client.POST('/admin/accounts/{accountUuid}/suspend', { params, parseAs: 'stream' })
         .then(async ({ response }) => settle(response.status, response.status === 200
           ? await response.clone().json().catch(() => undefined) as unknown : undefined), () => finish('failed'));
     } else {

@@ -116,6 +116,8 @@ const RENDER_SITES = [
   // TASK 82 - the account lookup, the first admin OPERATION, rendered by `AdminScreen` for ADMIN only.
   'features/admin/AccountLookup.tsx',
   'features/admin/AdminScreen.tsx',
+  // TASK 85 - COMPLIANCE's ID-only action form (owner's decision on OQ-T84-4), rendered by `AdminScreen`.
+  'features/admin/ComplianceAccountActions.tsx',
   // TASK 74 - the API-key screen, the first under `features/api-keys/`.
   'features/api-keys/ApiKeysScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
@@ -386,7 +388,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // SIXTEEN at task 74, which attached the API-key screen.
     // SEVENTEEN at task 81, which attached the admin area's screen.
     // EIGHTEEN at task 82, which added the account lookup.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(18);
+    // TASK 85: nineteen - `ComplianceAccountActions.tsx`, COMPLIANCE's ID-only form (owner's decision, OQ-T84-4).
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(19);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -467,7 +470,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 77 TAKES IT TO 39: four primitives; `ApiKeysScreen.tsx` was already a render site.
       // TASK 81 TAKES IT TO 40, read from the failing line: one render site (`AdminScreen.tsx`), no primitive.
       // TASK 82 TAKES IT TO 41: one render site (`AccountLookup.tsx`), no primitive.
-      'the union of the two pinned lists is no longer forty-one').toBe(41);
+      // TASK 85 TAKES IT TO 42: one render site (`ComplianceAccountActions.tsx`), no primitive.
+      'the union of the two pinned lists is no longer forty-two').toBe(42);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1508,6 +1512,19 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.activateForbiddenMessage',
       'admin.activateNoLongerPendingMessage',
       'admin.activateFailedMessage',
+      // TASK 85 - suspend, shared by ADMIN's lookup and COMPLIANCE's ID-only form (frozen D4).
+      'admin.suspendAction',
+      'admin.suspendConfirmMessage',
+      'admin.suspendCancelAction',
+      'admin.suspendConfirmAction',
+      'admin.suspendSubmitting',
+      'admin.suspendSucceededMessage',
+      'admin.suspendNotFoundMessage',
+      'admin.suspendForbiddenMessage',
+      'admin.suspendConflictMessage',
+      'admin.suspendFailedMessage',
+      'admin.complianceIdLabel',
+      'admin.complianceExplanation',
     ].sort());
   });
 

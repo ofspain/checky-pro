@@ -245,6 +245,11 @@ const PERMITTED_STATE_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'admin.deletedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
   { key: 'admin.deleteAlreadyDeletedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
   { key: 'admin.deleteFailedMessage', why: 'D-033 (task 83): the ADMIN-only delete, offered on the account the lookup shows, says what it will do and what it did to THAT account. Told to the operator who acts, never to a visitor; in the admin. group, so the sign-in-scoped claim is untouched.' },
+  // TASK 85: suspend's confirmation and three outcome lines name the state the operator's own action produces.
+  { key: 'admin.suspendConfirmMessage', why: 'D-033 (task 85) and the owner\'s decision on OQ-T84-4: suspend, offered to ADMIN on the shown account and to COMPLIANCE by ID, says what the operator\'s OWN action will do and did to the ID they named. It names the state the action produces, never one the server reported; told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.suspendSucceededMessage', why: 'D-033 (task 85) and the owner\'s decision on OQ-T84-4: suspend, offered to ADMIN on the shown account and to COMPLIANCE by ID, says what the operator\'s OWN action will do and did to the ID they named. It names the state the action produces, never one the server reported; told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.suspendConflictMessage', why: 'D-033 (task 85) and the owner\'s decision on OQ-T84-4: suspend, offered to ADMIN on the shown account and to COMPLIANCE by ID, says what the operator\'s OWN action will do and did to the ID they named. It names the state the action produces, never one the server reported; told to the operator who acts, never to a visitor; in the admin. group.' },
+  { key: 'admin.suspendFailedMessage', why: 'D-033 (task 85) and the owner\'s decision on OQ-T84-4: suspend, offered to ADMIN on the shown account and to COMPLIANCE by ID, says what the operator\'s OWN action will do and did to the ID they named. It names the state the action produces, never one the server reported; told to the operator who acts, never to a visitor; in the admin. group.' },
 ];
 
 /**
@@ -451,7 +456,10 @@ const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: nu
   // TASKS 83-84 (frozen T83 D1, T84 D2): the two STATE comparisons permitted, and neither is on a failed sign-in.
   // Behind the ADMIN-only lookup, they decide which actions to OFFER on the shown account: no Delete on one
   // already DELETED, and Activate only on one PENDING_VERIFICATION (the server 409s every other case, measured).
-  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 1 },
+  // TASK 85 (frozen D2): Suspend is offered unless the shown account is SUSPENDED or DELETED - the server's own rule
+  // (`Account.suspend()`), written as two comparisons so this scan sees both. Hence 'deleted' twice.
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 2 },
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'suspended'", count: 1 },
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'pending_verification'", count: 1 },
 ];
 
@@ -1935,11 +1943,13 @@ describe('AC8: no user-facing string names an account state', () => {
     // A row for a DIFFERENT key explains nothing.
     const otherRow = new Set(['admin.account.other']);
     expect([entry].filter((row) => !otherRow.has(row.key))).toEqual([entry]);
-    // Task 82's three and task 83's four, and nothing else: every row is an `admin.` key.
+    // Task 82's three, task 83's four and task 85's four, and nothing else: every row is an `admin.` key.
     expect(PERMITTED_STATE_COPY.map((row) => row.key)).toEqual([
       'admin.statusLocked', 'admin.statusSuspended', 'admin.statusDeleted',
       'admin.deleteConfirmMessage', 'admin.deletedMessage', 'admin.deleteAlreadyDeletedMessage',
       'admin.deleteFailedMessage',
+      'admin.suspendConfirmMessage', 'admin.suspendSucceededMessage', 'admin.suspendConflictMessage',
+      'admin.suspendFailedMessage',
     ]);
   });
 

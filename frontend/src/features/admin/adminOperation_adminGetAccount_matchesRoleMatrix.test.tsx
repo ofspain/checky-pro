@@ -90,6 +90,16 @@ function input(container: HTMLElement): HTMLInputElement | null {
   return container.querySelector('input[type="text"]');
 }
 
+/** The lookup's own button. Since T85, COMPLIANCE has an ID field too (its ID-only form), so a field proves nothing. */
+function lookupButton(container: HTMLElement): HTMLButtonElement | null {
+  return [...container.querySelectorAll('button')].find((b) => b.textContent === en.admin.lookupAction) ?? null;
+}
+
+/** T85: COMPLIANCE's ID-only form, there to prove the screen rendered past the shell before an absence is read. */
+function complianceForm(container: HTMLElement): HTMLButtonElement | null {
+  return [...container.querySelectorAll('button')].find((b) => b.textContent === en.admin.suspendAction) ?? null;
+}
+
 function submitButton(container: HTMLElement): HTMLButtonElement | null {
   return container.querySelector('button[type="submit"]');
 }
@@ -159,8 +169,9 @@ describe('adminOperation_adminGetAccount_matchesRoleMatrix', () => {
       const container = await arrive(ADMIN_ROUTE);
 
       expect(container.textContent).toContain(en.admin.heading);
-      expect(input(container)).toBeNull();
-      expect(submitButton(container)).toBeNull();
+      // T85: COMPLIANCE now has its own ID-only form, so "no field" became false; what it must not have is the LOOKUP.
+      expect(complianceForm(container), 'probe: the COMPLIANCE form rendered').not.toBeNull();
+      expect(lookupButton(container)).toBeNull();
       expect(mockFetch).not.toHaveBeenCalled();
     });
   });

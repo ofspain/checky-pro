@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Heading, Screen, Text } from '../../app/ui';
 import { currentRoles, hasRole } from '../../auth/roles';
 import { AccountLookup } from './AccountLookup';
+import { ComplianceAccountActions } from './ComplianceAccountActions';
 
 /**
  * The admin area (R27, task 81): the home every admin operation (tasks 82 onward) will be added to.
@@ -21,12 +22,15 @@ export function AdminScreen() {
   }, []);
 
   const isAdmin = hasRole(currentRoles(), 'ADMIN');
+  // T85 D1 (owner's decision on OQ-T84-4): COMPLIANCE acts by ID, without the lookup. ADMIN wins when both are held.
+  const isCompliance = !isAdmin && hasRole(currentRoles(), 'COMPLIANCE');
 
   return (
     <Screen>
       <Heading ref={headingRef}>{t('admin.heading')}</Heading>
       <Text>{t('admin.explanation')}</Text>
       {isAdmin ? <AccountLookup /> : null}
+      {isCompliance ? <ComplianceAccountActions /> : null}
     </Screen>
   );
 }
