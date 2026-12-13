@@ -441,7 +441,9 @@ export function AccountLookup() {
             </ActionButton>
           ))}
           {/* T89 D1. Under the actions: a role name, and Assign. Enter in the field is Assign (one field, no submit). */}
-          {OFFERED.assignRole(account) ? (
+          {/* T90 D1 (Phase 7 audit). The field shows if either role action is offered; each button asks its OWN gate,
+              which until the audit Remove did not: it rendered inside Assign's. */}
+          {OFFERED.assignRole(account) || OFFERED.removeRole(account) ? (
             <>
               <Form onSubmit={() => openRoleStep('assignRole')}>
                 <TextField
@@ -451,24 +453,28 @@ export function AccountLookup() {
                   aria-invalid={roleNameRefused}
                 />
               </Form>
-              <ActionButton
-                ref={(button) => {
-                  actionButtons.current.assignRole = button;
-                }}
-                aria-busy={busyAction !== null}
-                onClick={() => openRoleStep('assignRole')}
-              >
-                {t(KEYS.assignRole.action)}
-              </ActionButton>
-              <ActionButton
-                ref={(button) => {
-                  actionButtons.current.removeRole = button;
-                }}
-                aria-busy={busyAction !== null}
-                onClick={() => openRoleStep('removeRole')}
-              >
-                {t(KEYS.removeRole.action)}
-              </ActionButton>
+              {OFFERED.assignRole(account) ? (
+                <ActionButton
+                  ref={(button) => {
+                    actionButtons.current.assignRole = button;
+                  }}
+                  aria-busy={busyAction !== null}
+                  onClick={() => openRoleStep('assignRole')}
+                >
+                  {t(KEYS.assignRole.action)}
+                </ActionButton>
+              ) : null}
+              {OFFERED.removeRole(account) ? (
+                <ActionButton
+                  ref={(button) => {
+                    actionButtons.current.removeRole = button;
+                  }}
+                  aria-busy={busyAction !== null}
+                  onClick={() => openRoleStep('removeRole')}
+                >
+                  {t(KEYS.removeRole.action)}
+                </ActionButton>
+              ) : null}
             </>
           ) : null}
           {confirmingAction !== null && OFFERED[confirmingAction](account) ? (
