@@ -1,0 +1,221 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3120, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T93-1 CANARY: the catalogue is rendered for nobody  (31 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the section, both fields and Create role, without looking any account up; nothing sent on arrival
+            └ its name field is not the lookup's role field: the two labels differ
+            └ Create role opens a step naming the role and saying it cannot be undone, focused on Cancel; typing after it changes nothing sent
+            └ both trimmed; a blank description is left out of the body
+            └ Cancel sends nothing, closes the step and returns focus to Create role
+            └ Enter in the name field opens the step
+            └ Enter in the description field opens the step
+            └ the created line, announced and focused in the catalogue region; both fields cleared
+            └ 409: its own line, announced and focused; both fields kept; no server text
+            └ 403: its own line, announced and focused; both fields kept; no server text
+            └ 400: its own line, announced and focused; both fields kept; no server text
+            └ 500: its own line, announced and focused; both fields kept; no server text
+            └ transport failure: its own line, announced and focused; both fields kept; no server text
+            └ a name that is empty: the name line, only the name field marked, no step, nothing sent
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+            └ 64 characters, and a name trimmed to a sendable one, are not refused
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+            └ both refused at once: both lines, both marked
+            └ while it is out, Create role is busy and opens nothing
+            └ a lookup action in flight does not block it
+            └ its own request in flight does not block a lookup action
+            └ no key name leaks, in the step, a refusal or a line
+  KILLED    own            TR-T93-2 COMPLIANCE gets the catalogue too  (40 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE: no section, no fields, no Create role, nothing sent
+  KILLED    own            TR-T93-3 no confirmation: Create role sends at once  (17 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ Create role opens a step naming the role and saying it cannot be undone, focused on Cancel; typing after it changes nothing sent
+            └ both trimmed; a blank description is left out of the body
+            └ Cancel sends nothing, closes the step and returns focus to Create role
+            └ Enter in the name field opens the step
+            └ Enter in the description field opens the step
+            └ the created line, announced and focused in the catalogue region; both fields cleared
+            └ 409: its own line, announced and focused; both fields kept; no server text
+            └ 403: its own line, announced and focused; both fields kept; no server text
+            └ 400: its own line, announced and focused; both fields kept; no server text
+            └ 500: its own line, announced and focused; both fields kept; no server text
+            └ transport failure: its own line, announced and focused; both fields kept; no server text
+            └ 64 characters, and a name trimmed to a sendable one, are not refused
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+            └ while it is out, Create role is busy and opens nothing
+            └ a lookup action in flight does not block it
+            └ its own request in flight does not block a lookup action
+            └ no key name leaks, in the step, a refusal or a line
+  KILLED    own            TR-T93-4 the name is not trimmed  (3 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ both trimmed; a blank description is left out of the body
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ 64 characters, and a name trimmed to a sendable one, are not refused
+  KILLED    own            TR-T93-5 the description is not trimmed  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ both trimmed; a blank description is left out of the body
+  KILLED    own            TR-T93-6 the name check is skipped  (8 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+            └ both refused at once: both lines, both marked
+  KILLED    own            TR-T93-7 the description limit counts code points  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+  KILLED    own            TR-T93-8 the description limit is off by one (254)  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+  KILLED    own            TR-T93-9 a refused name marks nothing  (10 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a name that is empty: the name line, only the name field marked, no step, nothing sent
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+            └ both refused at once: both lines, both marked
+  KILLED    own            TR-T93-10 a refused description marks nothing  (2 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+            └ both refused at once: both lines, both marked
+  KILLED    own            TR-T93-11 a refused name still opens the step  (9 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a name that is empty: the name line, only the name field marked, no step, nothing sent
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+  KILLED    own            TR-T93-12 a blank description is sent as ''  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ both trimmed; a blank description is left out of the body
+  KILLED    own            TR-T93-13 the live name is sent, not the snapshot  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ Create role opens a step naming the role and saying it cannot be undone, focused on Cancel; typing after it changes nothing sent
+  KILLED    own            TR-T93-14 a 201 is not success  (2 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in the catalogue region; both fields cleared
+            └ a lookup action in flight does not block it
+  KILLED    own            TR-T93-15 a 409 is the failed line  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; both fields kept; no server text
+  KILLED    own            TR-T93-16 a 403 is the failed line  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ 403: its own line, announced and focused; both fields kept; no server text
+  KILLED    own            TR-T93-17 success keeps the fields  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in the catalogue region; both fields cleared
+  KILLED    own            TR-T93-18 every outcome clears the fields  (5 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; both fields kept; no server text
+            └ 403: its own line, announced and focused; both fields kept; no server text
+            └ 400: its own line, announced and focused; both fields kept; no server text
+            └ 500: its own line, announced and focused; both fields kept; no server text
+            └ transport failure: its own line, announced and focused; both fields kept; no server text
+  KILLED    own            TR-T93-19 the in-flight guard is skipped at the step  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ while it is out, Create role is busy and opens nothing
+  KILLED    own            TR-T93-20 the guard is never released  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ both trimmed; a blank description is left out of the body
+  KILLED    own            TR-T93-21 Cancel returns focus nowhere  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ Cancel sends nothing, closes the step and returns focus to Create role
+  KILLED    own            TR-T93-22 the step opens without focusing Cancel  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ Create role opens a step naming the role and saying it cannot be undone, focused on Cancel; typing after it changes nothing sent
+  KILLED    own            TR-T93-23 the outcome line is not focused  (7 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in the catalogue region; both fields cleared
+            └ 409: its own line, announced and focused; both fields kept; no server text
+            └ 403: its own line, announced and focused; both fields kept; no server text
+            └ 400: its own line, announced and focused; both fields kept; no server text
+            └ 500: its own line, announced and focused; both fields kept; no server text
+            └ transport failure: its own line, announced and focused; both fields kept; no server text
+            └ a lookup action in flight does not block it
+  KILLED    own            TR-T93-24 the conflict line names the success  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; both fields kept; no server text
+  KILLED    own            TR-T93-25 the step drops 'This cannot be undone.'  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ Create role opens a step naming the role and saying it cannot be undone, focused on Cancel; typing after it changes nothing sent
+  KILLED    own            TR-T93-26 the description refusal shows the name line  (2 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes, and so do 127 emoji (254 units)
+            └ both refused at once: both lines, both marked
+  KILLED    own            TR-T93-27 the busy line is missing  (1 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ while it is out, Create role is busy and opens nothing
+  KILLED    own            TR-T93-28 the sendable set drops the percent  (4 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx']
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+  KILLED    own            TR-T93-29 the name limit is 65  (5 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx']
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+  KILLED    own            TR-T93-30 the name field's label is the lookup's  (4 failed of 3120, exit 1)
+            └ in: ['src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ its name field is not the lookup's role field: the two labels differ
+            └ a lookup action in flight does not block it
+            └ its own request in flight does not block a lookup action
+  SURVIVED  -              TR-T93-31 PREDICTED SURVIVOR: Cancel is Assign role's word (EQUIVALENT: both say Cancel)  (0 failed of 3120, exit 0)
+
+regressions: 29/30 killed
+canaries:    ['TR-T93-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T93-31']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T93-1 expected own           got KILLED/own       as expected
+  TR-T93-10 expected own           got KILLED/own       as expected
+  TR-T93-11 expected own           got KILLED/own       as expected
+  TR-T93-12 expected own           got KILLED/own       as expected
+  TR-T93-13 expected own           got KILLED/own       as expected
+  TR-T93-14 expected own           got KILLED/own       as expected
+  TR-T93-15 expected own           got KILLED/own       as expected
+  TR-T93-16 expected own           got KILLED/own       as expected
+  TR-T93-17 expected own           got KILLED/own       as expected
+  TR-T93-18 expected own           got KILLED/own       as expected
+  TR-T93-19 expected own           got KILLED/own       as expected
+  TR-T93-2 expected own           got KILLED/own       as expected
+  TR-T93-20 expected own           got KILLED/own       as expected
+  TR-T93-21 expected own           got KILLED/own       as expected
+  TR-T93-22 expected own           got KILLED/own       as expected
+  TR-T93-23 expected own           got KILLED/own       as expected
+  TR-T93-24 expected own           got KILLED/own       as expected
+  TR-T93-25 expected own           got KILLED/own       as expected
+  TR-T93-26 expected own           got KILLED/own       as expected
+  TR-T93-27 expected own           got KILLED/own       as expected
+  TR-T93-28 expected own           got KILLED/own       as expected
+  TR-T93-29 expected own           got KILLED/own       as expected
+  TR-T93-3 expected own           got KILLED/own       as expected
+  TR-T93-30 expected own           got KILLED/own       as expected
+  TR-T93-31 expected survivor      got SURVIVED         as expected
+  TR-T93-4 expected own           got KILLED/own       as expected
+  TR-T93-5 expected own           got KILLED/own       as expected
+  TR-T93-6 expected own           got KILLED/own       as expected
+  TR-T93-7 expected own           got KILLED/own       as expected
+  TR-T93-8 expected own           got KILLED/own       as expected
+  TR-T93-9 expected own           got KILLED/own       as expected
+
+disagreements: none
