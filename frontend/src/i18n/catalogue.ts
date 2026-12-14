@@ -508,6 +508,8 @@ export const en = {
     signOut: 'Sign out',
     // R27 (task 81): shown to ADMIN and COMPLIANCE only. The place's name, as `home.heading` is.
     admin: 'Admin',
+    // R31 (task 98): shown to MERCHANT only. The place's name.
+    invoices: 'Invoices',
   },
   // The admin area (task 81). The line names what is coming without promising a date, as `home.explanation`
   // does, and does not repeat the heading's word.
@@ -728,5 +730,27 @@ export const en = {
     unlockFailedMessage: 'Any lockout on account {{accountUuid}} may not have been cleared.',
     complianceIdLabel: 'Account ID',
     complianceExplanation: 'Enter the ID of the account to act on.',
+  },
+  // A merchant's invoices (task 98, R31). State words follow the contract's six states; HELD is "On hold" and no
+  // word here says "pending" (L8).
+  invoices: {
+    heading: 'Invoices',
+    listLabel: 'Your invoices',
+    referenceLabel: 'Reference',
+    referenceNone: 'None',
+    stateLabel: 'State',
+    amountLabel: 'Amount',
+    tokenLabel: 'Token',
+    chainLabel: 'Chain',
+    createdLabel: 'Created',
+    stateOpen: 'Open',
+    statePaid: 'Paid',
+    stateUnderpaid: 'Underpaid',
+    stateOverpaid: 'Overpaid',
+    stateExpired: 'Expired',
+    stateHeld: 'On hold',
+    loading: 'Loading invoices…',
+    failed: 'The invoices could not be loaded.',
+    empty: 'No invoices yet.',
   },
 } as const;

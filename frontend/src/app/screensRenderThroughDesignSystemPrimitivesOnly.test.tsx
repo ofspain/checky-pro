@@ -125,6 +125,9 @@ const RENDER_SITES = [
   'features/admin/ComplianceAccountActions.tsx',
   // TASK 74 - the API-key screen, the first under `features/api-keys/`.
   'features/api-keys/ApiKeysScreen.tsx',
+  // TASK 98 - the invoices (R31), the first under `features/invoices/` and the first payments screen. Its route
+  // element, `InvoicesRoute`, renders it or a redirect and imports no primitive, so it is not a render site.
+  'features/invoices/InvoicesScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
   // declared, for a whole task before anything rendered on it. It is also the second file in the bundle to
@@ -397,7 +400,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 93: twenty - `RoleCatalogue.tsx`, ADMIN's role-creation section.
     // TASK 95: twenty-one - `TemplateCatalogue.tsx`, ADMIN's template-creation section.
     // TASK 97: twenty-two - `AuditLog.tsx`, the audit trail ADMIN and COMPLIANCE share.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(22);
+    // TASK 98: twenty-three - `InvoicesScreen.tsx`, a merchant's invoices.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(23);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -482,7 +486,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 93 TAKES IT TO 43: one render site (`RoleCatalogue.tsx`), no primitive.
       // TASK 95 TAKES IT TO 44: one render site (`TemplateCatalogue.tsx`), no primitive.
       // TASK 97 TAKES IT TO 45: one render site (`AuditLog.tsx`), no primitive.
-      'the union of the two pinned lists is no longer forty-five').toBe(45);
+      // TASK 98 TAKES IT TO 46: one render site (`InvoicesScreen.tsx`), no primitive.
+      'the union of the two pinned lists is no longer forty-six').toBe(46);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1683,6 +1688,27 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.auditOlderAction',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
+      // TASK 98 - the invoices: the banner's link (MERCHANT only), the screen, six field labels and the None word,
+      // six state words (HELD is 'On hold', L8), and the loading, failed and empty lines.
+      'shell.invoices',
+      'invoices.heading',
+      'invoices.listLabel',
+      'invoices.referenceLabel',
+      'invoices.referenceNone',
+      'invoices.stateLabel',
+      'invoices.amountLabel',
+      'invoices.tokenLabel',
+      'invoices.chainLabel',
+      'invoices.createdLabel',
+      'invoices.stateOpen',
+      'invoices.statePaid',
+      'invoices.stateUnderpaid',
+      'invoices.stateOverpaid',
+      'invoices.stateExpired',
+      'invoices.stateHeld',
+      'invoices.loading',
+      'invoices.failed',
+      'invoices.empty',
     ].sort());
   });
 

@@ -1,4 +1,4 @@
-import { createAuthClient, createOidcClient } from '@themistra/api-client';
+import { createAuthClient, createOidcClient, createPaymentsClient } from '@themistra/api-client';
 import type { RateLimitNoticeState } from './rateLimitNotice';
 import type { SessionBoundary } from './sessionBoundary';
 
@@ -145,5 +145,22 @@ export function createOidcApi(boundary: SessionBoundary, rateLimit?: RateLimitNo
   // rejecting the tab's token - the one signal the boundary exists to act on. Neither presents a second
   // credential in a body, so there is nothing here for the set to name.
   client.use(boundary.middleware(OIDC_PUBLIC_OPERATIONS));
+  return client;
+}
+
+/** Every payments operation is `[MERCHANT]` (`contracts/api/payments.yaml`), so none is sent without a bearer. */
+export const PAYMENTS_PUBLIC_OPERATIONS: ReadonlySet<string> = new Set();
+
+/** None carries a second credential in its body, so every payments 401 is the session's and renews (T98 D2). */
+export const PAYMENTS_FINAL_401_OPERATIONS: ReadonlySet<string> = new Set();
+
+export type PaymentsApi = ReturnType<typeof createPaymentsClient>;
+
+/** The payment-service client behind the tab's session boundary (T98 D2). A mirror of `createAuthApi`, down to the
+ * middleware order: the rate-limit notice is registered first so it runs last and sees the final response. */
+export function createPaymentsApi(boundary: SessionBoundary, rateLimit?: RateLimitNoticeState): PaymentsApi {
+  const client = createPaymentsClient();
+  if (rateLimit) client.use(rateLimit.middleware);
+  client.use(boundary.middleware(PAYMENTS_PUBLIC_OPERATIONS, PAYMENTS_FINAL_401_OPERATIONS));
   return client;
 }

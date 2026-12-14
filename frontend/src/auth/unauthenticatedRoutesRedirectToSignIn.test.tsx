@@ -33,7 +33,7 @@ import { accessToken, clearAccessToken, retainAccessToken } from './accessToken'
 import { RETURN_TARGET_KEY, clearReturnTarget, takeReturnTarget } from './returnTarget';
 import { createI18n } from '../i18n/i18n';
 import { en } from '../i18n/catalogue';
-import { ADMIN_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, PUBLIC_ROUTE_PATHS,
+import { ADMIN_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, INVOICES_PATH, PUBLIC_ROUTE_PATHS,
   SIGNED_OUT_PATH, SIGN_IN_PATH, appRoutes } from '../app/routes';
 // TASK 42's four. `AuthenticatedLayout` is read as a component (the route table's element must BE it) and as
 // source (its import list is its contract); the channel constants are how a SIBLING tab is simulated.
@@ -53,8 +53,11 @@ function concrete(path: string): string {
  * path gets a session that may see it - a JWT whose payload carries `roles: ["ADMIN"]`, the measured shape.
  */
 function sessionTokenFor(path: string): string {
-  if (path !== ADMIN_PATH) return 'a-token-this-tab-holds';
-  const payload = btoa(JSON.stringify({ roles: ['ADMIN'] })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  // TASK 98: `/app/invoices` is the second such path. R31 offers it to MERCHANT only (`payments.yaml`), so its
+  // visitor holds MERCHANT; anyone else is sent home, which is T98's suite's to assert.
+  const roles = path === ADMIN_PATH ? ['ADMIN'] : path === INVOICES_PATH ? ['MERCHANT'] : null;
+  if (roles === null) return 'a-token-this-tab-holds';
+  const payload = btoa(JSON.stringify({ roles })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
   return `header.${payload}.signature`;
 }
 
@@ -681,7 +684,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
           .not.toBeNull();
         // TASK 81: on `admin` the visitor holds ADMIN (`sessionTokenFor`), so the chrome offers the area too.
         expect(banner(container)?.textContent, path)
-          .toBe(path === ADMIN_PATH ? `${en.shell.admin}${en.shell.signOut}` : en.shell.signOut);
+          .toBe(path === ADMIN_PATH ? `${en.shell.admin}${en.shell.signOut}`
+            // TASK 98: on `invoices` the visitor holds MERCHANT, so the chrome offers the invoices.
+            : path === INVOICES_PATH ? `${en.shell.invoices}${en.shell.signOut}` : en.shell.signOut);
         release();
       }
     });
@@ -1021,10 +1026,10 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
       // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says eighteen')
-        .toContain("'the render-site list changed size without the brief changing').toHaveLength(22)");
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(23)");
       expect(only, 'the primitive count no longer says twenty-three')
         .toContain("'the primitive list changed size without the brief changing').toHaveLength(23)");
-      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer forty-five').toBe(45)");
+      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer forty-six').toBe(46)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

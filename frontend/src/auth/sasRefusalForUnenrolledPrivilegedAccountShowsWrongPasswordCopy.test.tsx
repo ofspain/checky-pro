@@ -172,6 +172,9 @@ function accountStateGates(): RegExp {
  */
 const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: number }> = [
   { file: 'auth/roles.ts', hit: ".includes('admin", count: 1 },
+  // TASK 98 (frozen D1): the second gate in the same file. Invoices are offered to MERCHANT only (`payments.yaml`:
+  // every operation is `[MERCHANT]`). It decides what to OFFER behind the session, never a sign-in outcome.
+  { file: 'auth/roles.ts', hit: ".includes('merchant", count: 1 },
 ];
 
 /** Real-tree gate hits that no `PERMITTED_ROLE_GATES` row accounts for. */

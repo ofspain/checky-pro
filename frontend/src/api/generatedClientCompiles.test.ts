@@ -20,6 +20,9 @@ const generatedPath = join(clientDir, 'src/generated/auth.ts');
 // protocol endpoints are intentionally absent (T20-D1, T20-D2).
 const oidcContractPath = join(repoRoot, 'contracts/api/oidc.yaml');
 const oidcGeneratedPath = join(clientDir, 'src/generated/oidc.ts');
+// TASK 98: payment-service's contract, a third, generated into its own file (L6, T98 D2).
+const paymentsContractPath = join(repoRoot, 'contracts/api/payments.yaml');
+const paymentsGeneratedPath = join(clientDir, 'src/generated/payments.ts');
 
 /** The project compiler, resolved the way Node resolves `typescript` from frontend/ (typescript exports no `bin/tsc`). */
 const projectTsc = join(
@@ -72,7 +75,9 @@ describe('generatedClientCompiles', () => {
     // The documented command, which CI's drift step runs, is exactly the invocation this case reproduces.
     expect(pkg.scripts.generate).toBe(
       'openapi-typescript ../../../contracts/api/auth.yaml -o src/generated/auth.ts && ' +
-        'openapi-typescript ../../../contracts/api/oidc.yaml -o src/generated/oidc.ts',
+        'openapi-typescript ../../../contracts/api/oidc.yaml -o src/generated/oidc.ts && ' +
+        // TASK 98 (D2): the payments client, the third contract.
+        'openapi-typescript ../../../contracts/api/payments.yaml -o src/generated/payments.ts',
     );
 
     const outDir = await mkdtemp(join(tmpdir(), 'checky-api-client-'));
@@ -99,6 +104,25 @@ describe('generatedClientCompiles', () => {
       await rm(outDir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  it('reproduces the committed payments client byte for byte from payments.yaml (T98 D2)', async () => {
+    const outDir = await mkdtemp(join(tmpdir(), 'checky-payments-client-'));
+    try {
+      const regenerated = join(outDir, 'payments.ts');
+      await run(join(clientDir, 'node_modules/.bin/openapi-typescript'), [paymentsContractPath, '-o', regenerated], {
+        cwd: clientDir,
+      });
+      expect(await readFile(regenerated, 'utf8')).toBe(await readFile(paymentsGeneratedPath, 'utf8'));
+    } finally {
+      await rm(outDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('keeps the payments contract in its own file: /api/v1 is in payments.ts and in neither other (T98 D2)', async () => {
+    expect(await readFile(paymentsGeneratedPath, 'utf8')).toContain('"/api/v1/invoices"');
+    expect(await readFile(generatedPath, 'utf8')).not.toContain('/api/v1');
+    expect(await readFile(oidcGeneratedPath, 'utf8')).not.toContain('/api/v1');
+  });
 
   it('keeps the two contracts apart: the SAS path is generated into oidc.ts and not into auth.ts (T20-D2)', async () => {
     expect(await readFile(oidcGeneratedPath, 'utf8')).toContain('"/oauth2/token"');

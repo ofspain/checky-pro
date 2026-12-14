@@ -39,7 +39,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { ADMIN_PATH, AUTHENTICATED_ROUTE_PATHS, HOME_PATH } from '../app/routes';
+import { ADMIN_PATH, AUTHENTICATED_ROUTE_PATHS, HOME_PATH, INVOICES_PATH } from '../app/routes';
 import { createI18n } from '../i18n/i18n';
 import { AUTHORIZE_STORAGE_KEYS, buildAuthorizeRequest } from './authorizeRequest';
 import {
@@ -545,7 +545,9 @@ describe('returnTargetOutsideAllowlistFallsBackToHome', () => {
       // TASK 81. `/admin` is honoured as a target for everyone, and then R27 sends anyone but ADMIN and
       // COMPLIANCE home - that second step is T81's suite's. This case is about the FIRST, so the visitor
       // signing in to `/admin` is one who may see it: an access token whose `roles` is `["ADMIN"]`.
-      const issued = target === `/${ADMIN_PATH}` ? tokenWith({ roles: ['ADMIN'] }) : ACCESS_TOKEN;
+      // TASK 98, the same for `/invoices`: R31 sends anyone but MERCHANT home, so its visitor holds MERCHANT.
+      const issued = target === `/${ADMIN_PATH}` ? tokenWith({ roles: ['ADMIN'] })
+        : target === `/${INVOICES_PATH}` ? tokenWith({ roles: ['MERCHANT'] }) : ACCESS_TOKEN;
 
       const arrival = await signInAndLand({ accessToken: issued });
 

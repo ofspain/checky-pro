@@ -4,9 +4,9 @@ import { Outlet } from 'react-router';
 import { listenForSignOut } from '../api/crossTabSignOut';
 import { endSession } from '../auth/endSession';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
-import { useCanSeeAdminArea } from '../auth/roles';
+import { useCanSeeAdminArea, useCanSeeInvoices } from '../auth/roles';
 import { signOut } from '../auth/signOut';
-import { ADMIN_PATH } from './routes';
+import { ADMIN_PATH, INVOICES_PATH } from './routes';
 import { ActionButton, Banner, TextLink } from './ui';
 
 /**
@@ -68,6 +68,7 @@ export function AuthenticatedLayout(): ReactElement {
   // R27 (task 81): a hook, not a read here. This file may not reach the token (T41's AC13), and the hook
   // subscribes to the location, which this pathless layout otherwise never re-renders on.
   const showAdmin = useCanSeeAdminArea();
+  const showInvoices = useCanSeeInvoices();
 
   useEffect(() => {
     // `signOut()` is called before the flag is set, which is the conventional order - clear the local state,
@@ -92,6 +93,7 @@ export function AuthenticatedLayout(): ReactElement {
   return (
     <>
       <Banner>
+        {showInvoices ? <TextLink to={`/${INVOICES_PATH}`}>{t('shell.invoices')}</TextLink> : null}
         {showAdmin ? <TextLink to={`/${ADMIN_PATH}`}>{t('shell.admin')}</TextLink> : null}
         <ActionButton onClick={() => endSession()}>{t('shell.signOut')}</ActionButton>
       </Banner>

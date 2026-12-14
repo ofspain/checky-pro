@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { createPaymentsApi } from '../../api/client';
+import {
+  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, Timestamp,
+} from '../../app/ui';
+import { tabSessionBoundary } from '../../auth/tabSession';
+import { scaleBaseUnits } from './amount';
+
+const STATES = ['OPEN', 'PAID', 'UNDERPAID', 'OVERPAID', 'EXPIRED', 'HELD'] as const;
+type InvoiceState = (typeof STATES)[number];
+type Invoice = {
+  invoiceUuid: string;
+  reference: string | null;
+  state: InvoiceState;
+  amount: string;
+  tokenDecimals: number;
+  tokenContractAddress: string;
+  chain: string;
+  createdAt: string;
+};
+type ListState = { kind: 'loading' } | { kind: 'loaded'; invoices: Invoice[] } | { kind: 'failed' };
+
+const STATE_KEYS = {
+  OPEN: 'invoices.stateOpen',
+  PAID: 'invoices.statePaid',
+  UNDERPAID: 'invoices.stateUnderpaid',
+  OVERPAID: 'invoices.stateOverpaid',
+  EXPIRED: 'invoices.stateExpired',
+  HELD: 'invoices.stateHeld',
+} as const satisfies Record<InvoiceState, string>;
+
+const isState = (value: unknown): value is InvoiceState => (STATES as readonly unknown[]).includes(value);
+
+/** T98 D6. Every field shown, checked; anything else fails the whole read. `[]` is a valid, empty list. `reference` may
+ * be absent (`payments.yaml` does not require it), and reads as null. */
+function readInvoices(data: unknown): Invoice[] | null {
+  if (!Array.isArray(data)) return null;
+  const invoices: Invoice[] = [];
+  for (const item of data as unknown[]) {
+    if (typeof item !== 'object' || item === null) return null;
+    const {
+      invoiceUuid, reference, state, amount, tokenDecimals, tokenContractAddress, chain, createdAt,
+    } = item as Record<string, unknown>;
+    if (typeof invoiceUuid !== 'string' || typeof chain !== 'string' || typeof tokenContractAddress !== 'string') return null;
+    if (typeof createdAt !== 'string' || !isState(state)) return null;
+    if (typeof amount !== 'string' || !/^[0-9]+$/.test(amount)) return null;
+    if (typeof tokenDecimals !== 'number' || !Number.isInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 255) return null;
+    // `reference` is not among the contract's required fields: absent reads as null.
+    if (reference !== undefined && reference !== null && typeof reference !== 'string') return null;
+    invoices.push({ invoiceUuid, reference: reference ?? null, state, amount, tokenDecimals, tokenContractAddress, chain, createdAt });
+  }
+  return invoices;
+}
+
+/**
+ * T98 - R31: a merchant's invoices, in the server's order (newest first), each with its state by name and its amount
+ * scaled from base units (L7). `HELD` reads "On hold", never "pending" (L8).
+ */
+export function InvoicesScreen() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [list, setList] = useState<ListState>({ kind: 'loading' });
+
+  useEffect(() => {
+    headingRef.current?.focus();
+    let current = true;
+    void createPaymentsApi(tabSessionBoundary(navigate))
+      .GET('/api/v1/invoices')
+      .then(({ data, response }) => {
+        if (!current || response.status === 401) return;
+        const invoices = response.status === 200 ? readInvoices(data) : null;
+        setList(invoices ? { kind: 'loaded', invoices } : { kind: 'failed' });
+      }, () => {
+        if (current) setList({ kind: 'failed' });
+      });
+    return () => {
+      current = false;
+    };
+    // Once, on arrival.
+  }, []);
+
+  return (
+    <Screen>
+      <Heading ref={headingRef}>{t('invoices.heading')}</Heading>
+      <StatusRegion>
+        {list.kind === 'loading' ? <Text>{t('invoices.loading')}</Text> : null}
+        {list.kind === 'failed' ? <Text>{t('invoices.failed')}</Text> : null}
+        {list.kind === 'loaded' && list.invoices.length === 0 ? <Text>{t('invoices.empty')}</Text> : null}
+      </StatusRegion>
+      {list.kind === 'loaded' && list.invoices.length > 0 ? (
+        <EntryList label={t('invoices.listLabel')}>
+          {list.invoices.map((invoice) => (
+            <FieldList key={invoice.invoiceUuid}>
+              <FieldListItem label={t('invoices.referenceLabel')}>
+                {invoice.reference !== null && invoice.reference.trim() !== '' ? invoice.reference : t('invoices.referenceNone')}
+              </FieldListItem>
+              <FieldListItem label={t('invoices.stateLabel')}>{t(STATE_KEYS[invoice.state])}</FieldListItem>
+              <FieldListItem label={t('invoices.amountLabel')}>
+                {scaleBaseUnits(invoice.amount, invoice.tokenDecimals)}
+              </FieldListItem>
+              <FieldListItem label={t('invoices.tokenLabel')}>{invoice.tokenContractAddress}</FieldListItem>
+              <FieldListItem label={t('invoices.chainLabel')}>{invoice.chain}</FieldListItem>
+              <FieldListItem label={t('invoices.createdLabel')}>
+                <Timestamp value={invoice.createdAt} locale={i18n.language} />
+              </FieldListItem>
+            </FieldList>
+          ))}
+        </EntryList>
+      ) : null}
+    </Screen>
+  );
+}

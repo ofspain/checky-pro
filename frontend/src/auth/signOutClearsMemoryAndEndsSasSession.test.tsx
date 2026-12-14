@@ -238,6 +238,13 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/invoices/InvoicesScreen.tsx',
+    declarations: 2,
+    why:
+      'the six invoice states and their catalogue keys (task 98), fixed at build time from the contract\'s enum. '
+      + 'The invoices themselves live in component state, which unmounts with the screen on sign-out.',
+  },
+  {
     file: 'features/admin/ComplianceAccountActions.tsx',
     declarations: 2,
     why:

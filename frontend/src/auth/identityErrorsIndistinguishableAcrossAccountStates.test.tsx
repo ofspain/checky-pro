@@ -464,6 +464,9 @@ function accountStateGates(): RegExp {
  */
 const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: number }> = [
   { file: 'auth/roles.ts', hit: ".includes('admin", count: 1 },
+  // TASK 98 (frozen D1): the second gate in the same file. Invoices are offered to MERCHANT only (`payments.yaml`:
+  // every operation is `[MERCHANT]`). It decides what to OFFER behind the session, never a sign-in outcome.
+  { file: 'auth/roles.ts', hit: ".includes('merchant", count: 1 },
   // TASKS 83-84 (frozen T83 D1, T84 D2): the two STATE comparisons permitted, and neither is on a failed sign-in.
   // Behind the ADMIN-only lookup, they decide which actions to OFFER on the shown account: no Delete on one
   // already DELETED, and Activate only on one PENDING_VERIFICATION (the server 409s every other case, measured).

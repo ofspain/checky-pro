@@ -16,6 +16,7 @@ import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
 import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
 import { AdminRoute } from '../features/admin/AdminRoute';
+import { InvoicesRoute } from '../features/invoices/InvoicesRoute';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
@@ -128,6 +129,10 @@ export const API_KEYS_PATH = 'api-keys';
  *  link is a second reader. */
 export const ADMIN_PATH = 'admin';
 
+/** A merchant's invoices (R31, task 98). Promoted from the literal this list has carried since task 40: the banner's
+ *  link is a second reader. */
+export const INVOICES_PATH = 'invoices';
+
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
   HOME_PATH,
@@ -136,7 +141,7 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   MFA_PATH,
   API_KEYS_PATH,
   ADMIN_PATH,
-  'invoices',
+  INVOICES_PATH,
   'invoices/:id',
   'payments',
   'notifications',
@@ -225,6 +230,7 @@ export const appRoutes: RouteObject[] = [
               // TASK 74 - the FOURTH authenticated element, on a path listed since task 40.
               if (path === API_KEYS_PATH) return { path, element: <ApiKeysScreen /> };
               if (path === ADMIN_PATH) return { path, element: <AdminRoute /> };
+              if (path === INVOICES_PATH) return { path, element: <InvoicesRoute /> };
               return { path };
             }),
           },

@@ -57,7 +57,7 @@ import {
   APP_BASENAME, appRoutes, AUTHENTICATED_ROUTE_PATHS, HOME_PATH, MFA_PATH, PUBLIC_ROUTE_PATHS,
 } from '../../app/routes';
 import { retainAccessToken } from '../../auth/accessToken';
-import { canSeeAdminArea } from '../../auth/roles';
+import { canSeeAdminArea, canSeeInvoices } from '../../auth/roles';
 import { resetTabSessionBoundary } from '../../auth/tabSession';
 import { en } from '../../i18n/catalogue';
 import { createI18n } from '../../i18n/i18n';
@@ -459,26 +459,40 @@ describe('privilegedBootstrapPathEnrollsWithoutEnrollmentHint', () => {
       }
     });
 
-    it('the one role read on the path (task 81, R27) cannot tell a USER from a MERCHANT', async () => {
+    it('the role reads on the path (tasks 81, 98) show the bootstrap account exactly what any plain account sees', async () => {
       /*
-       * L5 says the wizard must not distinguish a USER from a MERCHANT. Task 81 put a role read in the
-       * authenticated layout, which every screen on this path renders inside: the admin area is offered to
-       * ADMIN and COMPLIANCE, and to nobody else. That is a read of `roles`, and the case above exempts it,
-       * so THIS is what keeps L5 true: the read is reached, it names neither role L5 is about, and it answers
-       * the same for a USER, a MERCHANT and an account with no roles at all.
+       * L5 and R10: the wizard must not tell the user that enrollment is required. Task 81 put a role read in the
+       * authenticated layout, which every screen on this path renders inside, and kept it from naming MERCHANT.
+       *
+       * TASK 98 NARROWED THIS CASE, AND SAYS WHY (frozen D1; recorded in its 05 as a deviation, for the owner).
+       * The banner now offers "Invoices" to a token holding MERCHANT (R31: invoices are MERCHANT's alone), so the
+       * role module names MERCHANT once. This case used to read L5 as "nothing on the path can tell a USER from a
+       * MERCHANT". What L5 and R10 protect is narrower: the BOOTSTRAP account, which enrolls while it holds only
+       * USER, must see nothing that hints enrollment is required. That still holds, and is what is asserted:
+       * - for the bootstrap account (`[]`, as the claim is measured to be, or `['USER']`) every role read answers
+       *   false, so its chrome is the chrome it had before task 98;
+       * - the one read that answers true for MERCHANT offers invoices, which says nothing about enrollment: a token
+       *   can only hold MERCHANT once enrollment is confirmed (`RoleRequiresConfirmedMfaException`, a 409 on the grant).
        */
       const graph = await pathGraph();
       expect([...graph.keys()], 'the exemption above names a module that is not on the path').toContain(ROLES_MODULE);
       const code = stripComments(graph.get(ROLES_MODULE)!);
-      expect(code, 'the role module now names MERCHANT, so it could tell one apart').not.toMatch(/MERCHANT/);
+      expect(code.match(/MERCHANT/g), 'the role module names MERCHANT somewhere other than the invoices offer')
+        .toEqual(['MERCHANT']);
+      expect(code).toMatch(/function canSeeInvoices\([^)]*\): boolean \{\s*return roles\.includes\('MERCHANT'\);\s*\}/);
       expect(code, 'the role module now names USER, so it could tell one apart').not.toMatch(/\bUSER\b/);
-      for (const roles of [[], ['USER'], ['MERCHANT'], ['USER', 'MERCHANT']]) {
+      for (const roles of [[], ['USER']]) {
         expect(canSeeAdminArea(roles), JSON.stringify(roles)).toBe(false);
+        expect(canSeeInvoices(roles), JSON.stringify(roles)).toBe(false);
       }
-      // And the layout reaches it through the hook alone, not the token or the decoder.
+      for (const roles of [['MERCHANT'], ['USER', 'MERCHANT']]) {
+        expect(canSeeAdminArea(roles), JSON.stringify(roles)).toBe(false);
+        expect(canSeeInvoices(roles), JSON.stringify(roles)).toBe(true);
+      }
+      // And the layout reaches them through the hooks alone, not the token or the decoder.
       const layout = stripComments(graph.get(LAYOUT)!);
       expect([...layout.matchAll(/import \{([^}]*)\} from '\.\.\/auth\/roles'/g)].map((m) => m[1]!.trim()))
-        .toEqual(['useCanSeeAdminArea']);
+        .toEqual(['useCanSeeAdminArea, useCanSeeInvoices']);
     });
   });
 

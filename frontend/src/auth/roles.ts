@@ -64,3 +64,14 @@ export function useCanSeeAdminArea(): boolean {
   useLocation();
   return canSeeAdminArea(currentRoles());
 }
+
+/** T98 D1. Invoices are MERCHANT's alone (`payments.yaml`); exact case, as the claim spells it. */
+export function canSeeInvoices(roles: readonly string[]): boolean {
+  return roles.includes('MERCHANT');
+}
+
+/** Whether to offer the invoices, re-read on every navigation for the reason `useCanSeeAdminArea` gives. */
+export function useCanSeeInvoices(): boolean {
+  useLocation();
+  return canSeeInvoices(currentRoles());
+}

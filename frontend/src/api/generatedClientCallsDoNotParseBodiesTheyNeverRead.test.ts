@@ -44,7 +44,8 @@ const FACTORY = /\bcreate\w*(?:Api|Client)\s*\(/;
 /** Relative to the repository root, which is two levels above `frontend/src`. A move breaks the read, and a
  *  failed read is the correct outcome: the audit below cannot be allowed to silently stop happening. */
 const PACKAGE_INDEX = 'libs/ts/api-client/src/index.ts';
-const CLIENT_TYPES = ['AuthApi', 'OidcApi'];
+// TASK 98 (D2): `PaymentsApi`, the third client type.
+const CLIENT_TYPES = ['AuthApi', 'OidcApi', 'PaymentsApi'];
 
 type Site = { file: string; method: string; kind: 'reader' | 'non-reader'; streams: boolean };
 
@@ -130,7 +131,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
 
     const factories = [...client.matchAll(/export function (create\w+)\s*\(/g)].map((m) => m[1]!).sort();
     expect(factories, 'api/client.ts exports a factory this scan has never been told about')
-      .toEqual(['createAuthApi', 'createOidcApi', 'createPublicAuthApi']);
+      // TASK 98 (D2): `createPaymentsApi`, behind the same boundary.
+      .toEqual(['createAuthApi', 'createOidcApi', 'createPaymentsApi', 'createPublicAuthApi']);
     // Tested as a CALL, because `FACTORY` requires the opening parenthesis - the first draft asserted the
     // bare name against it and failed on every factory, which is the whole value of running a claim.
     for (const factory of factories) {
@@ -149,7 +151,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
     const pkg = stripComments(await readFile(join(SRC, '..', '..', PACKAGE_INDEX), 'utf8'));
     const packaged = [...pkg.matchAll(/export function (create\w+)\s*\(/g)].map((m) => m[1]!).sort();
     expect(packaged, '@themistra/api-client exports a factory this scan has never been told about')
-      .toEqual(['createAuthClient', 'createOidcClient']);
+      // TASK 98 (D2): `createPaymentsClient`, generated from payments.yaml.
+      .toEqual(['createAuthClient', 'createOidcClient', 'createPaymentsClient']);
     for (const factory of packaged) {
       expect(`${factory}(`, `${factory} does not match the factory pattern, so calls through it are invisible`)
         .toMatch(FACTORY);
@@ -319,6 +322,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // gives (frozen D5). Nothing created hangs on it, unlike the POST above.
       { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 98 (frozen D6) - `GET /api/v1/invoices`: every invoice, read and validated. The first payments call.
+      { file: 'features/invoices/InvoicesScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.

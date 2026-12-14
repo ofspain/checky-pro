@@ -74,6 +74,8 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   'api-keys',
   // TASK 81 - the admin area (R27), the FIFTH. Its element decides by role: the admin screen, or home.
   'admin',
+  // TASK 98 - the invoices (R31), the SIXTH. Its element decides by role too: the list for MERCHANT, or home.
+  'invoices',
 ] as const;
 
 /**

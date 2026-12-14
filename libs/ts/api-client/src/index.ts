@@ -1,9 +1,13 @@
 import createClient from 'openapi-fetch';
 import type { paths } from './generated/auth';
 import type { paths as oidcPaths } from './generated/oidc';
+import type { paths as paymentsPaths } from './generated/payments';
 
 export type { components, operations, paths } from './generated/auth';
 export type { components as oidcComponents, operations as oidcOperations, paths as oidcPaths } from './generated/oidc';
+export type {
+  components as paymentsComponents, operations as paymentsOperations, paths as paymentsPaths,
+} from './generated/payments';
 
 /** The typed auth-service client, generated from contracts/api/auth.yaml (L6). Paths are relative, so every call goes
  * to the page's own origin and the edge routes it (L9). There is no base URL to configure and no env key (L10). */
@@ -22,6 +26,13 @@ export function createAuthClient() {
  * `===`, so the value must be exactly that string. */
 export function createOidcClient() {
   return createClient<oidcPaths>({ baseUrl: '' });
+}
+
+/** The typed payment-service client, generated from contracts/api/payments.yaml (L6, T98). A third contract, so a third
+ * client; the transport is the same as the other two: relative paths, the page's own origin, the edge's `/api/v1` route
+ * (L9), no base URL and no env key (L10). */
+export function createPaymentsClient() {
+  return createClient<paymentsPaths>({ baseUrl: '' });
 }
 
 /**
