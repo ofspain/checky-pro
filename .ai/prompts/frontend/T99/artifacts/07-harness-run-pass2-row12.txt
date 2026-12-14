@@ -1,0 +1,28 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3360, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T99-12 the scaler multiplies as a float  (15 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740991 at 6 decimals reads 9007199254.740991
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 9007199254740994 at 6 decimals reads 9007199254.740994
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 0.1 and 0.2 are shown as sent, each exact: no float ever sums or rounds them
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 1500000: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+
+regressions: 1/1 killed
+canaries:    ['TR-T99-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T99-12 expected own           got KILLED/own       as expected
+
+disagreements: none

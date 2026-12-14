@@ -1,0 +1,127 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3360, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T99-1 CANARY: the raw base unit is shown  (23 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740991 at 6 decimals reads 9007199254.740991
+            └ 9007199254740992 at 6 decimals reads 9007199254.740992
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 9007199254740994 at 6 decimals reads 9007199254.740994
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 300000 at 6 decimals reads 0.3
+            └ 0.1 and 0.2 are shown as sent, each exact: no float ever sums or rounds them
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+  KILLED    own            TR-T99-2 the screen round-trips the amount through Number  (14 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740993 at 0 decimals reads 9007199254740993
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 0 decimals reads 115792089237316195423570985008687907853269984665640564039457584007913129639935
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 1500000: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    own            TR-T99-3 the scaler parses the digits with parseInt  (14 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740993 at 0 decimals reads 9007199254740993
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 0 decimals reads 115792089237316195423570985008687907853269984665640564039457584007913129639935
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 1500000: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    own            TR-T99-4 the scaler divides as a float  (14 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740991 at 6 decimals reads 9007199254.740991
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 9007199254740994 at 6 decimals reads 9007199254.740994
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 1500000: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    own            TR-T99-5 the screen formats with toLocaleString  (20 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740991 at 0 decimals reads 9007199254740991
+            └ 9007199254740992 at 0 decimals reads 9007199254740992
+            └ 9007199254740993 at 0 decimals reads 9007199254740993
+            └ 9007199254740994 at 0 decimals reads 9007199254740994
+            └ 9007199254740991 at 6 decimals reads 9007199254.740991
+            └ 9007199254740992 at 6 decimals reads 9007199254.740992
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 9007199254740994 at 6 decimals reads 9007199254.740994
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 0 decimals reads 115792089237316195423570985008687907853269984665640564039457584007913129639935
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    own            TR-T99-6 the screen groups with Intl.NumberFormat over the string  (17 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740991 at 0 decimals reads 9007199254740991
+            └ 9007199254740992 at 0 decimals reads 9007199254740992
+            └ 9007199254740993 at 0 decimals reads 9007199254740993
+            └ 9007199254740994 at 0 decimals reads 9007199254740994
+            └ 9007199254740991 at 6 decimals reads 9007199254.740991
+            └ 9007199254740992 at 6 decimals reads 9007199254.740992
+            └ 9007199254740993 at 6 decimals reads 9007199254.740993
+            └ 9007199254740994 at 6 decimals reads 9007199254.740994
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 0 decimals reads 115792089237316195423570985008687907853269984665640564039457584007913129639935
+            └ the received string is the source: the same digits in a different body render the same, whatever surrounds them
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    own            TR-T99-7 a JSON-number amount is stringified and accepted  (4 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ an unquoted 1500000: the read fails, and no run of its digits, as sent or as parsed, is on the screen
+            └ an unquoted 9007199254740993: the read fails, and no run of its digits, as sent or as parsed, is on the screen
+  KILLED    own            TR-T99-8 a precision-neutral Number check in the scaler (only the spies and the scan can see it)  (5 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 9007199254740993: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ 1500000: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+  KILLED    inherited      TR-T99-9 PREDICTED SURVIVOR: the scaler strips zeros through BigInt (LEGAL: agents.md allows bigint shifting, and it is exact)  (1 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ the scaler touches no Number, parseInt, parseFloat, BigInt or Math (L7)
+  KILLED    own            TR-T99-10 a module outside the list names an amount  (1 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx']
+            └ every production module that names an amount is on the list, and the list holds nothing else
+  KILLED    own            TR-T99-11 a unary plus on the amount in the reader  (7 failed of 3360, exit 1)
+            └ in: ['src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ 123456789012345678901234567890 at 18 decimals reads 123456789012.34567890123456789
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 0 decimals reads 115792089237316195423570985008687907853269984665640564039457584007913129639935
+            └ 115792089237316195423570985008687907853269984665640564039457584007913129639935: arrival, read and render make no Number, parseInt or parseFloat call holding its digits
+            └ no scanned module converts, formats or does arithmetic on an amount (BigInt allowed)
+
+regressions: 10/10 killed
+canaries:    ['TR-T99-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T99-1 expected own           got KILLED/own       as expected
+  TR-T99-10 expected own           got KILLED/own       as expected
+  TR-T99-11 expected own           got KILLED/own       as expected
+  TR-T99-2 expected own           got KILLED/own       as expected
+  TR-T99-3 expected own           got KILLED/own       as expected
+  TR-T99-4 expected own           got KILLED/own       as expected
+  TR-T99-5 expected own           got KILLED/own       as expected
+  TR-T99-6 expected own           got KILLED/own       as expected
+  TR-T99-7 expected own           got KILLED/own       as expected
+  TR-T99-8 expected own           got KILLED/own       as expected
+  TR-T99-9 expected survivor      got KILLED/inherited DISAGREES - predicted survivor, got KILLED/inherited
+
+disagreements: ['TR-T99-9']
