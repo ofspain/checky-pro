@@ -35,6 +35,6 @@
 | **AC1** | ADMIN: Remove template on all states but DELETED; COMPLIANCE: no lookup |
 | **AC2** | Snapshot from the template field as it is now (after a cancelled Assign template step with another name); its own step; Confirm sends the snapshot; Cancel → focus to Remove template; Enter is Assign template; opening Remove template replaces an open Assign template step |
 | **AC3** | 204 → line, account kept, re-read; a role also held directly stays listed; copy pinned |
-| **AC4** | 404, 403, 409, 500, transport → lines; re-read on 500/transport only (409 → failed line, and re-read) |
+| **AC4** | 404, 403, 409, 500, transport → lines; re-read on 500/transport only (409 → failed line, **no** re-read: its kind is `conflict`, as T90's AC4 asserts. Corrected at Phase 5; the frozen text said "and re-read", which the code never did) |
 | **AC5** | Refusals with the template line |
 | **AC6** | Blocked while Assign role is out; blocks Assign template while out; a lookup supersedes; no key leak; `tasks.md` |

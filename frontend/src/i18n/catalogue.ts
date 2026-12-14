@@ -612,6 +612,16 @@ export const en = {
     assignTemplateConflictMessage: 'A role in template {{templateName}} needs an authenticator app set up on account {{accountUuid}} first. Nothing was assigned.',
     assignTemplateFailedMessage: 'Account {{accountUuid}} may not hold the roles of template {{templateName}}.',
     assignTemplateNameRefused: 'Enter a template name the server can take.',
+    // T92 (frozen D4). Removing a role template: a role also held directly or through another template stays (measured).
+    removeTemplateAction: 'Remove template',
+    removeTemplateConfirmMessage: 'Account {{accountUuid}} will no longer hold template {{templateName}}. A role it also holds directly or through another template stays.',
+    removeTemplateCancelAction: 'Cancel',
+    removeTemplateConfirmAction: 'Remove',
+    removeTemplateSubmitting: 'Removing the template…',
+    removeTemplateSucceededMessage: 'Account {{accountUuid}} no longer holds template {{templateName}}.',
+    removeTemplateNotFoundMessage: 'There is no template named {{templateName}}.',
+    removeTemplateForbiddenMessage: 'You do not have access to remove templates from account {{accountUuid}}.',
+    removeTemplateFailedMessage: 'Account {{accountUuid}} may still hold template {{templateName}}.',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).

@@ -554,6 +554,7 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // TASK 89 (frozen D4): a SEVENTH, assigning a role - a fifth POST.
       // TASK 90 (frozen D3): no new path - removing a role is a second DELETE, on T89's path.
       // TASK 91 (frozen D5): an EIGHTH path, assigning a template - a sixth POST.
+      // TASK 92 (frozen D5): no new path - removing a template is a third DELETE, on T91's path.
       expect(await adminUse('features/admin/AccountLookup.tsx'), 'the lookup does not reach exactly its admin calls')
         .toEqual({
           paths: ['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
@@ -561,7 +562,7 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
             '/admin/accounts/{accountUuid}/roles',
             '/admin/accounts/{accountUuid}/roles/{roleName}', '/admin/accounts/{accountUuid}/suspend',
             '/admin/accounts/{accountUuid}/unlock'],
-          methods: ['DELETE', 'DELETE', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST', 'POST', 'POST'],
+          methods: ['DELETE', 'DELETE', 'DELETE', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST', 'POST', 'POST'],
         });
       expect(await adminUse('features/admin/ComplianceAccountActions.tsx'),
         "COMPLIANCE's form reaches more than its actions - a GET here would be a lookup")

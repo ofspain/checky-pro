@@ -1587,6 +1587,16 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.assignTemplateConflictMessage',
       'admin.assignTemplateFailedMessage',
       'admin.assignTemplateNameRefused',
+      // TASK 92 (frozen D4): removing a template, nine words.
+      'admin.removeTemplateAction',
+      'admin.removeTemplateConfirmMessage',
+      'admin.removeTemplateCancelAction',
+      'admin.removeTemplateConfirmAction',
+      'admin.removeTemplateSubmitting',
+      'admin.removeTemplateSucceededMessage',
+      'admin.removeTemplateNotFoundMessage',
+      'admin.removeTemplateForbiddenMessage',
+      'admin.removeTemplateFailedMessage',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());

@@ -26,12 +26,13 @@ type Outcome = {
 type RolesState = { kind: 'loading' } | { kind: 'loaded'; names: string[] } | { kind: 'failed' };
 
 type ActionName =
-  | 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole' | 'removeRole' | 'assignRoleTemplate';
+  | 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete'
+  | 'assignRole' | 'removeRole' | 'assignRoleTemplate' | 'removeRoleTemplate';
 
-/** T89-T91. The actions on the account's ROLES: a 204, the shown account kept, the Roles row re-read. */
-type RoleAction = 'assignRole' | 'removeRole' | 'assignRoleTemplate';
+/** T89-T92. The actions on the account's ROLES: a 204, the shown account kept, the Roles row re-read. */
+type RoleAction = 'assignRole' | 'removeRole' | 'assignRoleTemplate' | 'removeRoleTemplate';
 function isRoleAction(name: ActionName): name is RoleAction {
-  return name === 'assignRole' || name === 'removeRole' || name === 'assignRoleTemplate';
+  return name === 'assignRole' || name === 'removeRole' || name === 'assignRoleTemplate' || name === 'removeRoleTemplate';
 }
 
 /**
@@ -70,6 +71,8 @@ const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   removeRole: (shown) => shown.status !== 'DELETED',
   // T91 D1 (OQ-T89-3 widened). The server grants a template to a DELETED account too (measured); not offered here.
   assignRoleTemplate: (shown) => shown.status !== 'DELETED',
+  // T92 D1. Its own gate, though it agrees with Assign template's today (T90's Phase 7 lesson).
+  removeRoleTemplate: (shown) => shown.status !== 'DELETED',
 };
 
 /** T84 D4. Each action's words. Delete's are exactly T83's ten keys. */
@@ -137,6 +140,15 @@ const KEYS = {
     notFound: 'admin.assignTemplateNotFoundMessage', forbidden: 'admin.assignTemplateForbiddenMessage',
     conflict: 'admin.assignTemplateConflictMessage', failed: 'admin.assignTemplateFailedMessage',
   },
+  // T92 D4. A role also held directly or through another template survives the 204 (measured); no 409 was ever
+  // measured, so it reads as the failed line.
+  removeRoleTemplate: {
+    action: 'admin.removeTemplateAction', confirmMessage: 'admin.removeTemplateConfirmMessage',
+    cancel: 'admin.removeTemplateCancelAction', confirm: 'admin.removeTemplateConfirmAction',
+    submitting: 'admin.removeTemplateSubmitting', succeeded: 'admin.removeTemplateSucceededMessage',
+    notFound: 'admin.removeTemplateNotFoundMessage', forbidden: 'admin.removeTemplateForbiddenMessage',
+    conflict: 'admin.removeTemplateFailedMessage', failed: 'admin.removeTemplateFailedMessage',
+  },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID: Record<ActionName, string> = {
@@ -146,6 +158,7 @@ const MESSAGE_ID: Record<ActionName, string> = {
   assignRole: 'admin-assign-role-message',
   removeRole: 'admin-remove-role-message',
   assignRoleTemplate: 'admin-assign-template-message',
+  removeRoleTemplate: 'admin-remove-template-message',
 };
 
 
@@ -295,7 +308,7 @@ export function AccountLookup() {
   function openRoleStep(action: RoleAction): void {
     if (actionInFlight.current !== null) return;
     setActionOutcome(null);
-    const forTemplate = action === 'assignRoleTemplate';
+    const forTemplate = action === 'assignRoleTemplate' || action === 'removeRoleTemplate';
     const setRefused = forTemplate ? setTemplateNameRefused : setRoleNameRefused;
     const name = (forTemplate ? templateName : roleName).trim();
     if (!isSendableRoleName(name)) {
@@ -384,6 +397,11 @@ export function AccountLookup() {
     } else if (name === 'assignRoleTemplate') {
       // T91 D5. As Assign role's, on the template path.
       void client.POST('/admin/accounts/{accountUuid}/role-templates/{templateName}', {
+        params: { path: { accountUuid: target, templateName: role } }, parseAs: 'stream',
+      }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
+    } else if (name === 'removeRoleTemplate') {
+      // T92 D5. As Remove role's, on the template path.
+      void client.DELETE('/admin/accounts/{accountUuid}/role-templates/{templateName}', {
         params: { path: { accountUuid: target, templateName: role } }, parseAs: 'stream',
       }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
     } else if (name === 'removeRole') {
@@ -513,8 +531,9 @@ export function AccountLookup() {
               ) : null}
             </>
           ) : null}
-          {/* T91 D1. Templates are a different namespace from roles, so their own field; Enter here is Assign template. */}
-          {OFFERED.assignRoleTemplate(account) ? (
+          {/* T91 D1, T92 D2. Templates are a different namespace from roles, so their own field; it shows if either
+              template action is offered, and each button asks its own gate. Enter here is Assign template (T92 D3). */}
+          {OFFERED.assignRoleTemplate(account) || OFFERED.removeRoleTemplate(account) ? (
             <>
               <Form onSubmit={() => openRoleStep('assignRoleTemplate')}>
                 <TextField
@@ -524,15 +543,28 @@ export function AccountLookup() {
                   aria-invalid={templateNameRefused}
                 />
               </Form>
-              <ActionButton
-                ref={(button) => {
-                  actionButtons.current.assignRoleTemplate = button;
-                }}
-                aria-busy={busyAction !== null}
-                onClick={() => openRoleStep('assignRoleTemplate')}
-              >
-                {t(KEYS.assignRoleTemplate.action)}
-              </ActionButton>
+              {OFFERED.assignRoleTemplate(account) ? (
+                <ActionButton
+                  ref={(button) => {
+                    actionButtons.current.assignRoleTemplate = button;
+                  }}
+                  aria-busy={busyAction !== null}
+                  onClick={() => openRoleStep('assignRoleTemplate')}
+                >
+                  {t(KEYS.assignRoleTemplate.action)}
+                </ActionButton>
+              ) : null}
+              {OFFERED.removeRoleTemplate(account) ? (
+                <ActionButton
+                  ref={(button) => {
+                    actionButtons.current.removeRoleTemplate = button;
+                  }}
+                  aria-busy={busyAction !== null}
+                  onClick={() => openRoleStep('removeRoleTemplate')}
+                >
+                  {t(KEYS.removeRoleTemplate.action)}
+                </ActionButton>
+              ) : null}
             </>
           ) : null}
           {confirmingAction !== null && OFFERED[confirmingAction](account) ? (

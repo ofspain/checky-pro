@@ -473,7 +473,8 @@ const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: nu
   // accepts it (measured). Availability, never a sign-in outcome.
   // TASK 90 (frozen D1): a fourth - Remove role sits beside Assign, on the same field, and is offered where it is.
   // TASK 91 (frozen D1): a fifth - Assign template, on its own field, not offered on a DELETED account either.
-  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 5 },
+  // TASK 92 (frozen D1): a sixth - Remove template, its own gate on the template field.
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 6 },
   { file: 'features/admin/AccountLookup.tsx', hit: "!== 'suspended'", count: 1 },
   // TASK 86 (frozen D1): Reinstate is offered only on a shown SUSPENDED account (`Account.reinstate()`).
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'suspended'", count: 1 },

@@ -267,6 +267,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 90 (frozen D3; placed first: `non-reader` < `reader`) - `DELETE …/roles/{roleName}`: a 204, never
       // read and streamed, as T89's POST on the same path.
       { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
+      // TASK 92 (frozen D5) - `DELETE …/role-templates/{templateName}`: T90's shape, a second never-read DELETE.
+      { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'DELETE', kind: 'reader', streams: true },
       { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 88 (frozen D1) - `GET …/roles`, sent only after the lookup's 200 for the shown account. A SECOND GET,
