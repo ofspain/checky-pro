@@ -306,11 +306,13 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
       expect(container.textContent).not.toContain('2500000');
     });
 
-    it('the scaler touches no Number, parseInt, parseFloat, BigInt or Math (L7)', async () => {
+    // T99 PHASE 7: this case banned `BigInt` too, which contradicts `agents.md:70-72` ("string or bigint shifting").
+    // A BigInt of a digit string is exact; the loss L7 exists to stop is Number's. `BigInt` is allowed now.
+    it('the scaler touches no Number, parseInt, parseFloat or Math (L7; BigInt allowed)', async () => {
       const code = (await readFile(join(srcDir, 'features', 'invoices', 'amount.ts'), 'utf8'))
         .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
       expect(code).toContain('export function scaleBaseUnits(');
-      expect(code).not.toMatch(/\bNumber\b|parseInt|parseFloat|\bBigInt\b|\bMath\b|toFixed|toPrecision|Intl\b/);
+      expect(code).not.toMatch(/\bNumber\b|parseInt|parseFloat|\bMath\b|toFixed|toPrecision|Intl\b/);
       // The only arithmetic in the file is on counts (the places, a string's length), never on the amount's digits.
       expect([...code.matchAll(/[\w.]+\s*[-+*/%]\s*[\w.]+/g)].map((m) => m[0]))
         .toEqual(['decimals + 1', 'padded.length - decimals', 'padded.length - decimals']);
@@ -318,7 +320,7 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
       const screen = (await readFile(join(srcDir, 'features', 'invoices', 'InvoicesScreen.tsx'), 'utf8'))
         .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
       expect(screen.match(/scaleBaseUnits\(invoice\.amount, invoice\.tokenDecimals\)/g)).toHaveLength(1);
-      expect(screen).not.toMatch(/parseInt|parseFloat|\bBigInt\b|Number\(/);
+      expect(screen).not.toMatch(/parseInt|parseFloat|Number\(/);
     });
   });
 
