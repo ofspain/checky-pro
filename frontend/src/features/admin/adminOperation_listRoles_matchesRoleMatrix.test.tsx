@@ -399,6 +399,8 @@ describe('adminOperation_listRoles_matchesRoleMatrix', () => {
     });
 
     it('a name with spaces around it is marked in words; its trimmed twin is not', async () => {
+      // Phase 7 (row 26): the expectation below is built FROM the key, so it cannot see the key's words change.
+      expect(en.admin.roleNamePadded).toBe('“{{roleName}}” (with spaces before or after it)');
       const container = await catalogueWith([async () => roleList([{ name: '  PADDED  ', description: null }, { name: 'PADDED', description: null }])]);
       expect(entries(container).map(([name]) => name)).toEqual([
         en.admin.roleNamePadded.replace('{{roleName}}', '  PADDED  '), 'PADDED',
@@ -436,6 +438,8 @@ describe('adminOperation_listRoles_matchesRoleMatrix', () => {
       ['a body that is not an array', async () => roleList({ name: 'USER' })],
       ['an element without a string name', async () => roleList([{ name: 'USER' }, { name: 7 }])],
       ['an element that is null', async () => roleList([{ name: 'USER' }, null])],
+      // Phase 7 (row 13): every other failure above carries an object body, so "only a 200 is read" went unmeasured.
+      ['a 500 whose body is a valid-looking array', async () => new Response(JSON.stringify([{ name: 'USER' }]), { status: 500, headers: JSON_HEADERS })],
     ];
 
     it.each(BAD)('%s: the could-not-load line, no list, no loading line', async (_label, reply) => {
@@ -446,8 +450,13 @@ describe('adminOperation_listRoles_matchesRoleMatrix', () => {
       expect(container.textContent).not.toMatch(/SERVER/);
     });
 
-    it('401: no could-not-load line (the session boundary owns it)', async () => {
+    it('401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left to show a line', async () => {
+      // Phase 7: the first form asserted only "no could-not-load line", which held whatever this component did, because
+      // the boundary had already replaced the screen. Row 11 (a 401 sets the failed state) survived it. What is TRUE
+      // after a 401 is asserted instead; row 11 is equivalent: a state set on an unmounted component renders nowhere.
       await catalogueWith([async () => new Response(null, { status: 401 })]);
+      expect(document.body.textContent).toContain(en.signIn.sessionEnded);
+      expect(document.body.textContent, 'the catalogue outlived the 401').not.toContain(en.admin.createRoleIntro);
       expect(document.body.textContent).not.toContain(en.admin.roleListFailed);
     });
   });
