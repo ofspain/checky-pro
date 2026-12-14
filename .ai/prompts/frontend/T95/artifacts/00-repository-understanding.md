@@ -28,7 +28,7 @@
 | a role that does not exist, alone or beside a known one | **404** "Role not found: NO_SUCH_ROLE"; **nothing created** (the `_MIX` name was free afterwards: not in the list) |
 | a role in the wrong case; a padded role name | **404**: role names are exact |
 | a role listed twice | 201, stored once |
-| `[USER, ADMIN, COMPLIANCE]` | 201, stored **sorted** `[ADMIN, COMPLIANCE, USER]` |
+| `[USER, ADMIN, COMPLIANCE]` | 201, returned `[ADMIN, COMPLIANCE, USER]`. **CORRECTED in Phase 4: not sorted.** `[t93_51ca1a, USER, T93_51CA1A, ADMIN]` came back `[t93_51ca1a, ADMIN, USER, T93_51CA1A]`: set order, which three upper-case names made look sorted |
 | a template named `USER` (a role's name) | **201**: templates are a separate namespace (T91 D1 confirmed) |
 | a template holding ADMIN | 201 (TOTP is checked when it is ASSIGNED, T91's 409) |
 | empty, blank, 65 chars; description 256 | 400 |

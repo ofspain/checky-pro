@@ -1021,10 +1021,10 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
       // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says eighteen')
-        .toContain("'the render-site list changed size without the brief changing').toHaveLength(20)");
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(21)");
       expect(only, 'the primitive count no longer says twenty-three')
         .toContain("'the primitive list changed size without the brief changing').toHaveLength(23)");
-      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer forty-three').toBe(43)");
+      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer forty-four').toBe(44)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

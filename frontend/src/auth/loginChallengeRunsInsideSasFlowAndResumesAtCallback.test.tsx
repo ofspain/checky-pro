@@ -534,6 +534,14 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'optional description, for `POST /admin/roles` with a bearer. No password and no code field.',
   },
   {
+    file: 'features/admin/TemplateCatalogue.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 95. A `<Form>` behind the session gate AND the ADMIN role that collects a new TEMPLATE NAME and an '
+      + 'optional description (the roles are checkboxes outside it), for `POST /admin/role-templates` with a bearer. '
+      + 'No password and no code field.',
+  },
+  {
     file: 'features/admin/ComplianceAccountActions.tsx',
     what: 'a form element',
     count: 1,
@@ -1297,7 +1305,7 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // ELEVEN at task 82: the admin account lookup's `<Form>`, which collects an account ID.
     // TWELVE at task 85: COMPLIANCE's ID-only action form, which collects an account ID too.
     // THIRTEEN at task 93: ADMIN's role-creation `<Form>`, which collects a role name and a description.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(13);
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(14);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

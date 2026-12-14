@@ -7,6 +7,7 @@ import {
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isSendableRoleName } from './roleName';
+import { TemplateCatalogue } from './TemplateCatalogue';
 
 /** T93 D3. The server's limit, counted in UTF-16 units as `.length` counts them (measured: 128 emoji are refused). */
 const DESCRIPTION_LIMIT = 255;
@@ -203,6 +204,8 @@ export function RoleCatalogue() {
           ))}
         </EntryList>
       ) : null}
+      {/* T95 D1. Names only, in the list's order; `null` until there is a list to choose from. */}
+      <TemplateCatalogue roleNames={list.kind === 'loaded' ? list.roles.map((role) => role.name) : null} onRolesStale={loadList} />
     </>
   );
 }

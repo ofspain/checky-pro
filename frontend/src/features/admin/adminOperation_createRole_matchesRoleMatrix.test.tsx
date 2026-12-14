@@ -283,10 +283,13 @@ const createCancel = (container: HTMLElement) => buttonNamed(container, en.admin
 const createLine = (template: string, name: string) => template.replace('{{roleName}}', name);
 const creates = () => requests().filter((request) => request === `POST ${ROLES}`);
 
-/** The catalogue's own live region: the second on ADMIN's screen, after the lookup's. */
+/**
+ * The catalogue's own live region: the second on ADMIN's screen, after the lookup's. TASK 95 added a third, the
+ * template catalogue's, after this one: the count is the only edit, and index 1 still names this region.
+ */
 function catalogueRegion(container: HTMLElement): Element {
   const all = container.querySelectorAll('[role="status"]');
-  expect(all, 'ADMIN does not have exactly the lookup region and the catalogue region').toHaveLength(2);
+  expect(all, 'ADMIN does not have exactly the lookup, role-catalogue and template-catalogue regions').toHaveLength(3);
   return all[1]!;
 }
 

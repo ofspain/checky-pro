@@ -537,8 +537,9 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       expect(adminCallers.map((f) => f.slice(srcDir.length + 1)).sort(),
         'the production modules reaching an admin endpoint are not exactly the lookup and the COMPLIANCE form')
         // TASK 93 (frozen D1): a THIRD, ADMIN's role catalogue. It reaches no account at all, so no status (below).
+        // TASK 95 (frozen D1): a FOURTH, the template catalogue. It reaches no account either.
         .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/ComplianceAccountActions.tsx',
-          'features/admin/RoleCatalogue.tsx']);
+          'features/admin/RoleCatalogue.tsx', 'features/admin/TemplateCatalogue.tsx']);
 
       const adminUse = async (file: string): Promise<{ paths: string[]; methods: string[] }> => {
         const code = (await readFile(join(srcDir, file), 'utf8'))
@@ -577,6 +578,10 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       expect(await adminUse('features/admin/RoleCatalogue.tsx'), 'the role catalogue reaches more than creating a role')
         // TASK 93 (frozen D6): one path, one POST. TASK 94 (frozen D1): the list's GET on the same path.
         .toEqual({ paths: ['/admin/roles'], methods: ['GET', 'POST'] });
+      expect(await adminUse('features/admin/TemplateCatalogue.tsx'),
+        'the template catalogue reaches more than creating a template')
+        // TASK 95 (frozen D6): one path, one POST.
+        .toEqual({ paths: ['/admin/role-templates'], methods: ['POST'] });
     });
   });
 
