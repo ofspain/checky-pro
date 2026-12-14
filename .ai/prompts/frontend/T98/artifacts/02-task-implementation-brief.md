@@ -4,7 +4,7 @@
 
 ## Task
 
-**T98 — Invoice list states** (`tasks.md:194`, R31). The first Phase 1b task.
+**T98 — Invoice list states** (`tasks.md:193`, R31). The first Phase 1b task.
 
 ## Purpose
 

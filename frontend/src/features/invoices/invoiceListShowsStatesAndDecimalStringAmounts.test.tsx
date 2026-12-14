@@ -1,6 +1,6 @@
 /**
  * T98 - R31: **a merchant's invoices, each with its state by name and its amount as a scaled decimal string.**
- * (`tasks.md:194`)
+ * (`tasks.md:193`)
  *
  * The first Phase 1b screen and the first payment-service call (`GET /api/v1/invoices`, `[MERCHANT]`), through the
  * generated payments client behind the session boundary (L6). Every amount is scaled from base units with string

@@ -12,7 +12,7 @@ it is harness row 9 that removes the boundary, and the suite then fails. Nothing
 ## 1 · The task, clause by clause
 
 > **98. Invoice list states.** The list shows each state from OPEN to HELD by name. Verifies
-> `invoiceListShowsStatesAndDecimalStringAmounts`. Cites R31. — `tasks.md:194`
+> `invoiceListShowsStatesAndDecimalStringAmounts`. Cites R31. — `tasks.md:193`
 
 | Clause | Where it is met | Verdict |
 |---|---|---|
@@ -51,3 +51,8 @@ OQ-T85-3, OQ-T83-4, OQ-T82-1, FU-T39-1; local probe roles, templates and invoice
 ## 6 · Verdict
 
 **PASS.**
+
+## 7 · Correction (after closing)
+
+T98's statement is at **`tasks.md:193`**, not 194 (194 is T99). `00`, `02`, this file and the named suite's header said
+194 and are corrected. Kimi's `03`, `08` and `11` copied the wrong number and are left as written.

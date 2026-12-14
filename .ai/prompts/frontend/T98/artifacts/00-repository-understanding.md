@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Task** | T98 — Invoice list states (R31) |
-| **Statement** | *"Invoice list states. The list shows each state from OPEN to HELD by name. Verifies `invoiceListShowsStatesAndDecimalStringAmounts`. Cites R31. Blocked on Q2."* (`tasks.md:194`) |
+| **Statement** | *"Invoice list states. The list shows each state from OPEN to HELD by name. Verifies `invoiceListShowsStatesAndDecimalStringAmounts`. Cites R31. Blocked on Q2."* (`tasks.md:193`) |
 | **Unblocked** | `tasks.md:170` note (2026-10-21): every "Blocked on Q2" in 98–133 predates Q2's resolution; each unit reads one endpoint of `payments.yaml` through the generated client (L6), amounts as decimal strings (L7) |
 | **First** | T98 is the **first Phase 1b task**, the first payment-service call the SPA makes, and the first screen on `/app/invoices` |
 
