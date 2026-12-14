@@ -575,8 +575,8 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
           methods: ['POST', 'POST', 'POST'],
         });
       expect(await adminUse('features/admin/RoleCatalogue.tsx'), 'the role catalogue reaches more than creating a role')
-        // TASK 93 (frozen D6): one path, one POST. T94 adds the list's GET on the same path.
-        .toEqual({ paths: ['/admin/roles'], methods: ['POST'] });
+        // TASK 93 (frozen D6): one path, one POST. TASK 94 (frozen D1): the list's GET on the same path.
+        .toEqual({ paths: ['/admin/roles'], methods: ['GET', 'POST'] });
     });
   });
 

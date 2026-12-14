@@ -296,6 +296,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 87 (frozen D2) - COMPLIANCE's unlock, never read.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 94 (frozen D1) - `GET /admin/roles`: every role, read and validated (placed first: `GET` < `POST`).
+      { file: 'features/admin/RoleCatalogue.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 93 (frozen D6) - `POST /admin/roles`: the 201's body is never read; the snapshot names the role.
       { file: 'features/admin/RoleCatalogue.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's

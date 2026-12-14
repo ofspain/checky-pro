@@ -121,7 +121,13 @@ beforeEach(() => {
   mockFetch = vi.fn<FetchHandler>(async (input) => {
     throw new Error(`unexpected request: ${typeof input === 'string' ? input : (input as Request).url}`);
   });
-  vi.stubGlobal('fetch', mockFetch);
+  // TASK 94: the role catalogue reads `GET /admin/roles` on arrival and after a create. That read is T94's to count,
+  // in its own suite; here it is answered `[]` apart from `mockFetch`, so this suite's calls stay the ones it was
+  // written about (call indexes, counts and once-only answers included).
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (
+    input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/roles'
+      ? Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))
+      : mockFetch(input, init)));
 });
 
 afterEach(async () => {

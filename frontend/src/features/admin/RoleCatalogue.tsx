@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
-import { ActionButton, FocusHolder, Form, StatusRegion, Text, TextField } from '../../app/ui';
+import {
+  ActionButton, EntryList, FieldList, FieldListItem, FocusHolder, Form, StatusRegion, Text, TextField,
+} from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isSendableRoleName } from './roleName';
 
@@ -11,6 +13,25 @@ const DESCRIPTION_LIMIT = 255;
 
 type Pending = { roleName: string; description: string };
 type Outcome = { kind: 'succeeded' | 'conflict' | 'forbidden' | 'failed'; roleName: string };
+type Role = { name: string; description: string | null };
+type RoleList = { kind: 'loading' } | { kind: 'loaded'; roles: Role[] } | { kind: 'failed' };
+
+/**
+ * T94 D2. Valid: an array whose every element has a string name. A description that is not a non-empty string is
+ * shown as none (the contract says nullable; measured `null` and `''`).
+ */
+function readRoles(data: unknown): Role[] | null {
+  if (!Array.isArray(data)) return null;
+  const roles: Role[] = [];
+  for (const item of data as unknown[]) {
+    if (typeof item !== 'object' || item === null) return null;
+    const { name, description } = item as { name?: unknown; description?: unknown };
+    if (typeof name !== 'string') return null;
+    roles.push({ name, description: typeof description === 'string' && description !== '' ? description : null });
+  }
+  // T94 D3. Code-unit order, as T88's Roles row: the server's is creation order, and the contract promises none.
+  return roles.sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
+}
 
 /** A function, not a module-scope table: nothing for sign-out to clear or excuse. */
 function outcomeKey(kind: Outcome['kind']) {
@@ -40,6 +61,29 @@ export function RoleCatalogue() {
   const createButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const [list, setList] = useState<RoleList>({ kind: 'loading' });
+  const listGeneration = useRef(0);
+
+  /** T94 D1, D5, D7. Only the newest read lands; a re-read leaves the current list on screen until it does. */
+  function loadList(): void {
+    listGeneration.current += 1;
+    const issued = listGeneration.current;
+    void createAuthApi(tabSessionBoundary(navigate))
+      .GET('/admin/roles')
+      .then(({ data, response }) => {
+        if (listGeneration.current !== issued) return;
+        const roles = response.status === 200 ? readRoles(data) : null;
+        if (roles) setList({ kind: 'loaded', roles });
+        else if (response.status !== 401) setList({ kind: 'failed' });
+      }, () => {
+        if (listGeneration.current === issued) setList({ kind: 'failed' });
+      });
+  }
+
+  useEffect(() => {
+    loadList();
+    // Once, on arrival: `loadList` closes over refs and setters only.
+  }, []);
 
   useEffect(() => {
     if (pending !== null) cancelButton.current?.focus();
@@ -88,6 +132,8 @@ export function RoleCatalogue() {
         setDescription('');
       }
       setOutcome({ kind, roleName: snapshot.roleName });
+      // T94 D5. Wherever the role may now exist: after a 201, and after an answer that cannot say.
+      if (kind === 'succeeded' || kind === 'failed') loadList();
     };
     const body = snapshot.description === ''
       ? { name: snapshot.roleName }
@@ -138,6 +184,24 @@ export function RoleCatalogue() {
             {t('admin.createRoleConfirmAction')}
           </ActionButton>
         </>
+      ) : null}
+      {list.kind === 'loading' ? <Text>{t('admin.roleListLoading')}</Text> : null}
+      {list.kind === 'failed' ? <Text>{t('admin.roleListFailed')}</Text> : null}
+      {list.kind === 'loaded' && list.roles.length === 0 ? <Text>{t('admin.roleListEmpty')}</Text> : null}
+      {list.kind === 'loaded' && list.roles.length > 0 ? (
+        <EntryList label={t('admin.roleListLabel')}>
+          {list.roles.map((role) => (
+            <FieldList key={role.name}>
+              <FieldListItem label={t('admin.roleListNameLabel')}>
+                {/* T94 D4. Names are the server's and may carry spaces nothing else would show (FU-T93-1). */}
+                {role.name === role.name.trim() ? role.name : t('admin.roleNamePadded', { roleName: role.name })}
+              </FieldListItem>
+              <FieldListItem label={t('admin.roleListDescriptionLabel')}>
+                {role.description ?? t('admin.rolesNone')}
+              </FieldListItem>
+            </FieldList>
+          ))}
+        </EntryList>
       ) : null}
     </>
   );

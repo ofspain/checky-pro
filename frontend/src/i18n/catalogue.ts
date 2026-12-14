@@ -639,6 +639,14 @@ export const en = {
     createRoleFailedMessage: 'Role {{roleName}} may not have been created.',
     createRoleNameRefused: 'Enter a role name the server can take.',
     createRoleDescriptionRefused: 'Enter a description of at most 255 characters.',
+    // T94 (frozen D4, D7). Every role. "All roles", not "Roles": that is the shown account's row (T88).
+    roleListLabel: 'All roles',
+    roleListNameLabel: 'Name',
+    roleListDescriptionLabel: 'Description',
+    roleListLoading: 'Loading roles…',
+    roleListFailed: 'The roles could not be loaded.',
+    roleListEmpty: 'No roles.',
+    roleNamePadded: '“{{roleName}}” (with spaces before or after it)',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).

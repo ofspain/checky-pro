@@ -1615,6 +1615,14 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.createRoleFailedMessage',
       'admin.createRoleNameRefused',
       'admin.createRoleDescriptionRefused',
+      // TASK 94 (frozen D4, D7): the list of every role, seven words.
+      'admin.roleListLabel',
+      'admin.roleListNameLabel',
+      'admin.roleListDescriptionLabel',
+      'admin.roleListLoading',
+      'admin.roleListFailed',
+      'admin.roleListEmpty',
+      'admin.roleNamePadded',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());
