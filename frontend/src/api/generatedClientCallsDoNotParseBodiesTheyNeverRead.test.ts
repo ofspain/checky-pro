@@ -291,6 +291,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 91 (frozen D5) - `POST …/role-templates/{templateName}`: T89's shape, a second never-read POST.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 97 (frozen D2, D3) - `GET /admin/audit`: a page of events, read and validated, for ADMIN and COMPLIANCE.
+      { file: 'features/admin/AuditLog.tsx', method: 'GET', kind: 'reader', streams: false },
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 86 (frozen D5) - COMPLIANCE's reinstate, never read, as its suspend.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },

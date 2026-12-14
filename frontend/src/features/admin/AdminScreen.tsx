@@ -5,6 +5,7 @@ import { currentRoles, hasRole } from '../../auth/roles';
 import { AccountLookup } from './AccountLookup';
 import { RoleCatalogue } from './RoleCatalogue';
 import { ComplianceAccountActions } from './ComplianceAccountActions';
+import { AuditLog } from './AuditLog';
 
 /**
  * The admin area (R27, task 81): the home every admin operation (tasks 82 onward) will be added to.
@@ -35,6 +36,8 @@ export function AdminScreen() {
       {/* T93 D1. The role catalogue: after the lookup, ADMIN only. */}
       {isAdmin ? <RoleCatalogue /> : null}
       {isCompliance ? <ComplianceAccountActions /> : null}
+      {/* T97 D1. The audit trail: the one read both roles hold (R27; owner, OQ-T97-1: filter included). */}
+      {isAdmin || isCompliance ? <AuditLog /> : null}
     </Screen>
   );
 }

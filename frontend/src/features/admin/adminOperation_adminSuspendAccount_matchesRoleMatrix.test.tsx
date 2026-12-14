@@ -132,7 +132,15 @@ beforeEach(() => {
   mockFetch = vi.fn<FetchHandler>(async (input) => {
     throw new Error(`unexpected request: ${typeof input === 'string' ? input : (input as Request).url}`);
   });
-  vi.stubGlobal('fetch', mockFetch);
+  // TASK 97: the audit log reads `GET /admin/audit` on arrival, for ADMIN and COMPLIANCE alike; T97's suite counts it.
+  // Answered here with an empty page, apart from `mockFetch`, so this suite's calls stay the ones it was written about.
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (
+    input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/audit'
+      ? Promise.resolve(new Response(JSON.stringify({
+        content: [], first: true, last: true, number: 0, totalPages: 0, totalElements: 0, size: 50, numberOfElements: 0,
+        empty: true,
+      }), { status: 200, headers: { 'content-type': 'application/json' } }))
+      : mockFetch(input, init)));
 });
 
 afterEach(async () => {
@@ -248,7 +256,8 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       expect(submitButton(container), 'the form has a submit button again').toBeNull();
       expect(suspendButton(container), "the form's Suspend is missing").not.toBeNull();
       expect(lookupButton(container), 'COMPLIANCE was given the lookup').toBeNull();
-      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(1);
+      // TASK 97: plus the audit log's account filter.
+      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(2);
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
@@ -259,7 +268,8 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       expect(complianceForm(container), 'the ID form rendered beside the lookup').toBe(false);
       // TASK 93: plus the role catalogue's two (new role name, description); still no COMPLIANCE ID field.
       // TASK 95: plus the template catalogue's two (new template name, description).
-      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(5);
+      // TASK 97: plus the audit log's account filter.
+      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(6);
     });
 
     it.each(['ACTIVE', 'LOCKED', 'PENDING_VERIFICATION'])('ADMIN: a %s account is offered Suspend', async (status) => {
@@ -330,10 +340,12 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
     });
 
     it('a 200 carrying the email and SUSPENDED: one line naming A, and neither appears or is read', async () => {
-      const json = vi.spyOn(Response.prototype, 'json');
-      const text = vi.spyOn(Response.prototype, 'text');
       route({}, async () => new Response(body('SUSPENDED'), { status: 200, headers: JSON_HEADERS }));
       const container = await compliance();
+      // TASK 97: the spies start AFTER arrival. The audit log reads (and parses) its own page on arrival; this case is
+      // about the action's 200, which is still never read.
+      const json = vi.spyOn(Response.prototype, 'json');
+      const text = vi.spyOn(Response.prototype, 'text');
       await suspendById(container);
       expectAnnouncedAndFocused(container, line(en.admin.suspendSucceededMessage));
       expect(document.body.textContent).not.toContain(EMAIL);

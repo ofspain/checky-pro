@@ -538,8 +538,12 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         'the production modules reaching an admin endpoint are not exactly the lookup and the COMPLIANCE form')
         // TASK 93 (frozen D1): a THIRD, ADMIN's role catalogue. It reaches no account at all, so no status (below).
         // TASK 95 (frozen D1): a FOURTH, the template catalogue. It reaches no account either.
-        .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/ComplianceAccountActions.tsx',
-          'features/admin/RoleCatalogue.tsx', 'features/admin/TemplateCatalogue.tsx']);
+        // TASK 97 (frozen D1): a FIFTH, the audit log, and the first GET COMPLIANCE reaches. It is not a lookup: it
+        // reads events, not an account's status, and the owner decided (2026-12-14, OQ-T97-1, "Full, as contract")
+        // that COMPLIANCE reads it with the account filter the contract grants. Its one path and method are pinned below.
+        .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/AuditLog.tsx',
+          'features/admin/ComplianceAccountActions.tsx', 'features/admin/RoleCatalogue.tsx',
+          'features/admin/TemplateCatalogue.tsx']);
 
       const adminUse = async (file: string): Promise<{ paths: string[]; methods: string[] }> => {
         const code = (await readFile(join(srcDir, file), 'utf8'))
@@ -582,6 +586,9 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         'the template catalogue reaches more than creating a template')
         // TASK 95 (frozen D6): one path, one POST. TASK 96 (frozen D1): the list's GET on the same path.
         .toEqual({ paths: ['/admin/role-templates'], methods: ['GET', 'POST'] });
+      expect(await adminUse('features/admin/AuditLog.tsx'), 'the audit log reaches more than the audit trail')
+        // TASK 97 (frozen D2): one path, one GET. No account path: never `/admin/accounts/…`.
+        .toEqual({ paths: ['/admin/audit'], methods: ['GET'] });
     });
   });
 

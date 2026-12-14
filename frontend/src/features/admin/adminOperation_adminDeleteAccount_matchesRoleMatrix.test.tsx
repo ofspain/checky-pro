@@ -141,7 +141,15 @@ beforeEach(() => {
   mockFetch = vi.fn<FetchHandler>(async (input) => {
     throw new Error(`unexpected request: ${typeof input === 'string' ? input : (input as Request).url}`);
   });
-  vi.stubGlobal('fetch', mockFetch);
+  // TASK 97: the audit log reads `GET /admin/audit` on arrival, for ADMIN and COMPLIANCE alike; T97's suite counts it.
+  // Answered here with an empty page, apart from `mockFetch`, so this suite's calls stay the ones it was written about.
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (
+    input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/audit'
+      ? Promise.resolve(new Response(JSON.stringify({
+        content: [], first: true, last: true, number: 0, totalPages: 0, totalElements: 0, size: 50, numberOfElements: 0,
+        empty: true,
+      }), { status: 200, headers: { 'content-type': 'application/json' } }))
+      : mockFetch(input, init)));
 });
 
 afterEach(async () => {

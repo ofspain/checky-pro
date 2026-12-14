@@ -129,7 +129,13 @@ beforeEach(() => {
     input instanceof Request && input.method === 'GET'
       && (pathnameOf(input) === '/admin/roles' || pathnameOf(input) === '/admin/role-templates')
       ? Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))
-      : mockFetch(input, init)));
+      // TASK 97: the audit log's arrival read, for ADMIN and COMPLIANCE alike; T97's suite counts it. An empty page.
+      : input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/audit'
+        ? Promise.resolve(new Response(JSON.stringify({
+        content: [], first: true, last: true, number: 0, totalPages: 0, totalElements: 0, size: 50, numberOfElements: 0,
+        empty: true,
+      }), { status: 200, headers: { 'content-type': 'application/json' } }))
+        : mockFetch(input, init)));
 });
 
 afterEach(async () => {
