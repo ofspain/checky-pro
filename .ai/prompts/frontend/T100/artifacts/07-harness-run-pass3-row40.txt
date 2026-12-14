@@ -1,0 +1,18 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3449, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T100-40 no shape guard at all (a null body is destructured)  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the invoice read gives null: the could-not-load line, no fields, no server text
+
+regressions: 1/1 killed
+canaries:    ['TR-T100-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T100-40 expected own           got KILLED/own       as expected
+
+disagreements: none

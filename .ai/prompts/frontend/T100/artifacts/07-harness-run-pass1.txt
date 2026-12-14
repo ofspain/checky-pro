@@ -1,0 +1,175 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3449, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T100-1 CANARY: the shortfall is shown in raw base units  (10 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ MERCHANT: one GET of the invoice and one of its payments, both with the bearer; the heading focused
+            └ an upper-case UUID is a valid one (the server answers it, measured): both reads carry it as given
+            └ the live case: paid 1.000001 of 2.5 is short by 1.499999
+            └ invoice 1000000 paid 1 at 6 decimals: Paid 0.000001, Short by 0.999999
+            └ invoice 9007199254740993 paid 9007199254740992 at 6 decimals: Paid 9007199254.740992, Short by 0.000001
+            └ invoice 115792089237316195423570985008687907853269984665640564039457584007913129639935 paid 1 at 18 decimals: Paid 0.000000000000000001, Short by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 100000000000000000000000000000 paid 99999999999999999999999999999 at 18 decimals: Paid 99999999999.999999999999999999, Short by 0.000000000000000001
+            └ invoice 0002500000 paid 0001000001 at 6 decimals: Paid 1.000001, Short by 1.499999
+            └ while the payments read is out: the invoice, no shortfall; then the shortfall, in place
+            └ while the invoice read is out: the loading line in the live region, no fields; then the invoice
+  KILLED    own            TR-T100-2 Paid shows the invoice's amount  (8 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.000001 of 2.5 is short by 1.499999
+            └ invoice 10 paid 3 at 0 decimals: Paid 3, Short by 7
+            └ invoice 1000000 paid 1 at 6 decimals: Paid 0.000001, Short by 0.999999
+            └ invoice 9007199254740994 paid 1 at 0 decimals: Paid 1, Short by 9007199254740993
+            └ invoice 9007199254740993 paid 9007199254740992 at 6 decimals: Paid 9007199254.740992, Short by 0.000001
+            └ invoice 115792089237316195423570985008687907853269984665640564039457584007913129639935 paid 1 at 18 decimals: Paid 0.000000000000000001, Short by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 100000000000000000000000000000 paid 99999999999999999999999999999 at 18 decimals: Paid 99999999999.999999999999999999, Short by 0.000000000000000001
+            └ invoice 0002500000 paid 0001000001 at 6 decimals: Paid 1.000001, Short by 1.499999
+  KILLED    own            TR-T100-3 the difference is taken the wrong way round  (14 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ MERCHANT: one GET of the invoice and one of its payments, both with the bearer; the heading focused
+            └ an upper-case UUID is a valid one (the server answers it, measured): both reads carry it as given
+            └ the live underpaid invoice: every field, in order, Paid and Short by after the Amount
+            └ the live case: paid 1.000001 of 2.5 is short by 1.499999
+            └ invoice 10 paid 3 at 0 decimals: Paid 3, Short by 7
+            └ invoice 1000000 paid 1 at 6 decimals: Paid 0.000001, Short by 0.999999
+            └ invoice 9007199254740994 paid 1 at 0 decimals: Paid 1, Short by 9007199254740993
+            └ invoice 9007199254740993 paid 9007199254740992 at 6 decimals: Paid 9007199254.740992, Short by 0.000001
+            └ invoice 115792089237316195423570985008687907853269984665640564039457584007913129639935 paid 1 at 18 decimals: Paid 0.000000000000000001, Short by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 100000000000000000000000000000 paid 99999999999999999999999999999 at 18 decimals: Paid 99999999999.999999999999999999, Short by 0.000000000000000001
+            └ invoice 0002500000 paid 0001000001 at 6 decimals: Paid 1.000001, Short by 1.499999
+            └ one underpaid payment more than the invoice: the invoice, its state and amount, and no Paid or Short by line - no guess
+            └ while the payments read is out: the invoice, no shortfall; then the shortfall, in place
+            └ while the invoice read is out: the loading line in the live region, no fields; then the invoice
+  KILLED    own            TR-T100-4 the difference is a float  (6 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ invoice 9007199254740994 paid 1 at 0 decimals: Paid 1, Short by 9007199254740993
+            └ invoice 9007199254740993 paid 9007199254740992 at 6 decimals: Paid 9007199254.740992, Short by 0.000001
+            └ invoice 115792089237316195423570985008687907853269984665640564039457584007913129639935 paid 1 at 18 decimals: Paid 0.000000000000000001, Short by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 100000000000000000000000000000 paid 99999999999999999999999999999 at 18 decimals: Paid 99999999999.999999999999999999, Short by 0.000000000000000001
+            └ baseUnitDifference: exact, unsigned, null when the second is larger (D4)
+  KILLED    own            TR-T100-5 more than one payment is read as the first  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ two payments, both underpaid: the invoice, its state and amount, and no Paid or Short by line - no guess
+            └ two payments, one underpaid and one matched: the invoice, its state and amount, and no Paid or Short by line - no guess
+  KILLED    own            TR-T100-6 any discrepancy, or none, counts as underpaid  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one payment with no discrepancy: the invoice, its state and amount, and no Paid or Short by line - no guess
+            └ one payment marked OVERPAID: the invoice, its state and amount, and no Paid or Short by line - no guess
+  KILLED    own            TR-T100-7 a payment in other decimals is compared anyway  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one underpaid payment in other decimals: the invoice, its state and amount, and no Paid or Short by line - no guess
+  KILLED    own            TR-T100-8 a zero shortfall is shown  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one underpaid payment equal to the invoice: the invoice, its state and amount, and no Paid or Short by line - no guess
+  KILLED    own            TR-T100-9 the shortfall is shown whatever the invoice's state  (5 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ OPEN reads by its name, and shows no shortfall even beside an underpaid payment
+            └ PAID reads by its name, and shows no shortfall even beside an underpaid payment
+            └ OVERPAID reads by its name, and shows no shortfall even beside an underpaid payment
+            └ EXPIRED reads by its name, and shows no shortfall even beside an underpaid payment
+            └ HELD reads by its name, and shows no shortfall even beside an underpaid payment
+  KILLED    own            TR-T100-10 an id with surrounding space is accepted (trimmed by isValidUuid)  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ a UUID with a leading space: "No invoice was found.", and nothing is sent
+            └ a UUID with a trailing space: "No invoice was found.", and nothing is sent
+  KILLED    own            TR-T100-11 no local refusal: every id is sent  (7 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ not a UUID: "No invoice was found.", and nothing is sent
+            └ a number: "No invoice was found.", and nothing is sent
+            └ a UUID missing a group: "No invoice was found.", and nothing is sent
+            └ a UUID with version nibble 0: "No invoice was found.", and nothing is sent
+            └ a UUID with a trailing character: "No invoice was found.", and nothing is sent
+            └ a UUID with a leading space: "No invoice was found.", and nothing is sent
+            └ a UUID with a trailing space: "No invoice was found.", and nothing is sent
+  KILLED    own            TR-T100-12 a 404 reads as a failure, not as not-found  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ a 404 (another merchant's invoice or an unknown one, which read the same): the same line, after one invoice read
+            └ a 404 on the invoice beside good payments still shows nothing of them
+  KILLED    own            TR-T100-13 a failed payments read fails the whole screen  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the payments read gives transport failure: the invoice stands, no shortfall, and the payments line says so
+  KILLED    own            TR-T100-14 a failed payments read is silent  (15 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the payments read gives 403: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives 404: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives 500: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives transport failure: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives a 202 carrying a valid list: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives an object, not a list: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives null: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives an item that is null: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives an amount that is a number: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives an amount with a point: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives a discrepancy outside the two: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives a discrepancy in lower case: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives decimals as a string: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives no decimals: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives one bad payment among good ones: the invoice stands, no shortfall, and the payments line says so
+  KILLED    own            TR-T100-15 the payments line shows beside a failed invoice too  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ a 404 (another merchant's invoice or an unknown one, which read the same): the same line, after one invoice read
+            └ a failed payments read beside a failed invoice read says only the invoice line
+  KILLED    own            TR-T100-16 any discrepancy word is read  (3 failed of 3449, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the payments read gives a discrepancy outside the two: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives a discrepancy in lower case: the invoice stands, no shortfall, and the payments line says so
+  KILLED    own            TR-T100-17 a payment amount is not checked for digits  (2 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the payments read gives an amount with a point: the invoice stands, no shortfall, and the payments line says so
+            └ the payments read gives one bad payment among good ones: the invoice stands, no shortfall, and the payments line says so
+  KILLED    own            TR-T100-18 the invoice's pay-to address is not checked  (2 failed of 3449, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the invoice read gives no payToAddress: the could-not-load line, no fields, no server text
+  KILLED    own            TR-T100-19 any 2xx invoice body is read  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the invoice read gives a 202 carrying a valid invoice: the could-not-load line, no fields, no server text
+  KILLED    own            TR-T100-20 Expires shows the creation time  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live underpaid invoice: every field, in order, Paid and Short by after the Amount
+  KILLED    own            TR-T100-21 the heading is not focused  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ MERCHANT: one GET of the invoice and one of its payments, both with the bearer; the heading focused
+  KILLED    own            TR-T100-22 anyone with a session sees the invoice  (4 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ USER is sent home, and nothing is read
+            └ ADMIN is sent home, and nothing is read
+            └ COMPLIANCE is sent home, and nothing is read
+            └ no roles is sent home, and nothing is read
+  KILLED    own            TR-T100-23 the difference treats equal as negative  (1 failed of 3449, exit 1)
+            └ in: ['src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ baseUnitDifference: exact, unsigned, null when the second is larger (D4)
+  SURVIVED  -              TR-T100-24 PREDICTED SURVIVOR: a 401 on the payments read is scored a failure (EQUIVALENT: the session boundary has already replaced the screen, so nothing it would set is seen)  (0 failed of 3449, exit 0)
+
+regressions: 22/23 killed
+canaries:    ['TR-T100-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T100-24']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T100-1 expected own           got KILLED/own       as expected
+  TR-T100-10 expected own           got KILLED/own       as expected
+  TR-T100-11 expected own           got KILLED/own       as expected
+  TR-T100-12 expected own           got KILLED/own       as expected
+  TR-T100-13 expected own           got KILLED/own       as expected
+  TR-T100-14 expected own           got KILLED/own       as expected
+  TR-T100-15 expected own           got KILLED/own       as expected
+  TR-T100-16 expected own           got KILLED/own       as expected
+  TR-T100-17 expected own           got KILLED/own       as expected
+  TR-T100-18 expected own           got KILLED/own       as expected
+  TR-T100-19 expected own           got KILLED/own       as expected
+  TR-T100-2 expected own           got KILLED/own       as expected
+  TR-T100-20 expected own           got KILLED/own       as expected
+  TR-T100-21 expected own           got KILLED/own       as expected
+  TR-T100-22 expected own           got KILLED/own       as expected
+  TR-T100-23 expected own           got KILLED/own       as expected
+  TR-T100-24 expected survivor      got SURVIVED         as expected
+  TR-T100-3 expected own           got KILLED/own       as expected
+  TR-T100-4 expected own           got KILLED/own       as expected
+  TR-T100-5 expected own           got KILLED/own       as expected
+  TR-T100-6 expected own           got KILLED/own       as expected
+  TR-T100-7 expected own           got KILLED/own       as expected
+  TR-T100-8 expected own           got KILLED/own       as expected
+  TR-T100-9 expected own           got KILLED/own       as expected
+
+disagreements: none
