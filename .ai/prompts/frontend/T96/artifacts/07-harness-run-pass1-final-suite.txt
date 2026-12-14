@@ -1,0 +1,245 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3222, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T96-1 CANARY: the templates are never read  (30 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/role-templates on arrival; the list is labelled "All templates"
+            └ templates sorted by name in code-unit order, mixed case pinned: upper before lower
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+            └ an empty array: "No templates.", no list, and the create form still offered
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ 403: the could-not-load line, no list, no loading line
+            └ 500: the could-not-load line, no list, no loading line
+            └ transport failure: the could-not-load line, no list, no loading line
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+            └ an element that is null: the could-not-load line, no list, no loading line
+            └ an element without a string name: the could-not-load line, no list, no loading line
+            └ an element without roleNames: the could-not-load line, no list, no loading line
+            └ roleNames that is not an array: the could-not-load line, no list, no loading line
+            └ roleNames holding a non-string: the could-not-load line, no list, no loading line
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left
+            └ after a 201: read again, and the created template appears
+            └ a create answered 400: 2 template read(s) in all
+            └ a create answered 500: 2 template read(s) in all
+            └ a create answered 202: 2 template read(s) in all
+            └ a create answered transport failure: 2 template read(s) in all
+            └ a create answered 409: 1 template read(s) in all
+            └ a create answered 404: 1 template read(s) in all
+            └ a create answered 403: 1 template read(s) in all
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name, a description and a role holding markup render as text
+  KILLED    own            TR-T96-2 COMPLIANCE gets the catalogues too  (47 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE: no GET /admin/role-templates, no list
+  KILLED    own            TR-T96-3 templates not sorted: the server's order  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ templates sorted by name in code-unit order, mixed case pinned: upper before lower
+  KILLED    own            TR-T96-4 templates sorted case-insensitively  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ templates sorted by name in code-unit order, mixed case pinned: upper before lower
+  KILLED    own            TR-T96-5 a template's roles not sorted  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+  KILLED    own            TR-T96-6 a template's roles sorted case-insensitively  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+  KILLED    own            TR-T96-7 a non-array body is accepted as empty  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-8 a null element is skipped, not refused  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an element that is null: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-9 a non-string name is accepted  (2 failed of 3222, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an element without a string name: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-10 a missing roleNames is accepted as none  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an element without roleNames: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-11 a non-array roleNames is accepted  (2 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an element without roleNames: the could-not-load line, no list, no loading line
+            └ roleNames that is not an array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-12 a non-string role is accepted  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ roleNames holding a non-string: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-13 an empty roleNames refuses the read  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+  KILLED    own            TR-T96-14 an empty description is shown as empty  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+  KILLED    own            TR-T96-15 a non-string description is shown raw  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+  KILLED    own            TR-T96-16 a stale read lands  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an older read that lands after a newer one is ignored
+  SURVIVED  -              TR-T96-17 PREDICTED SURVIVOR: a 401 shows the could-not-load line (EQUIVALENT: the session boundary has already replaced the screen)  (0 failed of 3222, exit 0)
+  KILLED    own            TR-T96-18 a transport failure leaves it loading  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ transport failure: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-19 a non-200 with an array body is shown  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-20 no re-read after a create  (7 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ after a 201: read again, and the created template appears
+            └ a create answered 400: 2 template read(s) in all
+            └ a create answered 500: 2 template read(s) in all
+            └ a create answered 202: 2 template read(s) in all
+            └ a create answered transport failure: 2 template read(s) in all
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+  KILLED    own            TR-T96-21 re-read after every outcome  (3 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a create answered 409: 1 template read(s) in all
+            └ a create answered 404: 1 template read(s) in all
+            └ a create answered 403: 1 template read(s) in all
+  KILLED    own            TR-T96-22 no re-read after a failed create  (6 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a create answered 400: 2 template read(s) in all
+            └ a create answered 500: 2 template read(s) in all
+            └ a create answered 202: 2 template read(s) in all
+            └ a create answered transport failure: 2 template read(s) in all
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+  KILLED    own            TR-T96-23 a re-read blanks the list to loading  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ during a re-read the list stays, with no loading line
+  KILLED    own            TR-T96-24 padded names are not marked  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+  KILLED    own            TR-T96-25 every name is marked  (10 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/role-templates on arrival; the list is labelled "All templates"
+            └ templates sorted by name in code-unit order, mixed case pinned: upper before lower
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ after a 201: read again, and the created template appears
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name, a description and a role holding markup render as text
+  KILLED    own            TR-T96-26 a template's name is not marked  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+  KILLED    own            TR-T96-27 a template's roles are not marked  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+  KILLED    own            TR-T96-28 roles joined without a space  (2 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+  KILLED    own            TR-T96-29 no roles shows empty, not None  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+  KILLED    own            TR-T96-30 descriptions are never shown  (3 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+            └ a name, a description and a role holding markup render as text
+  KILLED    own            TR-T96-31 the empty list renders an empty list, not the line  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an empty array: "No templates.", no list, and the create form still offered
+  KILLED    own            TR-T96-32 no empty line  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ an empty array: "No templates.", no list, and the create form still offered
+  KILLED    own            TR-T96-33 no loading line  (1 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ while the first read is out: the loading line, no list; then the list replaces it
+  KILLED    own            TR-T96-34 no could-not-load line  (10 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ 403: the could-not-load line, no list, no loading line
+            └ 500: the could-not-load line, no list, no loading line
+            └ transport failure: the could-not-load line, no list, no loading line
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+            └ an element that is null: the could-not-load line, no list, no loading line
+            └ an element without a string name: the could-not-load line, no list, no loading line
+            └ an element without roleNames: the could-not-load line, no list, no loading line
+            └ roleNames that is not an array: the could-not-load line, no list, no loading line
+            └ roleNames holding a non-string: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T96-35 the list is labelled as the role list  (11 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/role-templates on arrival; the list is labelled "All templates"
+            └ templates sorted by name in code-unit order, mixed case pinned: upper before lower
+            └ each template's roles sorted in code-unit order and joined with a comma, whatever order the server sent
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a template with no roles reads "None" for its roles, and the read is not refused
+            └ a padded template name and a padded role name are each marked in words; their trimmed twins are not
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ after a 201: read again, and the created template appears
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name, a description and a role holding markup render as text
+  KILLED    own            TR-T96-36 the list is read twice on arrival  (11 failed of 3222, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/role-templates on arrival; the list is labelled "All templates"
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ after a 201: read again, and the created template appears
+            └ a create answered 400: 2 template read(s) in all
+            └ a create answered 500: 2 template read(s) in all
+            └ a create answered 202: 2 template read(s) in all
+            └ a create answered transport failure: 2 template read(s) in all
+            └ a create answered 409: 1 template read(s) in all
+            └ a create answered 404: 1 template read(s) in all
+            └ a create answered 403: 1 template read(s) in all
+            └ during a re-read the list stays, with no loading line
+  KILLED    own            TR-T96-37 the empty line's key is misspelled (a key name reaches the screen)  (11 failed of 3222, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx']
+            └ an empty array: "No templates.", no list, and the create form still offered
+            └ no key name leaks, loaded, empty, loading or failed
+
+regressions: 35/36 killed
+canaries:    ['TR-T96-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T96-17']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T96-1 expected own           got KILLED/own       as expected
+  TR-T96-10 expected own           got KILLED/own       as expected
+  TR-T96-11 expected own           got KILLED/own       as expected
+  TR-T96-12 expected own           got KILLED/own       as expected
+  TR-T96-13 expected own           got KILLED/own       as expected
+  TR-T96-14 expected own           got KILLED/own       as expected
+  TR-T96-15 expected own           got KILLED/own       as expected
+  TR-T96-16 expected own           got KILLED/own       as expected
+  TR-T96-17 expected survivor      got SURVIVED         as expected
+  TR-T96-18 expected own           got KILLED/own       as expected
+  TR-T96-19 expected own           got KILLED/own       as expected
+  TR-T96-2 expected own           got KILLED/own       as expected
+  TR-T96-20 expected own           got KILLED/own       as expected
+  TR-T96-21 expected own           got KILLED/own       as expected
+  TR-T96-22 expected own           got KILLED/own       as expected
+  TR-T96-23 expected own           got KILLED/own       as expected
+  TR-T96-24 expected own           got KILLED/own       as expected
+  TR-T96-25 expected own           got KILLED/own       as expected
+  TR-T96-26 expected own           got KILLED/own       as expected
+  TR-T96-27 expected own           got KILLED/own       as expected
+  TR-T96-28 expected own           got KILLED/own       as expected
+  TR-T96-29 expected own           got KILLED/own       as expected
+  TR-T96-3 expected own           got KILLED/own       as expected
+  TR-T96-30 expected own           got KILLED/own       as expected
+  TR-T96-31 expected own           got KILLED/own       as expected
+  TR-T96-32 expected own           got KILLED/own       as expected
+  TR-T96-33 expected own           got KILLED/own       as expected
+  TR-T96-34 expected own           got KILLED/own       as expected
+  TR-T96-35 expected own           got KILLED/own       as expected
+  TR-T96-36 expected own           got KILLED/own       as expected
+  TR-T96-37 expected own           got KILLED/own       as expected
+  TR-T96-4 expected own           got KILLED/own       as expected
+  TR-T96-5 expected own           got KILLED/own       as expected
+  TR-T96-6 expected own           got KILLED/own       as expected
+  TR-T96-7 expected own           got KILLED/own       as expected
+  TR-T96-8 expected own           got KILLED/own       as expected
+  TR-T96-9 expected own           got KILLED/own       as expected
+
+disagreements: none
