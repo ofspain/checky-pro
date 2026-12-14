@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Heading, Screen, Text } from '../../app/ui';
 import { currentRoles, hasRole } from '../../auth/roles';
 import { AccountLookup } from './AccountLookup';
+import { RoleCatalogue } from './RoleCatalogue';
 import { ComplianceAccountActions } from './ComplianceAccountActions';
 
 /**
@@ -31,6 +32,8 @@ export function AdminScreen() {
       <Heading ref={headingRef}>{t('admin.heading')}</Heading>
       <Text>{t('admin.explanation')}</Text>
       {isAdmin ? <AccountLookup /> : null}
+      {/* T93 D1. The role catalogue: after the lookup, ADMIN only. */}
+      {isAdmin ? <RoleCatalogue /> : null}
       {isCompliance ? <ComplianceAccountActions /> : null}
     </Screen>
   );

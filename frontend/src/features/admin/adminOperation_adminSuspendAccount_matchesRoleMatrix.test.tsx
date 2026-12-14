@@ -257,7 +257,8 @@ describe('adminOperation_adminSuspendAccount_matchesRoleMatrix', () => {
       const container = await arrive(ADMIN_ROUTE);
       expect(lookupButton(container), 'the probe: the lookup is here').not.toBeNull();
       expect(complianceForm(container), 'the ID form rendered beside the lookup').toBe(false);
-      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(1);
+      // TASK 93: plus the role catalogue's two (new role name, description); still no COMPLIANCE ID field.
+      expect(container.querySelectorAll('input[type="text"]')).toHaveLength(3);
     });
 
     it.each(['ACTIVE', 'LOCKED', 'PENDING_VERIFICATION'])('ADMIN: a %s account is offered Suspend', async (status) => {

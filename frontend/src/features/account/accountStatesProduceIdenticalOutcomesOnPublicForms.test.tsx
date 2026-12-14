@@ -536,7 +536,9 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // which would be a lookup, the status view D-033 keeps ADMIN's alone.
       expect(adminCallers.map((f) => f.slice(srcDir.length + 1)).sort(),
         'the production modules reaching an admin endpoint are not exactly the lookup and the COMPLIANCE form')
-        .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/ComplianceAccountActions.tsx']);
+        // TASK 93 (frozen D1): a THIRD, ADMIN's role catalogue. It reaches no account at all, so no status (below).
+        .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/ComplianceAccountActions.tsx',
+          'features/admin/RoleCatalogue.tsx']);
 
       const adminUse = async (file: string): Promise<{ paths: string[]; methods: string[] }> => {
         const code = (await readFile(join(srcDir, file), 'utf8'))
@@ -572,6 +574,9 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
             '/admin/accounts/{accountUuid}/unlock'],
           methods: ['POST', 'POST', 'POST'],
         });
+      expect(await adminUse('features/admin/RoleCatalogue.tsx'), 'the role catalogue reaches more than creating a role')
+        // TASK 93 (frozen D6): one path, one POST. T94 adds the list's GET on the same path.
+        .toEqual({ paths: ['/admin/roles'], methods: ['POST'] });
     });
   });
 

@@ -8,6 +8,7 @@ import {
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isValidUuid } from './accountUuid';
+import { isSendableRoleName } from './roleName';
 
 type AccountResponse = components['schemas']['AccountResponse'];
 
@@ -33,16 +34,6 @@ type ActionName =
 type RoleAction = 'assignRole' | 'removeRole' | 'assignRoleTemplate' | 'removeRoleTemplate';
 function isRoleAction(name: ActionName): name is RoleAction {
   return name === 'assignRole' || name === 'removeRole' || name === 'assignRoleTemplate' || name === 'removeRoleTemplate';
-}
-
-/**
- * T89 D3. Names the server cannot take in a path, refused before sending (measured 2026-12-13): `/` and `\\` answer
- * a 400 page; `%`, `;`, `.` and `..` answer 401, which the session boundary would treat as a sign-out. 64 is the
- * server's own limit on a role name.
- */
-const UNSENDABLE_ROLE_NAME = /[/\\%;]/;
-function isSendableRoleName(name: string): boolean {
-  return name.length > 0 && name.length <= 64 && !UNSENDABLE_ROLE_NAME.test(name) && name !== '.' && name !== '..';
 }
 
 /** What a confirmed action came to. Every kind names the account it was sent for. */

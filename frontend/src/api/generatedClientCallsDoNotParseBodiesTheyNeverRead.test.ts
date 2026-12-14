@@ -296,6 +296,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 87 (frozen D2) - COMPLIANCE's unlock, never read.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 93 (frozen D6) - `POST /admin/roles`: the 201's body is never read; the snapshot names the role.
+      { file: 'features/admin/RoleCatalogue.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's
       // `plaintextKey` before a view existed to show it; T75 is that view, so the screen now reads the 201
       // - and ONLY the 201 - with `response.clone().json()`, the T68 shape: `openapi-fetch`'s own parse

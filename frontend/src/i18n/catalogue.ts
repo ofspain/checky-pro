@@ -622,6 +622,23 @@ export const en = {
     removeTemplateNotFoundMessage: 'There is no template named {{templateName}}.',
     removeTemplateForbiddenMessage: 'You do not have access to remove templates from account {{accountUuid}}.',
     removeTemplateFailedMessage: 'Account {{accountUuid}} may still hold template {{templateName}}.',
+    // T93 (frozen D5, amended at Phase 5). Creating a role. "Cannot be undone" holds while no endpoint removes a role
+    // (measured 2026-12-14: auth.yaml has no /admin/roles/{name} path); revise it if one is added. Not "deleted":
+    // that is an account state's word, and the account-state scan refuses it in any string.
+    createRoleIntro: 'Create a role that accounts can then be given.',
+    createRoleNameLabel: 'New role name',
+    createRoleDescriptionLabel: 'Description (optional)',
+    createRoleAction: 'Create role',
+    createRoleConfirmMessage: 'Create the role {{roleName}}? This cannot be undone.',
+    createRoleCancelAction: 'Cancel',
+    createRoleConfirmAction: 'Create',
+    createRoleSubmitting: 'Creating the role…',
+    createRoleSucceededMessage: 'Role {{roleName}} was created.',
+    createRoleConflictMessage: 'A role named {{roleName}} already exists.',
+    createRoleForbiddenMessage: 'You do not have access to create roles.',
+    createRoleFailedMessage: 'Role {{roleName}} may not have been created.',
+    createRoleNameRefused: 'Enter a role name the server can take.',
+    createRoleDescriptionRefused: 'Enter a description of at most 255 characters.',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).
