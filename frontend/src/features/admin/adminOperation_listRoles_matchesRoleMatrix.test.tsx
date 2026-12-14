@@ -477,10 +477,10 @@ describe('adminOperation_listRoles_matchesRoleMatrix', () => {
     });
 
     it.each([
-      ['400', async () => problem(400), 2], ['500', async () => problem(500), 2],
-      ['transport failure', async () => { throw new TypeError('Failed to fetch'); }, 2],
-      ['409', async () => problem(409), 1], ['403', async () => problem(403), 1],
-    ] as ReadonlyArray<[string, () => Promise<Response>, number]>)('a create answered %s: %i read(s) in all', async (_label, reply, reads) => {
+      ['400', 2, async () => problem(400)], ['500', 2, async () => problem(500)],
+      ['transport failure', 2, async () => { throw new TypeError('Failed to fetch'); }],
+      ['409', 1, async () => problem(409)], ['403', 1, async () => problem(403)],
+    ] as ReadonlyArray<[string, number, () => Promise<Response>]>)('a create answered %s: %i read(s) in all', async (_label, reads, reply) => {
       const container = await catalogueWith([async () => roleList([{ name: 'USER', description: null }])], { [`POST ${ROLES}`]: reply });
       await create(container, 'AUDITOR');
       expect(listReads()).toHaveLength(reads);
