@@ -33,6 +33,10 @@ const STATE_KEYS = {
 
 const isState = (value: unknown): value is InvoiceState => (STATES as readonly unknown[]).includes(value);
 
+// T100: the detail screen shows the same states with the same words. Exported in one list rather than by `export
+// const`, which would hide both tables from sign-out's module-scope scan: it anchors on `^const` (FU-T39-1).
+export { isState, STATE_KEYS, type InvoiceState };
+
 /** T98 D6. Every field shown, checked; anything else fails the whole read. `[]` is a valid, empty list. `reference` may
  * be absent (`payments.yaml` does not require it), and reads as null. */
 function readInvoices(data: unknown): Invoice[] | null {

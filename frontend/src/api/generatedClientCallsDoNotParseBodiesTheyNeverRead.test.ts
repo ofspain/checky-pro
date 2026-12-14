@@ -322,6 +322,11 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // gives (frozen D5). Nothing created hangs on it, unlike the POST above.
       { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       { file: 'features/api-keys/ApiKeysScreen.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 100 (frozen D2) - `GET /api/v1/invoices/{invoiceUuid}` and `…/payments`: one invoice and its payments,
+      // both READERS that let the client parse. A body that does not parse is a failed read, which is what each
+      // read's rejection gives (D5): the invoice's fails the screen, the payments' only the shortfall.
+      { file: 'features/invoices/InvoiceDetailScreen.tsx', method: 'GET', kind: 'reader', streams: false },
+      { file: 'features/invoices/InvoiceDetailScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 98 (frozen D6) - `GET /api/v1/invoices`: every invoice, read and validated. The first payments call.
       { file: 'features/invoices/InvoicesScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on

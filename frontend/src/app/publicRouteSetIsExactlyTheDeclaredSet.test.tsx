@@ -40,6 +40,7 @@ import {
   API_KEYS_PATH,
   ADMIN_PATH,
   INVOICES_PATH,
+  INVOICE_DETAIL_PATH,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
   PASSWORD_RESET_PATH,
@@ -795,7 +796,10 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // GROWN BY TASK 81: `admin`, sixth in the list, carries `AdminRoute` - the admin screen for ADMIN and
         // COMPLIANCE, a redirect home for everyone else.
         // GROWN BY TASK 98: `invoices`, seventh, carries `InvoicesRoute` - the list for MERCHANT, home for anyone else.
-        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, '*',
+        // GROWN BY TASK 100: `invoices/:id`, eighth, carries `InvoiceDetailRoute` - one invoice for MERCHANT, home
+        // for anyone else.
+        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH,
+        INVOICE_DETAIL_PATH, '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

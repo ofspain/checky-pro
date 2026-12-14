@@ -15,3 +15,15 @@ export function scaleBaseUnits(amount: string, decimals: number): string {
   const fraction = padded.slice(padded.length - decimals).replace(/0+$/, '');
   return fraction === '' ? whole : `${whole}.${fraction}`;
 }
+
+/**
+ * T100 D4 - the exact difference of two base-unit amounts of the same token, `larger - smaller`, as a run of decimal
+ * digits, or `null` when `smaller` is the bigger. Both are digit strings the readers have checked. `BigInt` of a digit
+ * string is exact at any length (`agents.md:70-72`: "string or bigint shifting"); a JS `Number` is never involved. The
+ * result is unscaled: the caller scales it with `scaleBaseUnits`, the one place that does. It is unsigned on purpose:
+ * no screen shows a negative amount, so a sign would need a second scaling path for nothing (T100 Phase 4, 2.5).
+ */
+export function baseUnitDifference(larger: string, smaller: string): string | null {
+  const difference = BigInt(larger) - BigInt(smaller);
+  return difference < 0n ? null : difference.toString();
+}

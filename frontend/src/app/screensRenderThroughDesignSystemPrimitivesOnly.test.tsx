@@ -127,6 +127,9 @@ const RENDER_SITES = [
   'features/api-keys/ApiKeysScreen.tsx',
   // TASK 98 - the invoices (R31), the first under `features/invoices/` and the first payments screen. Its route
   // element, `InvoicesRoute`, renders it or a redirect and imports no primitive, so it is not a render site.
+  // TASK 100 - one invoice, at `invoices/:id` (R31). Its route element, `InvoiceDetailRoute`, is a gate like the
+  // list's and imports no primitive.
+  'features/invoices/InvoiceDetailScreen.tsx',
   'features/invoices/InvoicesScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
@@ -401,7 +404,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 95: twenty-one - `TemplateCatalogue.tsx`, ADMIN's template-creation section.
     // TASK 97: twenty-two - `AuditLog.tsx`, the audit trail ADMIN and COMPLIANCE share.
     // TASK 98: twenty-three - `InvoicesScreen.tsx`, a merchant's invoices.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(23);
+    // TASK 100: twenty-four - `InvoiceDetailScreen.tsx`, one invoice and its shortfall.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(24);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -487,7 +491,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 95 TAKES IT TO 44: one render site (`TemplateCatalogue.tsx`), no primitive.
       // TASK 97 TAKES IT TO 45: one render site (`AuditLog.tsx`), no primitive.
       // TASK 98 TAKES IT TO 46: one render site (`InvoicesScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer forty-six').toBe(46);
+      // TASK 100 TAKES IT TO 47: one render site (`InvoiceDetailScreen.tsx`), no primitive.
+      'the union of the two pinned lists is no longer forty-seven').toBe(47);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1709,6 +1714,18 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoices.loading',
       'invoices.failed',
       'invoices.empty',
+      // TASK 100 - one invoice: its heading, the two fields the list does not show (Pay to, Expires), the two
+      // shortfall labels, and the loading, failed, not-found and payments-failed lines. The shared field labels and
+      // state words are read from `invoices`, so they are not repeated.
+      'invoice.heading',
+      'invoice.payToLabel',
+      'invoice.expiresLabel',
+      'invoice.paidLabel',
+      'invoice.shortByLabel',
+      'invoice.loading',
+      'invoice.failed',
+      'invoice.notFound',
+      'invoice.paymentsFailed',
     ].sort());
   });
 

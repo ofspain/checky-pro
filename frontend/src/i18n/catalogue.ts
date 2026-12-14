@@ -753,4 +753,16 @@ export const en = {
     failed: 'The invoices could not be loaded.',
     empty: 'No invoices yet.',
   },
+  // One invoice (task 100, R31). Field labels the list shares are read from `invoices`; these are the detail's own.
+  invoice: {
+    heading: 'Invoice',
+    payToLabel: 'Pay to',
+    expiresLabel: 'Expires',
+    paidLabel: 'Paid',
+    shortByLabel: 'Short by',
+    loading: 'Loading the invoice…',
+    failed: 'The invoice could not be loaded.',
+    notFound: 'No invoice was found.',
+    paymentsFailed: 'The payments could not be loaded.',
+  },
 } as const;

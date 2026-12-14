@@ -360,7 +360,7 @@ describe('AC7 the instruments this task was obliged to grow', () => {
     // this trio, and which T68 found still live here and in task 43's suite. Matching the assertion's own
     // message string means a number moving in some other pin cannot stand in for this one.
     expect(source, 'the union pin no longer says forty, so a render site or a primitive is unpinned')
-      .toContain("'the union of the two pinned lists is no longer forty-six').toBe(46)");
+      .toContain("'the union of the two pinned lists is no longer forty-seven').toBe(47)");
   });
 
   it('names home in the attached-element pin, which is read from the route table itself', () => {

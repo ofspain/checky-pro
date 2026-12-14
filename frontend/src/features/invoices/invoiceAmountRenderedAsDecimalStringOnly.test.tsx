@@ -267,7 +267,8 @@ async function productionFiles(dir: string): Promise<string[]> {
 /** D4. Every production module that names an amount, and why each is on the list. */
 const AMOUNT_MODULES: ReadonlyArray<{ file: string; scanned: boolean; why: string }> = [
   { file: 'features/invoices/InvoicesScreen.tsx', scanned: true, why: 'T98: reads the amount and renders its scaled form' },
-  { file: 'features/invoices/amount.ts', scanned: true, why: 'T98: the scaler, string shifting only' },
+  { file: 'features/invoices/amount.ts', scanned: true, why: 'T98: the scaler, string shifting only; T100: the BigInt difference' },
+  { file: 'features/invoices/InvoiceDetailScreen.tsx', scanned: true, why: 'T100: reads the invoice and payment amounts, renders the paid amount and the shortfall' },
   { file: 'i18n/catalogue.ts', scanned: false, why: 'the key `amountLabel`: copy, no code acts on an amount here' },
 ];
 
