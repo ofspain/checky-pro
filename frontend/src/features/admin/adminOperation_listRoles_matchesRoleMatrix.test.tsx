@@ -439,7 +439,10 @@ describe('adminOperation_listRoles_matchesRoleMatrix', () => {
       ['an element without a string name', async () => roleList([{ name: 'USER' }, { name: 7 }])],
       ['an element that is null', async () => roleList([{ name: 'USER' }, null])],
       // Phase 7 (row 13): every other failure above carries an object body, so "only a 200 is read" went unmeasured.
+      // A 500's body never reaches `data` (openapi-fetch puts a non-ok body in `error`), so the 500 alone did not
+      // measure it either (re-run, survived); a 2xx that is not the contract's 200 is what reaches `data`.
       ['a 500 whose body is a valid-looking array', async () => new Response(JSON.stringify([{ name: 'USER' }]), { status: 500, headers: JSON_HEADERS })],
+      ['a 202 whose body is a valid-looking array', async () => new Response(JSON.stringify([{ name: 'USER' }]), { status: 202, headers: JSON_HEADERS })],
     ];
 
     it.each(BAD)('%s: the could-not-load line, no list, no loading line', async (_label, reply) => {
