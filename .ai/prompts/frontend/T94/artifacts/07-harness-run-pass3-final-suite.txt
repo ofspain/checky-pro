@@ -1,0 +1,176 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3148, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T94-1 CANARY: the list is never read  (25 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/roles on arrival, and nothing else; the list is labelled "All roles"
+            └ sorted in code-unit order, mixed case pinned: upper before lower
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a name with spaces around it is marked in words; its trimmed twin is not
+            └ server-accepted names no SPA path can send are shown as they are
+            └ an empty array: "No roles." and no list
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ 403: the could-not-load line, no list, no loading line
+            └ 500: the could-not-load line, no list, no loading line
+            └ transport failure: the could-not-load line, no list, no loading line
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+            └ an element without a string name: the could-not-load line, no list, no loading line
+            └ an element that is null: the could-not-load line, no list, no loading line
+            └ a 500 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left to show a line
+            └ after a 201: read again, and the created role appears
+            └ a create answered 400: NaN read(s) in all
+            └ a create answered 500: NaN read(s) in all
+            └ a create answered transport failure: NaN read(s) in all
+            └ a create answered 409: NaN read(s) in all
+            └ a create answered 403: NaN read(s) in all
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name and a description holding markup render as text
+  KILLED    own            TR-T94-2 COMPLIANCE gets the catalogue too  (45 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ COMPLIANCE: no GET /admin/roles, no list
+  KILLED    own            TR-T94-3 not sorted: the server's order  (3 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ sorted in code-unit order, mixed case pinned: upper before lower
+            └ server-accepted names no SPA path can send are shown as they are
+            └ after a 201: read again, and the created role appears
+  KILLED    own            TR-T94-4 sorted case-insensitively  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ sorted in code-unit order, mixed case pinned: upper before lower
+  KILLED    own            TR-T94-5 a non-array body is accepted as empty  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-6 a non-string name is accepted  (2 failed of 3148, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ an element without a string name: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-7 a null element is skipped, not refused  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ an element that is null: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-8 an empty description is shown as empty  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+  KILLED    own            TR-T94-9 a non-string description is shown raw  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+  KILLED    own            TR-T94-10 a stale read lands  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ an older read that lands after a newer one is ignored
+  SURVIVED  -              TR-T94-11 PREDICTED SURVIVOR: a 401 shows the could-not-load line (EQUIVALENT: the session boundary has already replaced the screen; measured, Phase 7)  (0 failed of 3148, exit 0)
+  KILLED    own            TR-T94-12 a transport failure leaves it loading  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ transport failure: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-13 a non-200 with an array body is shown  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-14 no re-read after a create  (6 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ after a 201: read again, and the created role appears
+            └ a create answered 400: NaN read(s) in all
+            └ a create answered 500: NaN read(s) in all
+            └ a create answered transport failure: NaN read(s) in all
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+  KILLED    own            TR-T94-15 re-read after every outcome  (2 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a create answered 409: NaN read(s) in all
+            └ a create answered 403: NaN read(s) in all
+  KILLED    own            TR-T94-16 no re-read after a failed create  (3 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a create answered 400: NaN read(s) in all
+            └ a create answered 500: NaN read(s) in all
+            └ a create answered transport failure: NaN read(s) in all
+  KILLED    own            TR-T94-17 a re-read blanks the list to loading  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ during a re-read the list stays, with no loading line
+  KILLED    own            TR-T94-18 padded names are not marked  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a name with spaces around it is marked in words; its trimmed twin is not
+  KILLED    own            TR-T94-19 every name is marked  (9 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ sorted in code-unit order, mixed case pinned: upper before lower
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a name with spaces around it is marked in words; its trimmed twin is not
+            └ server-accepted names no SPA path can send are shown as they are
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ after a 201: read again, and the created role appears
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name and a description holding markup render as text
+  KILLED    own            TR-T94-20 the empty list renders an empty list, not the line  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ an empty array: "No roles." and no list
+  KILLED    own            TR-T94-21 no empty line  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ an empty array: "No roles." and no list
+  KILLED    own            TR-T94-22 no loading line  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ while the first read is out: the loading line, no list; then the list replaces it
+  KILLED    own            TR-T94-23 no could-not-load line  (8 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ 403: the could-not-load line, no list, no loading line
+            └ 500: the could-not-load line, no list, no loading line
+            └ transport failure: the could-not-load line, no list, no loading line
+            └ a body that is not an array: the could-not-load line, no list, no loading line
+            └ an element without a string name: the could-not-load line, no list, no loading line
+            └ an element that is null: the could-not-load line, no list, no loading line
+            └ a 500 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+            └ a 202 whose body is a valid-looking array: the could-not-load line, no list, no loading line
+  KILLED    own            TR-T94-24 the list is labelled as the account's Roles row  (10 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ ADMIN: one GET /admin/roles on arrival, and nothing else; the list is labelled "All roles"
+            └ sorted in code-unit order, mixed case pinned: upper before lower
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ a name with spaces around it is marked in words; its trimmed twin is not
+            └ server-accepted names no SPA path can send are shown as they are
+            └ while the first read is out: the loading line, no list; then the list replaces it
+            └ after a 201: read again, and the created role appears
+            └ during a re-read the list stays, with no loading line
+            └ an older read that lands after a newer one is ignored
+            └ a name and a description holding markup render as text
+  KILLED    own            TR-T94-25 descriptions are never shown  (3 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a description is shown as given; null, empty, absent and non-string all read "None"
+            └ after a 201: read again, and the created role appears
+            └ a name and a description holding markup render as text
+  KILLED    own            TR-T94-26 the padded phrase loses its words  (1 failed of 3148, exit 1)
+            └ in: ['src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx']
+            └ a name with spaces around it is marked in words; its trimmed twin is not
+
+regressions: 24/25 killed
+canaries:    ['TR-T94-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T94-11']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T94-1 expected own           got KILLED/own       as expected
+  TR-T94-10 expected own           got KILLED/own       as expected
+  TR-T94-11 expected survivor      got SURVIVED         as expected
+  TR-T94-12 expected own           got KILLED/own       as expected
+  TR-T94-13 expected own           got KILLED/own       as expected
+  TR-T94-14 expected own           got KILLED/own       as expected
+  TR-T94-15 expected own           got KILLED/own       as expected
+  TR-T94-16 expected own           got KILLED/own       as expected
+  TR-T94-17 expected own           got KILLED/own       as expected
+  TR-T94-18 expected own           got KILLED/own       as expected
+  TR-T94-19 expected own           got KILLED/own       as expected
+  TR-T94-2 expected own           got KILLED/own       as expected
+  TR-T94-20 expected own           got KILLED/own       as expected
+  TR-T94-21 expected own           got KILLED/own       as expected
+  TR-T94-22 expected own           got KILLED/own       as expected
+  TR-T94-23 expected own           got KILLED/own       as expected
+  TR-T94-24 expected own           got KILLED/own       as expected
+  TR-T94-25 expected own           got KILLED/own       as expected
+  TR-T94-26 expected own           got KILLED/own       as expected
+  TR-T94-3 expected own           got KILLED/own       as expected
+  TR-T94-4 expected own           got KILLED/own       as expected
+  TR-T94-5 expected own           got KILLED/own       as expected
+  TR-T94-6 expected own           got KILLED/own       as expected
+  TR-T94-7 expected own           got KILLED/own       as expected
+  TR-T94-8 expected own           got KILLED/own       as expected
+  TR-T94-9 expected own           got KILLED/own       as expected
+
+disagreements: none
