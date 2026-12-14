@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createAuthApi } from '../../api/client';
 import {
-  ActionButton, Checkbox, EntryList, FocusHolder, Form, StatusRegion, Text, TextField,
+  ActionButton, Checkbox, EntryList, FieldList, FieldListItem, FocusHolder, Form, StatusRegion, Text, TextField,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { isSendableRoleName } from './roleName';
@@ -13,6 +13,32 @@ const DESCRIPTION_LIMIT = 255;
 
 type Pending = { templateName: string; description: string; roleNames: string[] };
 type Outcome = { kind: 'succeeded' | 'conflict' | 'notFound' | 'forbidden' | 'failed'; templateName: string };
+type Template = { name: string; description: string | null; roleNames: string[] };
+type TemplateList = { kind: 'loading' } | { kind: 'loaded'; templates: Template[] } | { kind: 'failed' };
+
+/** Code-unit order, as T88's and T94's: the server promises none, and its role order changes per request (measured). */
+const byCodeUnit = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+
+/**
+ * T96 D3. Valid: an array whose every element has a string name and an array of string role names (`[]` allowed). A
+ * description that is not a non-empty string is shown as none (measured `null` and `''`).
+ */
+function readTemplates(data: unknown): Template[] | null {
+  if (!Array.isArray(data)) return null;
+  const templates: Template[] = [];
+  for (const item of data as unknown[]) {
+    if (typeof item !== 'object' || item === null) return null;
+    const { name, description, roleNames } = item as { name?: unknown; description?: unknown; roleNames?: unknown };
+    if (typeof name !== 'string') return null;
+    if (!Array.isArray(roleNames) || !roleNames.every((each) => typeof each === 'string')) return null;
+    templates.push({
+      name,
+      description: typeof description === 'string' && description !== '' ? description : null,
+      roleNames: [...(roleNames as string[])].sort(byCodeUnit),
+    });
+  }
+  return templates.sort((x, y) => byCodeUnit(x.name, y.name));
+}
 
 /** A function, not a module-scope table: nothing for sign-out to clear or excuse. */
 function outcomeKey(kind: Outcome['kind']) {
@@ -49,6 +75,32 @@ export function TemplateCatalogue({ roleNames, onRolesStale }: {
   const createButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const [list, setList] = useState<TemplateList>({ kind: 'loading' });
+  const listGeneration = useRef(0);
+
+  /** T96 D1. Only the newest read lands; a re-read leaves the current list on screen until it does. */
+  function loadTemplates(): void {
+    listGeneration.current += 1;
+    const issued = listGeneration.current;
+    void createAuthApi(tabSessionBoundary(navigate))
+      .GET('/admin/role-templates')
+      .then(({ data, response }) => {
+        if (listGeneration.current !== issued) return;
+        const templates = response.status === 200 ? readTemplates(data) : null;
+        if (templates) setList({ kind: 'loaded', templates });
+        else if (response.status !== 401) setList({ kind: 'failed' });
+      }, () => {
+        if (listGeneration.current === issued) setList({ kind: 'failed' });
+      });
+  }
+
+  useEffect(() => {
+    loadTemplates();
+    // Once, on arrival: `loadTemplates` closes over refs and setters only.
+  }, []);
+
+  /** T94 D4, T96 D4. Names are the server's and may carry spaces nothing else would show (FU-T93-1). */
+  const shown = (name: string) => (name === name.trim() ? name : t('admin.roleNamePadded', { roleName: name }));
 
   useEffect(() => {
     if (pending !== null) cancelButton.current?.focus();
@@ -108,6 +160,8 @@ export function TemplateCatalogue({ roleNames, onRolesStale }: {
       setOutcome({ kind, templateName: snapshot.templateName });
       // D6. The list and the server disagree about a role: read it again. A template changes no role otherwise.
       if (kind === 'notFound') onRolesStale();
+      // T96 D5. Wherever the template may now exist: after a 201, and after an answer that cannot say.
+      if (kind === 'succeeded' || kind === 'failed') loadTemplates();
     };
     const body = snapshot.description === ''
       ? { name: snapshot.templateName, roleNames: snapshot.roleNames }
@@ -187,6 +241,24 @@ export function TemplateCatalogue({ roleNames, onRolesStale }: {
             {t('admin.createTemplateConfirmAction')}
           </ActionButton>
         </>
+      ) : null}
+      {list.kind === 'loading' ? <Text>{t('admin.templateListLoading')}</Text> : null}
+      {list.kind === 'failed' ? <Text>{t('admin.templateListFailed')}</Text> : null}
+      {list.kind === 'loaded' && list.templates.length === 0 ? <Text>{t('admin.templateListEmpty')}</Text> : null}
+      {list.kind === 'loaded' && list.templates.length > 0 ? (
+        <EntryList label={t('admin.templateListLabel')}>
+          {list.templates.map((template) => (
+            <FieldList key={template.name}>
+              <FieldListItem label={t('admin.templateListNameLabel')}>{shown(template.name)}</FieldListItem>
+              <FieldListItem label={t('admin.templateListDescriptionLabel')}>
+                {template.description ?? t('admin.rolesNone')}
+              </FieldListItem>
+              <FieldListItem label={t('admin.templateListRolesLabel')}>
+                {template.roleNames.length === 0 ? t('admin.rolesNone') : template.roleNames.map(shown).join(', ')}
+              </FieldListItem>
+            </FieldList>
+          ))}
+        </EntryList>
       ) : null}
     </>
   );

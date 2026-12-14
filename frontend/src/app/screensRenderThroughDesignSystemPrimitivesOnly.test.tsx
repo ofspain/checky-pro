@@ -1648,6 +1648,14 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'admin.createTemplateNameRefused',
       'admin.createTemplateDescriptionRefused',
       'admin.createTemplateRolesRefused',
+      // TASK 96 (frozen D2, D4): the list of every template, seven words.
+      'admin.templateListLabel',
+      'admin.templateListNameLabel',
+      'admin.templateListDescriptionLabel',
+      'admin.templateListRolesLabel',
+      'admin.templateListLoading',
+      'admin.templateListFailed',
+      'admin.templateListEmpty',
       'admin.reinstateFailedMessage',
       'admin.complianceExplanation',
     ].sort());

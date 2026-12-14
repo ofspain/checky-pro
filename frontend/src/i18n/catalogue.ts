@@ -661,6 +661,15 @@ export const en = {
     createTemplateNameRefused: 'Enter a template name the server can take.',
     createTemplateDescriptionRefused: 'Enter a template description of at most 255 characters.',
     createTemplateRolesRefused: 'Choose at least one role.',
+    // T96 - listRoleTemplates (R27). "All templates", as T94's "All roles": a plain "Templates" would read as the
+    // shown account's.
+    templateListLabel: 'All templates',
+    templateListNameLabel: 'Name',
+    templateListDescriptionLabel: 'Description',
+    templateListRolesLabel: 'Roles',
+    templateListLoading: 'Loading templates…',
+    templateListFailed: 'The templates could not be loaded.',
+    templateListEmpty: 'No templates.',
     // T94 (frozen D4, D7). Every role. "All roles", not "Roles": that is the shown account's row (T88).
     roleListLabel: 'All roles',
     roleListNameLabel: 'Name',

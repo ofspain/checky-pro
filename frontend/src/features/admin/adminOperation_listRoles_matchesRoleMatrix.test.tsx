@@ -121,7 +121,11 @@ beforeEach(() => {
     throw new Error(`unexpected request: ${typeof input === 'string' ? input : (input as Request).url}`);
   });
   // This suite is the one that COUNTS the catalogue's reads, so they reach `mockFetch` like any other.
-  vi.stubGlobal('fetch', mockFetch);
+  // TASK 96: except the TEMPLATE list's read, which is T96's to count; answered `[]` apart, as the seven older suites do.
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (
+    input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/role-templates'
+      ? Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))
+      : mockFetch(input, init)));
 });
 
 afterEach(async () => {

@@ -580,8 +580,8 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         .toEqual({ paths: ['/admin/roles'], methods: ['GET', 'POST'] });
       expect(await adminUse('features/admin/TemplateCatalogue.tsx'),
         'the template catalogue reaches more than creating a template')
-        // TASK 95 (frozen D6): one path, one POST.
-        .toEqual({ paths: ['/admin/role-templates'], methods: ['POST'] });
+        // TASK 95 (frozen D6): one path, one POST. TASK 96 (frozen D1): the list's GET on the same path.
+        .toEqual({ paths: ['/admin/role-templates'], methods: ['GET', 'POST'] });
     });
   });
 

@@ -300,6 +300,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/admin/RoleCatalogue.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 93 (frozen D6) - `POST /admin/roles`: the 201's body is never read; the snapshot names the role.
       { file: 'features/admin/RoleCatalogue.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // TASK 96 (frozen D1, D3) - `GET /admin/role-templates`: every template, read and validated (`GET` < `POST`).
+      { file: 'features/admin/TemplateCatalogue.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 95 (frozen D6) - `POST /admin/role-templates`: the 201's body is never read; the snapshot names it.
       { file: 'features/admin/TemplateCatalogue.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 74 ADDED THIS ROW AS `non-reader`, AND TASK 75 FLIPPED ONE COLUMN. T74 must not hold the 201's

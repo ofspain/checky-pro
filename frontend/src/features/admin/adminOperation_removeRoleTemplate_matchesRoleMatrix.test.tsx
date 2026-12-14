@@ -124,7 +124,9 @@ beforeEach(() => {
   // in its own suite; here it is answered `[]` apart from `mockFetch`, so this suite's calls stay the ones it was
   // written about (call indexes, counts and once-only answers included).
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => (
-    input instanceof Request && input.method === 'GET' && pathnameOf(input) === '/admin/roles'
+    // TASK 96: the template catalogue reads `GET /admin/role-templates` on arrival too; T96's suite counts it.
+    input instanceof Request && input.method === 'GET'
+      && (pathnameOf(input) === '/admin/roles' || pathnameOf(input) === '/admin/role-templates')
       ? Promise.resolve(new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }))
       : mockFetch(input, init)));
 });

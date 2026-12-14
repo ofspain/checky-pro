@@ -154,6 +154,8 @@ async function adminWith(
 ): Promise<HTMLElement> {
   let next = 0;
   serve({
+    // TASK 96: the template list's read, answered empty; T96's suite is the one that reads it.
+    [`GET ${TEMPLATES}`]: async () => names([]),
     ...others,
     [`GET ${ROLES}`]: () => reads[Math.min(next++, reads.length - 1)]!(),
   });
