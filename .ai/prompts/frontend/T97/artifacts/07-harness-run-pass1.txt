@@ -1,0 +1,363 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3268, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T97-1 CANARY: the audit trail is never read  (42 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ COMPLIANCE keeps its own form and gets no lookup: the audit read is the only one on arrival
+            └ every field, in the server's order: when, the event as sent, the outcome in words, account, actor
+            └ an unknown event type is shown as sent; a missing account or actor reads "None"
+            └ a Name row only for a non-empty string details.name
+            └ markup in an event type, an id field or a name is text
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ buttons follow the flags, not the counts
+            └ no events at all: "No events.", no list, no page line, no buttons
+            └ an empty page past the end reads "No events." too, with Newer offered by its flag
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ "not-a-uuid" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-44665544000" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-446655440000x" is refused: the refusal line, the field marked, nothing sent
+            └ "/admin" is refused: the refusal line, the field marked, nothing sent
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+            └ no read ever sends size or sort: arrival, paging, filter
+            └ while the first read is out: the loading line, no list; then the list
+            └ 403: the could-not-load line, no list, no loading line, no server text
+            └ 500: the could-not-load line, no list, no loading line, no server text
+            └ transport failure: the could-not-load line, no list, no loading line, no server text
+            └ a 202 carrying a valid page: the could-not-load line, no list, no loading line, no server text
+            └ an array, not a page: the could-not-load line, no list, no loading line, no server text
+            └ no content: the could-not-load line, no list, no loading line, no server text
+            └ first not a boolean: the could-not-load line, no list, no loading line, no server text
+            └ last missing: the could-not-load line, no list, no loading line, no server text
+            └ number negative: the could-not-load line, no list, no loading line, no server text
+            └ totalPages not a whole number: the could-not-load line, no list, no loading line, no server text
+            └ an event that is null: the could-not-load line, no list, no loading line, no server text
+            └ an id that is a string: the could-not-load line, no list, no loading line, no server text
+            └ no occurredAt: the could-not-load line, no list, no loading line, no server text
+            └ an eventType that is a number: the could-not-load line, no list, no loading line, no server text
+            └ an outcome outside the two: the could-not-load line, no list, no loading line, no server text
+            └ a failed page after a good one: the line replaces the page, focused, the old list gone
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no audit log left
+            └ an older read that lands after a newer one is ignored
+            └ while another page is read, the current one stays, with no loading line
+  KILLED    own            TR-T97-2 COMPLIANCE is not offered it  (7 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ COMPLIANCE keeps its own form and gets no lookup: the audit read is the only one on arrival
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no audit log left
+            └ no key name leaks: loaded, loading, empty, failed, refused, filtered
+  KILLED    own            TR-T97-3 ADMIN is not offered it  (87 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ every field, in the server's order: when, the event as sent, the outcome in words, account, actor
+            └ an unknown event type is shown as sent; a missing account or actor reads "None"
+            └ a Name row only for a non-empty string details.name
+            └ markup in an event type, an id field or a name is text
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ buttons follow the flags, not the counts
+            └ no events at all: "No events.", no list, no page line, no buttons
+            └ an empty page past the end reads "No events." too, with Newer offered by its flag
+            └ paging keeps the filter
+            └ "not-a-uuid" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-44665544000" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-446655440000x" is refused: the refusal line, the field marked, nothing sent
+            └ "/admin" is refused: the refusal line, the field marked, nothing sent
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+            └ no read ever sends size or sort: arrival, paging, filter
+            └ while the first read is out: the loading line, no list; then the list
+            └ 403: the could-not-load line, no list, no loading line, no server text
+            └ 500: the could-not-load line, no list, no loading line, no server text
+            └ transport failure: the could-not-load line, no list, no loading line, no server text
+            └ a 202 carrying a valid page: the could-not-load line, no list, no loading line, no server text
+            └ an array, not a page: the could-not-load line, no list, no loading line, no server text
+            └ no content: the could-not-load line, no list, no loading line, no server text
+            └ first not a boolean: the could-not-load line, no list, no loading line, no server text
+            └ last missing: the could-not-load line, no list, no loading line, no server text
+            └ number negative: the could-not-load line, no list, no loading line, no server text
+            └ totalPages not a whole number: the could-not-load line, no list, no loading line, no server text
+            └ an event that is null: the could-not-load line, no list, no loading line, no server text
+            └ an id that is a string: the could-not-load line, no list, no loading line, no server text
+            └ no occurredAt: the could-not-load line, no list, no loading line, no server text
+            └ an eventType that is a number: the could-not-load line, no list, no loading line, no server text
+            └ an outcome outside the two: the could-not-load line, no list, no loading line, no server text
+            └ a failed page after a good one: the line replaces the page, focused, the old list gone
+            └ an older read that lands after a newer one is ignored
+            └ while another page is read, the current one stays, with no loading line
+  KILLED    own            TR-T97-4 page 0 is sent  (9 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+  KILLED    own            TR-T97-5 a size is sent  (10 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+            └ no read ever sends size or sort: arrival, paging, filter
+  KILLED    own            TR-T97-6 a sort is sent  (10 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+            └ no read ever sends size or sort: arrival, paging, filter
+  KILLED    own            TR-T97-7 the filter is never sent  (4 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+  KILLED    own            TR-T97-8 a stale read lands  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an older read that lands after a newer one is ignored
+  SURVIVED  -              TR-T97-9 PREDICTED SURVIVOR: a 401 shows the could-not-load line (EQUIVALENT: the session boundary has already replaced the screen)  (0 failed of 3268, exit 0)
+  KILLED    own            TR-T97-10 a non-200 body is read  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a 202 carrying a valid page: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-11 a transport failure leaves it loading  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ transport failure: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-12 arrival moves focus  (23 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminAreaHiddenFromOtherRoles.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ no events at all: "No events.", no list, no page line, no buttons
+            └ an empty page past the end reads "No events." too, with Newer offered by its flag
+            └ 403: the could-not-load line, no list, no loading line, no server text
+            └ 500: the could-not-load line, no list, no loading line, no server text
+            └ transport failure: the could-not-load line, no list, no loading line, no server text
+            └ a 202 carrying a valid page: the could-not-load line, no list, no loading line, no server text
+            └ an array, not a page: the could-not-load line, no list, no loading line, no server text
+            └ no content: the could-not-load line, no list, no loading line, no server text
+            └ first not a boolean: the could-not-load line, no list, no loading line, no server text
+            └ last missing: the could-not-load line, no list, no loading line, no server text
+            └ number negative: the could-not-load line, no list, no loading line, no server text
+            └ totalPages not a whole number: the could-not-load line, no list, no loading line, no server text
+            └ an event that is null: the could-not-load line, no list, no loading line, no server text
+            └ an id that is a string: the could-not-load line, no list, no loading line, no server text
+            └ no occurredAt: the could-not-load line, no list, no loading line, no server text
+            └ an eventType that is a number: the could-not-load line, no list, no loading line, no server text
+            └ an outcome outside the two: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-13 an asked-for read moves no focus  (4 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ a failed page after a good one: the line replaces the page, focused, the old list gone
+  KILLED    own            TR-T97-14 the filter is not trimmed  (2 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+  KILLED    own            TR-T97-15 the filter is not validated  (5 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ "not-a-uuid" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-44665544000" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-446655440000x" is refused: the refusal line, the field marked, nothing sent
+            └ "/admin" is refused: the refusal line, the field marked, nothing sent
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+  KILLED    own            TR-T97-16 blank keeps the applied filter  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+  KILLED    own            TR-T97-17 a filter keeps the current page  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+  KILLED    own            TR-T97-18 a refusal is never taken back  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+  KILLED    own            TR-T97-19 the applied filter is not stated  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+  KILLED    own            TR-T97-20 no refusal line  (4 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ "not-a-uuid" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-44665544000" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-446655440000x" is refused: the refusal line, the field marked, nothing sent
+            └ "/admin" is refused: the refusal line, the field marked, nothing sent
+  KILLED    own            TR-T97-21 an empty page past the end shows a page line  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an empty page past the end reads "No events." too, with Newer offered by its flag
+  KILLED    own            TR-T97-22 pages counted from 0  (6 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+  KILLED    own            TR-T97-23 Newer offered on the first page  (2 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ no events at all: "No events.", no list, no page line, no buttons
+  KILLED    own            TR-T97-24 Older offered by the counts, not the flag  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ buttons follow the flags, not the counts
+  KILLED    own            TR-T97-25 Newer goes the wrong way  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ the last page: Newer only; Newer asks for the page before it
+  KILLED    own            TR-T97-26 paging drops the filter  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ paging keeps the filter
+  KILLED    own            TR-T97-27 outcomes inverted  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ every field, in the server's order: when, the event as sent, the outcome in words, account, actor
+  KILLED    own            TR-T97-28 a missing account is blank  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an unknown event type is shown as sent; a missing account or actor reads "None"
+  KILLED    own            TR-T97-29 the actor shows the account  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ every field, in the server's order: when, the event as sent, the outcome in words, account, actor
+  KILLED    own            TR-T97-30 a Name row for every event  (2 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ every field, in the server's order: when, the event as sent, the outcome in words, account, actor
+            └ a Name row only for a non-empty string details.name
+  KILLED    own            TR-T97-31 an event with a foreign outcome is skipped, not refused  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an outcome outside the two: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-32 an event missing a field is skipped, not refused  (3 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an id that is a string: the could-not-load line, no list, no loading line, no server text
+            └ no occurredAt: the could-not-load line, no list, no loading line, no server text
+            └ an eventType that is a number: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-33 any number counts  (2 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ number negative: the could-not-load line, no list, no loading line, no server text
+            └ totalPages not a whole number: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-34 a null event is skipped, not refused  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ an event that is null: the could-not-load line, no list, no loading line, no server text
+  KILLED    own            TR-T97-35 an empty name gets a row  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ a Name row only for a non-empty string details.name
+  KILLED    own            TR-T97-36 no loading line  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ while the first read is out: the loading line, no list; then the list
+  KILLED    own            TR-T97-37 an empty page renders an empty list  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ no events at all: "No events.", no list, no page line, no buttons
+  KILLED    own            TR-T97-38 the empty line's key is misspelled (a key name reaches the screen)  (16 failed of 3268, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx']
+            └ no events at all: "No events.", no list, no page line, no buttons
+            └ an empty page past the end reads "No events." too, with Newer offered by its flag
+            └ no key name leaks: loaded, loading, empty, failed, refused, filtered
+  KILLED    own            TR-T97-39 read twice on arrival  (18 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ ["ADMIN"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ ["ADMIN","COMPLIANCE"]: one GET /admin/audit on arrival, with no query; the list and its page line, announced but not focused
+            └ COMPLIANCE keeps its own form and gets no lookup: the audit read is the only one on arrival
+            └ the first of three pages: "Page 1 of 3", Older only; Older asks for page 1 and focuses the new page line
+            └ the last page: Newer only; Newer asks for the page before it
+            └ a valid ID, padded: trimmed, sent as accountUuid from page 0, stated, and the page line focused
+            └ paging keeps the filter
+            └ "not-a-uuid" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-44665544000" is refused: the refusal line, the field marked, nothing sent
+            └ "550e8400-e29b-41d4-a716-446655440000x" is refused: the refusal line, the field marked, nothing sent
+            └ "/admin" is refused: the refusal line, the field marked, nothing sent
+            └ blank clears an applied filter and the refusal; the next read has no accountUuid
+            └ the Enter key in the field applies it too
+            └ no read ever sends size or sort: arrival, paging, filter
+            └ while the first read is out: the loading line, no list; then the list
+            └ a failed page after a good one: the line replaces the page, focused, the old list gone
+            └ while another page is read, the current one stays, with no loading line
+  KILLED    own            TR-T97-40 a failed read keeps the old page  (15 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ 403: the could-not-load line, no list, no loading line, no server text
+            └ 500: the could-not-load line, no list, no loading line, no server text
+            └ a 202 carrying a valid page: the could-not-load line, no list, no loading line, no server text
+            └ an array, not a page: the could-not-load line, no list, no loading line, no server text
+            └ no content: the could-not-load line, no list, no loading line, no server text
+            └ first not a boolean: the could-not-load line, no list, no loading line, no server text
+            └ last missing: the could-not-load line, no list, no loading line, no server text
+            └ number negative: the could-not-load line, no list, no loading line, no server text
+            └ totalPages not a whole number: the could-not-load line, no list, no loading line, no server text
+            └ an event that is null: the could-not-load line, no list, no loading line, no server text
+            └ an id that is a string: the could-not-load line, no list, no loading line, no server text
+            └ no occurredAt: the could-not-load line, no list, no loading line, no server text
+            └ an eventType that is a number: the could-not-load line, no list, no loading line, no server text
+            └ an outcome outside the two: the could-not-load line, no list, no loading line, no server text
+            └ a failed page after a good one: the line replaces the page, focused, the old list gone
+  KILLED    own            TR-T97-41 every read blanks the page to loading  (1 failed of 3268, exit 1)
+            └ in: ['src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx']
+            └ while another page is read, the current one stays, with no loading line
+  SURVIVED  -              TR-T97-42 a transport failure lands even when stale  (0 failed of 3268, exit 0)
+
+regressions: 39/41 killed
+canaries:    ['TR-T97-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T97-9', 'TR-T97-42']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T97-1 expected own           got KILLED/own       as expected
+  TR-T97-10 expected own           got KILLED/own       as expected
+  TR-T97-11 expected own           got KILLED/own       as expected
+  TR-T97-12 expected own           got KILLED/own       as expected
+  TR-T97-13 expected own           got KILLED/own       as expected
+  TR-T97-14 expected own           got KILLED/own       as expected
+  TR-T97-15 expected own           got KILLED/own       as expected
+  TR-T97-16 expected own           got KILLED/own       as expected
+  TR-T97-17 expected own           got KILLED/own       as expected
+  TR-T97-18 expected own           got KILLED/own       as expected
+  TR-T97-19 expected own           got KILLED/own       as expected
+  TR-T97-2 expected own           got KILLED/own       as expected
+  TR-T97-20 expected own           got KILLED/own       as expected
+  TR-T97-21 expected own           got KILLED/own       as expected
+  TR-T97-22 expected own           got KILLED/own       as expected
+  TR-T97-23 expected own           got KILLED/own       as expected
+  TR-T97-24 expected own           got KILLED/own       as expected
+  TR-T97-25 expected own           got KILLED/own       as expected
+  TR-T97-26 expected own           got KILLED/own       as expected
+  TR-T97-27 expected own           got KILLED/own       as expected
+  TR-T97-28 expected own           got KILLED/own       as expected
+  TR-T97-29 expected own           got KILLED/own       as expected
+  TR-T97-3 expected own           got KILLED/own       as expected
+  TR-T97-30 expected own           got KILLED/own       as expected
+  TR-T97-31 expected own           got KILLED/own       as expected
+  TR-T97-32 expected own           got KILLED/own       as expected
+  TR-T97-33 expected own           got KILLED/own       as expected
+  TR-T97-34 expected own           got KILLED/own       as expected
+  TR-T97-35 expected own           got KILLED/own       as expected
+  TR-T97-36 expected own           got KILLED/own       as expected
+  TR-T97-37 expected own           got KILLED/own       as expected
+  TR-T97-38 expected own           got KILLED/own       as expected
+  TR-T97-39 expected own           got KILLED/own       as expected
+  TR-T97-4 expected own           got KILLED/own       as expected
+  TR-T97-40 expected own           got KILLED/own       as expected
+  TR-T97-41 expected own           got KILLED/own       as expected
+  TR-T97-42 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T97-5 expected own           got KILLED/own       as expected
+  TR-T97-6 expected own           got KILLED/own       as expected
+  TR-T97-7 expected own           got KILLED/own       as expected
+  TR-T97-8 expected own           got KILLED/own       as expected
+  TR-T97-9 expected survivor      got SURVIVED         as expected
+
+disagreements: ['TR-T97-42']
