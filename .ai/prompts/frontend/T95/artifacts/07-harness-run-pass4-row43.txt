@@ -1,0 +1,19 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3189, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T95-43 the none line's key is misspelled (a key name reaches the screen)  (14 failed of 3189, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_getEffectiveRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx']
+            └ no roles: its own line, no box, Create template refused
+            └ no key name leaks: loaded, loading, failed, empty, the step, and an outcome
+
+regressions: 1/1 killed
+canaries:    ['TR-T95-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T95-43 expected own           got KILLED/own       as expected
+
+disagreements: none

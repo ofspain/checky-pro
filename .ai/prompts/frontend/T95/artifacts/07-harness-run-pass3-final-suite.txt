@@ -1,0 +1,246 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3189, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T95-1 CANARY: the template catalogue is never rendered  (61 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the section, its two fields, one unchecked box per listed role in the list's order; nothing sent
+            └ a role name with spaces around it is offered, marked in words, and sent as it is
+            └ a role name holding markup is a label of text, not markup
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ a description is sent trimmed
+            └ what is sent is what the step showed, whatever is edited while it is open
+            └ Cancel: nothing sent, the step gone, focus on Create template, everything kept
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 400: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 500: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ transport failure: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+            └ a role being created does not block it, and its outcome lands in its own region only
+            └ a name that is empty: the name line, only the name field marked, no step, nothing sent
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+            └ 64 characters, and a name trimmed to a sendable one, are not refused
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes
+            └ no role checked: the roles line, no field marked, no step, nothing sent
+            └ a box checked and unchecked again counts as none
+            └ a refused attempt takes the last outcome away (Phase 7, row 35)
+            └ all three at once: all three lines; a corrected attempt clears them
+            └ while the roles load: the waiting line, no box, Create template refused; then the boxes replace the line
+            └ the roles could not be read: the waiting line, no box
+            └ no roles: its own line, no box, Create template refused
+            └ a role created meanwhile joins the boxes unchecked; what was checked stays checked
+            └ no key name leaks: loaded, loading, failed, empty, the step, and an outcome
+  KILLED    own            TR-T95-2 a failed role list reads as an empty one  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ while the roles load: the waiting line, no box, Create template refused; then the boxes replace the line
+            └ the roles could not be read: the waiting line, no box
+  KILLED    own            TR-T95-3 the chosen roles are sent in the order they were checked  (4 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ what is sent is what the step showed, whatever is edited while it is open
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  SURVIVED  -              TR-T95-4 PREDICTED SURVIVOR: the sort is dropped (EQUIVALENT: filtered from a list already in code-unit order)  (0 failed of 3189, exit 0)
+  KILLED    own            TR-T95-5 a checked role the list no longer holds is still sent  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-6 only an empty name is refused  (7 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+  KILLED    own            TR-T95-7 the name is not trimmed  (3 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+  KILLED    own            TR-T95-8 the description limit is one too high  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes
+            └ all three at once: all three lines; a corrected attempt clears them
+  KILLED    own            TR-T95-9 the description is not trimmed  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ a description is sent trimmed
+  KILLED    own            TR-T95-10 no role checked is not refused  (5 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ no role checked: the roles line, no field marked, no step, nothing sent
+            └ a box checked and unchecked again counts as none
+            └ all three at once: all three lines; a corrected attempt clears them
+            └ while the roles load: the waiting line, no box, Create template refused; then the boxes replace the line
+            └ no roles: its own line, no box, Create template refused
+  KILLED    own            TR-T95-11 no role checked is refused silently  (5 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ no role checked: the roles line, no field marked, no step, nothing sent
+            └ a box checked and unchecked again counts as none
+            └ all three at once: all three lines; a corrected attempt clears them
+            └ while the roles load: the waiting line, no box, Create template refused; then the boxes replace the line
+            └ no roles: its own line, no box, Create template refused
+  KILLED    own            TR-T95-12 a 201 leaves the boxes checked  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+  KILLED    own            TR-T95-13 a 201 leaves the name  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+  KILLED    own            TR-T95-14 a 404 reads as failed  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-15 a 404 reads the roles no more  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-16 every outcome reads the roles again  (7 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 400: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 500: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ transport failure: its own line, announced and focused; everything kept; no server text; no role re-read
+  KILLED    own            TR-T95-17 a 409 reads as failed  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ a refused attempt takes the last outcome away (Phase 7, row 35)
+  KILLED    own            TR-T95-18 a 403 reads as failed  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+  SURVIVED  -              TR-T95-19 PREDICTED SURVIVOR: a 401 reads as failed (EQUIVALENT: the session boundary has already replaced the screen)  (0 failed of 3189, exit 0)
+  KILLED    own            TR-T95-20 a 202 reads as created  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+  KILLED    own            TR-T95-21 no guard while one is out: Create template opens a step  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+  KILLED    own            TR-T95-22 Create template is never busy  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+  KILLED    own            TR-T95-23 no submitting line  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+  KILLED    own            TR-T95-24 Cancel leaves focus nowhere  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ Cancel: nothing sent, the step gone, focus on Create template, everything kept
+  KILLED    own            TR-T95-25 the step does not take focus  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+  KILLED    own            TR-T95-26 the outcome does not take focus  (12 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ what is sent is what the step showed, whatever is edited while it is open
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 400: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 500: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ transport failure: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+            └ a role being created does not block it, and its outcome lands in its own region only
+            └ a refused attempt takes the last outcome away (Phase 7, row 35)
+  KILLED    own            TR-T95-27 a blank description is sent as empty  (3 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a role name with spaces around it is offered, marked in words, and sent as it is
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ what is sent is what the step showed, whatever is edited while it is open
+  KILLED    own            TR-T95-28 a padded role's box is not marked  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a role name with spaces around it is offered, marked in words, and sent as it is
+  KILLED    own            TR-T95-29 a padded role in the step is not marked  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a role name with spaces around it is offered, marked in words, and sent as it is
+  KILLED    own            TR-T95-30 no waiting line  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ while the roles load: the waiting line, no box, Create template refused; then the boxes replace the line
+            └ the roles could not be read: the waiting line, no box
+  KILLED    own            TR-T95-31 no none line  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ no roles: its own line, no box, Create template refused
+  KILLED    own            TR-T95-32 unchecking does not uncheck  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a box checked and unchecked again counts as none
+  KILLED    own            TR-T95-33 every outcome clears the boxes  (7 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 400: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 500: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ transport failure: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-34 the 404 line says the role no longer exists  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-35 an earlier outcome stays when a new attempt is refused  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ a refused attempt takes the last outcome away (Phase 7, row 35)
+  KILLED    own            TR-T95-36 the step lists the roles as checked, not as sent  (2 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+  KILLED    own            TR-T95-37 the snapshot takes the name as it is now  (1 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ what is sent is what the step showed, whatever is edited while it is open
+
+regressions: 34/36 killed
+canaries:    ['TR-T95-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T95-4', 'TR-T95-19']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T95-1 expected own           got KILLED/own       as expected
+  TR-T95-10 expected own           got KILLED/own       as expected
+  TR-T95-11 expected own           got KILLED/own       as expected
+  TR-T95-12 expected own           got KILLED/own       as expected
+  TR-T95-13 expected own           got KILLED/own       as expected
+  TR-T95-14 expected own           got KILLED/own       as expected
+  TR-T95-15 expected own           got KILLED/own       as expected
+  TR-T95-16 expected own           got KILLED/own       as expected
+  TR-T95-17 expected own           got KILLED/own       as expected
+  TR-T95-18 expected own           got KILLED/own       as expected
+  TR-T95-19 expected survivor      got SURVIVED         as expected
+  TR-T95-2 expected own           got KILLED/own       as expected
+  TR-T95-20 expected own           got KILLED/own       as expected
+  TR-T95-21 expected own           got KILLED/own       as expected
+  TR-T95-22 expected own           got KILLED/own       as expected
+  TR-T95-23 expected own           got KILLED/own       as expected
+  TR-T95-24 expected own           got KILLED/own       as expected
+  TR-T95-25 expected own           got KILLED/own       as expected
+  TR-T95-26 expected own           got KILLED/own       as expected
+  TR-T95-27 expected own           got KILLED/own       as expected
+  TR-T95-28 expected own           got KILLED/own       as expected
+  TR-T95-29 expected own           got KILLED/own       as expected
+  TR-T95-3 expected own           got KILLED/own       as expected
+  TR-T95-30 expected own           got KILLED/own       as expected
+  TR-T95-31 expected own           got KILLED/own       as expected
+  TR-T95-32 expected own           got KILLED/own       as expected
+  TR-T95-33 expected own           got KILLED/own       as expected
+  TR-T95-34 expected own           got KILLED/own       as expected
+  TR-T95-35 expected own           got KILLED/own       as expected
+  TR-T95-36 expected own           got KILLED/own       as expected
+  TR-T95-37 expected own           got KILLED/own       as expected
+  TR-T95-4 expected survivor      got SURVIVED         as expected
+  TR-T95-5 expected own           got KILLED/own       as expected
+  TR-T95-6 expected own           got KILLED/own       as expected
+  TR-T95-7 expected own           got KILLED/own       as expected
+  TR-T95-8 expected own           got KILLED/own       as expected
+  TR-T95-9 expected own           got KILLED/own       as expected
+
+disagreements: none

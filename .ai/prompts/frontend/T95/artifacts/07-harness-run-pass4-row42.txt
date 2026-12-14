@@ -1,0 +1,50 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3189, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T95-42 the boxes arrive checked  (33 failed of 3189, exit 1)
+            └ in: ['src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx']
+            └ ADMIN: the section, its two fields, one unchecked box per listed role in the list's order; nothing sent
+            └ a role name with spaces around it is offered, marked in words, and sent as it is
+            └ names the template, lists the checked roles in code-unit order, says it cannot be undone; focus on Cancel; nothing sent
+            └ Confirm sends one POST: the trimmed name and the checked roles in code-unit order, no description when blank
+            └ a description is sent trimmed
+            └ what is sent is what the step showed, whatever is edited while it is open
+            └ Cancel: nothing sent, the step gone, focus on Create template, everything kept
+            └ the created line, announced and focused in its own region; name, description and checks cleared; no role re-read
+            └ 409: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 403: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 400: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 500: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 202: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ transport failure: its own line, announced and focused; everything kept; no server text; no role re-read
+            └ 404: the not-found line, and the roles are read again; checks on roles still listed are kept
+            └ 401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left
+            └ while it is out: Create template is busy, the submitting line shows, and nothing opens or is sent again
+            └ a role being created does not block it, and its outcome lands in its own region only
+            └ a name that is empty: the name line, only the name field marked, no step, nothing sent
+            └ a name that is blank: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a slash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a backslash: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a percent: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a semicolon: the name line, only the name field marked, no step, nothing sent
+            └ a name that is a dot: the name line, only the name field marked, no step, nothing sent
+            └ a name that is two dots: the name line, only the name field marked, no step, nothing sent
+            └ a name that is 65 characters: the name line, only the name field marked, no step, nothing sent
+            └ 64 characters, and a name trimmed to a sendable one, are not refused
+            └ a description over 255 UTF-16 units: the description line, only it marked; 255 passes
+            └ a refused attempt takes the last outcome away (Phase 7, row 35)
+            └ all three at once: all three lines; a corrected attempt clears them
+            └ a role created meanwhile joins the boxes unchecked; what was checked stays checked
+            └ no key name leaks: loaded, loading, failed, empty, the step, and an outcome
+
+regressions: 1/1 killed
+canaries:    ['TR-T95-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T95-42 expected own           got KILLED/own       as expected
+
+disagreements: none
