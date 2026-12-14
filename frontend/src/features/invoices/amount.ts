@@ -8,8 +8,8 @@
  * is empty: `"1500000"`/6 is `1.5`, `"1000000"`/6 is `1`, `"1"`/6 is `0.000001`, `"42"`/0 is `42`.
  */
 export function scaleBaseUnits(amount: string, decimals: number): string {
+  // Padding to at least one whole digit covers every case: no digits left is `0`, and 0 decimals splits nothing off.
   const digits = amount.replace(/^0+/, '');
-  if (decimals === 0) return digits === '' ? '0' : digits;
   const padded = digits.padStart(decimals + 1, '0');
   const whole = padded.slice(0, padded.length - decimals);
   const fraction = padded.slice(padded.length - decimals).replace(/0+$/, '');
