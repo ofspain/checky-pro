@@ -25,7 +25,14 @@ type Outcome = {
 /** T88 D3. The shown account's effective roles: on their way, read, or not readable. */
 type RolesState = { kind: 'loading' } | { kind: 'loaded'; names: string[] } | { kind: 'failed' };
 
-type ActionName = 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole' | 'removeRole';
+type ActionName =
+  | 'activate' | 'reinstate' | 'unlock' | 'suspend' | 'delete' | 'assignRole' | 'removeRole' | 'assignRoleTemplate';
+
+/** T89-T91. The actions on the account's ROLES: a 204, the shown account kept, the Roles row re-read. */
+type RoleAction = 'assignRole' | 'removeRole' | 'assignRoleTemplate';
+function isRoleAction(name: ActionName): name is RoleAction {
+  return name === 'assignRole' || name === 'removeRole' || name === 'assignRoleTemplate';
+}
 
 /**
  * T89 D3. Names the server cannot take in a path, refused before sending (measured 2026-12-13): `/` and `\\` answer
@@ -61,6 +68,8 @@ const OFFERED: Record<ActionName, (account: AccountResponse) => boolean> = {
   assignRole: (shown) => shown.status !== 'DELETED',
   // T90 D1. Beside Assign, on the same field, so offered wherever it is.
   removeRole: (shown) => shown.status !== 'DELETED',
+  // T91 D1 (OQ-T89-3 widened). The server grants a template to a DELETED account too (measured); not offered here.
+  assignRoleTemplate: (shown) => shown.status !== 'DELETED',
 };
 
 /** T84 D4. Each action's words. Delete's are exactly T83's ten keys. */
@@ -120,6 +129,14 @@ const KEYS = {
     notFound: 'admin.removeRoleNotFoundMessage', forbidden: 'admin.removeRoleForbiddenMessage',
     conflict: 'admin.removeRoleFailedMessage', failed: 'admin.removeRoleFailedMessage',
   },
+  // T91 D4. Idempotent 204 (measured); the 409 is ATOMIC (measured: none of the template's roles granted).
+  assignRoleTemplate: {
+    action: 'admin.assignTemplateAction', confirmMessage: 'admin.assignTemplateConfirmMessage',
+    cancel: 'admin.assignTemplateCancelAction', confirm: 'admin.assignTemplateConfirmAction',
+    submitting: 'admin.assignTemplateSubmitting', succeeded: 'admin.assignTemplateSucceededMessage',
+    notFound: 'admin.assignTemplateNotFoundMessage', forbidden: 'admin.assignTemplateForbiddenMessage',
+    conflict: 'admin.assignTemplateConflictMessage', failed: 'admin.assignTemplateFailedMessage',
+  },
 } as const satisfies Record<ActionName, Record<string, string>>;
 
 const MESSAGE_ID: Record<ActionName, string> = {
@@ -128,6 +145,7 @@ const MESSAGE_ID: Record<ActionName, string> = {
   delete: 'admin-delete-message',
   assignRole: 'admin-assign-role-message',
   removeRole: 'admin-remove-role-message',
+  assignRoleTemplate: 'admin-assign-template-message',
 };
 
 
@@ -171,6 +189,9 @@ export function AccountLookup() {
   const [roleName, setRoleName] = useState('');
   const [pendingRoleName, setPendingRoleName] = useState('');
   const [roleNameRefused, setRoleNameRefused] = useState(false);
+  // T91 D1-D3. The template field: a different namespace, so its own field, flag and line.
+  const [templateName, setTemplateName] = useState('');
+  const [templateNameRefused, setTemplateNameRefused] = useState(false);
 
   // T79 D3. Focus to CANCEL when a step opens, never to Confirm: Enter twice must not act on an account.
   useEffect(() => {
@@ -199,6 +220,8 @@ export function AccountLookup() {
     // T89 D7. A name typed for one account must not wait beside the next.
     setRoleName('');
     setRoleNameRefused(false);
+    setTemplateName('');
+    setTemplateNameRefused(false);
     // T83 D4. A lookup supersedes any step or outcome; an action still in flight will find its generation gone.
     setConfirmingAction(null);
     setActionOutcome(null);
@@ -265,17 +288,22 @@ export function AccountLookup() {
       });
   }
 
-  /** T89 D2, D3; T90 D2. Snapshot the trimmed name and open Assign's or Remove's step, or refuse it and send nothing. */
-  function openRoleStep(action: 'assignRole' | 'removeRole'): void {
+  /**
+   * T89 D2, D3; T90 D2; T91 D2. Snapshot the trimmed name from the action's OWN field and open its step, or refuse it
+   * and send nothing. Template names share the role names' unsendable set exactly (measured, T91 04 §0).
+   */
+  function openRoleStep(action: RoleAction): void {
     if (actionInFlight.current !== null) return;
     setActionOutcome(null);
-    const name = roleName.trim();
+    const forTemplate = action === 'assignRoleTemplate';
+    const setRefused = forTemplate ? setTemplateNameRefused : setRoleNameRefused;
+    const name = (forTemplate ? templateName : roleName).trim();
     if (!isSendableRoleName(name)) {
       setConfirmingAction(null);
-      setRoleNameRefused(true);
+      setRefused(true);
       return;
     }
-    setRoleNameRefused(false);
+    setRefused(false);
     setPendingRoleName(name);
     setConfirmingAction(action);
   }
@@ -311,7 +339,7 @@ export function AccountLookup() {
       if (generation.current !== issued) return;
       setBusyAction(null);
       if (kind === null) return;
-      if (name === 'assignRole' || name === 'removeRole') {
+      if (isRoleAction(name)) {
         // T89 D6. Roles are not the account's status, so the shown account stays. The row is re-read wherever the
         // role may now be held: after a 204, and after an answer that cannot say.
         if (kind === 'succeeded' || kind === 'failed') loadRoles(target);
@@ -323,7 +351,7 @@ export function AccountLookup() {
       setActionOutcome({ action: name, kind, accountUuid: target, roleName: role });
     };
     const settle = (status: number, body: unknown) => {
-      if (status === (name === 'assignRole' || name === 'removeRole' ? 204 : 200)) finish('succeeded', sameAccount(body, target));
+      if (status === (isRoleAction(name) ? 204 : 200)) finish('succeeded', sameAccount(body, target));
       else if (status === 401) finish(null);
       else if (status === 404) finish('notFound');
       else if (status === 403) finish('forbidden');
@@ -353,6 +381,11 @@ export function AccountLookup() {
       void client.POST('/admin/accounts/{accountUuid}/roles/{roleName}', {
         params: { path: { accountUuid: target, roleName: role } }, parseAs: 'stream',
       }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
+    } else if (name === 'assignRoleTemplate') {
+      // T91 D5. As Assign role's, on the template path.
+      void client.POST('/admin/accounts/{accountUuid}/role-templates/{templateName}', {
+        params: { path: { accountUuid: target, templateName: role } }, parseAs: 'stream',
+      }).then(({ response }) => settle(response.status, undefined), () => finish('failed'));
     } else if (name === 'removeRole') {
       // T90 D3. As Assign's: a 204, streamed, the body never touched.
       void client.DELETE('/admin/accounts/{accountUuid}/roles/{roleName}', {
@@ -366,7 +399,9 @@ export function AccountLookup() {
   }
 
   const actionLine = (outcome: ActionOutcome): string =>
-    t(KEYS[outcome.action][outcome.kind], { accountUuid: outcome.accountUuid, roleName: outcome.roleName });
+    t(KEYS[outcome.action][outcome.kind], {
+      accountUuid: outcome.accountUuid, roleName: outcome.roleName, templateName: outcome.roleName,
+    });
 
   return (
     <>
@@ -391,6 +426,7 @@ export function AccountLookup() {
         {outcome?.kind === 'forbidden' ? <Text>{t('admin.accountForbiddenMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {outcome?.kind === 'failed' ? <Text>{t('admin.accountLookupFailedMessage', { accountUuid: outcome.accountUuid })}</Text> : null}
         {roleNameRefused ? <Text>{t('admin.assignRoleNameRefused')}</Text> : null}
+        {templateNameRefused ? <Text>{t('admin.assignTemplateNameRefused')}</Text> : null}
         {busyAction ? <Text>{t(KEYS[busyAction].submitting)}</Text> : null}
         {/* T83 D6. In the region that exists from first render, so it is announced; in a holder, so focus has somewhere
             to go when the button that held it disappears. */}
@@ -477,10 +513,34 @@ export function AccountLookup() {
               ) : null}
             </>
           ) : null}
+          {/* T91 D1. Templates are a different namespace from roles, so their own field; Enter here is Assign template. */}
+          {OFFERED.assignRoleTemplate(account) ? (
+            <>
+              <Form onSubmit={() => openRoleStep('assignRoleTemplate')}>
+                <TextField
+                  label={t('admin.assignTemplateLabel')}
+                  value={templateName}
+                  onChange={setTemplateName}
+                  aria-invalid={templateNameRefused}
+                />
+              </Form>
+              <ActionButton
+                ref={(button) => {
+                  actionButtons.current.assignRoleTemplate = button;
+                }}
+                aria-busy={busyAction !== null}
+                onClick={() => openRoleStep('assignRoleTemplate')}
+              >
+                {t(KEYS.assignRoleTemplate.action)}
+              </ActionButton>
+            </>
+          ) : null}
           {confirmingAction !== null && OFFERED[confirmingAction](account) ? (
             <>
               <Text id={MESSAGE_ID[confirmingAction]}>
-                {t(KEYS[confirmingAction].confirmMessage, { accountUuid: account.accountUuid, roleName: pendingRoleName })}
+                {t(KEYS[confirmingAction].confirmMessage, {
+                  accountUuid: account.accountUuid, roleName: pendingRoleName, templateName: pendingRoleName,
+                })}
               </Text>
               <ActionButton
                 ref={cancelActionRef}

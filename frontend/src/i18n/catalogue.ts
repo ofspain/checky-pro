@@ -599,6 +599,19 @@ export const en = {
     removeRoleNotFoundMessage: 'There is no role named {{roleName}}.',
     removeRoleForbiddenMessage: 'You do not have access to remove roles from account {{accountUuid}}.',
     removeRoleFailedMessage: 'Account {{accountUuid}} may still hold the role {{roleName}} directly.',
+    // T91 (frozen D3, D4). Assigning a role template. The 204 is idempotent; the 409 is atomic (both measured).
+    assignTemplateLabel: 'Template name',
+    assignTemplateAction: 'Assign template',
+    assignTemplateConfirmMessage: 'Account {{accountUuid}} will hold the roles of template {{templateName}}.',
+    assignTemplateCancelAction: 'Cancel',
+    assignTemplateConfirmAction: 'Assign',
+    assignTemplateSubmitting: 'Assigning the template…',
+    assignTemplateSucceededMessage: 'Account {{accountUuid}} holds the roles of template {{templateName}}.',
+    assignTemplateNotFoundMessage: 'There is no template named {{templateName}}.',
+    assignTemplateForbiddenMessage: 'You do not have access to assign templates to account {{accountUuid}}.',
+    assignTemplateConflictMessage: 'A role in template {{templateName}} needs an authenticator app set up on account {{accountUuid}} first. Nothing was assigned.',
+    assignTemplateFailedMessage: 'Account {{accountUuid}} may not hold the roles of template {{templateName}}.',
+    assignTemplateNameRefused: 'Enter a template name the server can take.',
     // T86 (frozen D6). Reinstate, shared by both surfaces except the 409: ADMIN's names the state it saw
     // (`reinstateAlreadyLiftedMessage`: its key NAME carries no state word, T29's key scan), COMPLIANCE's names none (`reinstateConflictMessage`). The success line
     // says nothing of what the account became (ACTIVE, or PENDING_VERIFICATION if never verified).

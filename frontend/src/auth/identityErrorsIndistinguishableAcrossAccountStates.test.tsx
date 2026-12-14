@@ -472,7 +472,8 @@ const PERMITTED_ROLE_GATES: ReadonlyArray<{ file: string; hit: string; count: nu
   // TASK 89 (frozen D1, OQ-T89-3): a third - Assign role is not offered on a DELETED account, though the server
   // accepts it (measured). Availability, never a sign-in outcome.
   // TASK 90 (frozen D1): a fourth - Remove role sits beside Assign, on the same field, and is offered where it is.
-  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 4 },
+  // TASK 91 (frozen D1): a fifth - Assign template, on its own field, not offered on a DELETED account either.
+  { file: 'features/admin/AccountLookup.tsx', hit: "!== 'deleted'", count: 5 },
   { file: 'features/admin/AccountLookup.tsx', hit: "!== 'suspended'", count: 1 },
   // TASK 86 (frozen D1): Reinstate is offered only on a shown SUSPENDED account (`Account.reinstate()`).
   { file: 'features/admin/AccountLookup.tsx', hit: "=== 'suspended'", count: 1 },
