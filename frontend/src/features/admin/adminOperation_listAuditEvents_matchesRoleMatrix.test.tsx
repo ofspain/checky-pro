@@ -490,6 +490,17 @@ describe('adminOperation_listAuditEvents_matchesRoleMatrix', () => {
       expect(entries(container)!.map((entry) => entry[en.admin.auditEventLabel])).toEqual(['NEWER']);
     });
 
+    it('an older read that FAILS after a newer one landed is ignored too (Phase 7, row 42)', async () => {
+      const first = held();
+      const container = await as(['ADMIN'], [() => first.promise, async () => auditPage([event(7, { eventType: 'NEWER' })])]);
+      await typeInto(filterField(container), ACCOUNT);
+      await press(showButton(container), 'Show events');
+      await act(async () => first.control.fail());
+      for (let i = 0; i < 10; i += 1) await settle();
+      expect(entries(container)!.map((entry) => entry[en.admin.auditEventLabel])).toEqual(['NEWER']);
+      expect(container.textContent).not.toContain(en.admin.auditFailed);
+    });
+
     it('while another page is read, the current one stays, with no loading line', async () => {
       const second = held();
       const container = await as(['ADMIN'], [async () => auditPage([event(1, { eventType: 'FIRST' })], { totalPages: 2 }), () => second.promise]);
