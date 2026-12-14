@@ -339,6 +339,8 @@ describe('adminOperation_createRoleTemplate_matchesRoleMatrix', () => {
       await check(container, 'COMPLIANCE');
       await press(confirmButton(container), 'Create');
       expect(await templateBodies()).toEqual([{ name: 'SUPPORT', roleNames: ['ADMIN', 'USER'] }]);
+      // Phase 7 (row 37): the outcome names the template that was SENT, not the field as it now reads.
+      expectTemplateLine(container, line(en.admin.createTemplateSucceededMessage, 'SUPPORT'));
     });
 
     it('Cancel: nothing sent, the step gone, focus on Create template, everything kept', async () => {
@@ -394,6 +396,14 @@ describe('adminOperation_createRoleTemplate_matchesRoleMatrix', () => {
       expect(boxLabels(container)).toEqual(['ADMIN', 'USER']);
       expect(checkedLabels(container)).toEqual(['USER']);
       expect(container.textContent).not.toContain('SERVER');
+      // Phase 7 (row 5): COMPLIANCE was checked and is no longer listed; the next attempt sends only what is offered.
+      await press(createButton(container), 'Create template');
+      expect(stepRoles(container)).toEqual(['USER']);
+      await press(confirmButton(container), 'Create');
+      expect(await templateBodies()).toEqual([
+        { name: 'SUPPORT', description: 'Front desk', roleNames: ['COMPLIANCE', 'USER'] },
+        { name: 'SUPPORT', description: 'Front desk', roleNames: ['USER'] },
+      ]);
     });
 
     it('401: the session boundary takes the screen - sign-in, the session-ended line, no catalogue left', async () => {
@@ -499,6 +509,15 @@ describe('adminOperation_createRoleTemplate_matchesRoleMatrix', () => {
       await press(createButton(container), 'Create template');
       expect(templateRegion(container).textContent).toContain(en.admin.createTemplateRolesRefused);
       expect(stepRoles(container)).toBeNull();
+    });
+
+    it('a refused attempt takes the last outcome away (Phase 7, row 35)', async () => {
+      const container = await createWith(async () => problem(409));
+      expectTemplateLine(container, line(en.admin.createTemplateConflictMessage, 'SUPPORT'));
+      await typeInto(nameField(container), '');
+      await press(createButton(container), 'Create template');
+      expect(templateRegion(container).textContent).toContain(en.admin.createTemplateNameRefused);
+      expect(templateRegion(container).textContent).not.toContain(line(en.admin.createTemplateConflictMessage, 'SUPPORT'));
     });
 
     it('all three at once: all three lines; a corrected attempt clears them', async () => {
