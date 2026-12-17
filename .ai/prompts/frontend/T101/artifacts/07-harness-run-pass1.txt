@@ -1,0 +1,110 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3476, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T101-1 CANARY: the difference is shown in raw base units  (17 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+            └ an underpaid pair shows Short by and not Over by; an overpaid pair, Over by and not Short by
+  KILLED    own            TR-T101-2 the excess is subtracted the wrong way round  (10 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 3 paid 10 at 0 decimals: Paid 10, Over by 7
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 1 paid 9007199254740994 at 0 decimals: Paid 9007199254740994, Over by 9007199254740993
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+            └ one overpaid payment less than the invoice: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+            └ an underpaid pair shows Short by and not Over by; an overpaid pair, Over by and not Short by
+  KILLED    own            TR-T101-3 the excess is labelled Short by  (9 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 3 paid 10 at 0 decimals: Paid 10, Over by 7
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 1 paid 9007199254740994 at 0 decimals: Paid 9007199254740994, Over by 9007199254740993
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+            └ an underpaid pair shows Short by and not Over by; an overpaid pair, Over by and not Short by
+  KILLED    own            TR-T101-4 the payment's mark need not equal the invoice's state  (2 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one payment marked UNDERPAID: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+  KILLED    own            TR-T101-5 the directions are swapped  (24 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 3 paid 10 at 0 decimals: Paid 10, Over by 7
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 1 paid 9007199254740994 at 0 decimals: Paid 9007199254740994, Over by 9007199254740993
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+            └ one overpaid payment less than the invoice: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+            └ an underpaid pair shows Short by and not Over by; an overpaid pair, Over by and not Short by
+  KILLED    own            TR-T101-6 an equal overpaid payment shows a zero excess  (2 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one overpaid payment equal to the invoice: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+  KILLED    own            TR-T101-7 a payment in other decimals is compared anyway  (2 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one overpaid payment in other decimals: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+  KILLED    own            TR-T101-8 two payments are read as the first  (4 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ two payments, both overpaid: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+            └ two payments, one overpaid and one matched: the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+  KILLED    own            TR-T101-9 a payment with no amount yet is compared  (3 failed of 3476, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ one overpaid payment with no amount yet (null until finality): the invoice, its state and amount, and no Paid, Over by or Short by line - no guess
+  KILLED    own            TR-T101-10 Paid shows the invoice's amount  (16 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 3 paid 10 at 0 decimals: Paid 10, Over by 7
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 1 paid 9007199254740994 at 0 decimals: Paid 9007199254740994, Over by 9007199254740993
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+  KILLED    own            TR-T101-11 only an UNDERPAID invoice is considered (T100's gate restored)  (9 failed of 3476, exit 1)
+            └ in: ['src/features/invoices/overpaymentDiscrepancyShown.test.tsx']
+            └ the live case: paid 1.5 of 1.0 is over by 0.5, in place of Short by, and nothing in the live region
+            └ invoice 3 paid 10 at 0 decimals: Paid 10, Over by 7
+            └ invoice 1 paid 1000000 at 6 decimals: Paid 1, Over by 0.999999
+            └ invoice 1 paid 9007199254740994 at 0 decimals: Paid 9007199254740994, Over by 9007199254740993
+            └ invoice 9007199254740992 paid 9007199254740993 at 6 decimals: Paid 9007199254.740993, Over by 0.000001
+            └ invoice 1 paid 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 decimals: Paid 115792089237316195423570985008687907853269984665640564039457.584007913129639935, Over by 115792089237316195423570985008687907853269984665640564039457.584007913129639934
+            └ invoice 99999999999999999999999999999 paid 100000000000000000000000000000 at 18 decimals: Paid 100000000000, Over by 0.000000000000000001
+            └ invoice 0001000000 paid 0001500000 at 6 decimals: Paid 1.5, Over by 0.5
+            └ an underpaid pair shows Short by and not Over by; an overpaid pair, Over by and not Short by
+  SURVIVED  -              TR-T101-12 PREDICTED SURVIVOR: no state gate (EQUIVALENT: a payment's mark is UNDERPAID, OVERPAID or null, and must equal the state, so no other state passes)  (0 failed of 3476, exit 0)
+  SURVIVED  -              TR-T101-13 PREDICTED SURVIVOR: the kind is read from the payment's mark (EQUIVALENT: the mark must already equal the state)  (0 failed of 3476, exit 0)
+
+regressions: 10/12 killed
+canaries:    ['TR-T101-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T101-12', 'TR-T101-13']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T101-1 expected own           got KILLED/own       as expected
+  TR-T101-10 expected own           got KILLED/own       as expected
+  TR-T101-11 expected own           got KILLED/own       as expected
+  TR-T101-12 expected survivor      got SURVIVED         as expected
+  TR-T101-13 expected survivor      got SURVIVED         as expected
+  TR-T101-2 expected own           got KILLED/own       as expected
+  TR-T101-3 expected own           got KILLED/own       as expected
+  TR-T101-4 expected own           got KILLED/own       as expected
+  TR-T101-5 expected own           got KILLED/own       as expected
+  TR-T101-6 expected own           got KILLED/own       as expected
+  TR-T101-7 expected own           got KILLED/own       as expected
+  TR-T101-8 expected own           got KILLED/own       as expected
+  TR-T101-9 expected own           got KILLED/own       as expected
+
+disagreements: none
