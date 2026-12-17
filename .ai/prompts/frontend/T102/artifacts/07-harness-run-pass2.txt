@@ -1,0 +1,149 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3496, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T102-1 CANARY: Pay to shown for every state  (5 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ the live EXPIRED invoice shows no Pay to, and its address appears nowhere on the screen
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+            └ the live EXPIRED invoice shows every other field, in order
+  KILLED    own            TR-T102-2 Pay to hidden for OPEN instead of EXPIRED  (7 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ an OPEN invoice a year past its expiresAt still reads Open, and keeps Pay to (R5: a payment may be in flight)
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ the live EXPIRED invoice shows no Pay to, and its address appears nowhere on the screen
+            └ a OPEN invoice keeps Pay to with its address
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+            └ the live EXPIRED invoice shows every other field, in order
+  KILLED    own            TR-T102-3 Pay to kept only while OPEN (the gate broadened to 'not OPEN')  (7 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ a PAID invoice keeps Pay to with its address
+            └ a UNDERPAID invoice keeps Pay to with its address
+            └ a OVERPAID invoice keeps Pay to with its address
+            └ a HELD invoice keeps Pay to with its address
+  KILLED    own            TR-T102-4 Pay to hidden for every state  (11 failed of 3496, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an OPEN invoice a year past its expiresAt still reads Open, and keeps Pay to (R5: a payment may be in flight)
+            └ a OPEN invoice keeps Pay to with its address
+            └ a PAID invoice keeps Pay to with its address
+            └ a UNDERPAID invoice keeps Pay to with its address
+            └ a OVERPAID invoice keeps Pay to with its address
+            └ a HELD invoice keeps Pay to with its address
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+  KILLED    own            TR-T102-5 Pay to also hidden once the clock passes expiresAt  (11 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an OPEN invoice a year past its expiresAt still reads Open, and keeps Pay to (R5: a payment may be in flight)
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+            └ a OPEN invoice keeps Pay to with its address
+            └ a PAID invoice keeps Pay to with its address
+            └ a UNDERPAID invoice keeps Pay to with its address
+            └ a OVERPAID invoice keeps Pay to with its address
+            └ a HELD invoice keeps Pay to with its address
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+  KILLED    own            TR-T102-6 Pay to follows the clock, not the state  (13 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an OPEN invoice a year past its expiresAt still reads Open, and keeps Pay to (R5: a payment may be in flight)
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ the live EXPIRED detail screen is the same under a clock a year before and a year after
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+            └ a OPEN invoice keeps Pay to with its address
+            └ a PAID invoice keeps Pay to with its address
+            └ a UNDERPAID invoice keeps Pay to with its address
+            └ a OVERPAID invoice keeps Pay to with its address
+            └ a HELD invoice keeps Pay to with its address
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+  KILLED    own            TR-T102-7 the detail state reads Expired once the clock passes expiresAt  (51 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an OPEN invoice a year past its expiresAt still reads Open, and keeps Pay to (R5: a payment may be in flight)
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+            └ a OPEN invoice keeps Pay to with its address
+            └ a PAID invoice keeps Pay to with its address
+            └ a UNDERPAID invoice keeps Pay to with its address
+            └ a OVERPAID invoice keeps Pay to with its address
+            └ a HELD invoice keeps Pay to with its address
+  KILLED    own            TR-T102-8 the detail state reads Open while the clock is before expiresAt  (3 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ the live EXPIRED detail screen is the same under a clock a year before and a year after
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+  KILLED    own            TR-T102-9 the list state reads Expired once the clock passes expiresAt  (2 failed of 3496, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+  KILLED    own            TR-T102-10 the list state reads Open while the clock is before expiresAt  (2 failed of 3496, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+  KILLED    own            TR-T102-11 EXPIRED reads Open (the shared state table)  (10 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live EXPIRED invoice on its detail screen reads Expired, and Open appears nowhere
+            └ the live EXPIRED invoice in the list reads Expired, and Open appears nowhere
+            └ in the list beside an OPEN invoice, each reads its own state
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ an EXPIRED invoice a year before its expiresAt reads Expired in the list too
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+  KILLED    own            TR-T102-12 the Pay to label stays on EXPIRED with an empty value  (5 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ the live EXPIRED invoice shows no Pay to, and its address appears nowhere on the screen
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+            └ the live EXPIRED invoice shows every other field, in order
+  KILLED    own            TR-T102-13 the EXPIRED address leaks into the Chain value  (4 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ the live EXPIRED invoice shows no Pay to, and its address appears nowhere on the screen
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+            └ the live EXPIRED invoice shows every other field, in order
+  KILLED    own            TR-T102-14 a failed payments read brings Pay to back  (1 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+  KILLED    own            TR-T102-15 the Expires value is dropped for EXPIRED too  (1 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+  KILLED    own            TR-T102-16 the list reader turns a past-expiry invoice EXPIRED by the clock  (5 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ in the list beside an OPEN invoice, each reads its own state
+            └ an OPEN invoice a year past its expiresAt reads Open in the list too
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+  KILLED    own            TR-T102-17 the list reader turns a not-yet-expired invoice OPEN by the clock  (2 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx']
+            └ an EXPIRED invoice a year before its expiresAt reads Expired in the list too
+            └ neither screen reads the clock: no Date.now, new Date or performance.now outside comments
+  KILLED    own            TR-T102-18 the EXPIRED state word on the detail screen is its key name  (7 failed of 3496, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ the live EXPIRED invoice on its detail screen reads Expired, and Open appears nowhere
+            └ an EXPIRED invoice a year before its expiresAt still reads Expired, with no Pay to
+            └ a failed payments read does not bring Pay to back on an EXPIRED invoice
+            └ the EXPIRED screen is the OPEN screen without Pay to, every other value the same
+            └ no key name leaks on the EXPIRED screen
+
+regressions: 17/17 killed
+canaries:    ['TR-T102-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T102-1 expected own           got KILLED/own       as expected
+  TR-T102-10 expected own           got KILLED/own       as expected
+  TR-T102-11 expected own           got KILLED/own       as expected
+  TR-T102-12 expected own           got KILLED/own       as expected
+  TR-T102-13 expected own           got KILLED/own       as expected
+  TR-T102-14 expected own           got KILLED/own       as expected
+  TR-T102-15 expected own           got KILLED/own       as expected
+  TR-T102-16 expected own           got KILLED/own       as expected
+  TR-T102-17 expected own           got KILLED/own       as expected
+  TR-T102-18 expected own           got KILLED/own       as expected
+  TR-T102-2 expected own           got KILLED/own       as expected
+  TR-T102-3 expected own           got KILLED/own       as expected
+  TR-T102-4 expected own           got KILLED/own       as expected
+  TR-T102-5 expected own           got KILLED/own       as expected
+  TR-T102-6 expected own           got KILLED/own       as expected
+  TR-T102-7 expected own           got KILLED/own       as expected
+  TR-T102-8 expected own           got KILLED/own       as expected
+  TR-T102-9 expected own           got KILLED/own       as expected
+
+disagreements: none
