@@ -59,22 +59,29 @@ function readPayments(data: unknown): Payment[] | null {
   return payments;
 }
 
-/** T100 D3. What was paid and what is short, in base units, or null when the payments do not say so exactly: one
- * payment, marked UNDERPAID, with an amount, in the invoice's decimals, and strictly less than the invoice's. */
-function shortfallOf(invoice: Invoice, payments: Payment[]): { paid: string; short: string } | null {
+type Discrepancy = { kind: 'short' | 'over'; paid: string; difference: string };
+
+/** T100 D3, T101 D1. What was paid and the difference, in base units, or null when the payments do not say so exactly:
+ * an UNDERPAID or OVERPAID invoice; one payment, marked the same way, with an amount, in the invoice's decimals; and a
+ * difference that is positive in the marked direction (short: invoice - payment; over: payment - invoice). */
+function discrepancyOf(invoice: Invoice, payments: Payment[]): Discrepancy | null {
+  if (invoice.state !== 'UNDERPAID' && invoice.state !== 'OVERPAID') return null;
   if (payments.length !== 1) return null;
   const [payment] = payments;
-  if (payment.amountDiscrepancy !== 'UNDERPAID' || payment.amount === null) return null;
+  if (payment.amountDiscrepancy !== invoice.state || payment.amount === null) return null;
   if (payment.tokenDecimals !== invoice.tokenDecimals) return null;
-  const short = baseUnitDifference(invoice.amount, payment.amount);
-  if (short === null || short === '0') return null;
-  return { paid: payment.amount, short };
+  const kind = invoice.state === 'UNDERPAID' ? 'short' : 'over';
+  const difference = kind === 'short'
+    ? baseUnitDifference(invoice.amount, payment.amount)
+    : baseUnitDifference(payment.amount, invoice.amount);
+  if (difference === null || difference === '0') return null;
+  return { kind, paid: payment.amount, difference };
 }
 
 /**
  * T100 - R31: one invoice, at `/app/invoices/:id` (the `invoice.created` email's target, `design.md:146`). An
- * UNDERPAID invoice shows what was paid and exactly how much is short (L7). The invoice read decides the screen; the
- * payments read decides only its own part.
+ * UNDERPAID invoice shows what was paid and exactly how much is short (L7); an OVERPAID one, how much over (T101).
+ * The invoice read decides the screen; the payments read decides only its own part.
  */
 export function InvoiceDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -117,9 +124,7 @@ export function InvoiceDetailScreen() {
   }, []);
 
   const invoice = invoiceRead.kind === 'loaded' ? invoiceRead.invoice : null;
-  const shortfall = invoice && paymentsRead.kind === 'loaded' && invoice.state === 'UNDERPAID'
-    ? shortfallOf(invoice, paymentsRead.payments)
-    : null;
+  const discrepancy = invoice && paymentsRead.kind === 'loaded' ? discrepancyOf(invoice, paymentsRead.payments) : null;
 
   return (
     <Screen>
@@ -139,13 +144,13 @@ export function InvoiceDetailScreen() {
           <FieldListItem label={t('invoices.amountLabel')}>
             {scaleBaseUnits(invoice.amount, invoice.tokenDecimals)}
           </FieldListItem>
-          {shortfall ? (
+          {discrepancy ? (
             <>
               <FieldListItem label={t('invoice.paidLabel')}>
-                {scaleBaseUnits(shortfall.paid, invoice.tokenDecimals)}
+                {scaleBaseUnits(discrepancy.paid, invoice.tokenDecimals)}
               </FieldListItem>
-              <FieldListItem label={t('invoice.shortByLabel')}>
-                {scaleBaseUnits(shortfall.short, invoice.tokenDecimals)}
+              <FieldListItem label={t(discrepancy.kind === 'short' ? 'invoice.shortByLabel' : 'invoice.overByLabel')}>
+                {scaleBaseUnits(discrepancy.difference, invoice.tokenDecimals)}
               </FieldListItem>
             </>
           ) : null}

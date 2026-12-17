@@ -1726,6 +1726,8 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoice.failed',
       'invoice.notFound',
       'invoice.paymentsFailed',
+      // TASK 101 - the excess's label; Paid is shared with the shortfall.
+      'invoice.overByLabel',
     ].sort());
   });
 

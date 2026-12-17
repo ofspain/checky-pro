@@ -760,6 +760,7 @@ export const en = {
     expiresLabel: 'Expires',
     paidLabel: 'Paid',
     shortByLabel: 'Short by',
+    overByLabel: 'Over by',
     loading: 'Loading the invoice…',
     failed: 'The invoice could not be loaded.',
     notFound: 'No invoice was found.',
