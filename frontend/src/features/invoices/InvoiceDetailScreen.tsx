@@ -156,7 +156,11 @@ export function InvoiceDetailScreen() {
           ) : null}
           <FieldListItem label={t('invoices.tokenLabel')}>{invoice.tokenContractAddress}</FieldListItem>
           <FieldListItem label={t('invoices.chainLabel')}>{invoice.chain}</FieldListItem>
-          <FieldListItem label={t('invoice.payToLabel')}>{invoice.payToAddress}</FieldListItem>
+          {/* An EXPIRED invoice's address is no longer watched (payment-service design.md:27): showing it would
+              invite a payment nothing records. Every other state keeps it, for paying or reconciling (T102 D2). */}
+          {invoice.state !== 'EXPIRED' ? (
+            <FieldListItem label={t('invoice.payToLabel')}>{invoice.payToAddress}</FieldListItem>
+          ) : null}
           <FieldListItem label={t('invoices.createdLabel')}>
             <Timestamp value={invoice.createdAt} locale={i18n.language} />
           </FieldListItem>
