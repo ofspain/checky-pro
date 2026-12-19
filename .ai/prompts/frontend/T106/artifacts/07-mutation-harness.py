@@ -308,6 +308,11 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# PASS 2 - aimed at the case pass 1 left unreached (07 §2); measured alone with the T106 suite, 2026-12-19.
+MUTANTS += [
+    ('TR-T106-14 a null reorgedAt shows the line', SCREEN, LINE, '        {reorgedAt !== undefined ? (', 'own'),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main())

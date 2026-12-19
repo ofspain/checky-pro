@@ -1,0 +1,85 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3623, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T106-1 CANARY: no moved-back line  (7 failed of 3623, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ CONFIRMING -> SEEN (built from the code: unreachable live, FU-T105-1)
+            └ SEEN -> WATCHING (live)
+            └ a reorged payment that has since moved forward still shows the move back, and its current step
+            └ a held payment that was reorged shows the move back too: the line is about history, not the path
+            └ the line names no state it moved back from: no step name but the current one appears outside the path
+            └ a reorged and a never-reorged payment side by side: the line on the first only
+  KILLED    own            TR-T106-2 the line names the state it moved back from  (1 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ the line names no state it moved back from: no step name but the current one appears outside the path
+  KILLED    own            TR-T106-3 the line only while SEEN  (4 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ SEEN -> WATCHING (live)
+            └ a reorged payment that has since moved forward still shows the move back, and its current step
+            └ a held payment that was reorged shows the move back too: the line is about history, not the path
+            └ the line names no state it moved back from: no step name but the current one appears outside the path
+  KILLED    own            TR-T106-4 the line never on HELD  (1 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ a held payment that was reorged shows the move back too: the line is about history, not the path
+  KILLED    own            TR-T106-5 an absent reorgedAt fails the read  (1 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ reorgedAt absent (the contract does not require it): no moved-back line, the T105 entry exactly
+  KILLED    own            TR-T106-6 numbers and booleans accepted  (3 failed of 3623, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ a reorgedAt that is a number fails the whole read
+            └ a reorgedAt that is a boolean fails the whole read
+  KILLED    own            TR-T106-7 objects accepted  (2 failed of 3623, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ a reorgedAt that is an object fails the whole read
+  KILLED    own            TR-T106-8 an absent reorgedAt is not read as null  (1 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ reorgedAt absent (the contract does not require it): no moved-back line, the T105 entry exactly
+  KILLED    own            TR-T106-9 the time is not the reorg time  (4 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ CONFIRMING -> SEEN (built from the code: unreachable live, FU-T105-1)
+            └ SEEN -> WATCHING (live)
+            └ a reorged payment that has since moved forward still shows the move back, and its current step
+  KILLED    own            TR-T106-10 the line reuses the status label  (6 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ CONFIRMING -> SEEN (built from the code: unreachable live, FU-T105-1)
+            └ SEEN -> WATCHING (live)
+            └ a reorged payment that has since moved forward still shows the move back, and its current step
+            └ a held payment that was reorged shows the move back too: the line is about history, not the path
+            └ the line names no state it moved back from: no step name but the current one appears outside the path
+            └ a reorged and a never-reorged payment side by side: the line on the first only
+  KILLED    own            TR-T106-11 the label is not the frozen word  (2 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ the line names no state it moved back from: no step name but the current one appears outside the path
+            └ the frozen copy, word for word (D3)
+  KILLED    own            TR-T106-12 a reorged payment marks no current step  (3 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ CONFIRMING -> SEEN (built from the code: unreachable live, FU-T105-1)
+            └ SEEN -> WATCHING (live)
+            └ a reorged payment that has since moved forward still shows the move back, and its current step
+  KILLED    own            TR-T106-13 every entry reads the first payment's reorgedAt  (1 failed of 3623, exit 1)
+            └ in: ['src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ a reorged and a never-reorged payment side by side: the line on the first only
+
+regressions: 12/12 killed
+canaries:    ['TR-T106-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T106-1 expected own           got KILLED/own       as expected
+  TR-T106-10 expected own           got KILLED/own       as expected
+  TR-T106-11 expected own           got KILLED/own       as expected
+  TR-T106-12 expected own           got KILLED/own       as expected
+  TR-T106-13 expected own           got KILLED/own       as expected
+  TR-T106-2 expected own           got KILLED/own       as expected
+  TR-T106-3 expected own           got KILLED/own       as expected
+  TR-T106-4 expected own           got KILLED/own       as expected
+  TR-T106-5 expected own           got KILLED/own       as expected
+  TR-T106-6 expected own           got KILLED/own       as expected
+  TR-T106-7 expected own           got KILLED/own       as expected
+  TR-T106-8 expected own           got KILLED/own       as expected
+  TR-T106-9 expected own           got KILLED/own       as expected
+
+disagreements: none
