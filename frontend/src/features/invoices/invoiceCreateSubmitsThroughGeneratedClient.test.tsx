@@ -453,6 +453,24 @@ describe('invoiceCreateSubmitsThroughGeneratedClient', () => {
       expect(document.activeElement).toBe(field(container, C.tokenLabel));
     });
 
+    it('every line the form can show is the frozen copy, word for word (D5, D6, D7)', () => {
+      // The cases around this one read the catalogue, so none of them would notice the words changing.
+      expect({
+        chainRequired: C.chainRequired, tokenRequired: C.tokenRequired, decimalsInvalid: C.decimalsInvalid,
+        amountInvalid: C.amountInvalid, payToRequired: C.payToRequired, referenceTooLong: C.referenceTooLong,
+        notCreated: C.notCreated, creating: C.creating,
+      }).toEqual({
+        chainRequired: 'Choose a chain.',
+        tokenRequired: 'Enter the token contract address.',
+        decimalsInvalid: "Enter the token's decimals, a whole number from 0 to 255.",
+        amountInvalid: 'Enter an amount above zero, with no more decimal places than the token has.',
+        payToRequired: 'Enter the address to be paid.',
+        referenceTooLong: 'Use 140 characters or fewer.',
+        notCreated: 'The invoice was not created. Check the details and try again.',
+        creating: 'Creating the invoice…',
+      });
+    });
+
     it('correcting the fields clears their marks on the next submit', async () => {
       const { container, sent } = await arriveAtForm({ post: async () => problem(503, TRON_UNAVAILABLE) });
       await submit(container);
