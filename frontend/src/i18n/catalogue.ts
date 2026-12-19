@@ -788,5 +788,21 @@ export const en = {
     failed: 'The invoice could not be loaded.',
     notFound: 'No invoice was found.',
     paymentsFailed: 'The payments could not be loaded.',
+    // Task 105: the payments section.
+    paymentsLabel: 'Payments',
+    paymentStateLabel: 'Status',
+    paymentStepsLabel: 'Verification steps',
+  },
+  // A payment's verification state (task 105, R32, L8). Step names on the forward path; the status line uses the same
+  // words except FINALIZED, whose receipt is still to come (agents.md:75), and HELD, which is never "pending".
+  paymentState: {
+    created: 'Created',
+    watching: 'Watching',
+    seen: 'Seen',
+    confirming: 'Confirming',
+    finalized: 'Finalized',
+    attested: 'Attested',
+    finalizedStatus: 'Finalized, receipt pending',
+    held: 'On hold',
   },
 } as const;

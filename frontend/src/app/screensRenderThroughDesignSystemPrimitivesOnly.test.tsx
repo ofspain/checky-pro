@@ -59,7 +59,7 @@ import { RateLimitNotice } from './RateLimitNotice';
 import {
   ActionButton, Banner, Checkbox, ChoiceGroup, ChoiceOption, EmailField, EntryList, FieldList, FieldListItem, FocusHolder, Form, Heading, KeyText,
   PasswordField, Screen, TextField, Timestamp,
-  StatusRegion, TotpCodeField,
+  StatusRegion, StepList, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
 } from './ui';
 
@@ -216,6 +216,8 @@ const PRIMITIVES = [
   'RecoveryCodeList',
   'Screen',
   'StatusRegion',
+  // TASK 105 - the TWENTY-SIXTH: an ordered list of steps with one current, for the payment verification path.
+  'StepList',
   'SubmitButton',
   'Surface',
   'Text',
@@ -296,6 +298,8 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   // `FieldListItem` is a `<dt>` and its `<dd>`, which are one unit the way a label and its control are. Phase 3
   // split the `<dl>` into `FieldList` precisely so no primitive renders three.
   'app/ui/EntryList.tsx': 2,
+  // TASK 105 - the THIRTEENTH. `StepList` is an `<ol>` and its `<li>`s, `EntryList`'s shape with an order.
+  'app/ui/StepList.tsx': 2,
   'app/ui/FieldListItem.tsx': 2,
 };
 
@@ -425,7 +429,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // NINETEEN at task 75, which added `KeyText` for the key itself.
     // TWENTY-THREE at task 77: `EntryList`, `FieldList`, `FieldListItem`, `Timestamp`.
     // TWENTY-FIVE at task 104: `ChoiceGroup`, `ChoiceOption`.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(25);
+    // TWENTY-SIX at task 105: `StepList`.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(26);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -458,8 +463,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 75 raises it to 18 with `KeyText`, which bears a `<p>`.
     // TASK 77 raises it to 22: `EntryList`, `FieldList`, `FieldListItem` and `Timestamp` each bear their own.
     // TASK 104 raises it to 24: `ChoiceGroup` (fieldset, legend) and `ChoiceOption` (label, input).
+    // TASK 105 raises it to 25: `StepList` (ol, li).
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(24);
+      .toHaveLength(25);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -508,7 +514,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 98 TAKES IT TO 46: one render site (`InvoicesScreen.tsx`), no primitive.
       // TASK 100 TAKES IT TO 47: one render site (`InvoiceDetailScreen.tsx`), no primitive.
       // TASK 104 TAKES IT TO 50: one render site (`InvoiceCreateForm.tsx`), two primitives (`ChoiceGroup`, `ChoiceOption`).
-      'the union of the two pinned lists is no longer fifty').toBe(50);
+      // TASK 105 TAKES IT TO 51: one primitive (`StepList`); `InvoiceDetailScreen.tsx` was already a render site.
+      'the union of the two pinned lists is no longer fifty-one').toBe(51);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -625,7 +632,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // EIGHT at task 74: `TextField` is a label and an input.
     // TEN at task 77: `EntryList` and `FieldListItem`.
     // TWELVE at task 104: `ChoiceGroup` and `ChoiceOption`.
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(12);
+    // THIRTEEN at task 105: `StepList`.
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(13);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
@@ -879,6 +887,8 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
   // TASK 77. The list and the record carry the body step and colour; a label is muted so the VALUE reads first.
   // `Timestamp` owns no colour or step: it is inline inside a `FieldListItem`'s value and inherits them.
   EntryList: ['text-step-0', 'text-text'],
+  // TASK 105. The list's type step and colour, and the decimal markers that make the order visible as well as spoken.
+  StepList: ['text-step-0', 'text-text', 'list-decimal'],
   FieldList: ['text-step-0', 'text-text'],
   FieldListItem: ['text-muted', 'text-text'],
   Timestamp: [],
@@ -1115,6 +1125,11 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
         <ActionButton ref={refs.ActionButton as React.Ref<HTMLButtonElement>}>button</ActionButton>
         <TextLink ref={refs.TextLink as React.Ref<HTMLAnchorElement>} to="/sign-in">link</TextLink>
         <StatusRegion ref={refs.StatusRegion as React.Ref<HTMLDivElement>}>status</StatusRegion>
+        {/* TASK 105. Two steps, one current, so the ref claim is about the `<ol>` the items hang from. */}
+        <StepList ref={refs.StepList as React.Ref<HTMLOListElement>} label="steps" current={0}>
+          <>one</>
+          <>two</>
+        </StepList>
         <FocusHolder ref={refs.FocusHolder as React.Ref<HTMLDivElement>}>holder</FocusHolder>
         <Banner ref={refs.Banner as React.Ref<HTMLElement>}>banner</Banner>
         <Form ref={refs.Form as React.Ref<HTMLFormElement>} onSubmit={() => undefined}>
@@ -1211,6 +1226,8 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       KeyText: 'P',
       // TASK 77. `FieldListItem` forwards to its VALUE, the `<dd>`.
       EntryList: 'UL',
+      // TASK 105. The `<ol>` itself, as `EntryList` forwards its `<ul>`.
+      StepList: 'OL',
       FieldList: 'DL',
       FieldListItem: 'DD',
       Timestamp: 'TIME',
@@ -1769,6 +1786,18 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoice.paymentsFailed',
       // TASK 101 - the excess's label; Paid is shared with the shortfall.
       'invoice.overByLabel',
+      // TASK 105 - the payments section's three labels, the six step names, and the two status words that differ.
+      'invoice.paymentsLabel',
+      'invoice.paymentStateLabel',
+      'invoice.paymentStepsLabel',
+      'paymentState.created',
+      'paymentState.watching',
+      'paymentState.seen',
+      'paymentState.confirming',
+      'paymentState.finalized',
+      'paymentState.attested',
+      'paymentState.finalizedStatus',
+      'paymentState.held',
       // TASK 104 - the create form: the chain legend and its two options, five field labels, the submit, the creating
       // and not-created lines, and six refusals.
       'invoiceCreate.chainLegend',

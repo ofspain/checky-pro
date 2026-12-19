@@ -190,7 +190,9 @@ async function open(
 }
 
 const requests = () => mockFetch.mock.calls.map((call) => call[0] as Request);
-const fieldLists = (container: HTMLElement) => container.querySelectorAll('dl');
+// TASK 105: each payment entry carries a `dl` of its own, inside the payments list's `li`. The invoice's is the one
+// directly in the screen.
+const fieldLists = (container: HTMLElement) => container.querySelectorAll('main > dl');
 /** The invoice's fields as label → value, in the order the labels appear; null when none are shown. */
 const fields = (container: HTMLElement): Array<[string, string]> | null => {
   const lists = fieldLists(container);

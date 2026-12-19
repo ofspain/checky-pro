@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { createPaymentsApi } from '../../api/client';
 import {
-  FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, Timestamp,
+  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, StepList, Text, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { baseUnitDifference, scaleBaseUnits } from './amount';
 import { isState, STATE_KEYS, type InvoiceState } from './InvoicesScreen';
 import { isInvoiceId } from './invoiceId';
+import { FORWARD_PATH, isPaymentState, STATUS_KEYS, STEP_KEYS, type PaymentState } from './paymentState';
 
 type Invoice = {
   reference: string | null;
@@ -21,7 +22,13 @@ type Invoice = {
   createdAt: string;
   expiresAt: string;
 };
-type Payment = { amount: string | null; tokenDecimals: number; amountDiscrepancy: 'UNDERPAID' | 'OVERPAID' | null };
+type Payment = {
+  paymentUuid: string;
+  state: PaymentState;
+  amount: string | null;
+  tokenDecimals: number;
+  amountDiscrepancy: 'UNDERPAID' | 'OVERPAID' | null;
+};
 type InvoiceRead = { kind: 'loading' } | { kind: 'loaded'; invoice: Invoice } | { kind: 'notFound' } | { kind: 'failed' };
 type PaymentsRead = { kind: 'loading' } | { kind: 'loaded'; payments: Payment[] } | { kind: 'failed' };
 
@@ -44,17 +51,19 @@ function readInvoice(data: unknown): Invoice | null {
   };
 }
 
-/** T100 D5. Only what the shortfall reads is checked; the payments list itself is T105's. */
+/** T100 D5: what the shortfall reads. T105 D1: and each payment's id and verification state. Anything else fails the
+ * whole read, which shows `invoice.paymentsFailed` - a payment the screen cannot read is never quietly left out. */
 function readPayments(data: unknown): Payment[] | null {
   if (!Array.isArray(data)) return null;
   const payments: Payment[] = [];
   for (const item of data as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
-    const { amount, tokenDecimals, amountDiscrepancy } = item as Record<string, unknown>;
+    const { paymentUuid, state, amount, tokenDecimals, amountDiscrepancy } = item as Record<string, unknown>;
+    if (typeof paymentUuid !== 'string' || !isPaymentState(state)) return null;
     if (amount !== null && (typeof amount !== 'string' || !DIGITS.test(amount))) return null;
     if (!isDecimals(tokenDecimals)) return null;
     if (amountDiscrepancy !== null && amountDiscrepancy !== 'UNDERPAID' && amountDiscrepancy !== 'OVERPAID') return null;
-    payments.push({ amount, tokenDecimals, amountDiscrepancy });
+    payments.push({ paymentUuid, state, amount, tokenDecimals, amountDiscrepancy });
   }
   return payments;
 }
@@ -169,6 +178,33 @@ export function InvoiceDetailScreen() {
           </FieldListItem>
         </FieldList>
       ) : null}
+      {/* T105 D4: each payment, in the server's order, with its state and - on the forward path - where it stands.
+          Only the current step is marked (D2): the server skips steps, so nothing before it is claimed. */}
+      {invoice && paymentsRead.kind === 'loaded' && paymentsRead.payments.length > 0 ? (
+        <EntryList label={t('invoice.paymentsLabel')}>
+          {paymentsRead.payments.map((payment) => (
+            <PaymentEntry key={payment.paymentUuid} state={payment.state} />
+          ))}
+        </EntryList>
+      ) : null}
     </Screen>
+  );
+}
+
+/** T105 D4: one payment's status line and, for a forward state, the six steps with this one current. */
+function PaymentEntry({ state }: { state: PaymentState }) {
+  const { t } = useTranslation();
+  const step = state === 'HELD' ? null : FORWARD_PATH.indexOf(state);
+  return (
+    <>
+      <FieldList>
+        <FieldListItem label={t('invoice.paymentStateLabel')}>{t(STATUS_KEYS[state])}</FieldListItem>
+      </FieldList>
+      {step === null ? null : (
+        <StepList label={t('invoice.paymentStepsLabel')} current={step}>
+          {FORWARD_PATH.map((name) => <Fragment key={name}>{t(STEP_KEYS[name])}</Fragment>)}
+        </StepList>
+      )}
+    </>
   );
 }

@@ -1030,9 +1030,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says eighteen')
         .toContain("'the render-site list changed size without the brief changing').toHaveLength(25)");
-      expect(only, 'the primitive count no longer says twenty-five')
-        .toContain("'the primitive list changed size without the brief changing').toHaveLength(25)");
-      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty').toBe(50)");
+      expect(only, 'the primitive count no longer says twenty-six')
+        .toContain("'the primitive list changed size without the brief changing').toHaveLength(26)");
+      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-one').toBe(51)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

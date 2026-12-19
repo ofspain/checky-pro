@@ -1,0 +1,31 @@
+/**
+ * T105 D1 - a payment's verification state, which is NOT an invoice's (`payments.yaml:374` against `:257`). The
+ * invoice guard in `InvoicesScreen` would misread every one of these.
+ */
+export const PAYMENT_STATES = ['CREATED', 'WATCHING', 'SEEN', 'CONFIRMING', 'FINALIZED', 'ATTESTED', 'HELD'] as const;
+export type PaymentState = (typeof PAYMENT_STATES)[number];
+
+/** The forward path, in `agents.md:73`'s order. HELD is not on it: it may be entered from any state (L8). */
+export const FORWARD_PATH = ['CREATED', 'WATCHING', 'SEEN', 'CONFIRMING', 'FINALIZED', 'ATTESTED'] as const;
+export type ForwardState = (typeof FORWARD_PATH)[number];
+
+export function isPaymentState(value: unknown): value is PaymentState {
+  return typeof value === 'string' && (PAYMENT_STATES as readonly string[]).includes(value);
+}
+
+/** The step names on the path. */
+export const STEP_KEYS = {
+  CREATED: 'paymentState.created',
+  WATCHING: 'paymentState.watching',
+  SEEN: 'paymentState.seen',
+  CONFIRMING: 'paymentState.confirming',
+  FINALIZED: 'paymentState.finalized',
+  ATTESTED: 'paymentState.attested',
+} as const;
+
+/** The status line. FINALIZED says the receipt is still to come (`agents.md:75`); HELD is never "pending". */
+export const STATUS_KEYS = {
+  ...STEP_KEYS,
+  FINALIZED: 'paymentState.finalizedStatus',
+  HELD: 'paymentState.held',
+} as const;

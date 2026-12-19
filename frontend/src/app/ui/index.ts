@@ -88,6 +88,7 @@ export { QrSymbol, QUIET_ZONE_MODULES } from './QrSymbol';
 export { RecoveryCodeList } from './RecoveryCodeList';
 export { Screen } from './Screen';
 export { StatusRegion } from './StatusRegion';
+export { StepList } from './StepList';
 export { SubmitButton } from './SubmitButton';
 export { Surface } from './Surface';
 export { Text } from './Text';
