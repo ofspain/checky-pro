@@ -1,0 +1,69 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3639, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T108-1 CANARY: no status text  (23 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ held after FINALIZED (live)
+            └ held after SEEN (built)
+            └ held after CONFIRMING (built)
+            └ held after ATTESTED, with a receiptUuid (built)
+            └ held after a reorg (built)
+            └ held after FINALIZED (live): no step name, no "receipt pending", no link
+            └ held after SEEN (built): no step name, no "receipt pending", no link
+            └ held after CONFIRMING (built): no step name, no "receipt pending", no link
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+            └ held after a reorg (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-2 HELD gets the step list  (12 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ held after FINALIZED (live)
+            └ held after SEEN (built)
+            └ held after CONFIRMING (built)
+            └ held after ATTESTED, with a receiptUuid (built)
+            └ held after a reorg (built)
+            └ held after FINALIZED (live): no step name, no "receipt pending", no link
+            └ held after SEEN (built): no step name, no "receipt pending", no link
+            └ held after CONFIRMING (built): no step name, no "receipt pending", no link
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+            └ held after a reorg (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-3 a finalized HELD reads as finalized  (5 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ held after FINALIZED (live)
+            └ held after ATTESTED, with a receiptUuid (built)
+            └ held after FINALIZED (live): no step name, no "receipt pending", no link
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-4 a receiptUuid shows a receipt link  (3 failed of 3639, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx']
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-5 an attested HELD shows the path at ATTESTED  (2 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx']
+            └ held after ATTESTED, with a receiptUuid (built)
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-6 a HELD short of finality shows the path at SEEN  (7 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ held after SEEN (built)
+            └ held after CONFIRMING (built)
+            └ held after a reorg (built)
+            └ held after SEEN (built): no step name, no "receipt pending", no link
+            └ held after CONFIRMING (built): no step name, no "receipt pending", no link
+            └ held after a reorg (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T108-7 a reorged HELD hides the move back  (2 failed of 3639, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ held after a reorg (built)
+
+regressions: 6/6 killed
+canaries:    ['TR-T108-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T108-1 expected own           got KILLED/own       as expected
+  TR-T108-2 expected own           got KILLED/own       as expected
+  TR-T108-3 expected own           got KILLED/own       as expected
+  TR-T108-4 expected own           got KILLED/own       as expected
+  TR-T108-5 expected own           got KILLED/own       as expected
+  TR-T108-6 expected own           got KILLED/own       as expected
+  TR-T108-7 expected own           got KILLED/own       as expected
+
+disagreements: none
