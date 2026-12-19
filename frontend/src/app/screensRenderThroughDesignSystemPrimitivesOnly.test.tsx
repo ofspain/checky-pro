@@ -1714,6 +1714,8 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoices.loading',
       'invoices.failed',
       'invoices.empty',
+      // TASK 103 - each invoice row's link to its detail.
+      'invoices.viewLabel',
       // TASK 100 - one invoice: its heading, the two fields the list does not show (Pay to, Expires), the two
       // shortfall labels, and the loading, failed, not-found and payments-failed lines. The shared field labels and
       // state words are read from `invoices`, so they are not repeated.

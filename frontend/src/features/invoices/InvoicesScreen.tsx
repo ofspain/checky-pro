@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { INVOICE_DETAIL_PATH } from '../../app/routes';
 import { createPaymentsApi } from '../../api/client';
 import {
-  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, Timestamp,
+  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, TextLink, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { scaleBaseUnits } from './amount';
+import { isInvoiceId } from './invoiceId';
 
 const STATES = ['OPEN', 'PAID', 'UNDERPAID', 'OVERPAID', 'EXPIRED', 'HELD'] as const;
 type InvoiceState = (typeof STATES)[number];
@@ -97,20 +99,27 @@ export function InvoicesScreen() {
       {list.kind === 'loaded' && list.invoices.length > 0 ? (
         <EntryList label={t('invoices.listLabel')}>
           {list.invoices.map((invoice) => (
-            <FieldList key={invoice.invoiceUuid}>
-              <FieldListItem label={t('invoices.referenceLabel')}>
-                {invoice.reference !== null && invoice.reference.trim() !== '' ? invoice.reference : t('invoices.referenceNone')}
-              </FieldListItem>
-              <FieldListItem label={t('invoices.stateLabel')}>{t(STATE_KEYS[invoice.state])}</FieldListItem>
-              <FieldListItem label={t('invoices.amountLabel')}>
-                {scaleBaseUnits(invoice.amount, invoice.tokenDecimals)}
-              </FieldListItem>
-              <FieldListItem label={t('invoices.tokenLabel')}>{invoice.tokenContractAddress}</FieldListItem>
-              <FieldListItem label={t('invoices.chainLabel')}>{invoice.chain}</FieldListItem>
-              <FieldListItem label={t('invoices.createdLabel')}>
-                <Timestamp value={invoice.createdAt} locale={i18n.language} />
-              </FieldListItem>
-            </FieldList>
+            <Fragment key={invoice.invoiceUuid}>
+              <FieldList>
+                <FieldListItem label={t('invoices.referenceLabel')}>
+                  {invoice.reference !== null && invoice.reference.trim() !== '' ? invoice.reference : t('invoices.referenceNone')}
+                </FieldListItem>
+                <FieldListItem label={t('invoices.stateLabel')}>{t(STATE_KEYS[invoice.state])}</FieldListItem>
+                <FieldListItem label={t('invoices.amountLabel')}>
+                  {scaleBaseUnits(invoice.amount, invoice.tokenDecimals)}
+                </FieldListItem>
+                <FieldListItem label={t('invoices.tokenLabel')}>{invoice.tokenContractAddress}</FieldListItem>
+                <FieldListItem label={t('invoices.chainLabel')}>{invoice.chain}</FieldListItem>
+                <FieldListItem label={t('invoices.createdLabel')}>
+                  <Timestamp value={invoice.createdAt} locale={i18n.language} />
+                </FieldListItem>
+              </FieldList>
+              {/* T103 D1: only an id the detail screen would accept becomes a path (D2); read at render, never at
+                  module scope, because routes.tsx imports this file (FU-T37-2). */}
+              {isInvoiceId(invoice.invoiceUuid) ? (
+                <TextLink to={`/${INVOICE_DETAIL_PATH.replace(':id', invoice.invoiceUuid)}`}>{t('invoices.viewLabel')}</TextLink>
+              ) : null}
+            </Fragment>
           ))}
         </EntryList>
       ) : null}

@@ -176,7 +176,8 @@ const region = (container: HTMLElement) => {
   expect(all, 'the invoices screen has exactly one live region').toHaveLength(1);
   return all[0]!;
 };
-const bannerLinks = (container: HTMLElement) => [...container.querySelectorAll('a')].map((a) => a.textContent);
+// The banner's own links: since T103 every row also holds a link, so the whole screen's links are not the banner's.
+const bannerLinks = (container: HTMLElement) => [...container.querySelectorAll('header a')].map((a) => a.textContent);
 
 describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
   describe('AC1 who is offered it', () => {
@@ -199,7 +200,7 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
     it('the banner offers "Invoices" to MERCHANT, linking to /app/invoices; with ADMIN too, before Admin', async () => {
       const container = await merchant();
       expect(bannerLinks(container)).toEqual([en.shell.invoices]);
-      expect(container.querySelector('a')?.getAttribute('href')).toBe(INVOICES_ROUTE);
+      expect(container.querySelector('header a')?.getAttribute('href')).toBe(INVOICES_ROUTE);
       await unmount();
       const both = await as(['ADMIN', 'MERCHANT']);
       expect(bannerLinks(both)).toEqual([en.shell.invoices, en.shell.admin]);
@@ -271,7 +272,7 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
 
     it('no invoice word, key or value, says "pending" (L8: HELD is never pending)', () => {
       const entriesOf = Object.entries(en.invoices);
-      expect(entriesOf).toHaveLength(18);
+      expect(entriesOf).toHaveLength(19);
       for (const [key, value] of [...entriesOf, ['shell.invoices', en.shell.invoices]]) {
         expect(`${key} ${value}`.toLowerCase()).not.toContain('pending');
       }

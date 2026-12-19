@@ -6,9 +6,9 @@ import {
   FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, Timestamp,
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
-import { isValidUuid } from '../admin/accountUuid';
 import { baseUnitDifference, scaleBaseUnits } from './amount';
 import { isState, STATE_KEYS, type InvoiceState } from './InvoicesScreen';
+import { isInvoiceId } from './invoiceId';
 
 type Invoice = {
   reference: string | null;
@@ -89,7 +89,7 @@ export function InvoiceDetailScreen() {
   const { id = '' } = useParams();
   const headingRef = useRef<HTMLHeadingElement>(null);
   // D6: a malformed `:id` is refused here, and nothing is sent.
-  const valid = id === id.trim() && isValidUuid(id);
+  const valid = isInvoiceId(id);
   const [invoiceRead, setInvoiceRead] = useState<InvoiceRead>(valid ? { kind: 'loading' } : { kind: 'notFound' });
   const [paymentsRead, setPaymentsRead] = useState<PaymentsRead>({ kind: 'loading' });
 

@@ -752,6 +752,8 @@ export const en = {
     loading: 'Loading invoices…',
     failed: 'The invoices could not be loaded.',
     empty: 'No invoices yet.',
+    // Each row's link to its detail (task 103); its row gives it context (WCAG 2.4.4).
+    viewLabel: 'View invoice',
   },
   // One invoice (task 100, R31). Field labels the list shares are read from `invoices`; these are the detail's own.
   invoice: {
