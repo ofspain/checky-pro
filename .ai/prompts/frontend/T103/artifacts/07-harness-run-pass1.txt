@@ -1,0 +1,97 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3513, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T103-1 CANARY: no row has a link  (13 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ each live row holds one View invoice link to /app/invoices/<its id>, in the server order
+            └ the link sits in the same list item as its row's reference, state and amount (WCAG 2.4.4 context)
+            └ each link is a native, focusable <a href>: no role, no tabindex, no handler standing in for it
+            └ the newer, unreferenced row opens its own detail, focused, reading that id only
+            └ the older, referenced row opens its own detail, focused, reading that id only
+            └ an upper-case UUID is linked as sent (the server answers it, T100 Phase 0)
+            └ an id padded before: the row shows, with no link; the valid row beside it keeps its link
+            └ an id padded after: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a group missing: the row shows, with no link; the valid row beside it keeps its link
+            └ an id one character extra: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a path out of the area: the row shows, with no link; the valid row beside it keeps its link
+            └ an id empty: the row shows, with no link; the valid row beside it keeps its link
+            └ each row's fields keep T98's labels and order, and the link comes after them
+  KILLED    own            TR-T103-2 every id becomes a link, unchecked  (6 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ an id padded before: the row shows, with no link; the valid row beside it keeps its link
+            └ an id padded after: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a group missing: the row shows, with no link; the valid row beside it keeps its link
+            └ an id one character extra: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a path out of the area: the row shows, with no link; the valid row beside it keeps its link
+            └ an id empty: the row shows, with no link; the valid row beside it keeps its link
+  KILLED    own            TR-T103-3 the shared check drops its trim clause: a padded id passes (list and detail)  (5 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an id padded before: the row shows, with no link; the valid row beside it keeps its link
+            └ an id padded after: the row shows, with no link; the valid row beside it keeps its link
+            └ the shared check takes exactly what the detail screen takes
+  KILLED    own            TR-T103-4 the shared check takes any non-empty id  (13 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an id padded before: the row shows, with no link; the valid row beside it keeps its link
+            └ an id padded after: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a group missing: the row shows, with no link; the valid row beside it keeps its link
+            └ an id one character extra: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a path out of the area: the row shows, with no link; the valid row beside it keeps its link
+            └ the shared check takes exactly what the detail screen takes
+  KILLED    own            TR-T103-5 the shared check refuses an upper-case UUID  (3 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ an upper-case UUID is linked as sent (the server answers it, T100 Phase 0)
+            └ the shared check takes exactly what the detail screen takes
+  KILLED    own            TR-T103-6 every link goes to the list instead  (11 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ each live row holds one View invoice link to /app/invoices/<its id>, in the server order
+            └ the link sits in the same list item as its row's reference, state and amount (WCAG 2.4.4 context)
+            └ the newer, unreferenced row opens its own detail, focused, reading that id only
+            └ the older, referenced row opens its own detail, focused, reading that id only
+            └ an upper-case UUID is linked as sent (the server answers it, T100 Phase 0)
+            └ an id padded before: the row shows, with no link; the valid row beside it keeps its link
+            └ an id padded after: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a group missing: the row shows, with no link; the valid row beside it keeps its link
+            └ an id one character extra: the row shows, with no link; the valid row beside it keeps its link
+            └ an id a path out of the area: the row shows, with no link; the valid row beside it keeps its link
+            └ an id empty: the row shows, with no link; the valid row beside it keeps its link
+  KILLED    own            TR-T103-7 every link goes to the first row's invoice  (3 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ each live row holds one View invoice link to /app/invoices/<its id>, in the server order
+            └ the link sits in the same list item as its row's reference, state and amount (WCAG 2.4.4 context)
+            └ the older, referenced row opens its own detail, focused, reading that id only
+  KILLED    own            TR-T103-8 the link reads its key name  (3 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ each live row holds one View invoice link to /app/invoices/<its id>, in the server order
+            └ no key name leaks on the list
+  KILLED    own            TR-T103-9 the link sits inside the field list  (2 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ the link sits in the same list item as its row's reference, state and amount (WCAG 2.4.4 context)
+            └ each row's fields keep T98's labels and order, and the link comes after them
+  KILLED    own            TR-T103-10 the link comes before the fields  (1 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ each row's fields keep T98's labels and order, and the link comes after them
+  KILLED    own            TR-T103-11 the link's words are not the catalogue's agreed copy  (2 failed of 3513, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx']
+            └ each live row holds one View invoice link to /app/invoices/<its id>, in the server order
+
+regressions: 10/10 killed
+canaries:    ['TR-T103-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T103-1 expected own           got KILLED/own       as expected
+  TR-T103-10 expected own           got KILLED/own       as expected
+  TR-T103-11 expected own           got KILLED/own       as expected
+  TR-T103-2 expected own           got KILLED/own       as expected
+  TR-T103-3 expected own           got KILLED/own       as expected
+  TR-T103-4 expected own           got KILLED/own       as expected
+  TR-T103-5 expected own           got KILLED/own       as expected
+  TR-T103-6 expected own           got KILLED/own       as expected
+  TR-T103-7 expected own           got KILLED/own       as expected
+  TR-T103-8 expected own           got KILLED/own       as expected
+  TR-T103-9 expected own           got KILLED/own       as expected
+
+disagreements: none
