@@ -645,4 +645,21 @@ describe('invoiceCreateSubmitsThroughGeneratedClient', () => {
         .toBe(submitButton(container));
     });
   });
+
+  describe('AC7 copy and record', () => {
+    it('no key name leaks, with every line the form can show on screen at once', async () => {
+      const { container } = await arriveAtForm({ post: async () => problem(400, ALL_SIX_REFUSED) });
+      await fill(container, VALID);
+      await submit(container);
+      // REACHED FIRST: all six refusal lines and the not-created line are showing, so the scan below reads them.
+      expect(Object.keys(marks(container))).toHaveLength(6);
+      expect(regionLines(container)).toEqual([C.notCreated]);
+      expect(container.textContent).not.toMatch(/invoiceCreate\.|invoices?\./);
+    });
+
+    it('records T104 in tasks.md', async () => {
+      const tasks = await readFile(join(srcDir, '..', '..', 'spec', 'frontend', 'tasks.md'), 'utf8');
+      expect(tasks).toMatch(/104\. \*\*Invoice create via client\.\*\* The create form submits through the generated client only\. Verifies `invoiceCreateSubmitsThroughGeneratedClient`/);
+    });
+  });
 });
