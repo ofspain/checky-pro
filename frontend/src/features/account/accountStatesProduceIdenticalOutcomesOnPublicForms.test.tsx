@@ -602,7 +602,7 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       expect(t29, "T29's tree-wide state-word scan was renamed")
         .toContain('finds no globally-forbidden state word in the comment-stripped tree');
       expect(t29, "T29's timer scan was renamed")
-        .toContain('finds no timer outside the three permitted modules');
+        .toContain('finds no timer outside the permitted modules');
     });
 
     it('drives neither token-state surface, because those are T59', () => {

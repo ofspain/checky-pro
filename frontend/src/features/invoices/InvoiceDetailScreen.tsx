@@ -9,7 +9,7 @@ import { tabSessionBoundary } from '../../auth/tabSession';
 import { baseUnitDifference, scaleBaseUnits } from './amount';
 import { isState, STATE_KEYS, type InvoiceState } from './InvoicesScreen';
 import { isInvoiceId } from './invoiceId';
-import { FORWARD_PATH, isPaymentState, STATUS_KEYS, STEP_KEYS, type PaymentState } from './paymentState';
+import { FORWARD_PATH, isPaymentState, REFRESH_INTERVAL_MS, STATUS_KEYS, STEP_KEYS, type PaymentState } from './paymentState';
 
 type Invoice = {
   reference: string | null;
@@ -104,35 +104,82 @@ export function InvoiceDetailScreen() {
   const valid = isInvoiceId(id);
   const [invoiceRead, setInvoiceRead] = useState<InvoiceRead>(valid ? { kind: 'loading' } : { kind: 'notFound' });
   const [paymentsRead, setPaymentsRead] = useState<PaymentsRead>({ kind: 'loading' });
+  // T110 D4: one line per payment whose status changed on a refresh; kept until the next change.
+  const [changed, setChanged] = useState<string[]>([]);
 
   useEffect(() => {
     headingRef.current?.focus();
     if (!valid) return undefined;
     let current = true;
+    // T110 D2: each read cycle is numbered; only the latest started may apply.
+    let cycle = 0;
+    let shown: Payment[] | null = null;
+    let timer: ReturnType<typeof setInterval> | undefined;
     const api = createPaymentsApi(tabSessionBoundary(navigate));
     const params = { params: { path: { invoiceUuid: id } } };
-    void api.GET('/api/v1/invoices/{invoiceUuid}', params).then(({ data, response }) => {
-      if (!current || response.status === 401) return;
-      if (response.status === 404) {
-        setInvoiceRead({ kind: 'notFound' });
-        return;
+    const read = () => {
+      cycle += 1;
+      const mine = cycle;
+      // T110 D3: a refresh (anything after the first read) that fails keeps the last good view, with no message.
+      const refresh = mine > 1;
+      const live = () => current && mine === cycle;
+      void api.GET('/api/v1/invoices/{invoiceUuid}', params).then(({ data, response }) => {
+        if (!live() || response.status === 401) return;
+        const invoice = response.status === 200 ? readInvoice(data) : null;
+        if (refresh) {
+          if (invoice) setInvoiceRead({ kind: 'loaded', invoice });
+          return;
+        }
+        if (response.status === 404) {
+          setInvoiceRead({ kind: 'notFound' });
+          return;
+        }
+        setInvoiceRead(invoice ? { kind: 'loaded', invoice } : { kind: 'failed' });
+      }, () => {
+        if (live() && !refresh) setInvoiceRead({ kind: 'failed' });
+      });
+      void api.GET('/api/v1/invoices/{invoiceUuid}/payments', params).then(({ data, response }) => {
+        if (!live() || response.status === 401) return;
+        const payments = response.status === 200 ? readPayments(data) : null;
+        if (refresh && !payments) return;
+        if (payments && shown) {
+          const before = new Map(shown.map((payment) => [payment.paymentUuid, payment.state]));
+          const lines = payments
+            .filter((payment) => before.get(payment.paymentUuid) !== payment.state)
+            .map((payment) => t('invoice.paymentStatusChanged', { status: t(STATUS_KEYS[payment.state]) }));
+          if (lines.length > 0) setChanged(lines);
+        }
+        if (payments) shown = payments;
+        setPaymentsRead(payments ? { kind: 'loaded', payments } : { kind: 'failed' });
+      }, () => {
+        if (live() && !refresh) setPaymentsRead({ kind: 'failed' });
+      });
+    };
+    // T110 D1: re-read while the document is visible; a hidden tab makes no request, and becoming visible re-reads.
+    const start = () => {
+      if (timer === undefined) timer = setInterval(read, REFRESH_INTERVAL_MS);
+    };
+    const stop = () => {
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        read();
+        start();
+      } else {
+        stop();
       }
-      const invoice = response.status === 200 ? readInvoice(data) : null;
-      setInvoiceRead(invoice ? { kind: 'loaded', invoice } : { kind: 'failed' });
-    }, () => {
-      if (current) setInvoiceRead({ kind: 'failed' });
-    });
-    void api.GET('/api/v1/invoices/{invoiceUuid}/payments', params).then(({ data, response }) => {
-      if (!current || response.status === 401) return;
-      const payments = response.status === 200 ? readPayments(data) : null;
-      setPaymentsRead(payments ? { kind: 'loaded', payments } : { kind: 'failed' });
-    }, () => {
-      if (current) setPaymentsRead({ kind: 'failed' });
-    });
+    };
+    read();
+    if (document.visibilityState === 'visible') start();
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       current = false;
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-    // Once, on arrival.
+    // Once, on arrival; the refreshes run inside it (T110 D1).
   }, []);
 
   const invoice = invoiceRead.kind === 'loaded' ? invoiceRead.invoice : null;
@@ -146,6 +193,7 @@ export function InvoiceDetailScreen() {
         {invoiceRead.kind === 'notFound' ? <Text>{t('invoice.notFound')}</Text> : null}
         {invoiceRead.kind === 'failed' ? <Text>{t('invoice.failed')}</Text> : null}
         {invoice && paymentsRead.kind === 'failed' ? <Text>{t('invoice.paymentsFailed')}</Text> : null}
+        {changed.map((line, k) => <Text key={k}>{line}</Text>)}
       </StatusRegion>
       {invoice ? (
         <FieldList>

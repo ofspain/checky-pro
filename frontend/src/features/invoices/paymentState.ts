@@ -24,6 +24,10 @@ export const STEP_KEYS = {
 } as const;
 
 /** The status line. FINALIZED says the receipt is still to come (`agents.md:75`); HELD is never "pending". */
+/** T110 D1 (OQ-T110-1 a): how often an open, visible invoice re-reads itself and its payments. The notification stream
+ * cannot drive this: it carries only `payment.seen` and `payment.finalized`, never ATTESTED, HELD or a reorg. */
+export const REFRESH_INTERVAL_MS = 5000;
+
 export const STATUS_KEYS = {
   ...STEP_KEYS,
   FINALIZED: 'paymentState.finalizedStatus',

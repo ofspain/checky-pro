@@ -407,6 +407,12 @@ const PERMITTED_TIMERS: ReadonlyArray<{ file: string; hit: string; count: number
     count: 1,
     why: 'a broken listener must not affect the response chain (R23)',
   },
+  {
+    file: 'features/invoices/InvoiceDetailScreen.tsx',
+    hit: 'setinterval',
+    count: 2,
+    why: 'T110 D1: an open, visible invoice re-reads itself every REFRESH_INTERVAL_MS (R32) - the call and its type annotation; on no auth path, so no account-state timing (L4)',
+  },
 ];
 
 /**
@@ -1660,7 +1666,7 @@ describe('AC5: the clock-at-zero assertion can fail', () => {
 // ---------------------------------------------------------------------------------------------------------
 
 describe('AC6: no production module holds an unexplained timer', () => {
-  it('finds no timer outside the three permitted modules', async () => {
+  it('finds no timer outside the permitted modules', async () => {
     const targets = await productionSources();
     expect(targets.length).toBeGreaterThanOrEqual(20);
     const hits = hitsOf(targets, timerCalls());

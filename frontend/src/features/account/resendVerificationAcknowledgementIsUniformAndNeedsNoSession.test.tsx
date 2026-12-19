@@ -557,7 +557,7 @@ describe('every word comes from the catalogue and none from the server (AC9)', (
     // L4'S TIMING CLAUSE IS NOT HELD HERE, AND IT DOES NOT NEED TO BE. Task 51 added `/setTimeout/` and
     // `/setInterval/` to this list and then took them out again, because the clause is already held
     // TREE-WIDE and better: `auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx` owns
-    // 'finds no timer outside the three permitted modules' and 'the permitted rows describe exactly the
+    // 'finds no timer outside the permitted modules' and 'the permitted rows describe exactly the
     // timers that exist, with no slack' - a scan over every module with an allow-list that is itself
     // pinned, where this would have been two patterns over one file.
     //
