@@ -755,6 +755,27 @@ export const en = {
     // Each row's link to its detail (task 103); its row gives it context (WCAG 2.4.4).
     viewLabel: 'View invoice',
   },
+  // The create form on the invoices screen (task 104, R31, L6). Refusals are the form's own words; no server text is
+  // ever shown. No heading: the screen has one, and Heading renders the only <h1> (no sub-headings exist).
+  invoiceCreate: {
+    chainLegend: 'Chain',
+    chainEthereum: 'Ethereum',
+    chainTron: 'Tron',
+    tokenLabel: 'Token contract address',
+    decimalsLabel: 'Token decimals',
+    amountLabel: 'Amount',
+    payToLabel: 'Pay to address',
+    referenceLabel: 'Reference (optional)',
+    submit: 'Create invoice',
+    creating: 'Creating the invoice…',
+    notCreated: 'The invoice was not created. Check the details and try again.',
+    chainRequired: 'Choose a chain.',
+    tokenRequired: 'Enter the token contract address.',
+    decimalsInvalid: "Enter the token's decimals, a whole number from 0 to 255.",
+    amountInvalid: 'Enter an amount above zero, with no more decimal places than the token has.',
+    payToRequired: 'Enter the address to be paid.',
+    referenceTooLong: 'Use 140 characters or fewer.',
+  },
   // One invoice (task 100, R31). Field labels the list shares are read from `invoices`; these are the detail's own.
   invoice: {
     heading: 'Invoice',

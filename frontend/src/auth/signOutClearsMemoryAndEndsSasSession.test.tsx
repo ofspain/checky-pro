@@ -238,6 +238,14 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/invoices/InvoiceCreateForm.tsx',
+    declarations: 5,
+    why:
+      'the two chains and their catalogue keys, the six form fields in order, their refusal keys, and the contract\'s '
+      + 'field names mapped to them (task 104), all fixed at build time. What the merchant typed lives in component '
+      + 'state, which unmounts with the screen on sign-out.',
+  },
+  {
     file: 'features/invoices/InvoicesScreen.tsx',
     declarations: 2,
     why:

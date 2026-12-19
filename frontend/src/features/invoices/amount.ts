@@ -27,3 +27,20 @@ export function baseUnitDifference(larger: string, smaller: string): string | nu
   const difference = BigInt(larger) - BigInt(smaller);
   return difference < 0n ? null : difference.toString();
 }
+
+/**
+ * T104 D2 - a decimal amount as a merchant types it ("2.5") into the base-unit digit string the contract sends
+ * (`^[1-9][0-9]*$`), or `null` when it cannot be one. String shifting only, the inverse of `scaleBaseUnits`: the
+ * fraction is padded with zeros to `decimals` and joined to the whole part, so nothing is ever rounded. A value with
+ * more fraction digits than the token has is refused, not truncated; so are a sign, an exponent, a comma, a space, a
+ * bare point at either end, and a result of zero, which the contract does not allow.
+ */
+export function toBaseUnits(text: string, decimals: number): string | null {
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!match) return null;
+  const whole = match[1]!;
+  const fraction = match[2] ?? '';
+  if (fraction.length > decimals) return null;
+  const digits = `${whole}${fraction.padEnd(decimals, '0')}`.replace(/^0+/, '');
+  return digits === '' ? null : digits;
+}

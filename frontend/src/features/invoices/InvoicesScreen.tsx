@@ -8,6 +8,7 @@ import {
 } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { scaleBaseUnits } from './amount';
+import { InvoiceCreateForm, type CreateStatus } from './InvoiceCreateForm';
 import { isInvoiceId } from './invoiceId';
 
 const STATES = ['OPEN', 'PAID', 'UNDERPAID', 'OVERPAID', 'EXPIRED', 'HELD'] as const;
@@ -69,9 +70,15 @@ export function InvoicesScreen() {
   const navigate = useNavigate();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [list, setList] = useState<ListState>({ kind: 'loading' });
+  // T104 D8: a 201 whose body names no usable id leaves the merchant here, so the list reads again to show it.
+  const [reads, setReads] = useState(0);
+  const [createStatus, setCreateStatus] = useState<CreateStatus>(null);
 
   useEffect(() => {
     headingRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
     let current = true;
     void createPaymentsApi(tabSessionBoundary(navigate))
       .GET('/api/v1/invoices')
@@ -85,8 +92,8 @@ export function InvoicesScreen() {
     return () => {
       current = false;
     };
-    // Once, on arrival.
-  }, []);
+    // On arrival, and again after a create that could not navigate.
+  }, [reads]);
 
   return (
     <Screen>
@@ -95,7 +102,13 @@ export function InvoicesScreen() {
         {list.kind === 'loading' ? <Text>{t('invoices.loading')}</Text> : null}
         {list.kind === 'failed' ? <Text>{t('invoices.failed')}</Text> : null}
         {list.kind === 'loaded' && list.invoices.length === 0 ? <Text>{t('invoices.empty')}</Text> : null}
+        {/* T104 D6/D7: the form's lines share this one region, so nothing is announced from two places. */}
+        {createStatus === 'creating' ? <Text>{t('invoiceCreate.creating')}</Text> : null}
+        {createStatus === 'notCreated' ? <Text>{t('invoiceCreate.notCreated')}</Text> : null}
       </StatusRegion>
+      {/* T104 D9, deviated: the form is here, in every list state, because L14 lists the route set verbatim and has
+          no create path (05 §2). */}
+      <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />
       {list.kind === 'loaded' && list.invoices.length > 0 ? (
         <EntryList label={t('invoices.listLabel')}>
           {list.invoices.map((invoice) => (

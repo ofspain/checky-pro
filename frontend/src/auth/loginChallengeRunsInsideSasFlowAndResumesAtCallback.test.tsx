@@ -527,6 +527,14 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'TASK 91: a third, collecting one TEMPLATE NAME for `POST …/role-templates/{templateName}`.',
   },
   {
+    file: 'features/invoices/InvoiceCreateForm.tsx',
+    what: 'a form element',
+    count: 1,
+    why: 'TASK 104. A `<Form>` behind the session gate AND the MERCHANT role that collects an invoice: a chain, a '
+      + 'token contract, its decimals, an amount, a pay-to address and an optional reference, for `POST /api/v1/invoices` '
+      + 'with a bearer. No password and no code field.',
+  },
+  {
     file: 'features/admin/RoleCatalogue.tsx',
     what: 'a form element',
     count: 1,
@@ -1312,7 +1320,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // ELEVEN at task 82: the admin account lookup's `<Form>`, which collects an account ID.
     // TWELVE at task 85: COMPLIANCE's ID-only action form, which collects an account ID too.
     // THIRTEEN at task 93: ADMIN's role-creation `<Form>`, which collects a role name and a description.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(15);
+    // SIXTEEN at task 104: MERCHANT's invoice-create `<Form>`, which collects an invoice and no credential.
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(16);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

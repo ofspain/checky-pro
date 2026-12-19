@@ -57,7 +57,7 @@ import { createI18n } from '../i18n/i18n';
 import { createRateLimitNotice } from '../api/rateLimitNotice';
 import { RateLimitNotice } from './RateLimitNotice';
 import {
-  ActionButton, Banner, Checkbox, EmailField, EntryList, FieldList, FieldListItem, FocusHolder, Form, Heading, KeyText,
+  ActionButton, Banner, Checkbox, ChoiceGroup, ChoiceOption, EmailField, EntryList, FieldList, FieldListItem, FocusHolder, Form, Heading, KeyText,
   PasswordField, Screen, TextField, Timestamp,
   StatusRegion, TotpCodeField,
   QrSymbol, RecoveryCodeList, SubmitButton, Surface, Text, TextLink,
@@ -129,6 +129,9 @@ const RENDER_SITES = [
   // element, `InvoicesRoute`, renders it or a redirect and imports no primitive, so it is not a render site.
   // TASK 100 - one invoice, at `invoices/:id` (R31). Its route element, `InvoiceDetailRoute`, is a gate like the
   // list's and imports no primitive.
+  // TASK 104 - the create form, rendered by the list screen (L14 lists no create path). Not a screen: no `<Screen>`,
+  // no heading, no live region of its own - the list's region announces its lines.
+  'features/invoices/InvoiceCreateForm.tsx',
   'features/invoices/InvoiceDetailScreen.tsx',
   'features/invoices/InvoicesScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
@@ -173,6 +176,11 @@ const PRIMITIVES = [
   // STATE the visitor can see and withdraw, not an action they fire once. It sorts here because
   // 'ActionButton' < 'Banner' < 'Checkbox' < 'EmailField'.
   'Checkbox',
+  // TASK 104 - the TWENTY-FOURTH and TWENTY-FIFTH, for a merchant's choice of chain (OQ-T104-1). Phase 4 froze ONE
+  // `ChoiceField`; Phase 5 found it would render four elements (fieldset, legend, label, input), and split it as T77
+  // split the `<dl>`: `ChoiceGroup` is the fieldset and its legend, `ChoiceOption` a label and its native radio.
+  'ChoiceGroup',
+  'ChoiceOption',
   // TASK 43 - FOUR AT ONCE, which no task before this one has done, and the reason is rule 2 rather than
   // convenience: `type="password"`, `type="submit"` and the `<form>`'s own submit handling are each a
   // contract this layer sets INSIDE a primitive and never accepts from a consumer. A registration screen
@@ -280,6 +288,10 @@ const ELEMENT_COUNT_EXCEPTIONS: Readonly<Record<string, number>> = {
   // 24px square above a sentence. The nesting is what avoids a wrapper `<div>`, which would have made this
   // the first primitive to render THREE elements and spent this table's sized exception on a layout detail.
   'app/ui/Checkbox.tsx': 2,
+  // TASK 104 - the ELEVENTH and TWELFTH. `ChoiceGroup` is a `<fieldset>` and its `<legend>`, one unit as a list and
+  // its items are; `ChoiceOption` is a `<label>` and the radio `<input>` it wraps, `Checkbox`'s shape exactly.
+  'app/ui/ChoiceGroup.tsx': 2,
+  'app/ui/ChoiceOption.tsx': 2,
   // TASK 77 - the NINTH and TENTH. `EntryList` is a `<ul>` and its `<li>`s for `RecoveryCodeList`'s reason;
   // `FieldListItem` is a `<dt>` and its `<dd>`, which are one unit the way a label and its control are. Phase 3
   // split the `<dl>` into `FieldList` precisely so no primitive renders three.
@@ -405,13 +417,15 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 97: twenty-two - `AuditLog.tsx`, the audit trail ADMIN and COMPLIANCE share.
     // TASK 98: twenty-three - `InvoicesScreen.tsx`, a merchant's invoices.
     // TASK 100: twenty-four - `InvoiceDetailScreen.tsx`, one invoice and its shortfall.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(24);
+    // TASK 104: twenty-five - `InvoiceCreateForm.tsx`, the create form on the list screen.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(25);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
     // NINETEEN at task 75, which added `KeyText` for the key itself.
     // TWENTY-THREE at task 77: `EntryList`, `FieldList`, `FieldListItem`, `Timestamp`.
-    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(23);
+    // TWENTY-FIVE at task 104: `ChoiceGroup`, `ChoiceOption`.
+    expect(PRIMITIVES, 'the primitive list changed size without the brief changing').toHaveLength(25);
     expect(new Set(PRIMITIVES).size).toBe(PRIMITIVES.length);
     expect(PRIMITIVES, 'the primitive list is not sorted, so a duplicate is easy to miss')
       .toEqual([...PRIMITIVES].sort());
@@ -443,8 +457,9 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 74 raises it to 17 with `TextField`, which bears a `<label>` and an `<input>`.
     // TASK 75 raises it to 18 with `KeyText`, which bears a `<p>`.
     // TASK 77 raises it to 22: `EntryList`, `FieldList`, `FieldListItem` and `Timestamp` each bear their own.
+    // TASK 104 raises it to 24: `ChoiceGroup` (fieldset, legend) and `ChoiceOption` (label, input).
     expect(expectedBearers, 'the exception list grew: more than one primitive renders no element of its own')
-      .toHaveLength(22);
+      .toHaveLength(24);
     expect(bearing.sort(), 'a file outside app/ui/ renders a bare element, or a primitive stopped rendering one')
       .toEqual([...expectedBearers].sort());
     // and the exception is the one named, for the reason named: a component tag, not a bare element.
@@ -492,7 +507,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 97 TAKES IT TO 45: one render site (`AuditLog.tsx`), no primitive.
       // TASK 98 TAKES IT TO 46: one render site (`InvoicesScreen.tsx`), no primitive.
       // TASK 100 TAKES IT TO 47: one render site (`InvoiceDetailScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer forty-seven').toBe(47);
+      // TASK 104 TAKES IT TO 50: one render site (`InvoiceCreateForm.tsx`), two primitives (`ChoiceGroup`, `ChoiceOption`).
+      'the union of the two pinned lists is no longer fifty').toBe(50);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -608,7 +624,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       .toEqual(Object.keys(ELEMENT_COUNT_EXCEPTIONS).filter((file) => PRIMITIVE_FILES.includes(file)).sort());
     // EIGHT at task 74: `TextField` is a label and an input.
     // TEN at task 77: `EntryList` and `FieldListItem`.
-    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(10);
+    // TWELVE at task 104: `ChoiceGroup` and `ChoiceOption`.
+    expect(Object.keys(ELEMENT_COUNT_EXCEPTIONS), 'the one-element exception table changed size').toHaveLength(12);
     // And the two field rows are the LABELLED pair specifically, which is what makes the number two rather
     // than an arbitrary loosening: each renders its own `<label>` and its own control.
     // TASK 67 adds the third. This list stays hardcoded rather than deriving from the excusal table,
@@ -622,8 +639,10 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // label is still first in source, and what the visitor sees is still box-then-sentence. Leaving it out
     // of this loop would have left a hardcoded list reading as though it covered every labelled control,
     // which is the defect `I3`/`F3` recorded against the loop below this one.
+    // TASK 104 adds `ChoiceOption`, a label and its radio, nested as `Checkbox` is. Last, not sorted: T70's suite
+    // reads `Checkbox` and `EmailField` as neighbours in this line.
     for (const field of ['app/ui/Checkbox.tsx', 'app/ui/EmailField.tsx', 'app/ui/PasswordField.tsx',
-      'app/ui/TextField.tsx', 'app/ui/TotpCodeField.tsx']) {
+      'app/ui/TextField.tsx', 'app/ui/TotpCodeField.tsx', 'app/ui/ChoiceOption.tsx']) {
       const tags = lowercaseJsxTags(await read(field));
       expect([...new Set(tags)].sort(), `${field} is excused two elements but they are not a label and a control`)
         .toEqual(['input', 'label']);
@@ -831,6 +850,10 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
    * is translated into a longer language.
    */
   Checkbox: ['h-6', 'w-6', 'shrink-0'],
+  // TASK 104. The radio is `Checkbox`'s twenty-four-pixel target for the same reason. The group owes the type step
+  // and colour its legend is read in.
+  ChoiceOption: ['h-6', 'w-6', 'shrink-0'],
+  ChoiceGroup: ['text-step-0', 'text-text'],
   Screen: ['mx-auto', 'max-w-prose'],
   // TASK 42. The banner owns no colour token and no type step - it holds a control that carries its own -
   // so what it owes is the one visual claim its own header makes: the chrome and the screen below it share
@@ -883,7 +906,7 @@ const REQUIRED_UTILITIES: Record<(typeof PRIMITIVES)[number], readonly string[]>
  * It is NOT pinned against `PRIMITIVES` even so, because most primitives are not focusable and a derived
  * list would have to carry an exception table larger than this list. The guard is the case below it.
  */
-const FOCUSABLE = ['ActionButton', 'Checkbox', 'EmailField', 'FocusHolder', 'PasswordField', 'TextField', 'TotpCodeField',
+const FOCUSABLE = ['ActionButton', 'Checkbox', 'ChoiceOption', 'EmailField', 'FocusHolder', 'PasswordField', 'TextField', 'TotpCodeField',
   'SubmitButton', 'TextLink'] as const;
 
 /**
@@ -1133,6 +1156,18 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
           checked={false}
           onChange={() => undefined}
         />
+        {/* TASK 104. A group of ONE option is enough for the ref claim: the group forwards to its fieldset and the
+            option to its radio. */}
+        <ChoiceGroup ref={refs.ChoiceGroup as React.Ref<HTMLFieldSetElement>} legend="chain">
+          <ChoiceOption
+            ref={refs.ChoiceOption as React.Ref<HTMLInputElement>}
+            label="one"
+            name="choice"
+            value="one"
+            checked={false}
+            onChange={() => undefined}
+          />
+        </ChoiceGroup>
         {/* TASK 66. A real 1-byte matrix, because QrSymbol takes computed geometry rather than children -
             the first primitive whose prop is neither copy nor a callback. */}
         <QrSymbol ref={refs.QrSymbol as React.Ref<SVGSVGElement>} matrix={encodeQr('x')} label="qr" />
@@ -1160,6 +1195,10 @@ describe('T173 AC6: every primitive forwards its ref to the element it renders',
       // control for the reason a caller wants a field at all, and a caller who could only reach the label
       // could not focus, check or read the box.
       Checkbox: 'INPUT',
+      // TASK 104. `ChoiceGroup` forwards to the `<fieldset>` - the element its refusal is marked on -
+      // and `ChoiceOption` to its radio, for `Checkbox`'s reason.
+      ChoiceGroup: 'FIELDSET',
+      ChoiceOption: 'INPUT',
       // TASK 42. `HEADER` is the whole point of the ninth primitive: a `<div>` would have been one fewer
       // file and no landmark at all.
       Banner: 'HEADER',
@@ -1730,6 +1769,25 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoice.paymentsFailed',
       // TASK 101 - the excess's label; Paid is shared with the shortfall.
       'invoice.overByLabel',
+      // TASK 104 - the create form: the chain legend and its two options, five field labels, the submit, the creating
+      // and not-created lines, and six refusals.
+      'invoiceCreate.chainLegend',
+      'invoiceCreate.chainEthereum',
+      'invoiceCreate.chainTron',
+      'invoiceCreate.tokenLabel',
+      'invoiceCreate.decimalsLabel',
+      'invoiceCreate.amountLabel',
+      'invoiceCreate.payToLabel',
+      'invoiceCreate.referenceLabel',
+      'invoiceCreate.submit',
+      'invoiceCreate.creating',
+      'invoiceCreate.notCreated',
+      'invoiceCreate.chainRequired',
+      'invoiceCreate.tokenRequired',
+      'invoiceCreate.decimalsInvalid',
+      'invoiceCreate.amountInvalid',
+      'invoiceCreate.payToRequired',
+      'invoiceCreate.referenceTooLong',
     ].sort());
   });
 

@@ -73,6 +73,8 @@
 export { ActionButton } from './ActionButton';
 export { Banner } from './Banner';
 export { Checkbox } from './Checkbox';
+export { ChoiceGroup } from './ChoiceGroup';
+export { ChoiceOption } from './ChoiceOption';
 export { EmailField } from './EmailField';
 export { EntryList } from './EntryList';
 export { FieldList } from './FieldList';
