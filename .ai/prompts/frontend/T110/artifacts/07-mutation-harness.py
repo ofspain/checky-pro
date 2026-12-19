@@ -298,6 +298,13 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# PASS 2 - aimed at the reorg case pass 1 reached only through the canary (07 §2); measured alone, 2026-12-19.
+MUTANTS += [
+    ('TR-T110-15 a refresh applies payments only when their count changes',
+     SCREEN, "        if (refresh && !payments) return;",
+     "        if (refresh && (!payments || payments.length === shown?.length)) return;", 'own'),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main())

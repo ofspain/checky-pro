@@ -1,0 +1,82 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3654, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T110-1 CANARY: the interval never starts  (11 failed of 3654, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ SEEN -> FINALIZED -> ATTESTED on successive reads, and the invoice follows from Open to Paid
+            └ a reorg appears: SEEN, then Watching with the move back (live T106 body)
+            └ a hold appears: SEEN and Open, then On hold for both (live T108 bodies)
+            └ a network failure, a 404, a 500 and a body the reader rejects each keep the last good view, with no message
+            └ a slow older read never overwrites a newer one
+            └ a hidden tab makes no request; becoming visible re-reads at once
+            └ after the screen is left, nothing is sent
+            └ nothing is announced on arrival; a change is, once; an unchanged refresh leaves the line alone
+            └ two payments: only the changed one is announced; a new payment is announced
+            └ no refresh moves focus, changed or not
+  KILLED    own            TR-T110-2 no stale-cycle guard  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ a slow older read never overwrites a newer one
+  KILLED    own            TR-T110-3 a failed payments refresh shows the failure  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ a network failure, a 404, a 500 and a body the reader rejects each keep the last good view, with no message
+  KILLED    own            TR-T110-4 an invoice refresh follows first-read rules (404 -> not found)  (2 failed of 3654, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ a network failure, a 404, a 500 and a body the reader rejects each keep the last good view, with no message
+  KILLED    own            TR-T110-5 the invoice is not re-read into the view  (3 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ SEEN -> FINALIZED -> ATTESTED on successive reads, and the invoice follows from Open to Paid
+            └ a hold appears: SEEN and Open, then On hold for both (live T108 bodies)
+            └ a network failure, a 404, a 500 and a body the reader rejects each keep the last good view, with no message
+  KILLED    own            TR-T110-6 hiding the tab does not stop the interval  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ a hidden tab makes no request; becoming visible re-reads at once
+  KILLED    own            TR-T110-7 becoming visible does not read at once  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ a hidden tab makes no request; becoming visible re-reads at once
+  KILLED    own            TR-T110-8 unmount leaves the interval running  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ after the screen is left, nothing is sent
+  KILLED    own            TR-T110-9 unmount leaves the visibility listener  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ after the screen is left, nothing is sent
+  KILLED    own            TR-T110-10 announced on arrival too  (46 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/heldNeverLabelledPending.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ a network failure, a 404, a 500 and a body the reader rejects each keep the last good view, with no message
+            └ nothing is announced on arrival; a change is, once; an unchanged refresh leaves the line alone
+  KILLED    own            TR-T110-11 every payment announced, changed or not  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ two payments: only the changed one is announced; a new payment is announced
+  KILLED    own            TR-T110-12 an unchanged refresh clears the line  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ nothing is announced on arrival; a change is, once; an unchanged refresh leaves the line alone
+  KILLED    own            TR-T110-13 a new payment is not announced  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ two payments: only the changed one is announced; a new payment is announced
+  KILLED    own            TR-T110-14 a refresh refocuses the heading  (1 failed of 3654, exit 1)
+            └ in: ['src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ no refresh moves focus, changed or not
+
+regressions: 13/13 killed
+canaries:    ['TR-T110-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T110-1 expected own           got KILLED/own       as expected
+  TR-T110-10 expected own           got KILLED/own       as expected
+  TR-T110-11 expected own           got KILLED/own       as expected
+  TR-T110-12 expected own           got KILLED/own       as expected
+  TR-T110-13 expected own           got KILLED/own       as expected
+  TR-T110-14 expected own           got KILLED/own       as expected
+  TR-T110-2 expected own           got KILLED/own       as expected
+  TR-T110-3 expected own           got KILLED/own       as expected
+  TR-T110-4 expected own           got KILLED/own       as expected
+  TR-T110-5 expected own           got KILLED/own       as expected
+  TR-T110-6 expected own           got KILLED/own       as expected
+  TR-T110-7 expected own           got KILLED/own       as expected
+  TR-T110-8 expected own           got KILLED/own       as expected
+  TR-T110-9 expected own           got KILLED/own       as expected
+
+disagreements: none
