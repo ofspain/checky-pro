@@ -452,5 +452,14 @@ MUTANTS += [
      "      {list.kind === 'failed' ? <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} /> : null}\n", 'own'),
 ]
 
+# PHASE 9/10 - Kimi's review claimed a key-leak case and a tasks.md record that did not exist; both added (AC7).
+# Row 55 measured alone 2026-12-19: 19 cases killed, the new key-leak case among them. The tasks.md record is
+# outside REVERT_PATHS, so it is measured by hand (09 §2), never by this file.
+MUTANTS += [
+    ('TR-T104-55 a refusal line shows its key name, not the copy',
+     FORM, '{t(REFUSAL_KEYS[field])}</Text> : null);',
+     '{REFUSAL_KEYS[field]}</Text> : null);', 'own'),
+]
+
 if __name__ == "__main__":
     sys.exit(main())
