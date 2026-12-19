@@ -792,6 +792,8 @@ export const en = {
     paymentsLabel: 'Payments',
     paymentStateLabel: 'Status',
     paymentStepsLabel: 'Verification steps',
+    // Task 106: a payment set back by a chain reorganisation. It names no earlier state (the payment carries none).
+    movedBackLabel: 'Moved back by a chain reorganisation',
   },
   // A payment's verification state (task 105, R32, L8). Step names on the forward path; the status line uses the same
   // words except FINALIZED, whose receipt is still to come (agents.md:75), and HELD, which is never "pending".
