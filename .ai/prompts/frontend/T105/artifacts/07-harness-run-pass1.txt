@@ -1,0 +1,162 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3610, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T105-1 CANARY: no payments section  (12 failed of 3610, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ an ATTESTED payment marks no earlier step as passed, though WATCHING and CONFIRMING never happened
+            └ FINALIZED says the receipt is still to come; "pending" appears nowhere else
+            └ HELD shows "On hold" and no path: it is not a step, and where it was entered from is not shown
+            └ two payments are shown in the server's order, each with its own path and its own current step
+            └ no key name leaks
+  KILLED    own            TR-T105-2 the path in reverse order  (7 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ two payments are shown in the server's order, each with its own path and its own current step
+  KILLED    own            TR-T105-3 SEEN and CONFIRMING swapped on the path  (7 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ two payments are shown in the server's order, each with its own path and its own current step
+  KILLED    own            TR-T105-4 every step before the current one is marked too (option c)  (7 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ an ATTESTED payment marks no earlier step as passed, though WATCHING and CONFIRMING never happened
+            └ two payments are shown in the server's order, each with its own path and its own current step
+  KILLED    own            TR-T105-5 the next step is marked, not the current  (8 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ an ATTESTED payment marks no earlier step as passed, though WATCHING and CONFIRMING never happened
+            └ two payments are shown in the server's order, each with its own path and its own current step
+  KILLED    own            TR-T105-6 no step is marked current  (7 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ an ATTESTED payment marks no earlier step as passed, though WATCHING and CONFIRMING never happened
+  KILLED    own            TR-T105-7 the current step is not visibly marked  (6 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+  BROKEN    563 of 3610 ran  TR-T105-8 the path is an unordered list  -> 3047 tests never ran: a file did not LOAD, so nothing measured it
+  KILLED    own            TR-T105-9 HELD shows the path too, unmarked  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ HELD shows "On hold" and no path: it is not a step, and where it was entered from is not shown
+  KILLED    own            TR-T105-10 FINALIZED's status is the bare step name  (2 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ FINALIZED (live)
+            └ FINALIZED says the receipt is still to come; "pending" appears nowhere else
+  KILLED    own            TR-T105-11 HELD reads as pending  (2 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ HELD shows "On hold" and no path: it is not a step, and where it was entered from is not shown
+            └ the frozen copy, word for word (D5)
+  KILLED    own            TR-T105-12 an unknown state is accepted by the reader  (5 failed of 3610, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ an unknown state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+            └ a lower-case state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+            └ an invoice state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+            └ no state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+  KILLED    own            TR-T105-13 a missing paymentUuid is accepted  (3 failed of 3610, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ no paymentUuid fails the whole read: the payments-failed line, no payments list, the invoice still shown
+            └ a numeric paymentUuid fails the whole read: the payments-failed line, no payments list, the invoice still shown
+  KILLED    own            TR-T105-14 the payment guard reads invoice states  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ an invoice state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+  KILLED    own            TR-T105-15 the guard is case-insensitive  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ a lower-case state fails the whole read: the payments-failed line, no payments list, the invoice still shown
+  KILLED    own            TR-T105-16 only the first payment is shown  (2 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ two payments are shown in the server's order, each with its own path and its own current step
+            └ no key name leaks
+  KILLED    own            TR-T105-17 every entry shows the first payment's state  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ two payments are shown in the server's order, each with its own path and its own current step
+  KILLED    own            TR-T105-18 the steps read their key names  (8 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ an ATTESTED payment marks no earlier step as passed, though WATCHING and CONFIRMING never happened
+            └ no key name leaks
+  KILLED    own            TR-T105-19 the steps read the status words (FINALIZED step says receipt pending)  (7 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ CREATED (synthetic: never entered, measured)
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ FINALIZED says the receipt is still to come; "pending" appears nowhere else
+  KILLED    own            TR-T105-20 an empty payments list shows an empty section  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ no payments: no payments list and no line about them
+  KILLED    own            TR-T105-21 the status label is the step list's  (1 failed of 3610, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ the frozen copy, word for word (D5)
+
+regressions: 19/20 killed  (1 BROKEN, not counted as killed)
+canaries:    ['TR-T105-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      ['TR-T105-8 the path is an unordered list']
+
+--- expectation vs outcome ---
+  TR-T105-1 expected own           got KILLED/own       as expected
+  TR-T105-10 expected own           got KILLED/own       as expected
+  TR-T105-11 expected own           got KILLED/own       as expected
+  TR-T105-12 expected own           got KILLED/own       as expected
+  TR-T105-13 expected own           got KILLED/own       as expected
+  TR-T105-14 expected own           got KILLED/own       as expected
+  TR-T105-15 expected own           got KILLED/own       as expected
+  TR-T105-16 expected own           got KILLED/own       as expected
+  TR-T105-17 expected own           got KILLED/own       as expected
+  TR-T105-18 expected own           got KILLED/own       as expected
+  TR-T105-19 expected own           got KILLED/own       as expected
+  TR-T105-2 expected own           got KILLED/own       as expected
+  TR-T105-20 expected own           got KILLED/own       as expected
+  TR-T105-21 expected own           got KILLED/own       as expected
+  TR-T105-3 expected own           got KILLED/own       as expected
+  TR-T105-4 expected own           got KILLED/own       as expected
+  TR-T105-5 expected own           got KILLED/own       as expected
+  TR-T105-6 expected own           got KILLED/own       as expected
+  TR-T105-7 expected own           got KILLED/own       as expected
+  TR-T105-8 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
+  TR-T105-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T105-8']
