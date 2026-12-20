@@ -238,7 +238,8 @@ describe('paymentForwardPathRendersInOrder', () => {
     it('HELD shows "On hold" and no path: it is not a step, and where it was entered from is not shown', async () => {
       const container = await detail([{ ...FINALIZED, state: 'HELD' }]);
       const [entry] = entries(container);
-      expect(statusOf(entry!)).toBe(P.held);
+      // T111 D1: this held payment has no receipt, so it reads R56's neutral words.
+      expect(statusOf(entry!)).toBe(P.heldNoReceipt);
       expect(entry!.querySelector('ol'), 'no verification steps for a held payment').toBeNull();
       expect(container.textContent).not.toMatch(/pending/i);
     });
@@ -289,6 +290,7 @@ describe('paymentForwardPathRendersInOrder', () => {
       } }).toEqual({
         created: 'Created', watching: 'Watching', seen: 'Seen', confirming: 'Confirming', finalized: 'Finalized',
         attested: 'Attested', finalizedStatus: 'Finalized, receipt pending', held: 'On hold',
+        heldNoReceipt: 'On hold, no receipt issued',
         paymentsLabel: 'Payments', paymentStateLabel: 'Status', paymentStepsLabel: 'Verification steps',
       });
     });

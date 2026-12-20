@@ -1802,6 +1802,8 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoice.movedBackLabel',
       // TASK 110 - the changed-status announcement.
       'invoice.paymentStatusChanged',
+      // TASK 111 - held with no receipt.
+      'paymentState.heldNoReceipt',
       // TASK 104 - the create form: the chain legend and its two options, five field labels, the submit, the creating
       // and not-created lines, and six refusals.
       'invoiceCreate.chainLegend',

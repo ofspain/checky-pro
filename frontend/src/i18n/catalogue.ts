@@ -808,5 +808,7 @@ export const en = {
     attested: 'Attested',
     finalizedStatus: 'Finalized, receipt pending',
     held: 'On hold',
+    // Task 111 (R56): held before attestation; neutral, naming no reason.
+    heldNoReceipt: 'On hold, no receipt issued',
   },
 } as const;

@@ -33,3 +33,12 @@ export const STATUS_KEYS = {
   FINALIZED: 'paymentState.finalizedStatus',
   HELD: 'paymentState.held',
 } as const;
+
+/** T111 D3 (R56): HELD with no receipt - held before attestation, the contract's "null until attested" - reads the
+ * neutral "On hold, no receipt issued", naming no reason. Every other state, receipt or not, keeps its words. */
+export function statusKey(
+  state: PaymentState,
+  receiptUuid: string | null,
+): (typeof STATUS_KEYS)[PaymentState] | 'paymentState.heldNoReceipt' {
+  return state === 'HELD' && receiptUuid === null ? 'paymentState.heldNoReceipt' : STATUS_KEYS[state];
+}

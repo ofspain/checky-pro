@@ -9,7 +9,7 @@ import { tabSessionBoundary } from '../../auth/tabSession';
 import { baseUnitDifference, scaleBaseUnits } from './amount';
 import { isState, STATE_KEYS, type InvoiceState } from './InvoicesScreen';
 import { isInvoiceId } from './invoiceId';
-import { FORWARD_PATH, isPaymentState, REFRESH_INTERVAL_MS, STATUS_KEYS, STEP_KEYS, type PaymentState } from './paymentState';
+import { FORWARD_PATH, isPaymentState, REFRESH_INTERVAL_MS, statusKey, STEP_KEYS, type PaymentState } from './paymentState';
 
 type Invoice = {
   reference: string | null;
@@ -29,6 +29,7 @@ type Payment = {
   tokenDecimals: number;
   amountDiscrepancy: 'UNDERPAID' | 'OVERPAID' | null;
   reorgedAt: string | null;
+  receiptUuid: string | null;
 };
 type InvoiceRead = { kind: 'loading' } | { kind: 'loaded'; invoice: Invoice } | { kind: 'notFound' } | { kind: 'failed' };
 type PaymentsRead = { kind: 'loading' } | { kind: 'loaded'; payments: Payment[] } | { kind: 'failed' };
@@ -59,14 +60,18 @@ function readPayments(data: unknown): Payment[] | null {
   const payments: Payment[] = [];
   for (const item of data as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
-    const { paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt } = item as Record<string, unknown>;
+    const { paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt, receiptUuid } = item as Record<string, unknown>;
     if (typeof paymentUuid !== 'string' || !isPaymentState(state)) return null;
     if (amount !== null && (typeof amount !== 'string' || !DIGITS.test(amount))) return null;
     if (!isDecimals(tokenDecimals)) return null;
     if (amountDiscrepancy !== null && amountDiscrepancy !== 'UNDERPAID' && amountDiscrepancy !== 'OVERPAID') return null;
     // T106 D2: `reorgedAt` is not in the contract's `required` (`payments.yaml:359-360`), so absent means not reorged.
     if (reorgedAt !== undefined && reorgedAt !== null && typeof reorgedAt !== 'string') return null;
-    payments.push({ paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt: reorgedAt ?? null });
+    // T111 D2: `receiptUuid` is not in `required` either; absent means none issued.
+    if (receiptUuid !== undefined && receiptUuid !== null && typeof receiptUuid !== 'string') return null;
+    payments.push({
+      paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt: reorgedAt ?? null, receiptUuid: receiptUuid ?? null,
+    });
   }
   return payments;
 }
@@ -146,7 +151,7 @@ export function InvoiceDetailScreen() {
           const before = new Map(shown.map((payment) => [payment.paymentUuid, payment.state]));
           const lines = payments
             .filter((payment) => before.get(payment.paymentUuid) !== payment.state)
-            .map((payment) => t('invoice.paymentStatusChanged', { status: t(STATUS_KEYS[payment.state]) }));
+            .map((payment) => t('invoice.paymentStatusChanged', { status: t(statusKey(payment.state, payment.receiptUuid)) }));
           if (lines.length > 0) setChanged(lines);
         }
         if (payments) shown = payments;
@@ -234,7 +239,12 @@ export function InvoiceDetailScreen() {
       {invoice && paymentsRead.kind === 'loaded' && paymentsRead.payments.length > 0 ? (
         <EntryList label={t('invoice.paymentsLabel')}>
           {paymentsRead.payments.map((payment) => (
-            <PaymentEntry key={payment.paymentUuid} state={payment.state} reorgedAt={payment.reorgedAt} />
+            <PaymentEntry
+              key={payment.paymentUuid}
+              state={payment.state}
+              reorgedAt={payment.reorgedAt}
+              receiptUuid={payment.receiptUuid}
+            />
           ))}
         </EntryList>
       ) : null}
@@ -245,13 +255,17 @@ export function InvoiceDetailScreen() {
 /** T105 D4: one payment's status line and, for a forward state, the six steps with this one current. T106 D1/D3: and,
  * whatever its state now, when it was moved back by a chain reorganisation - without naming the state it left, which
  * the payment does not carry. */
-function PaymentEntry({ state, reorgedAt }: { state: PaymentState; reorgedAt: string | null }) {
+function PaymentEntry({ state, reorgedAt, receiptUuid }: {
+  state: PaymentState;
+  reorgedAt: string | null;
+  receiptUuid: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const step = state === 'HELD' ? null : FORWARD_PATH.indexOf(state);
   return (
     <>
       <FieldList>
-        <FieldListItem label={t('invoice.paymentStateLabel')}>{t(STATUS_KEYS[state])}</FieldListItem>
+        <FieldListItem label={t('invoice.paymentStateLabel')}>{t(statusKey(state, receiptUuid))}</FieldListItem>
         {reorgedAt !== null ? (
           <FieldListItem label={t('invoice.movedBackLabel')}>
             <Timestamp value={reorgedAt} locale={i18n.language} />

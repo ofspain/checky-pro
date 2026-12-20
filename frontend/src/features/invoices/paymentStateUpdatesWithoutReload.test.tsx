@@ -312,7 +312,7 @@ describe('paymentStateUpdatesWithoutReload', () => {
     it('a hold appears: SEEN and Open, then On hold for both (live T108 bodies)', async () => {
       const container = await open(ID_C, [step(INVOICE_C_OPEN, [BEFORE_HOLD]), step(INVOICE_C, [HELD_AFTER_FINALIZED])]);
       await tick();
-      expect([statuses(container), invoiceState(container)]).toEqual([[P.held], S.stateHeld]);
+      expect([statuses(container), invoiceState(container)]).toEqual([[P.heldNoReceipt], S.stateHeld]);
     });
   });
 

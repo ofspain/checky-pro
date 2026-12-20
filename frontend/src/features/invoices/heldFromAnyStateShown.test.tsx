@@ -180,16 +180,17 @@ const FINALIZED_LINE = en.paymentState.finalizedStatus;
 
 describe('heldFromAnyStateShown', () => {
   describe('AC1-AC2 On hold, whatever came before', () => {
+    // T111 D1: a held payment with no receipt reads R56's neutral words; the ATTESTED one, with a receipt, "On hold".
     it.each([
-      ['FINALIZED (live)', HELD_AFTER_FINALIZED, [en.invoice.paymentStateLabel]],
-      ['SEEN (built)', HELD_AFTER_SEEN, [en.invoice.paymentStateLabel]],
-      ['CONFIRMING (built)', HELD_AFTER_CONFIRMING, [en.invoice.paymentStateLabel]],
-      ['ATTESTED, with a receiptUuid (built)', HELD_AFTER_ATTESTED, [en.invoice.paymentStateLabel]],
-      ['a reorg (built)', HELD_AFTER_REORG, [en.invoice.paymentStateLabel, en.invoice.movedBackLabel]],
-    ] as ReadonlyArray<[string, typeof HELD_AFTER_FINALIZED, string[]]>)('held after %s', async (_name, payment, labels) => {
+      ['FINALIZED (live)', HELD_AFTER_FINALIZED, [en.invoice.paymentStateLabel], P.heldNoReceipt],
+      ['SEEN (built)', HELD_AFTER_SEEN, [en.invoice.paymentStateLabel], P.heldNoReceipt],
+      ['CONFIRMING (built)', HELD_AFTER_CONFIRMING, [en.invoice.paymentStateLabel], P.heldNoReceipt],
+      ['ATTESTED, with a receiptUuid (built)', HELD_AFTER_ATTESTED, [en.invoice.paymentStateLabel], P.held],
+      ['a reorg (built)', HELD_AFTER_REORG, [en.invoice.paymentStateLabel, en.invoice.movedBackLabel], P.heldNoReceipt],
+    ] as ReadonlyArray<[string, typeof HELD_AFTER_FINALIZED, string[], string]>)('held after %s', async (_name, payment, labels, words) => {
       const container = await detail([payment]);
       const [entry] = entries(container);
-      expect(fieldsOf(entry!)[0]![1]?.textContent).toBe(P.held);
+      expect(fieldsOf(entry!)[0]![1]?.textContent).toBe(words);
       expect(labelsOf(entry!)).toEqual(labels);
       expect(entry!.querySelector('ol'), 'no step list').toBeNull();
     });
