@@ -1,0 +1,34 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3734, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T115-1 CANARY: no status line  (5 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a held payment's receipt says "Payment status: On hold", in the live region, its fifteen fields unchanged
+            └ an attested payment's receipt says "Payment status: Attested"
+            └ the status comes from the receipt's own payment, not another on the invoice
+            └ following it opens the receipt, with the hold beside it
+            └ the held receipt's view says no reason, in text or attribute
+  KILLED    own            TR-T115-13 an attested payment reads as held  (1 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ an attested payment's receipt says "Payment status: Attested"
+  KILLED    own            TR-T115-14 a receipt not found still reads payments  (3 failed of 3734, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a receipt not found reads no payment status at all
+  KILLED    own            TR-T115-15 a malformed id still reads payments  (4 failed of 3734, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a receipt malformed reads no payment status at all
+
+regressions: 3/3 killed
+canaries:    ['TR-T115-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T115-1 expected own           got KILLED/own       as expected
+  TR-T115-13 expected own           got KILLED/own       as expected
+  TR-T115-14 expected own           got KILLED/own       as expected
+  TR-T115-15 expected own           got KILLED/own       as expected
+
+disagreements: none
