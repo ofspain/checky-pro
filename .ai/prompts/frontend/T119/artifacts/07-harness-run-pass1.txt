@@ -1,0 +1,97 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3759, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T119-1 CANARY: no count anywhere  (13 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live) shows its count as its own digits
+            └ SEEN (live) shows its count as its own digits
+            └ CONFIRMING (built: never entered live, FU-T105-1) shows its count as its own digits
+            └ SEEN with a count past a thousand (built) shows its count as its own digits
+            └ a refresh that changes only the count updates it and announces nothing
+  KILLED    own            TR-T119-2 the count in every state  (16 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ FINALIZED (live, count 0) shows none
+            └ ATTESTED (live, count 0) shows none
+            └ HELD after FINALIZED (live, count 0) shows none
+            └ FINALIZED with a non-zero count (built) shows none
+            └ CREATED (built: no transfer to count) shows none
+  KILLED    own            TR-T119-3 WATCHING shows no count  (3 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live) shows its count as its own digits
+  KILLED    own            TR-T119-4 SEEN shows no count  (8 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ SEEN (live) shows its count as its own digits
+            └ SEEN with a count past a thousand (built) shows its count as its own digits
+            └ a refresh that changes only the count updates it and announces nothing
+  KILLED    own            TR-T119-5 CONFIRMING shows no count  (2 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ CONFIRMING (built: never entered live, FU-T105-1) shows its count as its own digits
+  KILLED    own            TR-T119-6 FINALIZED shows its reset count  (3 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ FINALIZED (live, count 0) shows none
+            └ FINALIZED with a non-zero count (built) shows none
+  KILLED    own            TR-T119-7 the count localised  (1 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ SEEN with a count past a thousand (built) shows its count as its own digits
+  KILLED    own            TR-T119-8 the count off by one  (11 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live) shows its count as its own digits
+            └ SEEN (live) shows its count as its own digits
+            └ CONFIRMING (built: never entered live, FU-T105-1) shows its count as its own digits
+            └ SEEN with a count past a thousand (built) shows its count as its own digits
+            └ a refresh that changes only the count updates it and announces nothing
+  KILLED    own            TR-T119-9 the count not checked at all  (6 failed of 3759, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ a count that is absent fails the whole read
+            └ a count that is a string fails the whole read
+            └ a count that is negative fails the whole read
+            └ a count that is not whole fails the whole read
+            └ a count that is null fails the whole read
+  KILLED    own            TR-T119-10 a negative count accepted  (1 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ a count that is negative fails the whole read
+  KILLED    own            TR-T119-11 a fractional count accepted  (1 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ a count that is not whole fails the whole read
+  KILLED    own            TR-T119-12 a count change announced  (1 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ a refresh that changes only the count updates it and announces nothing
+  KILLED    own            TR-T119-13 the label invents an unknown-token condition  (1 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ no "unknown token" condition exists, in the catalogue or on screen
+  KILLED    inherited      TR-T119-14 the count before the status  (9 failed of 3759, exit 1)
+            └ in: ['src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ WATCHING (synthetic: never entered, measured)
+            └ SEEN (live)
+            └ CONFIRMING (synthetic: never entered, measured)
+            └ two payments are shown in the server's order, each with its own path and its own current step
+            └ CONFIRMING -> SEEN (built from the code: unreachable live, FU-T105-1)
+            └ SEEN -> WATCHING (live)
+            └ reorgedAt null: no moved-back line, the T105 entry exactly
+            └ reorgedAt absent (the contract does not require it): no moved-back line, the T105 entry exactly
+            └ status Watching, only WATCHING marked, and the move back shown while confirmedAt is null as sent
+
+regressions: 13/13 killed
+canaries:    ['TR-T119-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T119-1 expected own           got KILLED/own       as expected
+  TR-T119-10 expected own           got KILLED/own       as expected
+  TR-T119-11 expected own           got KILLED/own       as expected
+  TR-T119-12 expected own           got KILLED/own       as expected
+  TR-T119-13 expected own           got KILLED/own       as expected
+  TR-T119-14 expected inherited     got KILLED/inherited as expected
+  TR-T119-2 expected own           got KILLED/own       as expected
+  TR-T119-3 expected own           got KILLED/own       as expected
+  TR-T119-4 expected own           got KILLED/own       as expected
+  TR-T119-5 expected own           got KILLED/own       as expected
+  TR-T119-6 expected own           got KILLED/own       as expected
+  TR-T119-7 expected own           got KILLED/own       as expected
+  TR-T119-8 expected own           got KILLED/own       as expected
+  TR-T119-9 expected own           got KILLED/own       as expected
+
+disagreements: none
