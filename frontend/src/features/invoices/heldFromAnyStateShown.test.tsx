@@ -203,14 +203,18 @@ describe('heldFromAnyStateShown', () => {
       ['CONFIRMING (built)', HELD_AFTER_CONFIRMING],
       ['ATTESTED, with a receiptUuid (built)', HELD_AFTER_ATTESTED],
       ['a reorg (built)', HELD_AFTER_REORG],
-    ] as ReadonlyArray<[string, typeof HELD_AFTER_FINALIZED]>)('held after %s: no step name, no "receipt pending", no link', async (_name, payment) => {
+    ] as ReadonlyArray<[string, typeof HELD_AFTER_FINALIZED]>)('held after %s: no step name, no "receipt pending", no link but to its own receipt', async (_name, payment) => {
       const container = await detail([payment]);
       const [entry] = entries(container);
       const text = entry!.textContent ?? '';
       // REACHED: the entry rendered its status, so the absences are about this entry.
       expect(text).toContain(P.held);
       for (const name of [...STEP_NAMES, FINALIZED_LINE]) expect(text, name).not.toContain(name);
-      expect(entry!.querySelector('a'), 'no receipt link').toBeNull();
+      // T115 D3: a hold after attestation keeps its signed receipt, so that entry - and only that one - links it;
+      // every other hold has no receipt and links nothing.
+      const receipt = (payment as { receiptUuid?: string | null }).receiptUuid ?? null;
+      expect([...entry!.querySelectorAll('a')].map((a) => a.getAttribute('href')), 'the receipt link, and no other')
+        .toEqual(receipt === null ? [] : [`/app/receipts/${receipt}`]);
     });
   });
 

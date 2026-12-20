@@ -821,6 +821,9 @@ export const en = {
     signatureLabel: 'Signature',
     kmsKeyIdLabel: 'Signing key',
     signedAtLabel: 'Signed',
+    // Task 115 (R34): the payment's status beside its receipt, and the line when it cannot be known.
+    paymentStatus: 'Payment status: {{status}}',
+    statusFailed: 'The payment status could not be loaded.',
   },
   // A payment's verification state (task 105, R32, L8). Step names on the forward path; the status line uses the same
   // words except FINALIZED, whose receipt is still to come (agents.md:75), and HELD, which is never "pending".

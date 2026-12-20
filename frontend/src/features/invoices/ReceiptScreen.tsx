@@ -5,7 +5,9 @@ import { createPaymentsApi } from '../../api/client';
 import { FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, Timestamp } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { scaleBaseUnits } from './amount';
+import { readPayments } from './InvoiceDetailScreen';
 import { isInvoiceId } from './invoiceId';
+import { statusKey } from './paymentState';
 
 /** The signed receipt (`ReceiptResponse`, `payments.yaml:305`): the fifteen required fields, in the signed order. */
 type Receipt = {
@@ -14,6 +16,8 @@ type Receipt = {
   fromAddress: string; finalizedAt: string; signature: string; kmsKeyId: string; signedAt: string;
 };
 type ReceiptRead = { kind: 'loading' } | { kind: 'loaded'; receipt: Receipt } | { kind: 'notFound' } | { kind: 'failed' };
+/** T115 D2: the payment's status beside the receipt - known, unknown, or not yet read. */
+type StatusRead = { kind: 'loading' } | { kind: 'known'; line: string } | { kind: 'failed' };
 
 const STRINGS = [
   'receiptUuid', 'invoiceUuid', 'paymentUuid', 'merchantAccountUuid', 'chain', 'txHash', 'tokenContractAddress',
@@ -46,12 +50,28 @@ export function ReceiptScreen() {
   // D3: a malformed `:id` reads as not found, and nothing is sent.
   const valid = isInvoiceId(id);
   const [read, setRead] = useState<ReceiptRead>(valid ? { kind: 'loading' } : { kind: 'notFound' });
+  const [status, setStatus] = useState<StatusRead>({ kind: 'loading' });
 
   useEffect(() => {
     headingRef.current?.focus();
     if (!valid) return undefined;
     let current = true;
     const api = createPaymentsApi(tabSessionBoundary(navigate));
+    // T115 D1: the receipt carries no state, so its payment's is read from its own invoice - once, and only for a
+    // receipt that loaded. Whatever the server says is shown (L8); a status it cannot give is said to be unknown.
+    const readStatus = (receipt: Receipt) => {
+      const params = { params: { path: { invoiceUuid: receipt.invoiceUuid } } };
+      void api.GET('/api/v1/invoices/{invoiceUuid}/payments', params).then(({ data, response }) => {
+        if (!current || response.status === 401) return;
+        const payments = response.status === 200 ? readPayments(data) : null;
+        const payment = payments?.find((entry) => entry.paymentUuid === receipt.paymentUuid);
+        setStatus(payment
+          ? { kind: 'known', line: t('receipt.paymentStatus', { status: t(statusKey(payment.state, payment.receiptUuid)) }) }
+          : { kind: 'failed' });
+      }, () => {
+        if (current) setStatus({ kind: 'failed' });
+      });
+    };
     void api.GET('/api/v1/receipts/{receiptUuid}', { params: { path: { receiptUuid: id } } }).then(({ data, response }) => {
       if (!current || response.status === 401) return;
       // D3: another merchant's receipt is the same 404 as an unknown one (`payments.yaml:106-108`).
@@ -61,6 +81,7 @@ export function ReceiptScreen() {
       }
       const receipt = response.status === 200 ? readReceipt(data) : null;
       setRead(receipt ? { kind: 'loaded', receipt } : { kind: 'failed' });
+      if (receipt) readStatus(receipt);
     }, () => {
       if (current) setRead({ kind: 'failed' });
     });
@@ -78,6 +99,8 @@ export function ReceiptScreen() {
         {read.kind === 'loading' ? <Text>{t('receipt.loading')}</Text> : null}
         {read.kind === 'notFound' ? <Text>{t('receipt.notFound')}</Text> : null}
         {read.kind === 'failed' ? <Text>{t('receipt.failed')}</Text> : null}
+        {read.kind === 'loaded' && status.kind === 'known' ? <Text>{status.line}</Text> : null}
+        {read.kind === 'loaded' && status.kind === 'failed' ? <Text>{t('receipt.statusFailed')}</Text> : null}
       </StatusRegion>
       {receipt ? (
         <FieldList>

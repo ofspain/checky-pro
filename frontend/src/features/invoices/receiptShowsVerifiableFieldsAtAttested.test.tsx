@@ -147,9 +147,11 @@ describe('receiptShowsVerifiableFieldsAtAttested', () => {
     it('reads the receipt once, at its own path, and starts no timer', async () => {
       const interval = vi.spyOn(window, 'setInterval');
       const timeout = vi.spyOn(window, 'setTimeout');
-      const { container } = await visit(receiptAt(RECEIPT.receiptUuid), { [RECEIPT_API]: ok(RECEIPT) });
+      // T115 D4: the receipt, then - once - its own invoice's payments, for the status beside it.
+      const STATUS_API = `/api/v1/invoices/${RECEIPT.invoiceUuid}/payments`;
+      const { container } = await visit(receiptAt(RECEIPT.receiptUuid), { [RECEIPT_API]: ok(RECEIPT), [STATUS_API]: ok(PAYMENTS_BODY) });
       expect(rows(container), 'REACHED: the receipt rendered').toHaveLength(16);
-      expect(requests()).toEqual([`GET ${RECEIPT_API}`]);
+      expect(requests()).toEqual([`GET ${RECEIPT_API}`, `GET ${STATUS_API}`]);
       expect(interval).not.toHaveBeenCalled();
       expect(timeout.mock.calls.filter(([, ms]) => typeof ms === 'number' && ms >= 1000)).toEqual([]);
     });

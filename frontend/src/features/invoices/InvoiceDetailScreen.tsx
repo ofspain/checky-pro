@@ -23,7 +23,7 @@ type Invoice = {
   createdAt: string;
   expiresAt: string;
 };
-type Payment = {
+export type Payment = {
   paymentUuid: string;
   state: PaymentState;
   amount: string | null;
@@ -56,7 +56,7 @@ function readInvoice(data: unknown): Invoice | null {
 
 /** T100 D5: what the shortfall reads. T105 D1: and each payment's id and verification state. Anything else fails the
  * whole read, which shows `invoice.paymentsFailed` - a payment the screen cannot read is never quietly left out. */
-function readPayments(data: unknown): Payment[] | null {
+export function readPayments(data: unknown): Payment[] | null {
   if (!Array.isArray(data)) return null;
   const payments: Payment[] = [];
   for (const item of data as unknown[]) {
@@ -273,8 +273,9 @@ function PaymentEntry({ state, reorgedAt, receiptUuid }: {
           </FieldListItem>
         ) : null}
       </FieldList>
-      {/* T114 D2: only an attested payment links its receipt; nothing before ATTESTED does (T112, R33). */}
-      {state === 'ATTESTED' && receiptUuid !== null ? (
+      {/* T114 D2: an attested payment links its receipt; nothing before ATTESTED does (T112, R33). T115 D3: nor does a
+          hold after attestation lose it - the signed record stands (payment L11), and its view shows the hold. */}
+      {(state === 'ATTESTED' || state === 'HELD') && receiptUuid !== null ? (
         <TextLink to={`/${RECEIPT_PATH.replace(':id', receiptUuid)}`}>{t('invoice.viewReceipt')}</TextLink>
       ) : null}
       {step === null ? null : (
