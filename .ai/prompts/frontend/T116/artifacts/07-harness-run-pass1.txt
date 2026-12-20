@@ -1,0 +1,66 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3742, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T116-1 CANARY: no receipt fields  (17 failed of 3742, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ the attested receipt
+            └ the held receipt
+            └ the invoice detail, its link, and the receipt it opens
+  KILLED    own            TR-T116-2 the receipt kept in sessionStorage  (8 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ the attested receipt
+            └ the held receipt
+            └ the invoice detail, its link, and the receipt it opens
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  KILLED    own            TR-T116-3 the receipt kept in localStorage  (8 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ the attested receipt
+            └ the held receipt
+            └ the invoice detail, its link, and the receipt it opens
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  KILLED    own            TR-T116-4 the receipt put in the Cache API  (5 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ the attested receipt
+            └ the held receipt
+            └ the invoice detail, its link, and the receipt it opens
+  KILLED    own            TR-T116-5 the receipt put in IndexedDB  (7 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/mfa/recoveryCodesNeverPersistedClientSide.test.tsx']
+            └ the attested receipt
+            └ the held receipt
+            └ the invoice detail, its link, and the receipt it opens
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  KILLED    own            TR-T116-6 the held status kept in sessionStorage  (6 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ the held receipt
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  KILLED    own            TR-T116-7 the link remembers the receipt it opens  (6 failed of 3742, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  BROKEN    3740 of 3742 ran  TR-T116-8 /api no longer NetworkOnly  -> 2 tests never ran: a file did not LOAD, so nothing measured it
+  KILLED    own            TR-T116-9 a storage call on a path never taken  (4 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+  KILLED    own            TR-T116-10 another invoices module names a storage API  (4 failed of 3742, exit 1)
+            └ in: ['src/auth/sessionStorageHoldsOnlyTheL16Items.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx']
+            └ finds none, having read ReceiptScreen's code, and the pattern catches a violation
+
+regressions: 8/9 killed  (1 BROKEN, not counted as killed)
+canaries:    ['TR-T116-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      ['TR-T116-8 /api no longer NetworkOnly']
+
+--- expectation vs outcome ---
+  TR-T116-1 expected own           got KILLED/own       as expected
+  TR-T116-10 expected own           got KILLED/own       as expected
+  TR-T116-2 expected own           got KILLED/own       as expected
+  TR-T116-3 expected own           got KILLED/own       as expected
+  TR-T116-4 expected own           got KILLED/own       as expected
+  TR-T116-5 expected own           got KILLED/own       as expected
+  TR-T116-6 expected own           got KILLED/own       as expected
+  TR-T116-7 expected own           got KILLED/own       as expected
+  TR-T116-8 expected own           got BROKEN           DISAGREES - nothing ran, so this criterion is UNMEASURED
+  TR-T116-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T116-8']

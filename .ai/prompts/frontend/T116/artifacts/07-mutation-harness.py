@@ -50,11 +50,23 @@ MUTANTS = [
     ('TR-T116-7 the link remembers the receipt it opens', SCREEN,
      "        <TextLink to={`/${RECEIPT_PATH.replace(':id', receiptUuid)}`}>{t('invoice.viewReceipt')}</TextLink>",
      "        <TextLink to={`/${RECEIPT_PATH.replace(':id', receiptUuid)}`} onClick={() => sessionStorage.setItem('lastReceipt', receiptUuid)}>{t('invoice.viewReceipt')}</TextLink>", 'own'),
-    ('TR-T116-8 /api no longer NetworkOnly', POL, "  '/api',\n", "", 'own'),
+    # TR-T116-8 (deleting '/api' from NETWORK_ONLY_PATH_PREFIXES) was BROKEN in pass 1: a file did not load, so it
+    # measured nothing. Retired; the predicate is the negation of the cacheable set, so pass 2 mutates that instead.
     ('TR-T116-9 a storage call on a path never taken', RS, "    if (!valid) return undefined;", "    if (!valid) {\n      localStorage.removeItem('receipt');\n      return undefined;\n    }", 'own'),
     ('TR-T116-10 another invoices module names a storage API', AMT, "export function scaleBaseUnits(amount: string, decimals: number): string {\n",
      "export function scaleBaseUnits(amount: string, decimals: number): string {\n  if (decimals < 0) sessionStorage.clear();\n", 'own'),
 ]
+
+# PASS 2: the three cases pass 1 left unreached, and row 8's replacement (07-self-review.md §2).
+CACHEABLE = "  if ((SHELL_DOCUMENT_PATHS as readonly string[]).includes(url.pathname)) return true;\n"
+T11 = "frontend/src/pwa/serviceWorkerNeverCachesApiResponses.test.ts"
+MUTANTS += [
+    ('TR-T116-11 a receipt is cacheable', POL, CACHEABLE, CACHEABLE + "  if (url.pathname.startsWith('/api/v1/receipts/')) return true;\n", 'own'),
+    ('TR-T116-12 a payments list is cacheable', POL, CACHEABLE, CACHEABLE + "  if (url.pathname.endsWith('/payments')) return true;\n", 'own'),
+    ('TR-T116-13 T11 no longer names the receipt', T11, "    ['receipt', '/api/v1/receipts/0b7f6a9e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'],",
+     "    ['signed record', '/api/v1/receipts/0b7f6a9e-1c2d-4e5f-8a9b-0c1d2e3f4a5b'],", 'own'),
+]
+
 
 
 def as_tuple(value):
