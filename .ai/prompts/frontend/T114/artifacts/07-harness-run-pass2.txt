@@ -1,0 +1,97 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3717, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T114-1 CANARY: no receipt fields  (5 failed of 3717, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+            └ keeps each signed timestamp exactly as signed
+            └ reads the receipt once, at its own path, and starts no timer
+            └ following it opens the receipt
+  KILLED    own            TR-T114-19 a 500 reads as not found  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a 500 reads "The receipt could not be loaded." and shows no field
+  KILLED    own            TR-T114-20 an array body yields its first element  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a 200 that is not a receipt reads "The receipt could not be loaded." and shows no field
+  KILLED    own            TR-T114-21 the reader skips receiptUuid  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without receiptUuid, nothing is shown
+  KILLED    own            TR-T114-22 the reader skips invoiceUuid  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without invoiceUuid, nothing is shown
+  KILLED    own            TR-T114-23 the reader skips paymentUuid  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without paymentUuid, nothing is shown
+  KILLED    own            TR-T114-24 the reader skips merchantAccountUuid  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without merchantAccountUuid, nothing is shown
+  KILLED    own            TR-T114-25 the reader skips chain  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without chain, nothing is shown
+  KILLED    own            TR-T114-26 the reader skips txHash  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without txHash, nothing is shown
+  KILLED    own            TR-T114-27 the reader skips tokenContractAddress  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without tokenContractAddress, nothing is shown
+  KILLED    own            TR-T114-28 the reader skips payToAddress  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without payToAddress, nothing is shown
+  KILLED    own            TR-T114-29 the reader skips fromAddress  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without fromAddress, nothing is shown
+  KILLED    own            TR-T114-30 the reader skips finalizedAt  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without finalizedAt, nothing is shown
+  KILLED    own            TR-T114-31 the reader skips kmsKeyId  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without kmsKeyId, nothing is shown
+  KILLED    own            TR-T114-32 the reader skips signedAt  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without signedAt, nothing is shown
+  KILLED    own            TR-T114-33 the amount not checked at all  (3 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without amount, nothing is shown
+            └ amount with a decimal point fails the read
+            └ amount as a number fails the read
+  KILLED    own            TR-T114-34 the amount type not checked  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ amount as a number fails the read
+  KILLED    own            TR-T114-35 decimals type and wholeness not checked  (4 failed of 3717, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without tokenDecimals, nothing is shown
+            └ tokenDecimals as a string fails the read
+            └ tokenDecimals not whole fails the read
+  KILLED    own            TR-T114-36 decimals wholeness not checked  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ tokenDecimals not whole fails the read
+
+regressions: 18/18 killed
+canaries:    ['TR-T114-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T114-1 expected own           got KILLED/own       as expected
+  TR-T114-19 expected own           got KILLED/own       as expected
+  TR-T114-20 expected own           got KILLED/own       as expected
+  TR-T114-21 expected own           got KILLED/own       as expected
+  TR-T114-22 expected own           got KILLED/own       as expected
+  TR-T114-23 expected own           got KILLED/own       as expected
+  TR-T114-24 expected own           got KILLED/own       as expected
+  TR-T114-25 expected own           got KILLED/own       as expected
+  TR-T114-26 expected own           got KILLED/own       as expected
+  TR-T114-27 expected own           got KILLED/own       as expected
+  TR-T114-28 expected own           got KILLED/own       as expected
+  TR-T114-29 expected own           got KILLED/own       as expected
+  TR-T114-30 expected own           got KILLED/own       as expected
+  TR-T114-31 expected own           got KILLED/own       as expected
+  TR-T114-32 expected own           got KILLED/own       as expected
+  TR-T114-33 expected own           got KILLED/own       as expected
+  TR-T114-34 expected own           got KILLED/own       as expected
+  TR-T114-35 expected own           got KILLED/own       as expected
+  TR-T114-36 expected own           got KILLED/own       as expected
+
+disagreements: none
