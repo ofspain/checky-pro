@@ -302,6 +302,12 @@ def main():
     print(f"\ndisagreements: {disagreed or 'none'}")
     return 1 if broken else 0
 
+# PASS 2 - aimed at the live-body case pass 1 reached only through the canary (07 §2); measured alone, 2026-12-20.
+MUTANTS += [
+    ('TR-T111-11 a null receiptUuid is read as a receipt',
+     SCREEN, "receiptUuid: receiptUuid ?? null,", "receiptUuid: receiptUuid === null ? 'none' : receiptUuid ?? null,", 'own'),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,0 +1,60 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3666, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T111-1 CANARY: no neutral words at all  (11 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx']
+            └ the live held payment, no receipt, reads "On hold, no receipt issued"
+            └ a receiptUuid absent from the body reads as none issued
+            └ no word in the entry, text or attribute, implies a reason
+            └ the blocked sender's address appears nowhere on the screen
+            └ polled from SEEN to a held payment with no receipt, it announces "Payment status: On hold, no receipt issued" once
+  KILLED    own            TR-T111-2 every HELD is neutral, receipt or not  (2 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ a held payment with a receipt keeps "On hold" (T115)
+  KILLED    own            TR-T111-3 any state with no receipt is neutral  (17 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ every other state keeps its words, receipt or not
+  KILLED    own            TR-T111-4 the words hint at a reason  (3 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ no word in the entry, text or attribute, implies a reason
+            └ the frozen words (D1)
+  KILLED    own            TR-T111-5 the sender's address is shown  (3 failed of 3666, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ the blocked sender's address appears nowhere on the screen
+  KILLED    own            TR-T111-6 an absent receiptUuid is not read as none  (1 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ a receiptUuid absent from the body reads as none issued
+  KILLED    own            TR-T111-7 numbers and booleans accepted  (3 failed of 3666, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ a receiptUuid that is a number fails the whole read
+            └ a receiptUuid that is a boolean fails the whole read
+  KILLED    own            TR-T111-8 objects accepted  (2 failed of 3666, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ a receiptUuid that is an object fails the whole read
+  KILLED    own            TR-T111-9 the announcement ignores the receipt  (1 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ polled from SEEN to a held payment with no receipt, it announces "Payment status: On hold, no receipt issued" once
+  KILLED    own            TR-T111-10 the entry is never told of a receipt  (2 failed of 3666, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx']
+            └ a held payment with a receipt keeps "On hold" (T115)
+
+regressions: 9/9 killed
+canaries:    ['TR-T111-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T111-1 expected own           got KILLED/own       as expected
+  TR-T111-10 expected own           got KILLED/own       as expected
+  TR-T111-2 expected own           got KILLED/own       as expected
+  TR-T111-3 expected own           got KILLED/own       as expected
+  TR-T111-4 expected own           got KILLED/own       as expected
+  TR-T111-5 expected own           got KILLED/own       as expected
+  TR-T111-6 expected own           got KILLED/own       as expected
+  TR-T111-7 expected own           got KILLED/own       as expected
+  TR-T111-8 expected own           got KILLED/own       as expected
+  TR-T111-9 expected own           got KILLED/own       as expected
+
+disagreements: none
