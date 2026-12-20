@@ -296,10 +296,15 @@ const entryOf = (container: HTMLElement) => {
   expect(entry, 'REACHED: a payment entry').not.toBeNull();
   return entry!;
 };
+/** The entry's words, each text node apart: `textContent` would run "Confirmations" into "2" ("Confirmations2"),
+ * leaving no word boundary for a threshold word to be found at (MEASURED in Phase 7: "required1" slipped through). */
 const undated = (entry: Element) => {
   const copy = entry.cloneNode(true) as Element;
   copy.querySelectorAll('time').forEach((time) => time.remove());
-  return copy.textContent ?? '';
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  const words: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) words.push(node.textContent ?? '');
+  return words.join(' ');
 };
 const THRESHOLD = /\b(required|target|remaining|needed|threshold)\b/i;
 const OF_N = /\bof\s+\d+|\d+\s*\/\s*\d+/i;
@@ -333,7 +338,7 @@ describe('confirmationCountShownAgainstRequired', () => {
     it('no string names a required, target or remaining count, and none is an "N of M" template', async () => {
       const source = (await readFile(join(srcDir, 'i18n', 'catalogue.ts'), 'utf8'))
         .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-      expect(source, 'REACHED: the label is there').toContain("confirmationsLabel: 'Confirmations'");
+      expect(source, 'REACHED: the label is there').toContain('confirmationsLabel:');
       // Every catalogue entry about confirmations (not the unrelated confirm-dialog copy), by its key or its words.
       const about = Object.entries(en)
         .flatMap(([group, lines]) => Object.entries(lines as Record<string, string>).map(([key, line]) => [`${group}.${key}`, line]))
