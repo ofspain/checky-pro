@@ -1,0 +1,36 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3682, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T113-1 CANARY: no payments section  (61 failed of 3682, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldNeverLabelledPending.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ one Status field, reading exactly the spec's phrase in sentence case
+  KILLED    own            TR-T113-2 the words drift from the spec  (5 failed of 3682, exit 1)
+            └ in: ['src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/heldNeverLabelledPending.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ the catalogue is that phrase in sentence case, nothing else changed
+            └ one Status field, reading exactly the spec's phrase in sentence case
+  KILLED    own            TR-T113-3 the words lose their sentence case  (3 failed of 3682, exit 1)
+            └ in: ['src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ the catalogue is that phrase in sentence case, nothing else changed
+            └ one Status field, reading exactly the spec's phrase in sentence case
+  KILLED    own            TR-T113-4 FINALIZED renders the bare step name  (9 failed of 3682, exit 1)
+            └ in: ['src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ one Status field, reading exactly the spec's phrase in sentence case
+  KILLED    own            TR-T113-5 a FINALIZED entry has a second Status field  (2 failed of 3682, exit 1)
+            └ in: ['src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx']
+            └ one Status field, reading exactly the spec's phrase in sentence case
+
+regressions: 4/4 killed
+canaries:    ['TR-T113-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T113-1 expected own           got KILLED/own       as expected
+  TR-T113-2 expected own           got KILLED/own       as expected
+  TR-T113-3 expected own           got KILLED/own       as expected
+  TR-T113-4 expected own           got KILLED/own       as expected
+  TR-T113-5 expected own           got KILLED/own       as expected
+
+disagreements: none
