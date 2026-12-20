@@ -1,0 +1,83 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3770, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T120-1 CANARY: no count anywhere  (21 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+  KILLED    own            TR-T120-2 the count "of 64"  (19 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+  KILLED    own            TR-T120-3 the count "N/64"  (19 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+  KILLED    own            TR-T120-4 a Tron-sized count gets "of 19"  (3 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx']
+            └ SEEN (built, Tron)
+            └ SEEN (built, Tron)
+  KILLED    own            TR-T120-5 a second number beside the count  (12 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+  KILLED    own            TR-T120-6 the label names a requirement  (5 failed of 3770, exit 1)
+            └ in: ['src/features/invoices/confirmationCountShownAgainstRequired.test.tsx']
+            └ WATCHING after a reorg (live, Ethereum)
+            └ SEEN (live, Ethereum)
+            └ CONFIRMING (built, Ethereum)
+            └ SEEN (built, Tron)
+            └ no string names a required, target or remaining count, and none is an "N of M" template
+  KILLED    own            TR-T120-7 a threshold key added  (2 failed of 3770, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx']
+            └ no string names a required, target or remaining count, and none is an "N of M" template
+  KILLED    own            TR-T120-8 a progress template added  (2 failed of 3770, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx']
+            └ no string names a required, target or remaining count, and none is an "N of M" template
+  KILLED    own            TR-T120-9 the contract gains a threshold  (2 failed of 3770, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx']
+            └ PaymentResponse's confirmation keys are exactly confirmations and confirmedAt
+  KILLED    own            TR-T120-10 the contract renames the count  (2 failed of 3770, exit 1)
+            └ in: ['src/api/generatedClientCompiles.test.ts', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx']
+            └ PaymentResponse's confirmation keys are exactly confirmations and confirmedAt
+
+regressions: 9/9 killed
+canaries:    ['TR-T120-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T120-1 expected own           got KILLED/own       as expected
+  TR-T120-10 expected own           got KILLED/own       as expected
+  TR-T120-2 expected own           got KILLED/own       as expected
+  TR-T120-3 expected own           got KILLED/own       as expected
+  TR-T120-4 expected own           got KILLED/own       as expected
+  TR-T120-5 expected own           got KILLED/own       as expected
+  TR-T120-6 expected own           got KILLED/own       as expected
+  TR-T120-7 expected own           got KILLED/own       as expected
+  TR-T120-8 expected own           got KILLED/own       as expected
+  TR-T120-9 expected own           got KILLED/own       as expected
+
+disagreements: none
