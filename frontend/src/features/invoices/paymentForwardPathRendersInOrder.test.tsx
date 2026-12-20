@@ -168,9 +168,15 @@ const entries = (container: HTMLElement) => {
   expect(list, 'the payments list rendered').not.toBeNull();
   return [...list!.querySelectorAll(':scope > li')];
 };
-const statusOf = (entry: Element) => {
+/** The entry's status. Its fields are pinned EXACTLY: Status alone, or - T119 D2 - Status then the payment's own
+ * confirmation count, for a state still counting (WATCHING, SEEN, CONFIRMING). */
+const statusOf = (entry: Element, payment: unknown) => {
+  const { state, confirmations } = payment as { state: string; confirmations: number };
+  const counting = ['WATCHING', 'SEEN', 'CONFIRMING'].includes(state);
   const dts = [...entry.querySelectorAll('dt')];
-  expect(dts.map((dt) => dt.textContent)).toEqual([en.invoice.paymentStateLabel]);
+  expect(dts.map((dt) => dt.textContent))
+    .toEqual(counting ? [en.invoice.paymentStateLabel, en.invoice.confirmationsLabel] : [en.invoice.paymentStateLabel]);
+  if (counting) expect(dts[1]!.nextElementSibling?.textContent).toBe(String(confirmations));
   return dts[0]!.nextElementSibling?.textContent;
 };
 const stepsOf = (entry: Element) => entry.querySelector(`ol[aria-label="${en.invoice.paymentStepsLabel}"]`);
@@ -194,7 +200,7 @@ describe('paymentForwardPathRendersInOrder', () => {
       const container = await detail([payment]);
       const [entry, ...rest] = entries(container);
       expect(rest, 'one payment, one entry').toEqual([]);
-      expect(statusOf(entry!)).toBe(status);
+      expect(statusOf(entry!, payment)).toBe(status);
       const steps = stepsOf(entry!);
       expect(steps, 'the verification steps are an ordered list').not.toBeNull();
       expect(stepTexts(steps!)).toEqual(STEP_NAMES);
@@ -236,10 +242,11 @@ describe('paymentForwardPathRendersInOrder', () => {
     });
 
     it('HELD shows "On hold" and no path: it is not a step, and where it was entered from is not shown', async () => {
-      const container = await detail([{ ...FINALIZED, state: 'HELD' }]);
+      const held = { ...FINALIZED, state: 'HELD' };
+      const container = await detail([held]);
       const [entry] = entries(container);
       // T111 D1: this held payment has no receipt, so it reads R56's neutral words.
-      expect(statusOf(entry!)).toBe(P.heldNoReceipt);
+      expect(statusOf(entry!, held)).toBe(P.heldNoReceipt);
       expect(entry!.querySelector('ol'), 'no verification steps for a held payment').toBeNull();
       expect(container.textContent).not.toMatch(/pending/i);
     });
@@ -250,7 +257,7 @@ describe('paymentForwardPathRendersInOrder', () => {
       const second = { ...ATTESTED, paymentUuid: '6d85fef6-3dec-45c8-955a-1eca079b8373' };
       const container = await detail([SEEN, second]);
       const both = entries(container);
-      expect(both.map((entry) => statusOf(entry))).toEqual([P.seen, P.attested]);
+      expect(both.map((entry, k) => statusOf(entry, [SEEN, second][k]))).toEqual([P.seen, P.attested]);
       expect(both.map((entry) => marked(stepsOf(entry)!).map(([k]) => k))).toEqual([[2], [5]]);
     });
 

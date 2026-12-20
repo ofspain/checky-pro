@@ -796,6 +796,8 @@ export const en = {
     movedBackLabel: 'Moved back by a chain reorganisation',
     // Task 110: announced when a refresh finds a payment's status changed (OQ-T110-2 a).
     paymentStatusChanged: 'Payment status: {{status}}',
+    // Task 119 (R39): a payment's confirmation count, before finality (OQ-T119-1 a).
+    confirmationsLabel: 'Confirmations',
     // Task 114: an attested payment's link to its signed receipt.
     viewReceipt: 'View receipt',
   },

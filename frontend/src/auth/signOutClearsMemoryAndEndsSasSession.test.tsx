@@ -253,6 +253,13 @@ const NOT_SESSION_STATE = [
       + 'contract\'s required list. The receipt itself lives in component state, which unmounts with the screen on sign-out.',
   },
   {
+    file: 'features/invoices/InvoiceDetailScreen.tsx',
+    declarations: 1,
+    why:
+      'the three payment states whose confirmation count is shown (task 119, OQ-T119-1 a), fixed at build time. The '
+      + 'invoice and its payments live in component state, which unmounts with the screen on sign-out.',
+  },
+  {
     file: 'features/invoices/InvoicesScreen.tsx',
     declarations: 2,
     why:

@@ -1830,6 +1830,8 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'receipt.signatureLabel',
       'receipt.kmsKeyIdLabel',
       'receipt.signedAtLabel',
+      // TASK 119 - a payment's confirmation count.
+      'invoice.confirmationsLabel',
       // TASK 115 - the payment's status beside the receipt, and its unknown line.
       'receipt.paymentStatus',
       'receipt.statusFailed',

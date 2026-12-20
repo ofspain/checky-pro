@@ -195,7 +195,9 @@ describe('stateMachineShowsReorgReversalsTruthfully', () => {
     ] as ReadonlyArray<[string, typeof REORGED_TO_SEEN, string, number]>)('%s', async (_name, payment, status, step) => {
       const container = await detail([payment]);
       const [entry] = entries(container);
-      expect(labelsOf(entry!)).toEqual([en.invoice.paymentStateLabel, en.invoice.movedBackLabel]);
+      // T119 D2: SEEN and WATCHING still count, so the payment's own count sits between the status and the move back.
+      expect(labelsOf(entry!)).toEqual([en.invoice.paymentStateLabel, en.invoice.confirmationsLabel, en.invoice.movedBackLabel]);
+      expect(fieldsOf(entry!)[1]![1]?.textContent).toBe(String(payment.confirmations));
       expect(fieldsOf(entry!)[0]![1]?.textContent).toBe(status);
       const time = movedBack(entry!)!.querySelector('time');
       expect(time?.getAttribute('dateTime'), 'the reorg time, as sent').toBe(payment.reorgedAt);
@@ -229,7 +231,8 @@ describe('stateMachineShowsReorgReversalsTruthfully', () => {
     ])('%s: no moved-back line, the T105 entry exactly', async (_name, payment) => {
       const container = await detail([payment]);
       const [entry] = entries(container);
-      expect(labelsOf(entry!)).toEqual([en.invoice.paymentStateLabel]);
+      // T119 D2: a SEEN payment shows its count; nothing else follows the status.
+      expect(labelsOf(entry!)).toEqual([en.invoice.paymentStateLabel, en.invoice.confirmationsLabel]);
       expect(entry!.querySelector('time')).toBeNull();
     });
 

@@ -31,11 +31,14 @@ export type Payment = {
   amountDiscrepancy: 'UNDERPAID' | 'OVERPAID' | null;
   reorgedAt: string | null;
   receiptUuid: string | null;
+  confirmations: number;
 };
 type InvoiceRead = { kind: 'loading' } | { kind: 'loaded'; invoice: Invoice } | { kind: 'notFound' } | { kind: 'failed' };
 type PaymentsRead = { kind: 'loading' } | { kind: 'loaded'; payments: Payment[] } | { kind: 'failed' };
 
 const DIGITS = /^[0-9]+$/;
+/** T119 D2: the states whose confirmation count is shown. */
+const COUNTING: readonly PaymentState[] = ['WATCHING', 'SEEN', 'CONFIRMING'];
 const isDecimals = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255;
 
@@ -61,7 +64,9 @@ export function readPayments(data: unknown): Payment[] | null {
   const payments: Payment[] = [];
   for (const item of data as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
-    const { paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt, receiptUuid } = item as Record<string, unknown>;
+    const {
+      paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt, receiptUuid, confirmations,
+    } = item as Record<string, unknown>;
     if (typeof paymentUuid !== 'string' || !isPaymentState(state)) return null;
     if (amount !== null && (typeof amount !== 'string' || !DIGITS.test(amount))) return null;
     if (!isDecimals(tokenDecimals)) return null;
@@ -70,8 +75,11 @@ export function readPayments(data: unknown): Payment[] | null {
     if (reorgedAt !== undefined && reorgedAt !== null && typeof reorgedAt !== 'string') return null;
     // T111 D2: `receiptUuid` is not in `required` either; absent means none issued.
     if (receiptUuid !== undefined && receiptUuid !== null && typeof receiptUuid !== 'string') return null;
+    // T119 D1: required by the contract (`payments.yaml:359`); a whole number, never negative.
+    if (typeof confirmations !== 'number' || !Number.isInteger(confirmations) || confirmations < 0) return null;
     payments.push({
       paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt: reorgedAt ?? null, receiptUuid: receiptUuid ?? null,
+      confirmations,
     });
   }
   return payments;
@@ -245,6 +253,7 @@ export function InvoiceDetailScreen() {
               state={payment.state}
               reorgedAt={payment.reorgedAt}
               receiptUuid={payment.receiptUuid}
+              confirmations={payment.confirmations}
             />
           ))}
         </EntryList>
@@ -256,10 +265,11 @@ export function InvoiceDetailScreen() {
 /** T105 D4: one payment's status line and, for a forward state, the six steps with this one current. T106 D1/D3: and,
  * whatever its state now, when it was moved back by a chain reorganisation - without naming the state it left, which
  * the payment does not carry. */
-function PaymentEntry({ state, reorgedAt, receiptUuid }: {
+function PaymentEntry({ state, reorgedAt, receiptUuid, confirmations }: {
   state: PaymentState;
   reorgedAt: string | null;
   receiptUuid: string | null;
+  confirmations: number;
 }) {
   const { t, i18n } = useTranslation();
   const step = state === 'HELD' ? null : FORWARD_PATH.indexOf(state);
@@ -267,6 +277,11 @@ function PaymentEntry({ state, reorgedAt, receiptUuid }: {
     <>
       <FieldList>
         <FieldListItem label={t('invoice.paymentStateLabel')}>{t(statusKey(state, receiptUuid))}</FieldListItem>
+        {/* T119 D2 (OQ-T119-1 a): the chain's count, only while it decides nothing yet. From FINALIZED on the chain's
+            finalized marker decides, and the server's count there is a reset 0 (FU-T119-1), not a measurement. */}
+        {COUNTING.includes(state) ? (
+          <FieldListItem label={t('invoice.confirmationsLabel')}>{String(confirmations)}</FieldListItem>
+        ) : null}
         {reorgedAt !== null ? (
           <FieldListItem label={t('invoice.movedBackLabel')}>
             <Timestamp value={reorgedAt} locale={i18n.language} />
