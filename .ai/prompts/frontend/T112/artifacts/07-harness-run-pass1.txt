@@ -1,0 +1,83 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3678, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T112-1 CANARY: no status words  (48 failed of 3678, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldNeverLabelledPending.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx']
+            └ CREATED (built)
+            └ WATCHING (live, after a reorg)
+            └ SEEN (live)
+            └ CONFIRMING (built)
+            └ FINALIZED (live)
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+            └ HELD before attestation (live, no receipt)
+  KILLED    own            TR-T112-2 a receipt link whenever a receiptUuid is present  (8 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+  KILLED    own            TR-T112-3 a receipt read whenever a receiptUuid is present  (7 failed of 3678, exit 1)
+            └ in: ['src/api/generatedClientCallsDoNotParseBodiesTheyNeverRead.test.ts', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+  KILLED    own            TR-T112-4 the receiptUuid shown as text  (7 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+  KILLED    own            TR-T112-5 the receiptUuid carried in an attribute  (7 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+  KILLED    own            TR-T112-6 a held-before-attestation payment links a receipt  (8 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ HELD before attestation (live, no receipt)
+  KILLED    own            TR-T112-7 a finalized payment links its coming receipt  (4 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ FINALIZED (live)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+  KILLED    own            TR-T112-8 every not-yet-attested payment links a receipt  (18 failed of 3678, exit 1)
+            └ in: ['src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED (built)
+            └ WATCHING (live, after a reorg)
+            └ SEEN (live)
+            └ CONFIRMING (built)
+            └ FINALIZED (live)
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+            └ HELD before attestation (live, no receipt)
+
+regressions: 7/7 killed
+canaries:    ['TR-T112-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T112-1 expected own           got KILLED/own       as expected
+  TR-T112-2 expected own           got KILLED/own       as expected
+  TR-T112-3 expected own           got KILLED/own       as expected
+  TR-T112-4 expected own           got KILLED/own       as expected
+  TR-T112-5 expected own           got KILLED/own       as expected
+  TR-T112-6 expected own           got KILLED/own       as expected
+  TR-T112-7 expected own           got KILLED/own       as expected
+  TR-T112-8 expected own           got KILLED/own       as expected
+
+disagreements: none
