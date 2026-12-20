@@ -1,0 +1,78 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3734, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T115-1 CANARY: no status line  (5 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a held payment's receipt says "Payment status: On hold", in the live region, its fifteen fields unchanged
+            └ an attested payment's receipt says "Payment status: Attested"
+            └ the status comes from the receipt's own payment, not another on the invoice
+            └ following it opens the receipt, with the hold beside it
+            └ the held receipt's view says no reason, in text or attribute
+  KILLED    own            TR-T115-2 a held entry does not link its receipt  (3 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ the held entry reads "On hold" and links its receipt, once
+            └ following it opens the receipt, with the hold beside it
+  KILLED    own            TR-T115-3 any held entry links, receipt or not  (6 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a hold before attestation has no receipt, and links none
+  KILLED    own            TR-T115-4 an unknown status reads as Attested  (4 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a 500 reads "The payment status could not be loaded.", the receipt still shown
+            └ a 404 reads "The payment status could not be loaded.", the receipt still shown
+            └ an unreadable list reads "The payment status could not be loaded.", the receipt still shown
+            └ a list without this payment reads "The payment status could not be loaded.", the receipt still shown
+  KILLED    own            TR-T115-5 a failed status read says nothing  (1 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a network failure reads "The payment status could not be loaded.", the receipt still shown
+  KILLED    own            TR-T115-6 the first payment taken, not the receipt's own  (2 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ the status comes from the receipt's own payment, not another on the invoice
+            └ a list without this payment reads "The payment status could not be loaded.", the receipt still shown
+  KILLED    own            TR-T115-7 the payments read twice  (2 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ reads the receipt, then its own invoice's payments, once each
+  KILLED    own            TR-T115-8 the status worded as if no receipt  (4 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a held payment's receipt says "Payment status: On hold", in the live region, its fifteen fields unchanged
+            └ the status comes from the receipt's own payment, not another on the invoice
+            └ following it opens the receipt, with the hold beside it
+            └ the held receipt's view says no reason, in text or attribute
+  KILLED    own            TR-T115-9 the list taken unread  (1 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ an unreadable list reads "The payment status could not be loaded.", the receipt still shown
+  KILLED    own            TR-T115-10 the status line names the reorg  (1 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ the held receipt's view says no reason, in text or attribute
+  KILLED    own            TR-T115-11 a failed receipt still reads its payments  (1 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a receipt unreadable reads no payment status at all
+  KILLED    own            TR-T115-12 the unknown line hidden  (5 failed of 3734, exit 1)
+            └ in: ['src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ a 500 reads "The payment status could not be loaded.", the receipt still shown
+            └ a 404 reads "The payment status could not be loaded.", the receipt still shown
+            └ a network failure reads "The payment status could not be loaded.", the receipt still shown
+            └ an unreadable list reads "The payment status could not be loaded.", the receipt still shown
+            └ a list without this payment reads "The payment status could not be loaded.", the receipt still shown
+
+regressions: 11/11 killed
+canaries:    ['TR-T115-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T115-1 expected own           got KILLED/own       as expected
+  TR-T115-10 expected own           got KILLED/own       as expected
+  TR-T115-11 expected own           got KILLED/own       as expected
+  TR-T115-12 expected own           got KILLED/own       as expected
+  TR-T115-2 expected own           got KILLED/own       as expected
+  TR-T115-3 expected own           got KILLED/own       as expected
+  TR-T115-4 expected own           got KILLED/own       as expected
+  TR-T115-5 expected own           got KILLED/own       as expected
+  TR-T115-6 expected own           got KILLED/own       as expected
+  TR-T115-7 expected own           got KILLED/own       as expected
+  TR-T115-8 expected own           got KILLED/own       as expected
+  TR-T115-9 expected own           got KILLED/own       as expected
+
+disagreements: none

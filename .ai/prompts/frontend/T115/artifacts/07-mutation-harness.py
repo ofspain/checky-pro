@@ -58,6 +58,17 @@ MUTANTS = [
     ('TR-T115-12 the unknown line hidden', RS, "        {read.kind === 'loaded' && status.kind === 'failed' ? <Text>{t('receipt.statusFailed')}</Text> : null}", "        {null}", 'own'),
 ]
 
+# PASS 2: the three cases pass 1 left unreached (07-self-review.md §2).
+MUTANTS += [
+    ('TR-T115-13 an attested payment reads as held', RS, "status: t(statusKey(payment.state, payment.receiptUuid))",
+     "status: t(statusKey(payment.state === 'ATTESTED' ? 'HELD' : payment.state, payment.receiptUuid))", 'own'),
+    ('TR-T115-14 a receipt not found still reads payments', RS, "        setRead({ kind: 'notFound' });\n        return;",
+     "        setRead({ kind: 'notFound' });\n        void api.GET('/api/v1/invoices/{invoiceUuid}/payments', { params: { path: { invoiceUuid: id } } }).catch(() => undefined);\n        return;", 'own'),
+    ('TR-T115-15 a malformed id still reads payments', RS, "    if (!valid) return undefined;",
+     "    if (!valid) {\n      void createPaymentsApi(tabSessionBoundary(navigate)).GET('/api/v1/invoices/{invoiceUuid}/payments', { params: { path: { invoiceUuid: id } } }).catch(() => undefined);\n      return undefined;\n    }", 'own'),
+]
+
+
 
 def as_tuple(value):
     return value if isinstance(value, tuple) else (value,)
