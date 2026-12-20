@@ -134,6 +134,8 @@ const RENDER_SITES = [
   'features/invoices/InvoiceCreateForm.tsx',
   'features/invoices/InvoiceDetailScreen.tsx',
   'features/invoices/InvoicesScreen.tsx',
+  // TASK 114 - the signed receipt. Its route element, `ReceiptRoute`, is a gate and imports no primitive.
+  'features/invoices/ReceiptScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
   // declared, for a whole task before anything rendered on it. It is also the second file in the bundle to
@@ -422,7 +424,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 98: twenty-three - `InvoicesScreen.tsx`, a merchant's invoices.
     // TASK 100: twenty-four - `InvoiceDetailScreen.tsx`, one invoice and its shortfall.
     // TASK 104: twenty-five - `InvoiceCreateForm.tsx`, the create form on the list screen.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(25);
+    // TASK 114: twenty-six - `ReceiptScreen.tsx`, the signed receipt.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(26);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -515,7 +518,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 100 TAKES IT TO 47: one render site (`InvoiceDetailScreen.tsx`), no primitive.
       // TASK 104 TAKES IT TO 50: one render site (`InvoiceCreateForm.tsx`), two primitives (`ChoiceGroup`, `ChoiceOption`).
       // TASK 105 TAKES IT TO 51: one primitive (`StepList`); `InvoiceDetailScreen.tsx` was already a render site.
-      'the union of the two pinned lists is no longer fifty-one').toBe(51);
+      // TASK 114 TAKES IT TO 52: one render site (`ReceiptScreen.tsx`), no primitive.
+      'the union of the two pinned lists is no longer fifty-two').toBe(52);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1804,6 +1808,28 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoice.paymentStatusChanged',
       // TASK 111 - held with no receipt.
       'paymentState.heldNoReceipt',
+      // TASK 114 - the receipt link, and the receipt screen's heading, three lines and sixteen labels.
+      'invoice.viewReceipt',
+      'receipt.heading',
+      'receipt.loading',
+      'receipt.failed',
+      'receipt.notFound',
+      'receipt.receiptUuidLabel',
+      'receipt.invoiceUuidLabel',
+      'receipt.paymentUuidLabel',
+      'receipt.merchantAccountUuidLabel',
+      'receipt.chainLabel',
+      'receipt.txHashLabel',
+      'receipt.tokenLabel',
+      'receipt.tokenDecimalsLabel',
+      'receipt.amountLabel',
+      'receipt.amountBaseUnitsLabel',
+      'receipt.payToLabel',
+      'receipt.fromLabel',
+      'receipt.finalizedAtLabel',
+      'receipt.signatureLabel',
+      'receipt.kmsKeyIdLabel',
+      'receipt.signedAtLabel',
       // TASK 104 - the create form: the chain legend and its two options, five field labels, the submit, the creating
       // and not-created lines, and six refusals.
       'invoiceCreate.chainLegend',

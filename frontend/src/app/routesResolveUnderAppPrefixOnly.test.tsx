@@ -79,6 +79,9 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // TASK 100 - one invoice (R31), the SEVENTH, on the path declared since task 40 and the email's target since
   // 2026-10-19. Its element decides by role as the list's does.
   'invoices/:id',
+  // TASK 114 - the signed receipt (R34), the EIGHTH, on the path declared since task 40 and the `receipt.issued`
+  // email's target. Its element decides by role as the invoice's does.
+  'receipts/:id',
 ] as const;
 
 /**

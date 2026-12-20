@@ -246,6 +246,13 @@ const NOT_SESSION_STATE = [
       + 'state, which unmounts with the screen on sign-out.',
   },
   {
+    file: 'features/invoices/ReceiptScreen.tsx',
+    declarations: 1,
+    why:
+      'the fourteen string fields of the signed receipt the reader checks (task 114), fixed at build time from the '
+      + 'contract\'s required list. The receipt itself lives in component state, which unmounts with the screen on sign-out.',
+  },
+  {
     file: 'features/invoices/InvoicesScreen.tsx',
     declarations: 2,
     why:

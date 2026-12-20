@@ -331,6 +331,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/invoices/InvoiceDetailScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 98 (frozen D6) - `GET /api/v1/invoices`: every invoice, read and validated. The first payments call.
       { file: 'features/invoices/InvoicesScreen.tsx', method: 'GET', kind: 'reader', streams: false },
+      // TASK 114 (frozen D4) - `GET /api/v1/receipts/{receiptUuid}`: the signed receipt, a READER; a body that does not
+      // parse, or fails a field, is a failed read.
+      { file: 'features/invoices/ReceiptScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.

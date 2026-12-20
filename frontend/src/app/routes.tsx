@@ -17,6 +17,7 @@ import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
 import { AdminRoute } from '../features/admin/AdminRoute';
 import { InvoiceDetailRoute } from '../features/invoices/InvoiceDetailRoute';
+import { ReceiptRoute } from '../features/invoices/ReceiptRoute';
 import { InvoicesRoute } from '../features/invoices/InvoicesRoute';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
@@ -137,6 +138,7 @@ export const INVOICES_PATH = 'invoices';
 /** One invoice (R31, task 100), the `invoice.created` email's target (design.md:146). Promoted from the literal this
  *  list has carried since task 40: the route table is a second reader. */
 export const INVOICE_DETAIL_PATH = 'invoices/:id';
+export const RECEIPT_PATH = 'receipts/:id';
 
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
@@ -150,7 +152,7 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   INVOICE_DETAIL_PATH,
   'payments',
   'notifications',
-  'receipts/:id',
+  RECEIPT_PATH,
 ] as const;
 
 /** The single source of the route set. Screens are attached by their own tasks. The catch-all kept React
@@ -237,6 +239,8 @@ export const appRoutes: RouteObject[] = [
               if (path === ADMIN_PATH) return { path, element: <AdminRoute /> };
               if (path === INVOICES_PATH) return { path, element: <InvoicesRoute /> };
               if (path === INVOICE_DETAIL_PATH) return { path, element: <InvoiceDetailRoute /> };
+              // TASK 114 - the signed receipt, the `receipt.issued` email's target.
+              if (path === RECEIPT_PATH) return { path, element: <ReceiptRoute /> };
               return { path };
             }),
           },

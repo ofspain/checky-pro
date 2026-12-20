@@ -796,6 +796,31 @@ export const en = {
     movedBackLabel: 'Moved back by a chain reorganisation',
     // Task 110: announced when a refresh finds a payment's status changed (OQ-T110-2 a).
     paymentStatusChanged: 'Payment status: {{status}}',
+    // Task 114: an attested payment's link to its signed receipt.
+    viewReceipt: 'View receipt',
+  },
+  // Task 114 (R34): the signed receipt. Every signed field, labelled, in the signed order (OQ-T114-1 a).
+  receipt: {
+    heading: 'Receipt',
+    loading: 'Loading the receipt…',
+    failed: 'The receipt could not be loaded.',
+    notFound: 'No receipt was found.',
+    receiptUuidLabel: 'Receipt ID',
+    invoiceUuidLabel: 'Invoice ID',
+    paymentUuidLabel: 'Payment ID',
+    merchantAccountUuidLabel: 'Merchant account ID',
+    chainLabel: 'Chain',
+    txHashLabel: 'Transaction hash',
+    tokenLabel: 'Token contract',
+    tokenDecimalsLabel: 'Token decimals',
+    amountLabel: 'Amount',
+    amountBaseUnitsLabel: 'Amount in base units',
+    payToLabel: 'Paid to',
+    fromLabel: 'Paid from',
+    finalizedAtLabel: 'Finalized',
+    signatureLabel: 'Signature',
+    kmsKeyIdLabel: 'Signing key',
+    signedAtLabel: 'Signed',
   },
   // A payment's verification state (task 105, R32, L8). Step names on the forward path; the status line uses the same
   // words except FINALIZED, whose receipt is still to come (agents.md:75), and HELD, which is never "pending".

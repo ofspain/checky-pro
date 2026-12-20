@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { createPaymentsApi } from '../../api/client';
 import {
-  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, StepList, Text, Timestamp,
+  EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, StepList, Text, TextLink, Timestamp,
 } from '../../app/ui';
+import { RECEIPT_PATH } from '../../app/routes';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { baseUnitDifference, scaleBaseUnits } from './amount';
 import { isState, STATE_KEYS, type InvoiceState } from './InvoicesScreen';
@@ -272,6 +273,10 @@ function PaymentEntry({ state, reorgedAt, receiptUuid }: {
           </FieldListItem>
         ) : null}
       </FieldList>
+      {/* T114 D2: only an attested payment links its receipt; nothing before ATTESTED does (T112, R33). */}
+      {state === 'ATTESTED' && receiptUuid !== null ? (
+        <TextLink to={`/${RECEIPT_PATH.replace(':id', receiptUuid)}`}>{t('invoice.viewReceipt')}</TextLink>
+      ) : null}
       {step === null ? null : (
         <StepList label={t('invoice.paymentStepsLabel')} current={step}>
           {FORWARD_PATH.map((name) => <Fragment key={name}>{t(STEP_KEYS[name])}</Fragment>)}
