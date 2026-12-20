@@ -23,7 +23,9 @@ const DIGITS = /^[0-9]+$/;
 
 /** T114 D4. Every field is required and typed; any failure fails the whole read, so no partial receipt is shown. */
 function readReceipt(data: unknown): Receipt | null {
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+  // An array has none of the fourteen string fields, so the check below refuses it too (T114 Phase 7: an `isArray`
+  // clause here was a mutant nothing could kill).
+  if (typeof data !== 'object' || data === null) return null;
   const body = data as Record<string, unknown>;
   if (STRINGS.some((name) => typeof body[name] !== 'string')) return null;
   const { tokenDecimals, amount } = body;

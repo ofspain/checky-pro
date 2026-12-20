@@ -1,0 +1,96 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3717, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T114-1 CANARY: no receipt fields  (5 failed of 3717, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+            └ keeps each signed timestamp exactly as signed
+            └ reads the receipt once, at its own path, and starts no timer
+            └ following it opens the receipt
+  KILLED    inherited      TR-T114-2 any payment carrying a receipt links it  (6 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx']
+            └ CREATED, carrying a receiptUuid (contract-violating)
+            └ WATCHING, carrying a receiptUuid (contract-violating)
+            └ SEEN, carrying a receiptUuid (contract-violating)
+            └ CONFIRMING, carrying a receiptUuid (contract-violating)
+            └ FINALIZED, carrying a receiptUuid (contract-violating)
+            └ held after ATTESTED, with a receiptUuid (built): no step name, no "receipt pending", no link
+  KILLED    own            TR-T114-3 no payment links its receipt  (3 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ the live ATTESTED entry has one "View receipt" link, to its receipt
+            └ following it opens the receipt
+  KILLED    own            TR-T114-4 two signed fields out of order  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+  KILLED    own            TR-T114-5 the signing key not shown  (2 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+            └ reads the receipt once, at its own path, and starts no timer
+  KILLED    own            TR-T114-6 the amount row unscaled  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+  KILLED    own            TR-T114-7 the base-unit row scaled  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ shows the fifteen fields of the live receipt, labelled, in the contract order, with the amount also scaled
+  KILLED    own            TR-T114-8 the signed time shows the finalized time  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ keeps each signed timestamp exactly as signed
+  KILLED    own            TR-T114-9 a 404 reads as a failure  (2 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ an unknown receipt's 404 reads "No receipt was found."
+            └ another merchant's receipt reads exactly the same as an unknown one
+  KILLED    own            TR-T114-10 a malformed id is still requested  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a malformed id reads "No receipt was found." and sends nothing
+  KILLED    own            TR-T114-11 a 403 reads as not found  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a 403 reads "The receipt could not be loaded." and shows no field
+  KILLED    own            TR-T114-12 the reader skips the signature  (2 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ without signature, nothing is shown
+            └ signature as null fails the read
+  KILLED    own            TR-T114-13 decimals unbounded above  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ tokenDecimals above 255 fails the read
+  KILLED    own            TR-T114-14 the amount is not checked for digits  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ amount with a decimal point fails the read
+  SURVIVED  -              TR-T114-15 an array body accepted  (0 failed of 3717, exit 0)
+  KILLED    own            TR-T114-16 a network failure leaves the screen loading  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a network failure reads "The receipt could not be loaded." and shows no field
+  KILLED    own            TR-T114-17 the receipt re-read on a timer  (3 failed of 3717, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ reads the receipt once, at its own path, and starts no timer
+  KILLED    own            TR-T114-18 any role sees the receipt  (1 failed of 3717, exit 1)
+            └ in: ['src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ a session without MERCHANT is sent home, and nothing is read
+
+regressions: 16/17 killed
+canaries:    ['TR-T114-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T114-15']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T114-1 expected own           got KILLED/own       as expected
+  TR-T114-10 expected own           got KILLED/own       as expected
+  TR-T114-11 expected own           got KILLED/own       as expected
+  TR-T114-12 expected own           got KILLED/own       as expected
+  TR-T114-13 expected own           got KILLED/own       as expected
+  TR-T114-14 expected own           got KILLED/own       as expected
+  TR-T114-15 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T114-16 expected own           got KILLED/own       as expected
+  TR-T114-17 expected own           got KILLED/own       as expected
+  TR-T114-18 expected own           got KILLED/own       as expected
+  TR-T114-2 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T114-3 expected own           got KILLED/own       as expected
+  TR-T114-4 expected own           got KILLED/own       as expected
+  TR-T114-5 expected own           got KILLED/own       as expected
+  TR-T114-6 expected own           got KILLED/own       as expected
+  TR-T114-7 expected own           got KILLED/own       as expected
+  TR-T114-8 expected own           got KILLED/own       as expected
+  TR-T114-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T114-15', 'TR-T114-2']
