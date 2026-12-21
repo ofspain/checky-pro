@@ -53,6 +53,14 @@ MUTANTS = [
     ('TR-T126-11 a rejected renewal left unhandled', SCREEN, "          }, () => undefined);\n", "          });\n", 'own'),
 ]
 
+# Pass 3 (07 §2): rows for three cases pass 1 reached only through their REACHED lines; row 7 re-run now that
+# onOpen no longer clears afterRenewal.
+MUTANTS += [
+    ('TR-T126-12 a renewal advances the schedule', SCREEN, REOPEN, "            afterRenewal = true;\n            attempt += 1;\n            connect();\n", 'own'),
+    ('TR-T126-13 the token in the stream URL', STREAM, "    const response = await fetch(NOTIFICATION_STREAM_PATH, {\n", "    const response = await fetch(`${NOTIFICATION_STREAM_PATH}?access_token=${token}`, {\n", 'own'),
+]
+
+
 
 def as_tuple(value):
     return value if isinstance(value, tuple) else (value,)
