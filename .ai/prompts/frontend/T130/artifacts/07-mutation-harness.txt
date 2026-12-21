@@ -1,0 +1,125 @@
+# rows 1-7 (worktree a)
+REPO = <worktree>/t130-a
+
+baseline whole suite: 0 failed of 3966, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T130-1 CANARY: the base units are shown as they are  (26 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ AC1 every row, in every state, is scaled by its own token's decimals
+            └ CONTROL: the same three rows, all good, are listed
+  KILLED    own            TR-T130-2 the first rows decimals scale every row  (3 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ AC1 every row, in every state, is scaled by its own token's decimals
+  KILLED    own            TR-T130-3 a held row shows no amount  (1 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ AC1 every row, in every state, is scaled by its own token's decimals
+  KILLED    own            TR-T130-4 rows past the first go through Number  (4 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ AC1 every row, in every state, is scaled by its own token's decimals
+            └ arrival, read and render of the whole list convert none of it
+  KILLED    own            TR-T130-5 rows past the first are converted, and the result dropped  (3 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ arrival, read and render of the whole list convert none of it
+  KILLED    own            TR-T130-6 only the first rows amount is checked  (12 failed of 3966, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ a number: first, in the middle or last
+            └ a number with an exponent: first, in the middle or last
+            └ a decimal: first, in the middle or last
+            └ a sign: first, in the middle or last
+            └ an exponent, quoted: first, in the middle or last
+            └ a leading space: first, in the middle or last
+            └ a trailing space: first, in the middle or last
+            └ nothing in it: first, in the middle or last
+            └ null: first, in the middle or last
+            └ the right digits in an array: first, in the middle or last
+            └ no amount: first, in the middle or last
+  KILLED    own            TR-T130-7 only the last rows amount is checked  (12 failed of 3966, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ a number: first, in the middle or last
+            └ a number with an exponent: first, in the middle or last
+            └ a decimal: first, in the middle or last
+            └ a sign: first, in the middle or last
+            └ an exponent, quoted: first, in the middle or last
+            └ a leading space: first, in the middle or last
+            └ a trailing space: first, in the middle or last
+            └ nothing in it: first, in the middle or last
+            └ null: first, in the middle or last
+            └ the right digits in an array: first, in the middle or last
+            └ no amount: first, in the middle or last
+
+regressions: 6/6 killed
+canaries:    ['TR-T130-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T130-1 expected own           got KILLED/own       as expected
+  TR-T130-2 expected own           got KILLED/own       as expected
+  TR-T130-3 expected own           got KILLED/own       as expected
+  TR-T130-4 expected own           got KILLED/own       as expected
+  TR-T130-5 expected own           got KILLED/own       as expected
+  TR-T130-6 expected own           got KILLED/own       as expected
+  TR-T130-7 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+# rows 8-14 (worktree b)
+REPO = <worktree>/t130-b
+
+baseline whole suite: 0 failed of 3966, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T130-8 a bad row is left out, the rest shown  (20 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ a number: first, in the middle or last
+            └ a number with an exponent: first, in the middle or last
+            └ a decimal: first, in the middle or last
+            └ a sign: first, in the middle or last
+            └ an exponent, quoted: first, in the middle or last
+            └ a leading space: first, in the middle or last
+            └ a trailing space: first, in the middle or last
+            └ nothing in it: first, in the middle or last
+            └ null: first, in the middle or last
+            └ the right digits in an array: first, in the middle or last
+            └ no amount: first, in the middle or last
+  KILLED    own            TR-T130-9 a number, or an array, passes as its text  (5 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ a number: first, in the middle or last
+            └ the right digits in an array: first, in the middle or last
+  KILLED    own            TR-T130-10 spaces are trimmed  (2 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ a leading space: first, in the middle or last
+            └ a trailing space: first, in the middle or last
+  KILLED    own            TR-T130-11 an empty amount passes  (2 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ nothing in it: first, in the middle or last
+  KILLED    own            TR-T130-12 digits anywhere are enough  (8 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ a decimal: first, in the middle or last
+            └ a sign: first, in the middle or last
+            └ an exponent, quoted: first, in the middle or last
+            └ a leading space: first, in the middle or last
+            └ a trailing space: first, in the middle or last
+  KILLED    own            TR-T130-13 a missing or null amount reads as zero  (2 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ null: first, in the middle or last
+            └ no amount: first, in the middle or last
+  KILLED    own            TR-T130-14 long amounts in the file go through Number  (2 failed of 3966, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx']
+            └ AC4 an export's amounts reach the file with the digits the server sent
+
+regressions: 7/7 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T130-10 expected own           got KILLED/own       as expected
+  TR-T130-11 expected own           got KILLED/own       as expected
+  TR-T130-12 expected own           got KILLED/own       as expected
+  TR-T130-13 expected own           got KILLED/own       as expected
+  TR-T130-14 expected own           got KILLED/own       as expected
+  TR-T130-8 expected own           got KILLED/own       as expected
+  TR-T130-9 expected own           got KILLED/own       as expected
+
+disagreements: none

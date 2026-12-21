@@ -1,0 +1,89 @@
+BASELINE 0 []
+TR-T130-1 CANARY: the base units are shown as they are: exit 1
+    AC3 one bad amount fails the list, wherever it is > CONTROL: the same three rows, all good, are listed
+    historyAmountsAreDecimalStrings > AC1 every row, in every state, is scaled by its own token's decimals
+       AssertionError: expected [ '7041963852', '7041963852', …(5) ] to deeply equal [ '0.000000007041963852', …(6) ]
+       AssertionError: expected [ '7041963852', '7041963852', …(1) ] to deeply equal [ '7041.963852', '7041.963852', …(1) ]
+TR-T130-2 the first rows decimals scale every row: exit 1
+    historyAmountsAreDecimalStrings > AC1 every row, in every state, is scaled by its own token's decimals
+       AssertionError: expected [ '0.000000007041963852', …(6) ] to deeply equal [ '0.000000007041963852', …(6) ]
+TR-T130-3 a held row shows no amount: exit 1
+    historyAmountsAreDecimalStrings > AC1 every row, in every state, is scaled by its own token's decimals
+       AssertionError: expected [ '0.000000007041963852', …(6) ] to deeply equal [ '0.000000007041963852', …(6) ]
+TR-T130-4 rows past the first go through Number: exit 1
+    AC2 no row is converted to a number on the way > arrival, read and render of the whole list convert none of it
+    historyAmountsAreDecimalStrings > AC1 every row, in every state, is scaled by its own token's decimals
+       AssertionError: expected [ '0.000000007041963852', …(6) ] to deeply equal [ '0.000000007041963852', …(6) ]
+       AssertionError: expected [ 'Number(7041963852)', …(5) ] to deeply equal []
+TR-T130-5 rows past the first are converted, and the result dropped: exit 1
+    AC2 no row is converted to a number on the way > arrival, read and render of the whole list convert none of it
+       AssertionError: expected [ 'Number(7041963852)', …(5) ] to deeply equal []
+TR-T130-6 only the first rows amount is checked: exit 1
+    AC3 one bad amount fails the list, wherever it is > a decimal: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a leading space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number with an exponent: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a sign: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a trailing space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > an exponent, quoted: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > no amount: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > nothing in it: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > null: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > the right digits in an array: first, in the middle or last
+       AssertionError: REACHED: the invoices screen: expected undefined to be 'Invoices' // Object.is equality
+       AssertionError: place 1: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-7 only the last rows amount is checked: exit 1
+    AC3 one bad amount fails the list, wherever it is > a decimal: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a leading space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number with an exponent: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a sign: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a trailing space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > an exponent, quoted: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > no amount: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > nothing in it: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > null: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > the right digits in an array: first, in the middle or last
+       AssertionError: REACHED: the invoices screen: expected undefined to be 'Invoices' // Object.is equality
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-8 a bad row is left out, the rest shown: exit 1
+    AC3 one bad amount fails the list, wherever it is > a decimal: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a leading space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number with an exponent: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a number: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a sign: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a trailing space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > an exponent, quoted: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > no amount: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > nothing in it: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > null: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > the right digits in an array: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-9 a number, or an array, passes as its text: exit 1
+    AC3 one bad amount fails the list, wherever it is > a number: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > the right digits in an array: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-10 spaces are trimmed: exit 1
+    AC3 one bad amount fails the list, wherever it is > a leading space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a trailing space: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-11 an empty amount passes: exit 1
+    AC3 one bad amount fails the list, wherever it is > nothing in it: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-12 digits anywhere are enough: exit 1
+    AC3 one bad amount fails the list, wherever it is > a decimal: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a leading space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a sign: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > a trailing space: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > an exponent, quoted: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-13 a missing or null amount reads as zero: exit 1
+    AC3 one bad amount fails the list, wherever it is > no amount: first, in the middle or last
+    AC3 one bad amount fails the list, wherever it is > null: first, in the middle or last
+       AssertionError: place 0: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T130-14 long amounts in the file go through Number: exit 1
+    historyAmountsAreDecimalStrings > AC4 an export's amounts reach the file with the digits the server sent
+       AssertionError: expected 'invoiceUuid,paymentUuid,receiptUuid,c…' to be 'invoiceUuid,paymentUuid,receiptUuid,c…' // Object.is equality
+RECORD: exit 1
+    historyAmountsAreDecimalStrings > AC5 records T130 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /130\. \*\*History amounts are strings…/
