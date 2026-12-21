@@ -1,0 +1,25 @@
+BASELINE 0 []
+TR-T127-1 CANARY: no reopen after a renewal: exit 1
+    the list renews first; the stream's later 401 joins; one renewal, one reopen, the new token
+       AssertionError: one reopen on landing: expected [ …(2) ] to have a length of 3 but got 2
+TR-T127-2 the stream renews on the seam, not the tab boundary: exit 1
+    the list renews first; the stream's later 401 joins; one renewal, one reopen, the new token
+    the stream joined another call's renewal, the screen is left, then it lands
+       AssertionError: the stream joined: no second renewal: expected "renew" to be called 1 times, but got 2 times
+       AssertionError: REACHED: one renewal, joined: expected "renew" to be called 1 times, but got 2 times
+TR-T127-3 the token read once per module: exit 1
+    the list renews first; the stream's later 401 joins; one renewal, one reopen, the new token
+    the list renews while the stream is open: no reopen; the stream's later reopen carries the new token
+       AssertionError: expected 'Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6Im…' to be 'Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6Im…' // Object.is equality
+TR-T127-4 a list read that lands reopens the open stream: exit 1
+    the list renews while the stream is open: no reopen; the stream's later reopen carries the new token
+       AssertionError: the open stream was not reopened: expected [ …(2) ] to have a length of 1 but got 2
+TR-T127-5 a renewal landing after leaving reopens: exit 1
+    the stream joined another call's renewal, the screen is left, then it lands
+       AssertionError: expected [ …(3) ] to have a length of 2 but got 3
+TR-T127-6 a joined renewal reopens twice: exit 1
+    the list renews first; the stream's later 401 joins; one renewal, one reopen, the new token
+       AssertionError: one reopen on landing: expected [ …(4) ] to have a length of 3 but got 4
+RECORD: exit 1
+    records T127 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /127\. \*\*Stream reopens after renewa…/
