@@ -1,0 +1,39 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3802, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T122-1 CANARY: the warning never shown  (7 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-11 the warning also as a signed row  (1 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+  KILLED    own            TR-T122-12 the payment read twice  (3 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx']
+            └ the two reads stay two: no request is added
+  KILLED    own            TR-T122-13 the region names the sender  (4 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+
+regressions: 3/3 killed
+canaries:    ['TR-T122-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T122-1 expected own           got KILLED/own       as expected
+  TR-T122-11 expected own           got KILLED/own       as expected
+  TR-T122-12 expected own           got KILLED/own       as expected
+  TR-T122-13 expected own           got KILLED/own       as expected
+
+disagreements: none

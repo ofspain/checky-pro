@@ -1,0 +1,91 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3802, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T122-1 CANARY: the warning never shown  (7 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-2 the warning on every known status  (8 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ the live receipt: its status alone
+            └ its own payment unflagged, another flagged: no warning
+  KILLED    own            TR-T122-3 the flag inverted  (15 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ the live receipt: its status alone
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment unflagged, another flagged: no warning
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-4 the warning before the status line  (3 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ its own payment flagged, another unflagged: the warning
+  KILLED    own            TR-T122-5 the warning outside the live region  (7 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-6 the warning on a failed status too  (8 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx']
+            └ the payments read is a 500: the failure line alone
+            └ the receipt's payment is missing from the list: the failure line alone
+            └ the payment carries no boolean flag: the failure line alone
+  KILLED    own            TR-T122-7 any payment's flag counts  (1 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ its own payment unflagged, another flagged: no warning
+  KILLED    own            TR-T122-8 the warning as a signed row  (7 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-9 different copy from the payment's  (7 failed of 3802, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ ATTESTED
+            └ HELD after ATTESTED
+            └ it is a line of the status region, not of the page outside it
+            └ a flagged payment's receipt lists exactly the T114 rows, verbatim, and the warning is none of them
+            └ the two reads stay two: no request is added
+            └ its own payment flagged, another unflagged: the warning
+            └ it is the T121 catalogue value, and the region names no address
+  KILLED    own            TR-T122-10 the reader stops checking the flag  (6 failed of 3802, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx']
+            └ the payment carries no boolean flag: the failure line alone
+
+regressions: 9/9 killed
+canaries:    ['TR-T122-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T122-1 expected own           got KILLED/own       as expected
+  TR-T122-10 expected own           got KILLED/own       as expected
+  TR-T122-2 expected own           got KILLED/own       as expected
+  TR-T122-3 expected own           got KILLED/own       as expected
+  TR-T122-4 expected own           got KILLED/own       as expected
+  TR-T122-5 expected own           got KILLED/own       as expected
+  TR-T122-6 expected own           got KILLED/own       as expected
+  TR-T122-7 expected own           got KILLED/own       as expected
+  TR-T122-8 expected own           got KILLED/own       as expected
+  TR-T122-9 expected own           got KILLED/own       as expected
+
+disagreements: none
