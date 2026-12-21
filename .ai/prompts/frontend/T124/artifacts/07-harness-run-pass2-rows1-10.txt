@@ -1,0 +1,57 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3864, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T124-1 CANARY: a drop is never reopened  (10 failed of 3864, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a reopen that is dropped again keeps saying so
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+            └ each reopen reads the token anew and sends it in the header
+            └ a reopened stream that stays open is not opened again
+            └ nothing is reopened while a stream is still open
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-2 a 401 read as a drop  (4 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 401 is unauthorized, and never open
+            └ a 401 on the first open says live updates stopped, and never retries
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-3 a body-less 200 opened  (2 failed of 3864, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 200 with no body is dropped, and never open
+  KILLED    own            TR-T124-4 onOpen never called  (5 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured drop after an event: open, the event, then dropped
+            └ a stream the server ends cleanly is dropped
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+  KILLED    own            TR-T124-5 onOpen called on any response  (5 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured 502 is dropped, and never open
+            └ a 503 is dropped, and never open
+            └ a 200 with no body is dropped, and never open
+            └ a 401 is unauthorized, and never open
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+  KILLED    own            TR-T124-6 a clean end read as aborted  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a stream the server ends cleanly is dropped
+  KILLED    own            TR-T124-7 an abort while reading unnoticed  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ aborted while reading is aborted, not dropped
+  KILLED    own            TR-T124-8 a caught abort read as a drop  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ aborted before the response is aborted, not dropped
+  KILLED    own            TR-T124-9 the cap at 32 s  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the schedule is 1, 2, 4, 8 and 16 s, then every 30 s (OQ-T124-1 a)
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+  KILLED    own            TR-T124-10 a linear schedule  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the schedule is 1, 2, 4, 8 and 16 s, then every 30 s (OQ-T124-1 a)
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+
+  SIGNAL SIGTERM: reverting the live mutant before exit.
