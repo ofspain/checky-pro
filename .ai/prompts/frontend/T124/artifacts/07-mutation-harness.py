@@ -62,6 +62,13 @@ MUTANTS = [
     ('TR-T124-23 the stream state shares the unread state', SCREEN, "        {read.kind === 'failed' ? <Text>{t('notifications.failed')}</Text> : null}\n", "        {read.kind === 'failed' && live === 'live' ? <Text>{t('notifications.failed')}</Text> : null}\n", 'own'),
 ]
 
+# Pass 2 (07 §2): the two cases pass 1 reached with no row.
+MUTANTS += [
+    ('TR-T124-24 a caught rejection read as an abort', STREAM, "    return signal.aborted ? 'aborted' : 'dropped';\n", "    return 'aborted';\n", 'own'),
+    ('TR-T124-25 leaving does not abort the open stream', SCREEN, "      controller.abort();\n    };\n", "    };\n", 'own'),
+]
+
+
 
 def as_tuple(value):
     return value if isinstance(value, tuple) else (value,)

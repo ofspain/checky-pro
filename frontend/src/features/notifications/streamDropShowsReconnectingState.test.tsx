@@ -120,7 +120,9 @@ const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input :
 const pathOf = (input: RequestInfo | URL) => new URL(urlOf(input), 'http://localhost').pathname;
 const opens = () => mockFetch.mock.calls.filter(([input]) => pathOf(input) === '/notifications/stream');
 
-/** Each stream open takes the next answer; the unread read always answers `unread`. */
+/** Each stream open takes the next answer, then a stream that stays open; the unread read always answers `unread`.
+ * (Phase 7: a queue that threw when empty turned an at-once reopen into an endless loop that hung the run, so the
+ * mutant was never measured. Every case counts its opens instead.) */
 async function open(streams: Array<() => Response | Promise<Response>>, unread: Response = json(200, UNREAD)) {
   const queue = [...streams];
   mockFetch.mockImplementation(async (input) => {
@@ -128,8 +130,7 @@ async function open(streams: Array<() => Response | Promise<Response>>, unread: 
     if (path === '/notifications/unread') return unread.clone();
     if (path === '/notifications/stream') {
       const next = queue.shift();
-      if (!next) throw new Error('a stream opened with no answer queued');
-      return next();
+      return next ? next() : controllableStream().response;
     }
     throw new Error(`unexpected request: ${urlOf(input)}`);
   });
