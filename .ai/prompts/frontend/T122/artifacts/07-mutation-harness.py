@@ -57,6 +57,17 @@ MUTANTS = [
     ('TR-T122-10 the reader stops checking the flag', DETAIL, CHECK, "", 'own'),
 ]
 
+# Pass 2 (07 §2): three cases were reached only by their REACHED line - rows that keep the warning announced and break
+# the case's own assertion.
+MUTANTS += [
+    ('TR-T122-11 the warning also as a signed row', SCREEN, "        <FieldList>\n",
+     "        <FieldList>\n          {status.kind === 'known' && status.flagged ? <FieldListItem label={t('receipt.signatureLabel')}>{t('invoice.addressPoisoningWarning')}</FieldListItem> : null}\n", 'own'),
+    ('TR-T122-12 the payment read twice', SCREEN, "      if (receipt) readStatus(receipt);\n", "      if (receipt) {\n        readStatus(receipt);\n        readStatus(receipt);\n      }\n", 'own'),
+    ('TR-T122-13 the region names the sender', SCREEN, SHOWN,
+     "          ? <><Text>{t('invoice.addressPoisoningWarning')}</Text><Text>{receipt?.fromAddress}</Text></>\n", 'own'),
+]
+
+
 
 def as_tuple(value):
     return value if isinstance(value, tuple) else (value,)
