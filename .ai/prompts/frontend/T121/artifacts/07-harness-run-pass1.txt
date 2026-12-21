@@ -1,0 +1,106 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3789, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T121-1 CANARY: the warning never shown  (6 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ FINALIZED
+            └ ATTESTED
+            └ HELD after FINALIZED
+            └ SEEN (the server sets the flag only at finality today, but the screen reads it in any state)
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+            └ two payments: only the flagged one warns
+  KILLED    own            TR-T121-2 the warning always shown  (12 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ CREATED (built)
+            └ WATCHING after a reorg (live)
+            └ SEEN (live)
+            └ CONFIRMING (built)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ HELD after FINALIZED (live)
+            └ two payments: only the flagged one warns
+            └ an unflagged look-alike sender warns nowhere: the screen compares no addresses
+  KILLED    own            TR-T121-3 the flag inverted  (17 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ FINALIZED
+            └ ATTESTED
+            └ HELD after FINALIZED
+            └ SEEN (the server sets the flag only at finality today, but the screen reads it in any state)
+            └ CREATED (built)
+            └ WATCHING after a reorg (live)
+            └ SEEN (live)
+            └ CONFIRMING (built)
+            └ FINALIZED (live)
+            └ ATTESTED (live)
+            └ HELD after FINALIZED (live)
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+            └ two payments: only the flagged one warns
+            └ an unflagged look-alike sender warns nowhere: the screen compares no addresses
+  KILLED    own            TR-T121-4 the warning after the fields  (4 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ FINALIZED
+            └ ATTESTED
+            └ HELD after FINALIZED
+            └ SEEN (the server sets the flag only at finality today, but the screen reads it in any state)
+  KILLED    own            TR-T121-5 the warning twice  (6 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ FINALIZED
+            └ ATTESTED
+            └ HELD after FINALIZED
+            └ SEEN (the server sets the flag only at finality today, but the screen reads it in any state)
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+            └ two payments: only the flagged one warns
+  KILLED    own            TR-T121-6 the warning as a field, not a line  (6 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ FINALIZED
+            └ ATTESTED
+            └ HELD after FINALIZED
+            └ SEEN (the server sets the flag only at finality today, but the screen reads it in any state)
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+            └ two payments: only the flagged one warns
+  KILLED    own            TR-T121-7 the flag not checked at all  (5 failed of 3789, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ a flag that is absent fails the whole read
+            └ a flag that is the string "true" fails the whole read
+            └ a flag that is null fails the whole read
+            └ a flag that is the number 1 fails the whole read
+  KILLED    own            TR-T121-8 a missing flag accepted  (2 failed of 3789, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ a flag that is absent fails the whole read
+  KILLED    own            TR-T121-9 any truthy flag accepted  (4 failed of 3789, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ a flag that is the string "true" fails the whole read
+            └ a flag that is null fails the whole read
+            └ a flag that is the number 1 fails the whole read
+  KILLED    own            TR-T121-10 every payment takes the first payment's flag  (1 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ two payments: only the flagged one warns
+  KILLED    own            TR-T121-11 the copy claims fraud  (1 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+  KILLED    own            TR-T121-12 the copy drifts from the frozen words  (1 failed of 3789, exit 1)
+            └ in: ['src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx']
+            └ it is the frozen copy exactly, and the entry shows none of the body's addresses or a fraud claim
+
+regressions: 11/11 killed
+canaries:    ['TR-T121-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T121-1 expected own           got KILLED/own       as expected
+  TR-T121-10 expected own           got KILLED/own       as expected
+  TR-T121-11 expected own           got KILLED/own       as expected
+  TR-T121-12 expected own           got KILLED/own       as expected
+  TR-T121-2 expected own           got KILLED/own       as expected
+  TR-T121-3 expected own           got KILLED/own       as expected
+  TR-T121-4 expected own           got KILLED/own       as expected
+  TR-T121-5 expected own           got KILLED/own       as expected
+  TR-T121-6 expected own           got KILLED/own       as expected
+  TR-T121-7 expected own           got KILLED/own       as expected
+  TR-T121-8 expected own           got KILLED/own       as expected
+  TR-T121-9 expected own           got KILLED/own       as expected
+
+disagreements: none
