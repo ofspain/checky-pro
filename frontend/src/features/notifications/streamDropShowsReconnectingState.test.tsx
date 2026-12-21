@@ -12,8 +12,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APP_BASENAME, appRoutes, HOME_PATH, NOTIFICATIONS_PATH } from '../../app/routes';
-import { clearAccessToken, retainAccessToken } from '../../auth/accessToken';
+import { APP_BASENAME, appRoutes, HOME_PATH, NOTIFICATIONS_PATH, SIGN_IN_PATH } from '../../app/routes';
+import { accessToken, clearAccessToken, retainAccessToken } from '../../auth/accessToken';
 import { resetTabSessionBoundary } from '../../auth/tabSession';
 import { en } from '../../i18n/catalogue';
 import { createI18n } from '../../i18n/i18n';
@@ -339,25 +339,29 @@ describe('streamDropShowsReconnectingState', () => {
     });
   });
 
-  describe('AC5 a 401 stops reconnecting (D3)', () => {
-    it('a 401 on the first open says live updates stopped, and never retries', async () => {
-      const { container } = await open([() => new Response('', { status: 401 })]);
-      expect(opens(), 'REACHED: opened').toHaveLength(1);
-      expect(regionLines(container)).toEqual([N.stopped]);
-      await advance(120_000);
-      expect(opens()).toHaveLength(1);
+  // T126 re-pinned these two deliberately (OQ-T126-1 a): a 401 no longer stops with "Live updates have stopped.".
+  // It asks the tab's boundary to renew, and production's renewal always rejects (`accessToken.ts`), so the boundary
+  // signs the tab out cleanly, as for every other 401. The 401 is the MEASURED one (T126 Phase 0 §5).
+  describe('AC5 a 401 renews, and today that signs the tab out cleanly (T126 D1)', () => {
+    const unauthorized = () => new Response('{"type":"about:blank","title":"Unauthorized","status":401,"detail":"A valid access token is required."}', {
+      status: 401, headers: { 'content-type': 'application/problem+json;charset=ISO-8859-1', 'www-authenticate': 'Bearer' },
     });
 
-    it('a 401 on a reopen stops, and replaces the reconnecting line', async () => {
-      const { container } = await open([badGateway, () => new Response('', { status: 401 })]);
-      expect(regionLines(container), 'REACHED').toEqual([N.reconnecting]);
+    it.each<[string, Array<() => Response | Promise<Response>>, number]>([
+      ['the first open', [unauthorized], 1],
+      ['a reopen', [badGateway, unauthorized], 2],
+    ])('a 401 on %s renews once, signs out cleanly, and opens nothing more', async (_name, streams, opened) => {
+      const renew = vi.spyOn(accessToken, 'renew');
+      const { router } = await open(streams);
       await advance(1000);
-      expect(opens(), 'REACHED: reopened').toHaveLength(2);
-      expect(regionLines(container)).toEqual([N.stopped]);
+      await advance(1000);
+      expect(opens(), 'REACHED: the 401 came').toHaveLength(opened);
+      expect(renew).toHaveBeenCalledTimes(1);
+      expect(router.state.location.pathname).toBe(`${APP_BASENAME}/${SIGN_IN_PATH}`);
+      expect(accessToken.current()).toBeNull();
       await advance(120_000);
-      expect(opens()).toHaveLength(2);
+      expect(opens()).toHaveLength(opened);
     });
-
   });
 
   describe('AC6 leaving the screen cancels everything (D5)', () => {

@@ -8,7 +8,7 @@ import { type InAppNotification, openNotificationStream, readNotification, recon
 
 type UnreadRead = { kind: 'loading' } | { kind: 'loaded' } | { kind: 'failed' } | { kind: 'signedOut' };
 /** The stream's state, apart from the unread list's (T124 D3). */
-type Live = 'live' | 'reconnecting' | 'stopped';
+type Live = 'live' | 'reconnecting';
 
 /** `GET /notifications/unread`'s body: an array of valid notifications, or nothing at all (the whole read fails). */
 function readUnread(body: unknown): InAppNotification[] | null {
@@ -28,10 +28,13 @@ function readUnread(body: unknown): InAppNotification[] | null {
  * only when the body says something the title does not (OQ-T123-2 a), and when it was created.
  *
  * T124 - R35: a dropped stream says "Reconnecting…" and is reopened on `reconnectDelay`'s schedule, one request at a
- * time, until a reopened stream answers 200 (OQ-T124-1/2 a). A 401 stops it. Leaving the screen cancels everything.
+ * time, until a reopened stream answers 200 (OQ-T124-1/2 a). Leaving the screen cancels everything.
  *
  * T125 - R35: a resume re-reads the unread list, since the stream has no replay. What was missed goes on top, below
  * anything the reopened stream has already delivered, each item once by `notificationUuid` (OQ-T125-1/2 a).
+ *
+ * T126 - R59: a stream 401 asks the tab's session boundary to renew, and reopens at once with the new token, or the
+ * boundary signs the tab out cleanly as for every other 401 (OQ-T126-1/2 a). The token is only ever in the header.
  */
 export function NotificationsScreen() {
   const { t, i18n } = useTranslation();
@@ -47,6 +50,8 @@ export function NotificationsScreen() {
     let controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
+    // T126 D1: set while the open after a renewal is in flight, so a 401 on it backs off instead of renewing again.
+    let afterRenewal = false;
     const listed = (list: InAppNotification[], id: string) => list.some((item) => item.notificationUuid === id);
     // T125 D1: every read of the unread list - at mount, and on each resume - tracks the ids that arrive on the
     // stream after it was issued. Those stay on top when it lands; its new items go just below them (D2).
@@ -91,6 +96,7 @@ export function NotificationsScreen() {
     const opened = () => {
       if (!current) return;
       attempt = 0;
+      afterRenewal = false;
       setLive('live');
       // T125: the stream has no replay, so a resume catches up from the unread list (R35). Every open after the first
       // follows a drop, so the flag is never cleared: it means "not the first open".
@@ -101,12 +107,20 @@ export function NotificationsScreen() {
       controller = new AbortController();
       void openNotificationStream(arrive, controller.signal, opened).then((end) => {
         if (!current || end === 'aborted') return;
-        if (end === 'unauthorized') {
-          setLive('stopped');
-          return;
-        }
         dropped = true;
         setLive('reconnecting');
+        if (end === 'unauthorized' && !afterRenewal) {
+          // T126 (OQ-T126-1 a): the boundary owns renewal - one per tab, shared with every other 401. A rejection
+          // has already scheduled its clean re-auth (R22), so there is nothing left for this screen to do.
+          void tabSessionBoundary(navigate).renew().then(() => {
+            if (!current) return;
+            afterRenewal = true;
+            connect();
+          }, () => undefined);
+          return;
+        }
+        // A drop, or a 401 straight after a renewal (OQ-T126-2 a): back off on the schedule.
+        afterRenewal = false;
         timer = setTimeout(connect, reconnectDelay(attempt));
         attempt += 1;
       });
@@ -128,7 +142,6 @@ export function NotificationsScreen() {
         {read.kind === 'failed' ? <Text>{t('notifications.failed')}</Text> : null}
         {read.kind === 'loaded' && items.length === 0 ? <Text>{t('notifications.empty')}</Text> : null}
         {live === 'reconnecting' ? <Text>{t('notifications.reconnecting')}</Text> : null}
-        {live === 'stopped' ? <Text>{t('notifications.stopped')}</Text> : null}
       </StatusRegion>
       {items.length > 0 ? (
         <EntryList label={t('notifications.listLabel')}>
