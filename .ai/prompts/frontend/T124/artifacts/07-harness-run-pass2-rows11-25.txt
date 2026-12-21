@@ -1,0 +1,123 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3864, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T124-1 CANARY: a drop is never reopened  (10 failed of 3864, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a reopen that is dropped again keeps saying so
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+            └ each reopen reads the token anew and sends it in the header
+            └ a reopened stream that stays open is not opened again
+            └ nothing is reopened while a stream is still open
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-11 the schedule starts at 2 s  (10 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the schedule is 1, 2, 4, 8 and 16 s, then every 30 s (OQ-T124-1 a)
+            └ a reopen that is dropped again keeps saying so
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+            └ each reopen reads the token anew and sends it in the header
+            └ a reopened stream that stays open is not opened again
+            └ nothing is reopened while a stream is still open
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-12 a 200 does not reset the schedule  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+  KILLED    own            TR-T124-13 a 200 does not clear the line  (3 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+  KILLED    own            TR-T124-14 a 401 retried  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 401 on the first open says live updates stopped, and never retries
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-15 leaving leaves the backoff timer  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ leaving during a backoff: no reopen, ever
+  KILLED    own            TR-T124-16 a drop not shown  (9 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured drop: the line appears in the status region, and the list is still there
+            └ the stream is apart from the unread read: a failed read and a drop say both
+            └ a reopen that is dropped again keeps saying so
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+            └ leaving during a backoff: no reopen, ever
+  KILLED    own            TR-T124-17 the schedule never advances  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+  KILLED    own            TR-T124-18 the reconnecting line beside the stopped one  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 401 on the first open says live updates stopped, and never retries
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-19 the stopped line never shown  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ a 401 on the first open says live updates stopped, and never retries
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+  KILLED    own            TR-T124-20 a drop also reopens at once  (12 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured drop: the line appears in the status region, and the list is still there
+            └ the stream is apart from the unread read: a failed read and a drop say both
+            └ a reopen that is dropped again keeps saying so
+            └ reopens at 1, 2, 4, 8 and 16 s, then every 30 s, and not a moment before
+            └ each reopen reads the token anew and sends it in the header
+            └ a reopened stream that stays open is not opened again
+            └ nothing is reopened while a stream is still open
+            └ clears on the reopened 200, and the next arrival lands
+            └ does not clear when the reopen is merely sent
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+            └ a 401 on a reopen stops, and replaces the reconnecting line
+            └ leaving during a backoff: no reopen, ever
+  KILLED    own            TR-T124-21 the token read once per module  (3 failed of 3864, exit 1)
+            └ in: ['src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ each reopen reads the token anew and sends it in the header
+  KILLED    own            TR-T124-22 the line cleared when a reopen is sent  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ does not clear when the reopen is merely sent
+  KILLED    own            TR-T124-23 the stream state shares the unread state  (1 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the stream is apart from the unread read: a failed read and a drop say both
+  KILLED    own            TR-T124-24 a caught rejection read as an abort  (5 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured drop after an event: open, the event, then dropped
+            └ a rejected fetch is dropped, and never open
+            └ the measured drop: the line appears in the status region, and the list is still there
+            └ nothing is reopened while a stream is still open
+            └ a 200 starts the schedule over: the next drop waits 1 s again
+  KILLED    own            TR-T124-25 leaving does not abort the open stream  (2 failed of 3864, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ leaving an open stream aborts it, and its end schedules nothing
+
+regressions: 15/15 killed
+canaries:    ['TR-T124-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T124-1 expected own           got KILLED/own       as expected
+  TR-T124-11 expected own           got KILLED/own       as expected
+  TR-T124-12 expected own           got KILLED/own       as expected
+  TR-T124-13 expected own           got KILLED/own       as expected
+  TR-T124-14 expected own           got KILLED/own       as expected
+  TR-T124-15 expected own           got KILLED/own       as expected
+  TR-T124-16 expected own           got KILLED/own       as expected
+  TR-T124-17 expected own           got KILLED/own       as expected
+  TR-T124-18 expected own           got KILLED/own       as expected
+  TR-T124-19 expected own           got KILLED/own       as expected
+  TR-T124-20 expected own           got KILLED/own       as expected
+  TR-T124-21 expected own           got KILLED/own       as expected
+  TR-T124-22 expected own           got KILLED/own       as expected
+  TR-T124-23 expected own           got KILLED/own       as expected
+  TR-T124-24 expected own           got KILLED/own       as expected
+  TR-T124-25 expected own           got KILLED/own       as expected
+
+disagreements: none
