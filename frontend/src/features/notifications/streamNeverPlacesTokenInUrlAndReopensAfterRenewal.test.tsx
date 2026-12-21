@@ -244,9 +244,16 @@ describe('streamNeverPlacesTokenInUrlAndReopensAfterRenewal', () => {
   });
 
   describe('AC3 a failed renewal is the boundary\'s clean re-auth (D1)', () => {
-    it('the screen opens nothing more, and the tab is signed out', async () => {
+    it('the screen opens nothing more, the tab is signed out, and the rejection is handled', async () => {
+      // Phase 7: an unhandled rejection only made vitest exit 1 with no case failing, so it is listened for here.
+      const unhandled: unknown[] = [];
+      const listen = (reason: unknown) => unhandled.push(reason);
+      process.on('unhandledRejection', listen);
       const renew = vi.spyOn(accessToken, 'renew');
       const { router } = await open([() => json(200, [A, B])], [unauthorized]);
+      await settle();
+      process.off('unhandledRejection', listen);
+      expect(unhandled).toEqual([]);
       expect(renew, 'REACHED: asked').toHaveBeenCalledTimes(1);
       expect(router.state.location.pathname).toBe(`${APP_BASENAME}/sign-in`);
       await advance(120_000);

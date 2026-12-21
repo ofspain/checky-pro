@@ -1,0 +1,75 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3892, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T126-1 CANARY: a stream 401 never renews  (11 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a stream 401 and a list 401 together make one renewal
+            └ reopens with no wait, in the header, and the reopened 200 clears the line
+            └ what was missed while it was down is caught up, once (T125)
+            └ a later drop starts the schedule over at 1 s
+            └ a 401 long after a good reopen renews again
+            └ the screen opens nothing more, and the tab is signed out
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+            └ every open - first, after a renewal, after a backoff - is the bare relative path, the token in the header
+            └ leaving while a renewal is in flight reopens nothing
+  KILLED    own            TR-T126-2 renewed on the seam, not the boundary  (4 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a stream 401 and a list 401 together make one renewal
+            └ the screen opens nothing more, and the tab is signed out
+  KILLED    own            TR-T126-3 no reopen after a renewal  (7 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a stream 401 and a list 401 together make one renewal
+            └ reopens with no wait, in the header, and the reopened 200 clears the line
+            └ what was missed while it was down is caught up, once (T125)
+            └ a later drop starts the schedule over at 1 s
+            └ a 401 long after a good reopen renews again
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+            └ every open - first, after a renewal, after a backoff - is the bare relative path, the token in the header
+  KILLED    own            TR-T126-4 the reopen waits a backoff step  (9 failed of 3892, exit 1)
+            └ in: ['src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a stream 401 and a list 401 together make one renewal
+            └ reopens with no wait, in the header, and the reopened 200 clears the line
+            └ what was missed while it was down is caught up, once (T125)
+            └ a later drop starts the schedule over at 1 s
+            └ a 401 long after a good reopen renews again
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+            └ every open - first, after a renewal, after a backoff - is the bare relative path, the token in the header
+  KILLED    own            TR-T126-5 every 401 renews, even straight after one  (1 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+  SURVIVED  -              TR-T126-6 a good open does not clear afterRenewal  (0 failed of 3892, exit 0)
+  KILLED    own            TR-T126-7 a backoff does not clear afterRenewal  (1 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+  KILLED    own            TR-T126-8 a renewal landing after leaving reopens  (1 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ leaving while a renewal is in flight reopens nothing
+  KILLED    own            TR-T126-9 a 401 is not a drop for the catch-up  (1 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ what was missed while it was down is caught up, once (T125)
+  KILLED    own            TR-T126-10 no reconnecting line while renewing  (1 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ reopens with no wait, in the header, and the reopened 200 clears the line
+  SURVIVED  -              TR-T126-11 a rejected renewal left unhandled  (0 failed of 3892, exit 1)
+
+regressions: 8/10 killed
+canaries:    ['TR-T126-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   ['TR-T126-6', 'TR-T126-11']
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T126-1 expected own           got KILLED/own       as expected
+  TR-T126-10 expected own           got KILLED/own       as expected
+  TR-T126-11 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T126-2 expected own           got KILLED/own       as expected
+  TR-T126-3 expected own           got KILLED/own       as expected
+  TR-T126-4 expected own           got KILLED/own       as expected
+  TR-T126-5 expected own           got KILLED/own       as expected
+  TR-T126-6 expected own           got SURVIVED         DISAGREES - nothing detects it
+  TR-T126-7 expected own           got KILLED/own       as expected
+  TR-T126-8 expected own           got KILLED/own       as expected
+  TR-T126-9 expected own           got KILLED/own       as expected
+
+disagreements: ['TR-T126-11', 'TR-T126-6']

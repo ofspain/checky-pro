@@ -51,6 +51,8 @@ export function NotificationsScreen() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     // T126 D1: set while the open after a renewal is in flight, so a 401 on it backs off instead of renewing again.
+    // Only the backoff clears it: an opened stream can end only dropped or aborted, never 401, so every later 401
+    // comes from an open that a backoff - which clears it - started (Phase 7: clearing it on open was equivalent).
     let afterRenewal = false;
     const listed = (list: InAppNotification[], id: string) => list.some((item) => item.notificationUuid === id);
     // T125 D1: every read of the unread list - at mount, and on each resume - tracks the ids that arrive on the
@@ -96,7 +98,6 @@ export function NotificationsScreen() {
     const opened = () => {
       if (!current) return;
       attempt = 0;
-      afterRenewal = false;
       setLive('live');
       // T125: the stream has no replay, so a resume catches up from the unread list (R35). Every open after the first
       // follows a drop, so the flag is never cleared: it means "not the first open".
