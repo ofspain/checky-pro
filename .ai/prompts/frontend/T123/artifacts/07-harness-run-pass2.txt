@@ -1,0 +1,233 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3839, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T123-1 CANARY: an arrival is never listed  (9 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+            └ an event split mid-data across chunks reaches the list whole
+            └ a character whose bytes are split across chunks survives
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+            └ drops data that is not JSON, and keeps reading
+            └ drops data that is not a notification, and keeps reading
+  KILLED    own            TR-T123-2 an arrival goes to the bottom  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+  KILLED    own            TR-T123-3 an arrival is listed even when already there  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival already listed is not listed twice
+  KILLED    own            TR-T123-4 the late unread list repeats an arrival  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+  KILLED    own            TR-T123-5 the late unread list replaces the arrivals  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+  KILLED    own            TR-T123-6 the body always shown  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+  KILLED    own            TR-T123-7 the body never shown  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+  KILLED    own            TR-T123-8 the empty line beside items  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+            └ a second arrival goes above the first
+  KILLED    own            TR-T123-9 the stream left open on leaving  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ navigating away aborts the request, and a late event renders nothing
+  KILLED    own            TR-T123-10 the token in the URL  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    own            TR-T123-11 no Authorization header  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    own            TR-T123-12 no Accept header  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    own            TR-T123-13 the space after the colon kept  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ one space after the colon is not part of the value
+            └ only one space is taken
+  KILLED    own            TR-T123-14 every leading space taken  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ only one space is taken
+  KILLED    own            TR-T123-15 a bare CR is not a line end  (4 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/notifications/notificationArrivesInList.test.tsx']
+            └ CRLF line ends
+            └ bare CR line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+  KILLED    own            TR-T123-16 the LF of a split CRLF is a second line end  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ CRLF line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+  KILLED    own            TR-T123-17 an event with no data dispatched  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an event with no data is not dispatched
+  KILLED    own            TR-T123-18 any event name taken  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+  KILLED    own            TR-T123-19 the decoder not streaming  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ a character whose bytes are split across chunks survives
+  KILLED    own            TR-T123-20 any link accepted  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on a link that is a number, and lists nothing
+  KILLED    own            TR-T123-21 the title not required  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on an item missing its title, and lists nothing
+  KILLED    own            TR-T123-22 a bad unread item skipped, not failed  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on an item missing its title, and lists nothing
+            └ says the read failed on a link that is a number, and lists nothing
+  KILLED    own            TR-T123-23 a second file calls fetch  (3 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/notifications/notificationArrivesInList.test.tsx']
+            └ only notificationStream.ts calls fetch, and no production file names EventSource or WebSocket
+  KILLED    inherited      TR-T123-24 the stream override also lifts EventSource  (1 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts']
+            └ bans exactly the four transports, on the seven window objects, with exactly the one stream override (AC5, T123 D3)
+  KILLED    own            TR-T123-25 the empty line never shown  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says so when there are none
+  KILLED    own            TR-T123-26 the failure line never shown  (4 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on a 500, and lists nothing
+            └ says the read failed on a body that is not an array, and lists nothing
+            └ says the read failed on an item missing its title, and lists nothing
+            └ says the read failed on a link that is a number, and lists nothing
+  KILLED    own            TR-T123-27 a non-array read as empty  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on a body that is not an array, and lists nothing
+  KILLED    own            TR-T123-28 the list read outside the session boundary  (20 failed of 3839, exit 1)
+            └ in: ['src/auth/unauthenticatedRoutesRedirectToSignIn.test.tsx', 'src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+            └ says so when there are none
+            └ says the read failed on a 500, and lists nothing
+            └ says the read failed on a body that is not an array, and lists nothing
+            └ says the read failed on an item missing its title, and lists nothing
+            └ says the read failed on a link that is a number, and lists nothing
+            └ reads the list once, through the generated client, with the session's bearer
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+            └ an arrival already listed is not listed twice
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+            └ an event split mid-data across chunks reaches the list whole
+            └ a character whose bytes are split across chunks survives
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+            └ drops data that is not JSON, and keeps reading
+            └ drops data that is not a notification, and keeps reading
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+            └ navigating away aborts the request, and a late event renders nothing
+  KILLED    own            TR-T123-29 the field keeps its colon  (18 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+            └ the live form: no space after the colon
+            └ one space after the colon is not part of the value
+            └ only one space is taken
+            └ CRLF line ends
+            └ bare CR line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+            └ a comment line is ignored
+            └ an event split across pieces
+            └ two events in one piece
+            └ an event split mid-data across chunks reaches the list whole
+            └ a character whose bytes are split across chunks survives
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+            └ drops data that is not JSON, and keeps reading
+            └ drops data that is not a notification, and keeps reading
+  KILLED    own            TR-T123-30 a comment read as data  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ a comment line is ignored
+  KILLED    own            TR-T123-31 a partial line dropped between pieces  (3 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an event split across pieces
+            └ an event split mid-data across chunks reaches the list whole
+            └ a character whose bytes are split across chunks survives
+  KILLED    own            TR-T123-32 data not reset after a dispatch  (6 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ a second arrival goes above the first
+            └ two events in one piece
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+            └ drops data that is not JSON, and keeps reading
+            └ drops data that is not a notification, and keeps reading
+  KILLED    own            TR-T123-33 dispatched on every data line  (10 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live form: no space after the colon
+            └ one space after the colon is not part of the value
+            └ only one space is taken
+            └ CRLF line ends
+            └ bare CR line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+            └ a comment line is ignored
+            └ an event split across pieces
+            └ two events in one piece
+            └ nothing is dispatched before the blank line
+  KILLED    own            TR-T123-34 bad JSON ends the stream  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ drops data that is not JSON, and keeps reading
+  KILLED    own            TR-T123-35 an invalid notification passed on  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ drops data that is not a notification, and keeps reading
+  KILLED    own            TR-T123-36 opened with no token  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ with no token held, opens nothing
+  KILLED    own            TR-T123-37 a non-200 body read  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ on a 401, reads nothing from the body and ends
+            └ on a 503, reads nothing from the body and ends
+
+regressions: 36/36 killed
+canaries:    ['TR-T123-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T123-1 expected own           got KILLED/own       as expected
+  TR-T123-10 expected own           got KILLED/own       as expected
+  TR-T123-11 expected own           got KILLED/own       as expected
+  TR-T123-12 expected own           got KILLED/own       as expected
+  TR-T123-13 expected own           got KILLED/own       as expected
+  TR-T123-14 expected own           got KILLED/own       as expected
+  TR-T123-15 expected own           got KILLED/own       as expected
+  TR-T123-16 expected own           got KILLED/own       as expected
+  TR-T123-17 expected own           got KILLED/own       as expected
+  TR-T123-18 expected own           got KILLED/own       as expected
+  TR-T123-19 expected own           got KILLED/own       as expected
+  TR-T123-2 expected own           got KILLED/own       as expected
+  TR-T123-20 expected own           got KILLED/own       as expected
+  TR-T123-21 expected own           got KILLED/own       as expected
+  TR-T123-22 expected own           got KILLED/own       as expected
+  TR-T123-23 expected own           got KILLED/own       as expected
+  TR-T123-24 expected inherited     got KILLED/inherited as expected
+  TR-T123-25 expected own           got KILLED/own       as expected
+  TR-T123-26 expected own           got KILLED/own       as expected
+  TR-T123-27 expected own           got KILLED/own       as expected
+  TR-T123-28 expected own           got KILLED/own       as expected
+  TR-T123-29 expected own           got KILLED/own       as expected
+  TR-T123-3 expected own           got KILLED/own       as expected
+  TR-T123-30 expected own           got KILLED/own       as expected
+  TR-T123-31 expected own           got KILLED/own       as expected
+  TR-T123-32 expected own           got KILLED/own       as expected
+  TR-T123-33 expected own           got KILLED/own       as expected
+  TR-T123-34 expected own           got KILLED/own       as expected
+  TR-T123-35 expected own           got KILLED/own       as expected
+  TR-T123-36 expected own           got KILLED/own       as expected
+  TR-T123-37 expected own           got KILLED/own       as expected
+  TR-T123-4 expected own           got KILLED/own       as expected
+  TR-T123-5 expected own           got KILLED/own       as expected
+  TR-T123-6 expected own           got KILLED/own       as expected
+  TR-T123-7 expected own           got KILLED/own       as expected
+  TR-T123-8 expected own           got KILLED/own       as expected
+  TR-T123-9 expected own           got KILLED/own       as expected
+
+disagreements: none

@@ -82,7 +82,8 @@ MUTANTS = [
 # Pass 2 (07 §2): rows for the sixteen cases pass 1 left unreached.
 FAILED = "        {read.kind === 'failed' ? <Text>{t('notifications.failed')}</Text> : null}\n"
 NOT_ARRAY = "  if (!Array.isArray(body)) return null;\n"
-VIA = "    void createNotificationsApi(tabSessionBoundary(navigate)).GET('/notifications/unread')"
+CLIENT_TS = "frontend/src/api/client.ts"
+BOUNDARY = "  client.use(boundary.middleware(NOTIFICATIONS_PUBLIC_OPERATIONS, NOTIFICATIONS_FINAL_401_OPERATIONS));\n"
 FIELD = "    const field = colon === -1 ? text : text.slice(0, colon);\n"
 DATA = "    else if (field === 'data') data.push(value);\n"
 KEEP = "      buffer += text.slice(start);\n"
@@ -95,7 +96,9 @@ MUTANTS += [
     ('TR-T123-25 the empty line never shown', SCREEN, EMPTY, "        {false ? <Text>{t('notifications.empty')}</Text> : null}\n", 'own'),
     ('TR-T123-26 the failure line never shown', SCREEN, FAILED, "        {false ? <Text>{t('notifications.failed')}</Text> : null}\n", 'own'),
     ('TR-T123-27 a non-array read as empty', SCREEN, NOT_ARRAY, "  if (!Array.isArray(body)) return [];\n", 'own'),
-    ('TR-T123-28 the list read outside the session boundary', SCREEN, VIA, "    void createNotificationsApi({ middleware: () => ({}) } as never).GET('/notifications/unread')", 'own'),
+    # Replaced after pass 2: the fake boundary threw and killed 20 cases broadly, reaching the bearer case only through
+    # its REACHED line. This row keeps the read working and drops only the boundary, so the bearer assertion decides.
+    ('TR-T123-28 the list read outside the session boundary', CLIENT_TS, BOUNDARY, "", 'own'),
     ('TR-T123-29 the field keeps its colon', STREAM, FIELD, "    const field = colon === -1 ? text : text.slice(0, colon + 1);\n", 'own'),
     ('TR-T123-30 a comment read as data', STREAM, DATA, "    else if (field === 'data' || field === '') data.push(value);\n", 'own'),
     ('TR-T123-31 a partial line dropped between pieces', STREAM, KEEP, "      buffer = '';\n", 'own'),
