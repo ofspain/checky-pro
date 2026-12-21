@@ -1,0 +1,134 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3882, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T125-1 CANARY: a resume never re-reads  (15 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the reopened 200 reads the unread list again, through the client, with the bearer
+            └ a reopen that fails reads nothing; the one that answers 200 reads once
+            └ each resume reads once more
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+            └ what was shown before the drop and is still unread is not repeated
+            └ missed items go above what was shown, in the server's order
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+            └ a repeat of a shown item on the reopened stream does not hold the missed items below it
+            └ an arrival after the re-read landed goes on top, as any arrival does
+            └ an item no longer unread (read elsewhere) stays listed
+            └ on a 500: the failed line, and the list as it was
+            └ on a body that is not a list: the failed line, and the list as it was
+            └ on a rejected request: the failed line, and the list as it was
+            └ a later resume that reads well clears the failed line and adds what was missed
+            └ a list that failed at mount is filled by a resume
+  KILLED    own            TR-T125-2 the first open re-reads too  (18 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the reopened 200 reads the unread list again, through the client, with the bearer
+            └ the first open does not re-read
+            └ a reopen that fails reads nothing; the one that answers 200 reads once
+            └ each resume reads once more
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+            └ what was shown before the drop and is still unread is not repeated
+            └ missed items go above what was shown, in the server's order
+            └ an arrival after the re-read landed goes on top, as any arrival does
+            └ an item no longer unread (read elsewhere) stays listed
+            └ on a 500: the failed line, and the list as it was
+            └ on a body that is not a list: the failed line, and the list as it was
+            └ on a rejected request: the failed line, and the list as it was
+            └ a later resume that reads well clears the failed line and adds what was missed
+            └ a list that failed at mount is filled by a resume
+  KILLED    own            TR-T125-3 a drop never marks a resume  (15 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the reopened 200 reads the unread list again, through the client, with the bearer
+            └ a reopen that fails reads nothing; the one that answers 200 reads once
+            └ each resume reads once more
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+            └ what was shown before the drop and is still unread is not repeated
+            └ missed items go above what was shown, in the server's order
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+            └ a repeat of a shown item on the reopened stream does not hold the missed items below it
+            └ an arrival after the re-read landed goes on top, as any arrival does
+            └ an item no longer unread (read elsewhere) stays listed
+            └ on a 500: the failed line, and the list as it was
+            └ on a body that is not a list: the failed line, and the list as it was
+            └ on a rejected request: the failed line, and the list as it was
+            └ a later resume that reads well clears the failed line and adds what was missed
+            └ a list that failed at mount is filled by a resume
+  KILLED    own            TR-T125-4 arrivals since the read are not kept on top  (2 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+  KILLED    own            TR-T125-5 missed items go below everything  (8 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+            └ what was shown before the drop and is still unread is not repeated
+            └ missed items go above what was shown, in the server's order
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+            └ a repeat of a shown item on the reopened stream does not hold the missed items below it
+            └ an arrival after the re-read landed goes on top, as any arrival does
+            └ an item no longer unread (read elsewhere) stays listed
+            └ a later resume that reads well clears the failed line and adds what was missed
+  KILLED    own            TR-T125-6 missed items not checked against the list  (11 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ the measured pair: streamed first, then re-read with another createdAt - listed once, as streamed
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+            └ what was shown before the drop and is still unread is not repeated
+            └ missed items go above what was shown, in the server's order
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+            └ a repeat of a shown item on the reopened stream does not hold the missed items below it
+            └ an arrival after the re-read landed goes on top, as any arrival does
+            └ an item no longer unread (read elsewhere) stays listed
+            └ a later resume that reads well clears the failed line and adds what was missed
+  KILLED    own            TR-T125-7 the re-read matches on id and createdAt  (1 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the measured pair: streamed first, then re-read with another createdAt - listed once, as streamed
+  KILLED    own            TR-T125-8 an arrival matches on id and createdAt  (1 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the measured pair the other way: re-read first, then streamed - listed once, as read
+  KILLED    own            TR-T125-9 arrivals not recorded against the read  (2 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ an arrival on the reopened stream before the re-read lands stays above the missed items
+  KILLED    own            TR-T125-10 a repeated arrival recorded too  (1 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ a repeat of a shown item on the reopened stream does not hold the missed items below it
+  KILLED    own            TR-T125-11 a bad re-read body read as loaded  (9 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx']
+            └ on a 500: the failed line, and the list as it was
+            └ on a body that is not a list: the failed line, and the list as it was
+            └ a later resume that reads well clears the failed line and adds what was missed
+            └ a list that failed at mount is filled by a resume
+  KILLED    own            TR-T125-12 a rejected re-read not reported  (1 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ on a rejected request: the failed line, and the list as it was
+  KILLED    own            TR-T125-13 a good re-read leaves the failed line  (2 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ a later resume that reads well clears the failed line and adds what was missed
+            └ a list that failed at mount is filled by a resume
+  KILLED    own            TR-T125-14 items read elsewhere removed  (1 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ an item no longer unread (read elsewhere) stays listed
+  KILLED    own            TR-T125-15 the re-read outside the session boundary  (2 failed of 3882, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx']
+            └ the reopened 200 reads the unread list again, through the client, with the bearer
+
+regressions: 14/14 killed
+canaries:    ['TR-T125-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T125-1 expected own           got KILLED/own       as expected
+  TR-T125-10 expected own           got KILLED/own       as expected
+  TR-T125-11 expected own           got KILLED/own       as expected
+  TR-T125-12 expected own           got KILLED/own       as expected
+  TR-T125-13 expected own           got KILLED/own       as expected
+  TR-T125-14 expected own           got KILLED/own       as expected
+  TR-T125-15 expected own           got KILLED/own       as expected
+  TR-T125-2 expected own           got KILLED/own       as expected
+  TR-T125-3 expected own           got KILLED/own       as expected
+  TR-T125-4 expected own           got KILLED/own       as expected
+  TR-T125-5 expected own           got KILLED/own       as expected
+  TR-T125-6 expected own           got KILLED/own       as expected
+  TR-T125-7 expected own           got KILLED/own       as expected
+  TR-T125-8 expected own           got KILLED/own       as expected
+  TR-T125-9 expected own           got KILLED/own       as expected
+
+disagreements: none
