@@ -6,6 +6,7 @@ import { createPaymentsApi } from '../../api/client';
 import {
   EntryList, FieldList, FieldListItem, Heading, Screen, StatusRegion, Text, TextLink, Timestamp,
 } from '../../app/ui';
+import { currentSubject } from '../../auth/roles';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { scaleBaseUnits } from './amount';
 import { InvoiceCreateForm, type CreateStatus } from './InvoiceCreateForm';
@@ -41,15 +42,20 @@ const isState = (value: unknown): value is InvoiceState => (STATES as readonly u
 export { isState, STATE_KEYS, type InvoiceState };
 
 /** T98 D6. Every field shown, checked; anything else fails the whole read. `[]` is a valid, empty list. `reference` may
- * be absent (`payments.yaml` does not require it), and reads as null. */
-function readInvoices(data: unknown): Invoice[] | null {
-  if (!Array.isArray(data)) return null;
+ * be absent (`payments.yaml` does not require it), and reads as null.
+ *
+ * T128 - R36: only the signed-in merchant's rows. The server scopes the list by the token's `sub`; a row that is
+ * someone else's means that failed, so the whole read fails rather than hiding the row. No known owner, no list. */
+function readInvoices(data: unknown, owner: string | null): Invoice[] | null {
+  if (owner === null || !Array.isArray(data)) return null;
   const invoices: Invoice[] = [];
   for (const item of data as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
     const {
       invoiceUuid, reference, state, amount, tokenDecimals, tokenContractAddress, chain, createdAt,
+      merchantAccountUuid,
     } = item as Record<string, unknown>;
+    if (merchantAccountUuid !== owner) return null;
     if (typeof invoiceUuid !== 'string' || typeof chain !== 'string' || typeof tokenContractAddress !== 'string') return null;
     if (typeof createdAt !== 'string' || !isState(state)) return null;
     if (typeof amount !== 'string' || !/^[0-9]+$/.test(amount)) return null;
@@ -84,7 +90,7 @@ export function InvoicesScreen() {
       .GET('/api/v1/invoices')
       .then(({ data, response }) => {
         if (!current || response.status === 401) return;
-        const invoices = response.status === 200 ? readInvoices(data) : null;
+        const invoices = response.status === 200 ? readInvoices(data, currentSubject()) : null;
         setList(invoices ? { kind: 'loaded', invoices } : { kind: 'failed' });
       }, () => {
         if (current) setList({ kind: 'failed' });

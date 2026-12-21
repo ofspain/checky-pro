@@ -186,6 +186,9 @@ function synthetic(path: string, code: string): ScanTarget {
  * showed it describes machinery that does not exist: `sessionBoundary.ts` passes the token through as an
  * opaque string and decodes nothing. Forbidding `sub` outright is both simpler and stronger than an exception
  * for a caller nobody has written.
+ *
+ * ONE EXCEPTION SINCE TASK 128, the owner's decision of 2026-12-21: `auth/roles.ts` may read `sub`, so the invoice
+ * list can refuse a row that is not the signed-in merchant's (R36). `outsideTheException` below is its whole extent.
  */
 const FORBIDDEN_TOKEN_CLAIM =
   '\\bemail_verified\\b|\\bgiven_name\\b|\\bfamily_name\\b|\\bpreferred_username\\b'
@@ -239,7 +242,8 @@ const PERMITTED_TOKEN_READS: ReadonlyArray<{
     file: 'auth/roles.ts',
     forms: DECODE_FORMS,
     claim: 'roles',
-    why: 'R27 display only: which areas to OFFER. The server authorises every operation again (T81).',
+    why: 'R27 display only: which areas to OFFER. The server authorises every operation again (T81). Since T128 also '
+      + '`sub`, only to compare with an invoice row\'s owner (R36; the owner\'s exception to T30 F4).',
   },
 ];
 
@@ -249,6 +253,11 @@ function tokenDecodes(): RegExp {
 
 function forbiddenClaims(): RegExp {
   return new RegExp(FORBIDDEN_TOKEN_CLAIM, 'g');
+}
+
+/** T128's exception: `sub`, in `auth/roles.ts`, and nothing else anywhere. */
+function outsideTheException(hits: Hit[]): Hit[] {
+  return hits.filter((hit) => !(hit.file === 'auth/roles.ts' && hit.hit === 'sub'));
 }
 
 /** Hits in files no allowlist row names. */
@@ -734,7 +743,28 @@ describe('T30: AC5 no production module reads PII or verification state from a t
     const decoding = sources.filter((target) => hitsOf([target], tokenDecodes()).length > 0);
     expect(decoding.map((target) => target.path)).toEqual(['auth/idTokenNonce.ts', 'auth/roles.ts']);
     const claims = hitsOf(decoding, forbiddenClaims());
-    expect(claims).toEqual([]);
+    expect(outsideTheException(claims)).toEqual([]);
+  });
+
+  it('T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it', async () => {
+    const sources = await productionSources();
+    const reads = sources.flatMap((target) => [...target.code.matchAll(/\bcurrentClaims\(\)\??\.(\w+)/g)]
+      .map((match) => `${target.path}: ${match[1]}`));
+    expect(reads).toEqual(['auth/roles.ts: roles', 'auth/roles.ts: sub']);
+    const callers = sources.filter((target) => /\bcurrentSubject\b/.test(target.code)).map((target) => target.path);
+    expect(callers).toEqual(['auth/roles.ts', 'features/invoices/InvoicesScreen.tsx']);
+    const screen = sources.find((target) => target.path === 'features/invoices/InvoicesScreen.tsx')!.code;
+    expect(screen.match(/\bcurrentSubject\(\)/g)).toHaveLength(1);
+    expect(screen).toContain('readInvoices(data, currentSubject())');
+  });
+
+  it('CONTROL: the T128 exception is `sub` in `auth/roles.ts` only', () => {
+    const flagged = (path: string, code: string) =>
+      outsideTheException(hitsOf([synthetic(path, code)], forbiddenClaims())).map((hit) => hit.hit);
+    expect(flagged('auth/roles.ts', 'return currentClaims()?.sub;')).toEqual([]);
+    expect(flagged('auth/roles.ts', 'return currentClaims()?.email;')).toEqual(['email']);
+    expect(flagged('auth/idTokenNonce.ts', 'return payload.sub;')).toEqual(['sub']);
+    expect(flagged('features/invoices/InvoicesScreen.tsx', 'return payload.sub;')).toEqual(['sub']);
   });
 
   it('the allowlist is an upper AND a lower bound: one row, and its forms all still exist', async () => {

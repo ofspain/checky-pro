@@ -318,7 +318,8 @@ const PERMITTED_DECODES = [
     file: 'auth/roles.ts',
     reads: 'roles',
     why: 'R27 offers the admin area by role, and the access token\'s `roles` claim is the only client-visible '
-      + 'source (measured, T81 phase 0). Display only; the server authorises every operation again.',
+      + 'source (measured, T81 phase 0). Display only; the server authorises every operation again. T128 also '
+      + 'reads `sub` there, to compare with an invoice row\'s owner (R36).',
   },
 ] as const;
 

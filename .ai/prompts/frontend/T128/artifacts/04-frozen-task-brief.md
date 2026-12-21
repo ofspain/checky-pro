@@ -35,3 +35,17 @@
 3. A MERCHANT token with an unusable `sub` fails the read, for an empty list too.
 4. A second merchant in the tab sees only their own list; a response landing under another merchant's token fails.
 5. The record. (The request's shape is T98 AC1's.)
+
+## 4 · Amendment, after the freeze (owner, 2026-12-21)
+
+The first measured run failed a guard neither the brief nor Kimi's challenge had found:
+`profileIsReadFromUserinfoAndAccountStatusFromMe` (T30 F4) forbids reading `sub` off **any** token, "outright, with no
+exception", as linkable identity under R20. Kimi's 2.2 and my D1 both broke it.
+
+Put to the owner with three options (a narrow exception; `GET /accounts/me`; no check). **The owner chose the narrow
+exception:**
+
+- **D6** `auth/roles.ts` alone may read `sub`, in one place, through `currentSubject()`; `InvoicesScreen.tsx` is its only
+  caller, and only compares it. It is never shown, stored or logged.
+- **D7** T30's scan stays strict for every other claim in `roles.ts`, for `sub` in every other file, and for who calls
+  `currentSubject`. Controls show each still fires.

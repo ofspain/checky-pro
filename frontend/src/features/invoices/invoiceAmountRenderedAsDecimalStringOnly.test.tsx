@@ -36,7 +36,7 @@ function segment(value: unknown): string {
 }
 
 const jwt = (claims: Record<string, unknown>) =>
-  `${segment({ alg: 'RS256', kid: 'k' })}.${segment({ sub: 'the-subject', ...claims })}.signature`;
+  `${segment({ alg: 'RS256', kid: 'k' })}.${segment({ sub: '5a9d1eca-1709-431e-b862-c216d2c01304', ...claims })}.signature`;
 
 function installBrowserRequest(): void {
   const NodeRequest = globalThis.Request;

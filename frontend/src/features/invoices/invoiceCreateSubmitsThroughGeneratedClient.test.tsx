@@ -31,7 +31,7 @@ function segment(value: unknown): string {
   for (const byte of new TextEncoder().encode(JSON.stringify(value))) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-const MERCHANT_TOKEN = `${segment({ alg: 'RS256', kid: 'k' })}.${segment({ sub: 'the-subject', roles: ['MERCHANT'] })}.signature`;
+const MERCHANT_TOKEN = `${segment({ alg: 'RS256', kid: 'k' })}.${segment({ sub: '454335c4-379b-4d77-b22d-a8a318dba7ab', roles: ['MERCHANT'] })}.signature`;
 
 function installBrowserRequest(): void {
   const NodeRequest = globalThis.Request;
