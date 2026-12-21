@@ -40,7 +40,9 @@ MUTANTS = [
     ('TR-T127-1 CANARY: no reopen after a renewal', SCREEN, REOPEN, "            afterRenewal = true;\n", 'own'),
     ('TR-T127-2 the stream renews on the seam, not the tab boundary', SCREEN, ("          void tabSessionBoundary(navigate).renew().then(() => {\n", "import { tabSessionBoundary } from '../../auth/tabSession';\n"), ("          void accessToken.renew().then(() => {\n", "import { tabSessionBoundary } from '../../auth/tabSession';\nimport { accessToken } from '../../auth/accessToken';\n"), 'own'),
     ('TR-T127-3 the token read once per module', STREAM, ("  const token = accessToken.current();\n", "export async function openNotificationStream("), ("  const token = (cachedToken ??= accessToken.current());\n", "let cachedToken: string | null | undefined;\nexport async function openNotificationStream("), 'own'),
-    ('TR-T127-4 a list read that lands reopens the open stream', SCREEN, "        setRead({ kind: 'loaded' });\n      }, () => {\n", "        setRead({ kind: 'loaded' });\n        controller.abort();\n        connect();\n      }, () => {\n", 'own'),
+    # `!dropped` BOUNDS THIS ROW. Without it, after any drop: reopen -> 200 -> re-read (T125) -> lands -> reopen, for
+    # ever. The machine crashed on 2026-12-21 with that version live. Do not remove the guard.
+    ('TR-T127-4 a list read that lands reopens the open stream', SCREEN, "        setRead({ kind: 'loaded' });\n      }, () => {\n", "        setRead({ kind: 'loaded' });\n        if (!dropped) {\n          controller.abort();\n          connect();\n        }\n      }, () => {\n", 'own'),
     ('TR-T127-5 a renewal landing after leaving reopens', SCREEN, "            if (!current) return;\n            afterRenewal = true;\n", "            afterRenewal = true;\n", 'own'),
     ('TR-T127-6 a joined renewal reopens twice', SCREEN, REOPEN, REOPEN + "            connect();\n", 'own'),
 ]
