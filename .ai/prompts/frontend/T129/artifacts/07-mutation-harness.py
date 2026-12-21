@@ -32,7 +32,7 @@ UNFALSIFIABLE = set()
 
 FILES = []
 KNOWN_ENVIRONMENTAL_FAILURES = set()
-EXPECTED_BASELINE_FAILURES = 0
+EXPECTED_BASELINE_FAILURES = 0  # of 3949
 
 QUERY = "        params: { query: { from: `${from}T00:00:00Z`, to: `${to}T23:59:59.999999Z`, format: 'csv' } },\n"
 CHECK = "if (!csv || accessToken.current() !== asked) {"
@@ -56,12 +56,16 @@ MUTANTS = [
     ('TR-T129-17 any 200 is a file', FORM, " && /^text\\/csv\\s*(;|$)/i.test(response.headers.get('content-type') ?? '')", "", 'own'),
     ('TR-T129-18 any CSV is a file, whatever the status', FORM, "response.status === 200 && /^text", "/^text", 'own'),
     ('TR-T129-19 another merchant in the tab still gets the file', FORM, CHECK, "if (!csv) {", 'own'),
-    ('TR-T129-20 the file is saved after leaving', FORM, "if (left.current || response.status === 401) return;", "if (response.status === 401) return;", 'own'),
+    ('TR-T129-20 the file is saved after leaving', FORM, "        inFlight.current = false;\n        if (left.current) return;\n", "        inFlight.current = false;\n", 'own'),
     ('TR-T129-21 a refused range keeps the last outcome', FORM, "      announce(null);\n", "", 'own'),
     ('TR-T129-22 the outcome is not announced', SCREEN, "        {exportStatus !== null ? <Text>{t(EXPORT_KEYS[exportStatus])}</Text> : null}\n", "", 'own'),
     ('TR-T129-23 a refusal is never cleared', FORM, "    setRefused(refusals);\n", "    if (refusals.from || refusals.to) setRefused(refusals);\n", 'own'),
     ('TR-T129-24 the note is gone', FORM, "      <Text>{t('export.note')}</Text>\n", "", 'own'),
     ('TR-T129-25 the create form goes while an export is out', SCREEN, "      <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />\n", "      {exportStatus === 'preparing' ? null : <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />}\n", 'own'),
+    ('TR-T129-26 a 401 does not reach the boundary\'s renewal', FORM, "createPaymentsApi(tabSessionBoundary(navigate))", "createPaymentsApi({ middleware: () => ({}) } as unknown as ReturnType<typeof tabSessionBoundary>)", 'own'),
+    ('TR-T129-27 no last day is checked', FORM, "    if (!isDay(to)) refusals.to = 'day';\n", "", 'own'),
+    ('TR-T129-28 with both wrong, focus goes to the second', FORM, "(refusals.from ? fromRef : toRef)", "(refusals.to ? toRef : fromRef)", 'own'),
+    ('TR-T129-29 the button never says it is busy', FORM, " aria-busy={preparing ? true : undefined}", "", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):

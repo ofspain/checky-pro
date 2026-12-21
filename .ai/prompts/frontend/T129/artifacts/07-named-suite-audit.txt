@@ -1,0 +1,158 @@
+BASELINE 0 []
+TR-T129-1 CANARY: nothing is asked for: exit 1
+    AC1 the request names nobody > is one GET with the range, the format and the tab's bearer, and nothing else
+    AC1 the request names nobody > is sent once however often it is pressed while it is out, and again when asked again
+    AC1 the request names nobody > is the same address whoever asks: only the bearer differs
+    AC2 the range is checked on the form > one day, a leap day and padding are accepted, and a refusal is cleared
+    AC3 the file is the server's > a save the browser refuses: failed, and the object URL is still revoked
+    AC3 the file is the server's > byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+    AC4 the outcome > 201: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 400: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 401: the session boundary takes the screen, and nothing is saved
+    AC4 the outcome > 403: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 500: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of HTML: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of JSON: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of another type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 with no type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a refused range takes the last outcome away
+    AC4 the outcome > another merchant's token in the tab when the file arrives: nothing saved
+    AC4 the outcome > no answer: failed, nothing saved, and it can be asked again
+    AC4 the outcome > preparing, with the button busy; then saved
+       AssertionError: expected [] to have a length of 1 but got +0
+       AssertionError: expected [] to deeply equal [ 'create', 'click', …(1) ]
+       AssertionError: expected 'Preparing the export…' to be 'The export was saved.' // Object.is equality
+       AssertionError: REACHED: it was asked for: expected [] to have a length of 1 but got +0
+       AssertionError: REACHED: saved: expected 'Preparing the export…' to be 'The export was saved.' // Object.is equality
+       AssertionError: expected 'Preparing the export…' to be 'The export was not saved. Try again.' // Object.is equality
+TR-T129-2 the request names something of the token: exit 1
+    AC1 the request names nobody > is one GET with the range, the format and the tab's bearer, and nothing else
+    AC1 the request names nobody > is the same address whoever asks: only the bearer differs
+       AssertionError: expected [ …(4) ] to deeply equal [ …(3) ]
+       AssertionError: expected 'http://localhost:3000/api/v1/exports/…' to be 'http://localhost:3000/api/v1/exports/…' // Object.is equality
+TR-T129-3 the last day is cut at its start: exit 1
+    AC1 the request names nobody > is one GET with the range, the format and the tab's bearer, and nothing else
+    AC2 the range is checked on the form > one day, a leap day and padding are accepted, and a refusal is cleared
+       AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '2024-02-29T00:00:00Z', …(1) ] to deeply equal [ '2024-02-29T00:00:00Z', …(1) ]
+TR-T129-4 no format is asked for: exit 1
+    AC1 the request names nobody > is one GET with the range, the format and the tab's bearer, and nothing else
+       AssertionError: expected [ …(2) ] to deeply equal [ …(3) ]
+TR-T129-5 a second press asks again: exit 1
+    AC1 the request names nobody > is sent once however often it is pressed while it is out, and again when asked again
+       AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+TR-T129-6 it can never be asked again: exit 1
+    AC1 the request names nobody > is sent once however often it is pressed while it is out, and again when asked again
+    AC4 the outcome > 201: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 400: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 403: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 500: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of HTML: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of JSON: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of another type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 with no type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a refused range takes the last outcome away
+       AssertionError: expected [ …(1) ] to have a length of 2 but got 1
+       AssertionError: expected 'The export was not saved. Try again.' to be 'The export was saved.' // Object.is equality
+       AssertionError: expected 'The export was saved.' to be '' // Object.is equality
+TR-T129-7 a failure to answer blocks the next: exit 1
+    AC4 the outcome > no answer: failed, nothing saved, and it can be asked again
+       AssertionError: expected 'The export was not saved. Try again.' to be 'The export was saved.' // Object.is equality
+TR-T129-8 the calendar is not checked: exit 1
+    AC2 the range is checked on the form > "2025-02-29" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-02-30" is no day, in either field: marked, focused, nothing asked
+       AssertionError: expected null to be 'true' // Object.is equality
+TR-T129-9 the shape is not checked: exit 1
+    AC2 the range is checked on the form > "2025-02-29" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-02-30" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-2-1" is no day, in either field: marked, focused, nothing asked
+       AssertionError: expected null to be 'true' // Object.is equality
+TR-T129-10 the order is not checked: exit 1
+    AC2 the range is checked on the form > from after to: the second is marked with its own words
+       AssertionError: expected null to be 'Enter a date that is not before the f…' // Object.is equality
+TR-T129-11 one day alone is out of order: exit 1
+    AC2 the range is checked on the form > one day, a leap day and padding are accepted, and a refusal is cleared
+TR-T129-12 focus always goes to the first field: exit 1
+    AC2 the range is checked on the form > "" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2025-02-29" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-00-10" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-02-30" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-13-01" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-2-1" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "21/12/2026" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > from after to: the second is marked with its own words
+       AssertionError: expected <input id="_r_1b_" …(3)></input> to be <input id="_r_1c_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_1k_" …(3)></input> to be <input id="_r_1l_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_1t_" …(3)></input> to be <input id="_r_1u_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_26_" …(3)></input> to be <input id="_r_27_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_2f_" …(3)></input> to be <input id="_r_2g_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_2o_" …(3)></input> to be <input id="_r_2p_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_31_" …(3)></input> to be <input id="_r_32_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_3a_" …(3)></input> to be <input id="_r_3b_" …(5)></input> // Object.is equality
+       AssertionError: expected <input id="_r_3s_" …(3)></input> to be <input id="_r_3t_" …(5)></input> // Object.is equality
+TR-T129-13 the file is read as text: exit 1
+    AC3 the file is the server's > byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+       AssertionError: expected [ 97, 44, 98, 13, 10, 239, 191, …(2) ] to deeply equal [ 239, 187, 191, 97, 44, 98, 13, …(3) ]
+TR-T129-14 the object URL is not revoked: exit 1
+    AC3 the file is the server's > a save the browser refuses: failed, and the object URL is still revoked
+    AC3 the file is the server's > byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+       AssertionError: expected [ 'create', 'click' ] to deeply equal [ 'create', 'click', …(1) ]
+TR-T129-15 a refused save leaks the object URL: exit 1
+    AC3 the file is the server's > a save the browser refuses: failed, and the object URL is still revoked
+       AssertionError: expected [ 'create', 'click' ] to deeply equal [ 'create', 'click', …(1) ]
+TR-T129-16 the link is left on the page: exit 1
+    AC3 the file is the server's > byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+       AssertionError: expected <a href="blob:made-here" …(1)></a> to be null
+TR-T129-17 any 200 is a file: exit 1
+    AC4 the outcome > a 200 of HTML: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of JSON: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of another type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 with no type: failed, nothing saved, and it can be asked again
+       AssertionError: expected 'The export was saved.' to be 'The export was not saved. Try again.' // Object.is equality
+TR-T129-18 any CSV is a file, whatever the status: exit 1
+    AC4 the outcome > 201: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 400: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 403: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 500: failed, nothing saved, and it can be asked again
+       AssertionError: expected 'The export was saved.' to be 'The export was not saved. Try again.' // Object.is equality
+TR-T129-19 another merchant in the tab still gets the file: exit 1
+    AC4 the outcome > another merchant's token in the tab when the file arrives: nothing saved
+       AssertionError: expected [ 'create', 'click', …(1) ] to deeply equal []
+TR-T129-20 the file is saved after leaving: exit 1
+    AC4 the outcome > the screen left before the file arrives: nothing saved
+       AssertionError: expected [ 'create', 'click', …(1) ] to deeply equal []
+TR-T129-21 a refused range keeps the last outcome: exit 1
+    AC4 the outcome > a refused range takes the last outcome away
+       AssertionError: expected 'The export was saved.' to be '' // Object.is equality
+TR-T129-22 the outcome is not announced: exit 1
+    AC3 the file is the server's > a save the browser refuses: failed, and the object URL is still revoked
+    AC4 the outcome > 201: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 400: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 403: failed, nothing saved, and it can be asked again
+    AC4 the outcome > 500: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of HTML: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of JSON: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 of another type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a 200 with no type: failed, nothing saved, and it can be asked again
+    AC4 the outcome > a refused range takes the last outcome away
+    AC4 the outcome > another merchant's token in the tab when the file arrives: nothing saved
+    AC4 the outcome > no answer: failed, nothing saved, and it can be asked again
+    AC4 the outcome > preparing, with the button busy; then saved
+    AC4 the outcome > the screen left before the file arrives: nothing saved
+       AssertionError: expected '' to be 'The export was not saved. Try again.' // Object.is equality
+       AssertionError: expected '' to be 'Preparing the export…' // Object.is equality
+       AssertionError: REACHED: saved: expected '' to be 'The export was saved.' // Object.is equality
+       AssertionError: REACHED: the export is out: expected '' to be 'Preparing the export…' // Object.is equality
+TR-T129-23 a refusal is never cleared: exit 1
+    AC2 the range is checked on the form > one day, a leap day and padding are accepted, and a refusal is cleared
+       AssertionError: expected true to be false // Object.is equality
+TR-T129-24 the note is gone: exit 1
+    AC3 the file is the server's > the form says the amounts are base units, and which column scales them
+       AssertionError: expected 'Export from (UTC day, YYYY-MM-DD)Expo…' to contain 'Saves your attested transactions, fin…'
+TR-T129-25 the create form goes while an export is out: exit 1
+    AC4 the outcome > the export out leaves the create form free
+RECORD: exit 1
+    exportRequestScopedToMerchant > AC5 records T129 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /129\. \*\*Export is merchant-scoped\.…/

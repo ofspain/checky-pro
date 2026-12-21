@@ -91,7 +91,7 @@ export function ExportForm({ onStatus }: { onStatus: (status: ExportStatus) => v
       })
       .then(({ data, response }) => {
         inFlight.current = false;
-        if (left.current || response.status === 401) return;
+        if (left.current) return;
         const csv = response.status === 200 && /^text\/csv\s*(;|$)/i.test(response.headers.get('content-type') ?? '');
         // D6: the file belongs to whoever asked. Another token in the tab means that may no longer be who is here.
         if (!csv || accessToken.current() !== asked) {
