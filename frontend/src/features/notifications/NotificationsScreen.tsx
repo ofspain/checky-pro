@@ -92,11 +92,9 @@ export function NotificationsScreen() {
       if (!current) return;
       attempt = 0;
       setLive('live');
-      // T125: the stream has no replay, so a resume catches up from the unread list (R35).
-      if (dropped) {
-        dropped = false;
-        readList();
-      }
+      // T125: the stream has no replay, so a resume catches up from the unread list (R35). Every open after the first
+      // follows a drop, so the flag is never cleared: it means "not the first open".
+      if (dropped) readList();
     };
     // A reopen is scheduled only once the previous open has ended, so no two streams are ever open (D3).
     const connect = () => {

@@ -252,6 +252,15 @@ describe('notificationsReconnectWithoutDuplicates', () => {
       expect(titles(container)).toEqual([FRESH.title, MISSED_UNREAD.title, MISSED_2.title, A.title, B.title]);
     });
 
+    it('a repeat of a shown item on the reopened stream does not hold the missed items below it', async () => {
+      const resume = held();
+      const { container, reopened } = await dropAndResume([resume.answer]);
+      await reopened.send(eventFor(A));
+      expect(titles(container), 'REACHED: the repeat changed nothing').toEqual([A.title, B.title]);
+      await resume.land(json(200, [MISSED_UNREAD, A, B]));
+      expect(titles(container)).toEqual([MISSED_UNREAD.title, A.title, B.title]);
+    });
+
     it('an arrival after the re-read landed goes on top, as any arrival does', async () => {
       const { container, reopened } = await dropAndResume([() => json(200, [MISSED_UNREAD, A, B])]);
       expect(titles(container), 'REACHED: merged').toEqual([MISSED_UNREAD.title, A.title, B.title]);
