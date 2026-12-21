@@ -17,7 +17,8 @@ type Receipt = {
 };
 type ReceiptRead = { kind: 'loading' } | { kind: 'loaded'; receipt: Receipt } | { kind: 'notFound' } | { kind: 'failed' };
 /** T115 D2: the payment's status beside the receipt - known, unknown, or not yet read. */
-type StatusRead = { kind: 'loading' } | { kind: 'known'; line: string } | { kind: 'failed' };
+/** T122 D1: `flagged` is the receipt's own payment's `addressPoisoningFlag` - the receipt carries none. */
+type StatusRead = { kind: 'loading' } | { kind: 'known'; line: string; flagged: boolean } | { kind: 'failed' };
 
 const STRINGS = [
   'receiptUuid', 'invoiceUuid', 'paymentUuid', 'merchantAccountUuid', 'chain', 'txHash', 'tokenContractAddress',
@@ -66,7 +67,11 @@ export function ReceiptScreen() {
         const payments = response.status === 200 ? readPayments(data) : null;
         const payment = payments?.find((entry) => entry.paymentUuid === receipt.paymentUuid);
         setStatus(payment
-          ? { kind: 'known', line: t('receipt.paymentStatus', { status: t(statusKey(payment.state, payment.receiptUuid)) }) }
+          ? {
+            kind: 'known',
+            line: t('receipt.paymentStatus', { status: t(statusKey(payment.state, payment.receiptUuid)) }),
+            flagged: payment.addressPoisoningFlag,
+          }
           : { kind: 'failed' });
       }, () => {
         if (current) setStatus({ kind: 'failed' });
@@ -100,6 +105,10 @@ export function ReceiptScreen() {
         {read.kind === 'notFound' ? <Text>{t('receipt.notFound')}</Text> : null}
         {read.kind === 'failed' ? <Text>{t('receipt.failed')}</Text> : null}
         {read.kind === 'loaded' && status.kind === 'known' ? <Text>{status.line}</Text> : null}
+        {/* T122 D2 (R55, OQ-T122-1 a): the T121 warning, announced: it arrives with the later payment read. */}
+        {read.kind === 'loaded' && status.kind === 'known' && status.flagged
+          ? <Text>{t('invoice.addressPoisoningWarning')}</Text>
+          : null}
         {read.kind === 'loaded' && status.kind === 'failed' ? <Text>{t('receipt.statusFailed')}</Text> : null}
       </StatusRegion>
       {receipt ? (
