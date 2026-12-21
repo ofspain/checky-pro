@@ -1,0 +1,216 @@
+# rows 1-15 (worktree a)
+REPO = <worktree>/t129-a
+
+baseline whole suite: 0 failed of 3949, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T129-1 CANARY: nothing is asked for  (19 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is one GET with the range, the format and the tab's bearer, and nothing else
+            └ is the same address whoever asks: only the bearer differs
+            └ is sent once however often it is pressed while it is out, and again when asked again
+            └ one day, a leap day and padding are accepted, and a refusal is cleared
+            └ byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+            └ a save the browser refuses: failed, and the object URL is still revoked
+            └ preparing, with the button busy; then saved
+            └ 400: failed, nothing saved, and it can be asked again
+            └ 403: failed, nothing saved, and it can be asked again
+            └ 500: failed, nothing saved, and it can be asked again
+            └ 201: failed, nothing saved, and it can be asked again
+            └ a 200 of JSON: failed, nothing saved, and it can be asked again
+            └ a 200 of HTML: failed, nothing saved, and it can be asked again
+            └ a 200 with no type: failed, nothing saved, and it can be asked again
+            └ a 200 of another type: failed, nothing saved, and it can be asked again
+            └ no answer: failed, nothing saved, and it can be asked again
+            └ a refused range takes the last outcome away
+            └ 401: the session boundary takes the screen, and nothing is saved
+            └ another merchant's token in the tab when the file arrives: nothing saved
+  KILLED    own            TR-T129-2 the request names something of the token  (2 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is one GET with the range, the format and the tab's bearer, and nothing else
+            └ is the same address whoever asks: only the bearer differs
+  KILLED    own            TR-T129-3 the last day is cut at its start  (2 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is one GET with the range, the format and the tab's bearer, and nothing else
+            └ one day, a leap day and padding are accepted, and a refusal is cleared
+  KILLED    own            TR-T129-4 no format is asked for  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is one GET with the range, the format and the tab's bearer, and nothing else
+  KILLED    own            TR-T129-5 a second press asks again  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is sent once however often it is pressed while it is out, and again when asked again
+  KILLED    own            TR-T129-6 it can never be asked again  (10 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ is sent once however often it is pressed while it is out, and again when asked again
+            └ 400: failed, nothing saved, and it can be asked again
+            └ 403: failed, nothing saved, and it can be asked again
+            └ 500: failed, nothing saved, and it can be asked again
+            └ 201: failed, nothing saved, and it can be asked again
+            └ a 200 of JSON: failed, nothing saved, and it can be asked again
+            └ a 200 of HTML: failed, nothing saved, and it can be asked again
+            └ a 200 with no type: failed, nothing saved, and it can be asked again
+            └ a 200 of another type: failed, nothing saved, and it can be asked again
+            └ a refused range takes the last outcome away
+  KILLED    own            TR-T129-7 a failure to answer blocks the next  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ no answer: failed, nothing saved, and it can be asked again
+  KILLED    own            TR-T129-8 the calendar is not checked  (2 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ "2026-02-30" is no day, in either field: marked, focused, nothing asked
+            └ "2025-02-29" is no day, in either field: marked, focused, nothing asked
+  KILLED    own            TR-T129-9 the shape is not checked  (4 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ "2026-02-30" is no day, in either field: marked, focused, nothing asked
+            └ "2025-02-29" is no day, in either field: marked, focused, nothing asked
+            └ "2026-2-1" is no day, in either field: marked, focused, nothing asked
+            └ "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+  KILLED    own            TR-T129-10 the order is not checked  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ from after to: the second is marked with its own words
+  KILLED    own            TR-T129-11 one day alone is out of order  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ one day, a leap day and padding are accepted, and a refusal is cleared
+  KILLED    own            TR-T129-12 focus always goes to the first field  (9 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ "" is no day, in either field: marked, focused, nothing asked
+            └ "2026-02-30" is no day, in either field: marked, focused, nothing asked
+            └ "2025-02-29" is no day, in either field: marked, focused, nothing asked
+            └ "2026-13-01" is no day, in either field: marked, focused, nothing asked
+            └ "2026-00-10" is no day, in either field: marked, focused, nothing asked
+            └ "2026-2-1" is no day, in either field: marked, focused, nothing asked
+            └ "21/12/2026" is no day, in either field: marked, focused, nothing asked
+            └ "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+            └ from after to: the second is marked with its own words
+  KILLED    own            TR-T129-13 the file is read as text  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+  KILLED    own            TR-T129-14 the object URL is not revoked  (2 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+            └ a save the browser refuses: failed, and the object URL is still revoked
+  KILLED    own            TR-T129-15 a refused save leaks the object URL  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ a save the browser refuses: failed, and the object URL is still revoked
+
+regressions: 14/14 killed
+canaries:    ['TR-T129-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T129-1 expected own           got KILLED/own       as expected
+  TR-T129-10 expected own           got KILLED/own       as expected
+  TR-T129-11 expected own           got KILLED/own       as expected
+  TR-T129-12 expected own           got KILLED/own       as expected
+  TR-T129-13 expected own           got KILLED/own       as expected
+  TR-T129-14 expected own           got KILLED/own       as expected
+  TR-T129-15 expected own           got KILLED/own       as expected
+  TR-T129-2 expected own           got KILLED/own       as expected
+  TR-T129-3 expected own           got KILLED/own       as expected
+  TR-T129-4 expected own           got KILLED/own       as expected
+  TR-T129-5 expected own           got KILLED/own       as expected
+  TR-T129-6 expected own           got KILLED/own       as expected
+  TR-T129-7 expected own           got KILLED/own       as expected
+  TR-T129-8 expected own           got KILLED/own       as expected
+  TR-T129-9 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+# rows 16-29 (worktree b)
+REPO = <worktree>/t129-b
+
+baseline whole suite: 0 failed of 3949, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T129-16 the link is left on the page  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ byte for byte, named by its range; the object URL is revoked after the save, and no link is left
+  KILLED    own            TR-T129-17 any 200 is a file  (4 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ a 200 of JSON: failed, nothing saved, and it can be asked again
+            └ a 200 of HTML: failed, nothing saved, and it can be asked again
+            └ a 200 with no type: failed, nothing saved, and it can be asked again
+            └ a 200 of another type: failed, nothing saved, and it can be asked again
+  KILLED    own            TR-T129-18 any CSV is a file, whatever the status  (4 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ 400: failed, nothing saved, and it can be asked again
+            └ 403: failed, nothing saved, and it can be asked again
+            └ 500: failed, nothing saved, and it can be asked again
+            └ 201: failed, nothing saved, and it can be asked again
+  KILLED    own            TR-T129-19 another merchant in the tab still gets the file  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ another merchant's token in the tab when the file arrives: nothing saved
+  KILLED    own            TR-T129-20 the file is saved after leaving  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ the screen left before the file arrives: nothing saved
+  KILLED    own            TR-T129-21 a refused range keeps the last outcome  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ a refused range takes the last outcome away
+  KILLED    own            TR-T129-22 the outcome is not announced  (14 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ a save the browser refuses: failed, and the object URL is still revoked
+            └ preparing, with the button busy; then saved
+            └ 400: failed, nothing saved, and it can be asked again
+            └ 403: failed, nothing saved, and it can be asked again
+            └ 500: failed, nothing saved, and it can be asked again
+            └ 201: failed, nothing saved, and it can be asked again
+            └ a 200 of JSON: failed, nothing saved, and it can be asked again
+            └ a 200 of HTML: failed, nothing saved, and it can be asked again
+            └ a 200 with no type: failed, nothing saved, and it can be asked again
+            └ a 200 of another type: failed, nothing saved, and it can be asked again
+            └ no answer: failed, nothing saved, and it can be asked again
+            └ a refused range takes the last outcome away
+            └ another merchant's token in the tab when the file arrives: nothing saved
+            └ the screen left before the file arrives: nothing saved
+  KILLED    own            TR-T129-23 a refusal is never cleared  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ one day, a leap day and padding are accepted, and a refusal is cleared
+  KILLED    own            TR-T129-24 the note is gone  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ the form says the amounts are base units, and which column scales them
+  KILLED    own            TR-T129-25 the create form goes while an export is out  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ the export out leaves the create form free
+  KILLED    own            TR-T129-26 a 401 does not reach the boundary's renewal  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ 401: the session boundary takes the screen, and nothing is saved
+  KILLED    own            TR-T129-27 no last day is checked  (9 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ "" is no day, in either field: marked, focused, nothing asked
+            └ "2026-02-30" is no day, in either field: marked, focused, nothing asked
+            └ "2025-02-29" is no day, in either field: marked, focused, nothing asked
+            └ "2026-13-01" is no day, in either field: marked, focused, nothing asked
+            └ "2026-00-10" is no day, in either field: marked, focused, nothing asked
+            └ "2026-2-1" is no day, in either field: marked, focused, nothing asked
+            └ "21/12/2026" is no day, in either field: marked, focused, nothing asked
+            └ "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+            └ both wrong: both marked, the first focused
+  KILLED    own            TR-T129-28 with both wrong, focus goes to the second  (1 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ both wrong: both marked, the first focused
+  KILLED    own            TR-T129-29 the button never says it is busy  (2 failed of 3949, exit 1)
+            └ in: ['src/features/invoices/exportRequestScopedToMerchant.test.tsx']
+            └ preparing, with the button busy; then saved
+            └ the export out leaves the create form free
+
+regressions: 14/14 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T129-16 expected own           got KILLED/own       as expected
+  TR-T129-17 expected own           got KILLED/own       as expected
+  TR-T129-18 expected own           got KILLED/own       as expected
+  TR-T129-19 expected own           got KILLED/own       as expected
+  TR-T129-20 expected own           got KILLED/own       as expected
+  TR-T129-21 expected own           got KILLED/own       as expected
+  TR-T129-22 expected own           got KILLED/own       as expected
+  TR-T129-23 expected own           got KILLED/own       as expected
+  TR-T129-24 expected own           got KILLED/own       as expected
+  TR-T129-25 expected own           got KILLED/own       as expected
+  TR-T129-26 expected own           got KILLED/own       as expected
+  TR-T129-27 expected own           got KILLED/own       as expected
+  TR-T129-28 expected own           got KILLED/own       as expected
+  TR-T129-29 expected own           got KILLED/own       as expected
+
+disagreements: none
