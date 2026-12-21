@@ -796,6 +796,11 @@ export const en = {
     movedBackLabel: 'Moved back by a chain reorganisation',
     // Task 110: announced when a refresh finds a payment's status changed (OQ-T110-2 a).
     paymentStatusChanged: 'Payment status: {{status}}',
+    // Task 121 (R55, OQ-T121-1 a): the server flagged the sender as resembling an earlier one. It names no address and
+    // claims no fraud: only what the flag means (crypto R17).
+    addressPoisoningWarning:
+      "Warning: the sender's address closely resembles an address seen before for this invoice. Check it before "
+      + 'relying on this payment.',
     // Task 119 (R39): a payment's confirmation count, before finality (OQ-T119-1 a).
     confirmationsLabel: 'Confirmations',
     // Task 114: an attested payment's link to its signed receipt.

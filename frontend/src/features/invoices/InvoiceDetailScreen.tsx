@@ -32,6 +32,7 @@ export type Payment = {
   reorgedAt: string | null;
   receiptUuid: string | null;
   confirmations: number;
+  addressPoisoningFlag: boolean;
 };
 type InvoiceRead = { kind: 'loading' } | { kind: 'loaded'; invoice: Invoice } | { kind: 'notFound' } | { kind: 'failed' };
 type PaymentsRead = { kind: 'loading' } | { kind: 'loaded'; payments: Payment[] } | { kind: 'failed' };
@@ -66,6 +67,7 @@ export function readPayments(data: unknown): Payment[] | null {
     if (typeof item !== 'object' || item === null) return null;
     const {
       paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt, receiptUuid, confirmations,
+      addressPoisoningFlag,
     } = item as Record<string, unknown>;
     if (typeof paymentUuid !== 'string' || !isPaymentState(state)) return null;
     if (amount !== null && (typeof amount !== 'string' || !DIGITS.test(amount))) return null;
@@ -77,9 +79,12 @@ export function readPayments(data: unknown): Payment[] | null {
     if (receiptUuid !== undefined && receiptUuid !== null && typeof receiptUuid !== 'string') return null;
     // T119 D1: required by the contract (`payments.yaml:359`); a whole number, never negative.
     if (typeof confirmations !== 'number' || !Number.isInteger(confirmations) || confirmations < 0) return null;
+    // T121 D1: required by the contract (`payments.yaml:360`).
+    if (typeof addressPoisoningFlag !== 'boolean') return null;
     payments.push({
       paymentUuid, state, amount, tokenDecimals, amountDiscrepancy, reorgedAt: reorgedAt ?? null, receiptUuid: receiptUuid ?? null,
       confirmations,
+      addressPoisoningFlag,
     });
   }
   return payments;
@@ -254,6 +259,7 @@ export function InvoiceDetailScreen() {
               reorgedAt={payment.reorgedAt}
               receiptUuid={payment.receiptUuid}
               confirmations={payment.confirmations}
+              addressPoisoningFlag={payment.addressPoisoningFlag}
             />
           ))}
         </EntryList>
@@ -265,16 +271,19 @@ export function InvoiceDetailScreen() {
 /** T105 D4: one payment's status line and, for a forward state, the six steps with this one current. T106 D1/D3: and,
  * whatever its state now, when it was moved back by a chain reorganisation - without naming the state it left, which
  * the payment does not carry. */
-function PaymentEntry({ state, reorgedAt, receiptUuid, confirmations }: {
+function PaymentEntry({ state, reorgedAt, receiptUuid, confirmations, addressPoisoningFlag }: {
   state: PaymentState;
   reorgedAt: string | null;
   receiptUuid: string | null;
   confirmations: number;
+  addressPoisoningFlag: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const step = state === 'HELD' ? null : FORWARD_PATH.indexOf(state);
   return (
     <>
+      {/* T121 D2/D3 (R55, OQ-T121-1 a): the server's flag alone decides, and its warning is read first. */}
+      {addressPoisoningFlag ? <Text>{t('invoice.addressPoisoningWarning')}</Text> : null}
       <FieldList>
         <FieldListItem label={t('invoice.paymentStateLabel')}>{t(statusKey(state, receiptUuid))}</FieldListItem>
         {/* T119 D2 (OQ-T119-1 a): the chain's count, only while it decides nothing yet. From FINALIZED on the chain's
