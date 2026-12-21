@@ -1,0 +1,129 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3839, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    inherited      TR-T123-1 CANARY: an arrival is never listed  (9 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+            └ an event split mid-data across chunks reaches the list whole
+            └ a character whose bytes are split across chunks survives
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+            └ drops data that is not JSON, and keeps reading
+            └ drops data that is not a notification, and keeps reading
+  KILLED    inherited      TR-T123-2 an arrival goes to the bottom  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ the live event arrives above the unread list, without a reload
+            └ a second arrival goes above the first
+  KILLED    inherited      TR-T123-3 an arrival is listed even when already there  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival already listed is not listed twice
+  KILLED    inherited      TR-T123-4 the late unread list repeats an arrival  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+  KILLED    inherited      TR-T123-5 the late unread list replaces the arrivals  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an arrival before the unread list lands stays on top, and the list follows without repeating it
+  KILLED    inherited      TR-T123-6 the body always shown  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+  KILLED    inherited      TR-T123-7 the body never shown  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+  KILLED    inherited      TR-T123-8 the empty line beside items  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ lists the unread notifications in the server's order: each title, its body only when it says more, and when
+            └ a second arrival goes above the first
+  KILLED    inherited      TR-T123-9 the stream left open on leaving  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ navigating away aborts the request, and a late event renders nothing
+  KILLED    inherited      TR-T123-10 the token in the URL  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    inherited      TR-T123-11 no Authorization header  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    inherited      TR-T123-12 no Accept header  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ opens the relative stream path with Authorization: Bearer and Accept: text/event-stream
+  KILLED    inherited      TR-T123-13 the space after the colon kept  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ one space after the colon is not part of the value
+            └ only one space is taken
+  KILLED    inherited      TR-T123-14 every leading space taken  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ only one space is taken
+  KILLED    inherited      TR-T123-15 a bare CR is not a line end  (4 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/notifications/notificationArrivesInList.test.tsx']
+            └ CRLF line ends
+            └ bare CR line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+            └ stops build at lint, so tsc and Vite never run on a violation (AC2, end to end)
+  KILLED    inherited      TR-T123-16 the LF of a split CRLF is a second line end  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ CRLF line ends
+            └ a CR ending one piece and its LF starting the next are ONE line end
+  KILLED    inherited      TR-T123-17 an event with no data dispatched  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ an event with no data is not dispatched
+  KILLED    inherited      TR-T123-18 any event name taken  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ drops another event name, and keeps reading
+            └ drops an unnamed event, and keeps reading
+  KILLED    inherited      TR-T123-19 the decoder not streaming  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ a character whose bytes are split across chunks survives
+  KILLED    inherited      TR-T123-20 any link accepted  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on a link that is a number, and lists nothing
+  KILLED    inherited      TR-T123-21 the title not required  (1 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on an item missing its title, and lists nothing
+  KILLED    inherited      TR-T123-22 a bad unread item skipped, not failed  (2 failed of 3839, exit 1)
+            └ in: ['src/features/notifications/notificationArrivesInList.test.tsx']
+            └ says the read failed on an item missing its title, and lists nothing
+            └ says the read failed on a link that is a number, and lists nothing
+  KILLED    inherited      TR-T123-23 a second file calls fetch  (3 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/features/notifications/notificationArrivesInList.test.tsx']
+            └ only notificationStream.ts calls fetch, and no production file names EventSource or WebSocket
+            └ passes today's frontend/src through the lint script with no diagnostic at all (AC4)
+            └ stops build at lint, so tsc and Vite never run on a violation (AC2, end to end)
+  KILLED    inherited      TR-T123-24 the stream override also lifts EventSource  (1 failed of 3839, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts']
+            └ bans exactly the four transports, on the seven window objects, with exactly the one stream override (AC5, T123 D3)
+
+regressions: 23/23 killed
+canaries:    ['TR-T123-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T123-1 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-10 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-11 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-12 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-13 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-14 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-15 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-16 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-17 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-18 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-19 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-2 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-20 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-21 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-22 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-23 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-24 expected inherited     got KILLED/inherited as expected
+  TR-T123-3 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-4 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-5 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-6 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-7 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-8 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+  TR-T123-9 expected own           got KILLED/inherited DISAGREES - killed only OUTSIDE this task's files
+
+disagreements: ['TR-T123-1', 'TR-T123-10', 'TR-T123-11', 'TR-T123-12', 'TR-T123-13', 'TR-T123-14', 'TR-T123-15', 'TR-T123-16', 'TR-T123-17', 'TR-T123-18', 'TR-T123-19', 'TR-T123-2', 'TR-T123-20', 'TR-T123-21', 'TR-T123-22', 'TR-T123-23', 'TR-T123-3', 'TR-T123-4', 'TR-T123-5', 'TR-T123-6', 'TR-T123-7', 'TR-T123-8', 'TR-T123-9']

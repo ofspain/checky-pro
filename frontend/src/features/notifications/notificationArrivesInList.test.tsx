@@ -296,10 +296,12 @@ describe('notificationArrivesInList', () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
+    // Each body is a VALID event (built), so "delivers nothing" means the response was never read, not that it was
+    // read and held nothing (Phase 7: an empty body could not tell the two apart).
     it.each<[string, Response]>([
-      ['a 401', new Response('', { status: 401 })],
-      ['a 503', new Response('', { status: 503 })],
-    ])('on %s, delivers nothing and ends', async (_name, response) => {
+      ['a 401', new Response(LIVE_EVENT, { status: 401, headers: { 'content-type': 'text/event-stream' } })],
+      ['a 503', new Response(LIVE_EVENT, { status: 503, headers: { 'content-type': 'text/event-stream' } })],
+    ])('on %s, reads nothing from the body and ends', async (_name, response) => {
       retainAccessToken(TOKEN);
       mockFetch.mockImplementation(async () => response);
       const delivered: InAppNotification[] = [];

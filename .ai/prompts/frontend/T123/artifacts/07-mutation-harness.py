@@ -26,7 +26,7 @@ CAT = "frontend/src/i18n/catalogue.ts"
 REVERT_PATHS = ["frontend/src", "frontend/.oxlintrc.json"]  # T123: row 26 mutates the lint config
 
 OWN_TESTS = [
-    "src/features/invoices/notificationArrivesInList.test.tsx",
+    "src/features/notifications/notificationArrivesInList.test.tsx",
 ]
 CANARIES = {"TR-T123-1"}
 UNFALSIFIABLE = set()
@@ -78,6 +78,35 @@ MUTANTS = [
     ('TR-T123-23 a second file calls fetch', SCREEN, "export function NotificationsScreen() {\n", "export const probe = () => fetch('/x');\nexport function NotificationsScreen() {\n", 'own'),
     ('TR-T123-24 the stream override also lifts EventSource', LINT, (OVERRIDE_ES,), ('          {\n            "name": "EventSourceLifted",',), 'inherited'),
 ]
+
+# Pass 2 (07 §2): rows for the sixteen cases pass 1 left unreached.
+FAILED = "        {read.kind === 'failed' ? <Text>{t('notifications.failed')}</Text> : null}\n"
+NOT_ARRAY = "  if (!Array.isArray(body)) return null;\n"
+VIA = "    void createNotificationsApi(tabSessionBoundary(navigate)).GET('/notifications/unread')"
+FIELD = "    const field = colon === -1 ? text : text.slice(0, colon);\n"
+DATA = "    else if (field === 'data') data.push(value);\n"
+KEEP = "      buffer += text.slice(start);\n"
+RESET = "      name = '';\n      data = [];\n      return;\n"
+PARSE = "      try {\n        parsed = JSON.parse(data);\n      } catch {\n        return;\n      }\n"
+VALID = "      if (notification) onNotification(notification);\n"
+NO_TOKEN = "  if (token === null) return;\n"
+STATUS = "    if (response.status !== 200 || response.body === null) return;\n"
+MUTANTS += [
+    ('TR-T123-25 the empty line never shown', SCREEN, EMPTY, "        {false ? <Text>{t('notifications.empty')}</Text> : null}\n", 'own'),
+    ('TR-T123-26 the failure line never shown', SCREEN, FAILED, "        {false ? <Text>{t('notifications.failed')}</Text> : null}\n", 'own'),
+    ('TR-T123-27 a non-array read as empty', SCREEN, NOT_ARRAY, "  if (!Array.isArray(body)) return [];\n", 'own'),
+    ('TR-T123-28 the list read outside the session boundary', SCREEN, VIA, "    void createNotificationsApi({ middleware: () => ({}) } as never).GET('/notifications/unread')", 'own'),
+    ('TR-T123-29 the field keeps its colon', STREAM, FIELD, "    const field = colon === -1 ? text : text.slice(0, colon + 1);\n", 'own'),
+    ('TR-T123-30 a comment read as data', STREAM, DATA, "    else if (field === 'data' || field === '') data.push(value);\n", 'own'),
+    ('TR-T123-31 a partial line dropped between pieces', STREAM, KEEP, "      buffer = '';\n", 'own'),
+    ('TR-T123-32 data not reset after a dispatch', STREAM, RESET, "      name = '';\n      return;\n", 'own'),
+    ('TR-T123-33 dispatched on every data line', STREAM, DATA, "    else if (field === 'data') {\n      data.push(value);\n      onEvent(name === '' ? 'message' : name, value);\n    }\n", 'own'),
+    ('TR-T123-34 bad JSON ends the stream', STREAM, PARSE, "      parsed = JSON.parse(data);\n", 'own'),
+    ('TR-T123-35 an invalid notification passed on', STREAM, VALID, "      onNotification((notification ?? parsed) as InAppNotification);\n", 'own'),
+    ('TR-T123-36 opened with no token', STREAM, NO_TOKEN, "", 'own'),
+    ('TR-T123-37 a non-200 body read', STREAM, STATUS, "    if (response.body === null) return;\n", 'own'),
+]
+
 
 
 def as_tuple(value):
