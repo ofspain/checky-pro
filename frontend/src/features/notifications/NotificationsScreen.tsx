@@ -29,6 +29,9 @@ function readUnread(body: unknown): InAppNotification[] | null {
  *
  * T124 - R35: a dropped stream says "Reconnecting…" and is reopened on `reconnectDelay`'s schedule, one request at a
  * time, until a reopened stream answers 200 (OQ-T124-1/2 a). A 401 stops it. Leaving the screen cancels everything.
+ *
+ * T125 - R35: a resume re-reads the unread list, since the stream has no replay. What was missed goes on top, below
+ * anything the reopened stream has already delivered, each item once by `notificationUuid` (OQ-T125-1/2 a).
  */
 export function NotificationsScreen() {
   const { t, i18n } = useTranslation();
@@ -45,31 +48,55 @@ export function NotificationsScreen() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     const listed = (list: InAppNotification[], id: string) => list.some((item) => item.notificationUuid === id);
-    void createNotificationsApi(tabSessionBoundary(navigate)).GET('/notifications/unread').then(({ data, response }) => {
-      if (!current) return;
-      if (response.status === 401) {
-        setRead({ kind: 'signedOut' });
-        return;
-      }
-      const unread = response.status === 200 ? readUnread(data) : null;
-      if (unread === null) {
-        setRead({ kind: 'failed' });
-        return;
-      }
-      // An arrival may have landed first: it stays on top, and the unread list follows without repeating it.
-      setItems((shown) => [...shown, ...unread.filter((item) => !listed(shown, item.notificationUuid))]);
-      setRead({ kind: 'loaded' });
-    }, () => {
-      if (current) setRead({ kind: 'failed' });
-    });
+    // T125 D1: every read of the unread list - at mount, and on each resume - tracks the ids that arrive on the
+    // stream after it was issued. Those stay on top when it lands; its new items go just below them (D2).
+    const inFlight = new Set<Set<string>>();
+    let dropped = false;
+    const readList = () => {
+      const arrivedSince = new Set<string>();
+      inFlight.add(arrivedSince);
+      void createNotificationsApi(tabSessionBoundary(navigate)).GET('/notifications/unread').then(({ data, response }) => {
+        inFlight.delete(arrivedSince);
+        if (!current) return;
+        if (response.status === 401) {
+          setRead({ kind: 'signedOut' });
+          return;
+        }
+        const unread = response.status === 200 ? readUnread(data) : null;
+        if (unread === null) {
+          setRead({ kind: 'failed' });
+          return;
+        }
+        setItems((shown) => {
+          let k = 0;
+          while (k < shown.length && arrivedSince.has(shown[k]!.notificationUuid)) k += 1;
+          const missed = unread.filter((item) => !listed(shown, item.notificationUuid));
+          return [...shown.slice(0, k), ...missed, ...shown.slice(k)];
+        });
+        setRead({ kind: 'loaded' });
+      }, () => {
+        inFlight.delete(arrivedSince);
+        if (current) setRead({ kind: 'failed' });
+      });
+    };
+    readList();
     const arrive = (arrived: InAppNotification) => {
       if (!current) return;
-      setItems((shown) => (listed(shown, arrived.notificationUuid) ? shown : [arrived, ...shown]));
+      setItems((shown) => {
+        if (listed(shown, arrived.notificationUuid)) return shown;
+        for (const arrivedSince of inFlight) arrivedSince.add(arrived.notificationUuid);
+        return [arrived, ...shown];
+      });
     };
     const opened = () => {
       if (!current) return;
       attempt = 0;
       setLive('live');
+      // T125: the stream has no replay, so a resume catches up from the unread list (R35).
+      if (dropped) {
+        dropped = false;
+        readList();
+      }
     };
     // A reopen is scheduled only once the previous open has ended, so no two streams are ever open (D3).
     const connect = () => {
@@ -80,6 +107,7 @@ export function NotificationsScreen() {
           setLive('stopped');
           return;
         }
+        dropped = true;
         setLive('reconnecting');
         timer = setTimeout(connect, reconnectDelay(attempt));
         attempt += 1;
