@@ -217,16 +217,19 @@ describe('streamNeverPlacesTokenInUrlAndReopensAfterRenewal', () => {
       expect(titles(container)).toEqual([MISSED_UNREAD.title, A.title, B.title]);
     });
 
-    it('a later drop starts the schedule over at 1 s', async () => {
+    // Phase 7: with nothing advancing the schedule first, this case could not fail - a backoff now comes first.
+    it('after backoffs, a renewal and a good reopen start the schedule over at 1 s', async () => {
       renewsTo(RENEWED);
       const reopened = controllableStream();
-      await open([() => json(200, [A, B])], [unauthorized, () => reopened.response, badGateway]);
-      expect(opens(), 'REACHED: reopened after renewal').toHaveLength(2);
+      await open([() => json(200, [A, B])], [badGateway, badGateway, unauthorized, () => reopened.response, badGateway]);
+      await advance(1000);
+      await advance(2000);
+      expect(opens(), 'REACHED: two backoffs, the 401, the renewed reopen').toHaveLength(4);
       await reopened.fail();
       await advance(999);
-      expect(opens()).toHaveLength(2);
+      expect(opens()).toHaveLength(4);
       await advance(1);
-      expect(opens()).toHaveLength(3);
+      expect(opens()).toHaveLength(5);
     });
 
     it('a 401 long after a good reopen renews again', async () => {

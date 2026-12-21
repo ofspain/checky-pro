@@ -61,6 +61,12 @@ MUTANTS += [
 ]
 
 
+# Pass 4 (07 §2): row 12 showed the 1 s case could not fail; the case now backs off first, and row 14 targets it.
+MUTANTS += [
+    ('TR-T126-14 a good reopen does not reset the schedule', SCREEN, "      attempt = 0;\n      setLive('live');\n", "      setLive('live');\n", 'own'),
+]
+
+
 
 def as_tuple(value):
     return value if isinstance(value, tuple) else (value,)
