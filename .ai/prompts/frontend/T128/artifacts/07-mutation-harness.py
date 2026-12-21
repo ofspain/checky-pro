@@ -32,7 +32,7 @@ UNFALSIFIABLE = set()
 
 FILES = []
 KNOWN_ENVIRONMENTAL_FAILURES = set()
-EXPECTED_BASELINE_FAILURES = 0
+EXPECTED_BASELINE_FAILURES = 0  # of 3916
 
 CHECK = "    if (merchantAccountUuid !== owner) return null;\n"
 SUBJECT = "  return typeof sub === 'string' && sub.trim() !== '' ? sub : null;\n"
@@ -50,7 +50,15 @@ MUTANTS = [
     ('TR-T128-9 a `sub` of any type is an owner', ROLES, SUBJECT, "  return (sub ?? null) as string | null;\n", 'own'),
     ('TR-T128-10 the first rows owner is trusted instead of the token', SCREEN, CALL, "readInvoices(data, currentSubject() && ((data as unknown as Array<{ merchantAccountUuid: string }>)[0]?.merchantAccountUuid ?? ''))", 'own'),
     ('TR-T128-11 roles.ts reads another identity claim', ROLES, "  const sub = currentClaims()?.sub;\n", "  const sub = currentClaims()?.sub ?? currentClaims()?.email;\n", 'inherited'),
+    ('TR-T128-12 the order is not the server\'s', SCREEN, "    invoices.push({", "    invoices.unshift({", 'own'),
+    ('TR-T128-13 the first owner read is held for the tab', SCREEN, ("const STATES = [", CALL), ("let heldOwner: string | null = null;\nconst STATES = [", "readInvoices(data, (heldOwner ??= currentSubject()))"), 'own'),
+    ('TR-T128-14 any new token while the read is out refuses the list', SCREEN, ("import { currentSubject } from '../../auth/roles';\n", "    let current = true;\n", CALL), ("import { accessToken } from '../../auth/accessToken';\nimport { currentSubject } from '../../auth/roles';\n", "    let current = true;\n    const asked = accessToken.current();\n", "readInvoices(data, accessToken.current() === asked ? currentSubject() : null)"), 'own'),
 ]
+# HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
+if os.environ.get("HARNESS_ROWS"):
+    chosen = {f"TR-T128-{n}" for n in os.environ["HARNESS_ROWS"].split(",")}
+    MUTANTS = [row for row in MUTANTS if row[0].split()[0] in chosen]
+    CANARIES &= chosen
 
 
 def as_tuple(value):

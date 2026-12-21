@@ -1,0 +1,100 @@
+BASELINE 0 []
+TR-T128-1 CANARY: no row owner is checked: exit 1
+    AC2 one row that is not theirs fails the whole read > a null owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > a numeric owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > an empty owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > another merchant's: alone, first or last
+    AC2 one row that is not theirs fails the whole read > neither merchant's id is on the screen, refused or shown
+    AC2 one row that is not theirs fails the whole read > no owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, in an array: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, padded: alone, first or last
+    AC4 a second merchant in the same tab > the first's list, landing once the tab holds the second's token, is refused
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-2 a foreign row is hidden, the rest shown: exit 1
+    AC2 one row that is not theirs fails the whole read > a null owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > a numeric owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > an empty owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > another merchant's: alone, first or last
+    AC2 one row that is not theirs fails the whole read > neither merchant's id is on the screen, refused or shown
+    AC2 one row that is not theirs fails the whole read > no owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, in an array: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, padded: alone, first or last
+    AC4 a second merchant in the same tab > the first's list, landing once the tab holds the second's token, is refused
+       AssertionError: expected 'No invoices yet.' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-3 the owner is compared loosely: exit 1
+    AC2 one row that is not theirs fails the whole read > the right owner, in an array: alone, first or last
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-4 only the first row is checked: exit 1
+    AC2 one row that is not theirs fails the whole read > a null owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > a numeric owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > an empty owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > another merchant's: alone, first or last
+    AC2 one row that is not theirs fails the whole read > no owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, in an array: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, padded: alone, first or last
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-5 a row with no owner is let through: exit 1
+    AC2 one row that is not theirs fails the whole read > no owner: alone, first or last
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-6 no known owner still reads an empty list: exit 1
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > a number: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > blank: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > empty: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > missing: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > null: with a row whose owner matches it, and with an empty list
+       AssertionError: expected 'No invoices yet.' to be 'The invoices could not be loaded.' // Object.is equality
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-7 the owner is read on arrival, not when the response is: exit 1
+    AC4 a second merchant in the same tab > the first's list, landing once the tab holds the second's token, is refused
+    T30: AC5 no production module reads PII or verification state from a token > T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+       AssertionError: expected 'import { Fragment, useEffect, useRef,…' to contain 'readInvoices(data, currentSubject())'
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-8 a blank `sub` is an owner: exit 1
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > blank: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > empty: with a row whose owner matches it, and with an empty list
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-9 a `sub` of any type is an owner: exit 1
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > a number: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > blank: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > empty: with a row whose owner matches it, and with an empty list
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-10 the first rows owner is trusted instead of the token: exit 1
+    AC2 one row that is not theirs fails the whole read > a numeric owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > an empty owner: alone, first or last
+    AC2 one row that is not theirs fails the whole read > another merchant's: alone, first or last
+    AC2 one row that is not theirs fails the whole read > neither merchant's id is on the screen, refused or shown
+    AC2 one row that is not theirs fails the whole read > the right owner, in an array: alone, first or last
+    AC2 one row that is not theirs fails the whole read > the right owner, padded: alone, first or last
+    AC4 a second merchant in the same tab > the first's list, landing once the tab holds the second's token, is refused
+    T30: AC5 no production module reads PII or verification state from a token > T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+       AssertionError: expected 'import { Fragment, useEffect, useRef,…' to contain 'readInvoices(data, currentSubject())'
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+TR-T128-11 roles.ts reads another identity claim: exit 1
+    T30: AC5 no production module reads PII or verification state from a token > T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+    T30: AC5 no production module reads PII or verification state from a token > reads no forbidden claim off a decoded token, anywhere
+       AssertionError: expected [ { file: 'auth/roles.ts', …(1) } ] to deeply equal []
+       AssertionError: expected [ 'auth/roles.ts: roles', …(2) ] to deeply equal [ 'auth/roles.ts: roles', …(1) ]
+TR-T128-12 the order is not the server's: exit 1
+    merchantSeesOnlyOwnHistory > AC1 the merchant's own rows show, in the server's order
+       AssertionError: expected [ 'ref-a03', 'ref-a01', 'ref-a02' ] to deeply equal [ 'ref-a02', 'ref-a01', 'ref-a03' ]
+TR-T128-13 the first owner read is held for the tab: exit 1
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > a number: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > blank: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > empty: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > missing: with a row whose owner matches it, and with an empty list
+    AC3 a MERCHANT token whose `sub` cannot be used lists nothing, whatever the rows say > null: with a row whose owner matches it, and with an empty list
+    AC4 a second merchant in the same tab > sees only their own list, with nothing of the first's left
+    AC4 a second merchant in the same tab > the first's list, landing once the tab holds the second's token, is refused
+    T30: AC5 no production module reads PII or verification state from a token > T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+       AssertionError: expected 'import { Fragment, useEffect, useRef,…' to contain 'readInvoices(data, currentSubject())'
+       AssertionError: expected '' to be 'The invoices could not be loaded.' // Object.is equality
+       AssertionError: expected 'No invoices yet.' to be 'The invoices could not be loaded.' // Object.is equality
+       AssertionError: expected null to deeply equal [ 'ref-b01' ]
+TR-T128-14 any new token while the read is out refuses the list: exit 1
+    AC4 a second merchant in the same tab > a new token for the same merchant while the read is out changes nothing
+    T30: AC5 no production module reads PII or verification state from a token > T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+       AssertionError: expected 'import { Fragment, useEffect, useRef,…' to contain 'readInvoices(data, currentSubject())'
+       AssertionError: expected null to deeply equal [ 'ref-a01' ]
+RECORD: exit 1
+    merchantSeesOnlyOwnHistory > AC5 records T128 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /128\. \*\*History is merchant-scoped\…/
