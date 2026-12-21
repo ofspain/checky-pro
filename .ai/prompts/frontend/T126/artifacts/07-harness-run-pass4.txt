@@ -1,0 +1,30 @@
+REPO = /Users/macbookpro/personal/crypto-dispute
+
+baseline whole suite: 0 failed of 3892, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T126-1 CANARY: a stream 401 never renews  (11 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ a stream 401 and a list 401 together make one renewal
+            └ reopens with no wait, in the header, and the reopened 200 clears the line
+            └ what was missed while it was down is caught up, once (T125)
+            └ after backoffs, a renewal and a good reopen start the schedule over at 1 s
+            └ a 401 long after a good reopen renews again
+            └ the screen opens nothing more, the tab is signed out, and the rejection is handled
+            └ a 401 straight after a renewal waits its turn, then renews again: one renewal per step
+            └ every open - first, after a renewal, after a backoff - is the bare relative path, the token in the header
+            └ leaving while a renewal is in flight reopens nothing
+  KILLED    own            TR-T126-14 a good reopen does not reset the schedule  (4 failed of 3892, exit 1)
+            └ in: ['src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ after backoffs, a renewal and a good reopen start the schedule over at 1 s
+
+regressions: 1/1 killed
+canaries:    ['TR-T126-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T126-1 expected own           got KILLED/own       as expected
+  TR-T126-14 expected own           got KILLED/own       as expected
+
+disagreements: none
