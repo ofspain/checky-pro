@@ -9,13 +9,12 @@
 - L7; `agents.md:70-72`: "string or bigint shifting".
 
 ## Acceptance Criteria (proposed)
-1. **In `amount.ts`, no amount is ever of type `number`.** Checked with the TypeScript compiler, not by name: every
-   expression of type `number` must be `decimals`, a `.length`, a literal, or built only from those. A unary `+` or an
-   arithmetic operator on anything else fails, whatever the variable is called.
+1. **Every numeric operation on the path is listed.** The five files are parsed (Vite's `parseSync`), and each arithmetic
+   or bitwise operation, sign, `++`, compound assignment, and use of `Number`, `parseInt`, `parseFloat`, `Math` or `Intl` must
+   match a written list of nine, each with what it counts. Anything new fails, whatever its variable is called.
 2. **The callers convert nothing on the way**: `Number`, `parseInt` and `parseFloat` are watched while the detail
    (underpaid and overpaid) and the receipt render, and while the create form is submitted. No call holds the amount's digits.
-3. **The callers hold no amount as a number**: AC1's check over the four callers, with their own legitimate numbers named.
-4. The record.
+3. The record.
 
 ## Boundaries with its neighbours
 - **T99, T130** own the list's watch. **T131** owns the values shown. **T133** owns zero decimals. None is repeated.

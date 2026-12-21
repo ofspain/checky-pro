@@ -23,9 +23,10 @@ Catch a numeric conversion anywhere on the scaling path, by what it does and not
 - Two capped worktrees; a light audit first.
 
 ## For Phase 3
-- Is the compiler check worth its run time (one program over one file and its types), against a wider pattern scan?
-- AC3 needs a list of legitimate numbers per caller. Is that upkeep justified, or does AC2's watch suffice there? A unary
-  `+` in a caller would then go unseen.
+- AC1 lists nine operations across five files, so a new counter in a screen must be added to it. Is that upkeep justified in
+  the callers, or does AC2's watch suffice there? A unary `+` in a caller would then go unseen.
+- Is Vite's `parseSync` acceptable in a test? The compiler's own API is not usable (00 §5).
+- What numeric route does AC1 still miss? One is known: a helper in a file outside the five.
 
 ## Open Questions
 OQ-T132-1 (owner); (a) is proposed.
