@@ -1,0 +1,128 @@
+# rows 1-7 (worktree a)
+REPO = <worktree>/t128-a
+
+baseline whole suite: 0 failed of 3916, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T128-1 CANARY: no row owner is checked  (9 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ another merchant's: alone, first or last
+            └ no owner: alone, first or last
+            └ a null owner: alone, first or last
+            └ an empty owner: alone, first or last
+            └ a numeric owner: alone, first or last
+            └ the right owner, in an array: alone, first or last
+            └ the right owner, padded: alone, first or last
+            └ neither merchant's id is on the screen, refused or shown
+            └ the first's list, landing once the tab holds the second's token, is refused
+  KILLED    own            TR-T128-2 a foreign row is hidden, the rest shown  (9 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ another merchant's: alone, first or last
+            └ no owner: alone, first or last
+            └ a null owner: alone, first or last
+            └ an empty owner: alone, first or last
+            └ a numeric owner: alone, first or last
+            └ the right owner, in an array: alone, first or last
+            └ the right owner, padded: alone, first or last
+            └ neither merchant's id is on the screen, refused or shown
+            └ the first's list, landing once the tab holds the second's token, is refused
+  KILLED    own            TR-T128-3 the owner is compared loosely  (1 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ the right owner, in an array: alone, first or last
+  KILLED    own            TR-T128-4 only the first row is checked  (7 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ another merchant's: alone, first or last
+            └ no owner: alone, first or last
+            └ a null owner: alone, first or last
+            └ an empty owner: alone, first or last
+            └ a numeric owner: alone, first or last
+            └ the right owner, in an array: alone, first or last
+            └ the right owner, padded: alone, first or last
+  KILLED    own            TR-T128-5 a row with no owner is let through  (1 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ no owner: alone, first or last
+  KILLED    own            TR-T128-6 no known owner still reads an empty list  (5 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ missing: with a row whose owner matches it, and with an empty list
+            └ null: with a row whose owner matches it, and with an empty list
+            └ empty: with a row whose owner matches it, and with an empty list
+            └ blank: with a row whose owner matches it, and with an empty list
+            └ a number: with a row whose owner matches it, and with an empty list
+  KILLED    own            TR-T128-7 the owner is read on arrival, not when the response is  (2 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ the first's list, landing once the tab holds the second's token, is refused
+
+regressions: 6/6 killed
+canaries:    ['TR-T128-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T128-1 expected own           got KILLED/own       as expected
+  TR-T128-2 expected own           got KILLED/own       as expected
+  TR-T128-3 expected own           got KILLED/own       as expected
+  TR-T128-4 expected own           got KILLED/own       as expected
+  TR-T128-5 expected own           got KILLED/own       as expected
+  TR-T128-6 expected own           got KILLED/own       as expected
+  TR-T128-7 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+# rows 8-14 (worktree b)
+REPO = <worktree>/t128-b
+
+baseline whole suite: 0 failed of 3916, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T128-8 a blank `sub` is an owner  (2 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ empty: with a row whose owner matches it, and with an empty list
+            └ blank: with a row whose owner matches it, and with an empty list
+  KILLED    own            TR-T128-9 a `sub` of any type is an owner  (3 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ empty: with a row whose owner matches it, and with an empty list
+            └ blank: with a row whose owner matches it, and with an empty list
+            └ a number: with a row whose owner matches it, and with an empty list
+  KILLED    own            TR-T128-10 the first rows owner is trusted instead of the token  (9 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ another merchant's: alone, first or last
+            └ an empty owner: alone, first or last
+            └ a numeric owner: alone, first or last
+            └ the right owner, in an array: alone, first or last
+            └ the right owner, padded: alone, first or last
+            └ neither merchant's id is on the screen, refused or shown
+            └ the first's list, landing once the tab holds the second's token, is refused
+  KILLED    inherited      TR-T128-11 roles.ts reads another identity claim  (2 failed of 3916, exit 1)
+            └ in: ['src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ reads no forbidden claim off a decoded token, anywhere
+            └ T128: `sub` is read off the token once, in `currentSubject`, and only the invoice list asks for it
+  KILLED    own            TR-T128-12 the order is not the server's  (18 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx']
+            └ AC1 the merchant's own rows show, in the server's order
+  KILLED    own            TR-T128-13 the first owner read is held for the tab  (9 failed of 3916, exit 1)
+            └ in: ['src/auth/signOutClearsMemoryAndEndsSasSession.test.tsx', 'src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ missing: with a row whose owner matches it, and with an empty list
+            └ null: with a row whose owner matches it, and with an empty list
+            └ empty: with a row whose owner matches it, and with an empty list
+            └ blank: with a row whose owner matches it, and with an empty list
+            └ a number: with a row whose owner matches it, and with an empty list
+            └ sees only their own list, with nothing of the first's left
+            └ the first's list, landing once the tab holds the second's token, is refused
+  KILLED    own            TR-T128-14 any new token while the read is out refuses the list  (2 failed of 3916, exit 1)
+            └ in: ['src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/profile/profileIsReadFromUserinfoAndAccountStatusFromMe.test.tsx']
+            └ a new token for the same merchant while the read is out changes nothing
+
+regressions: 7/7 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T128-10 expected own           got KILLED/own       as expected
+  TR-T128-11 expected inherited     got KILLED/inherited as expected
+  TR-T128-12 expected own           got KILLED/own       as expected
+  TR-T128-13 expected own           got KILLED/own       as expected
+  TR-T128-14 expected own           got KILLED/own       as expected
+  TR-T128-8 expected own           got KILLED/own       as expected
+  TR-T128-9 expected own           got KILLED/own       as expected
+
+disagreements: none
