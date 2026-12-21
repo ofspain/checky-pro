@@ -62,7 +62,7 @@ MUTANTS = [
     ('TR-T129-23 a refusal is never cleared', FORM, "    setRefused(refusals);\n", "    if (refusals.from || refusals.to) setRefused(refusals);\n", 'own'),
     ('TR-T129-24 the note is gone', FORM, "      <Text>{t('export.note')}</Text>\n", "", 'own'),
     ('TR-T129-25 the create form goes while an export is out', SCREEN, "      <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />\n", "      {exportStatus === 'preparing' ? null : <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />}\n", 'own'),
-    ('TR-T129-26 a 401 does not reach the boundary\'s renewal', FORM, "createPaymentsApi(tabSessionBoundary(navigate))", "createPaymentsApi({ middleware: () => ({}) } as unknown as ReturnType<typeof tabSessionBoundary>)", 'own'),
+    ('TR-T129-26 a 401 does not reach the boundary\'s renewal', FORM, "createPaymentsApi(tabSessionBoundary(navigate))", "createPaymentsApi({ middleware: () => ({ onRequest: ({ request }: { request: Request }) => { request.headers.set('authorization', `Bearer ${accessToken.current()}`); return request; } }) } as unknown as ReturnType<typeof tabSessionBoundary>)", 'own'),
     ('TR-T129-27 no last day is checked', FORM, "    if (!isDay(to)) refusals.to = 'day';\n", "", 'own'),
     ('TR-T129-28 with both wrong, focus goes to the second', FORM, "(refusals.from ? fromRef : toRef)", "(refusals.to ? toRef : fromRef)", 'own'),
     ('TR-T129-29 the button never says it is busy', FORM, " aria-busy={preparing ? true : undefined}", "", 'own'),

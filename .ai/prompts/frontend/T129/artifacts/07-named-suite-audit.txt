@@ -153,6 +153,30 @@ TR-T129-24 the note is gone: exit 1
        AssertionError: expected 'Export from (UTC day, YYYY-MM-DD)Expo…' to contain 'Saves your attested transactions, fin…'
 TR-T129-25 the create form goes while an export is out: exit 1
     AC4 the outcome > the export out leaves the create form free
+TR-T129-26 a 401 does not reach the boundary's renewal: exit 1
+    AC4 the outcome > 401: the session boundary takes the screen, and nothing is saved
+       AssertionError: expected 'InvoicesSign outInvoicesNo invoices y…' to contain 'Your session has ended. Sign in again.'
+TR-T129-27 no last day is checked: exit 1
+    AC2 the range is checked on the form > "" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2025-02-29" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-00-10" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-02-30" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-12-21T00:00" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-13-01" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "2026-2-1" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > "21/12/2026" is no day, in either field: marked, focused, nothing asked
+    AC2 the range is checked on the form > both wrong: both marked, the first focused
+       AssertionError: expected 'Enter a date that is not before the f…' to be 'Enter a real date as YYYY-MM-DD.' // Object.is equality
+       AssertionError: expected null to be 'true' // Object.is equality
+       AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+TR-T129-28 with both wrong, focus goes to the second: exit 1
+    AC2 the range is checked on the form > both wrong: both marked, the first focused
+       AssertionError: expected <input id="_r_3k_" …(5)></input> to be <input id="_r_3j_" …(5)></input> // Object.is equality
+TR-T129-29 the button never says it is busy: exit 1
+    AC4 the outcome > preparing, with the button busy; then saved
+    AC4 the outcome > the export out leaves the create form free
+       AssertionError: expected null to be 'true' // Object.is equality
+       AssertionError: REACHED: the export is busy: expected null to be 'true' // Object.is equality
 RECORD: exit 1
     exportRequestScopedToMerchant > AC5 records T129 in tasks.md
        AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /129\. \*\*Export is merchant-scoped\.…/
