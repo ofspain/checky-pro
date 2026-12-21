@@ -54,6 +54,8 @@ MUTANTS = [
     ('TR-T131-12 zeros inside the fraction are dropped', AMOUNT, TAIL, "slice(padded.length - decimals).replace(/0+/g, '')", 'own'),
     ('TR-T131-13 a typed fraction is padded one place short', AMOUNT, "fraction.padEnd(decimals, '0')", "fraction.padEnd(decimals - 1, '0')", 'own'),
     ('TR-T131-14 a display shifts for itself, rightly', RECEIPT, "{scaleBaseUnits(receipt.amount, receipt.tokenDecimals)}", "{((all) => all.replace(/\\.$/, ''))(receipt.amount.replace(/^0+/, '').padStart(receipt.tokenDecimals + 1, '0').replace(new RegExp(`(.{${receipt.tokenDecimals}})$`), '.$1').replace(/0+$/, ''))}", 'own'),
+    ('TR-T131-15 one zero too many before the point', AMOUNT, PAD, "  const padded = digits.padStart(decimals + 2, '0');\n", 'own'),
+    ('TR-T131-16 a zero-decimal amount loses its trailing zeros', AMOUNT, RETURN, "  return fraction === '' ? (decimals === 0 ? whole.replace(/(?!^)0+$/, '') : whole) : `${whole}.${fraction}`;\n", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):
