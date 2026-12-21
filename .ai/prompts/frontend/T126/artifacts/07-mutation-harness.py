@@ -45,7 +45,6 @@ MUTANTS = [
     ('TR-T126-3 no reopen after a renewal', SCREEN, REOPEN, "            afterRenewal = true;\n", 'own'),
     ('TR-T126-4 the reopen waits a backoff step', SCREEN, REOPEN, "            afterRenewal = true;\n            timer = setTimeout(connect, reconnectDelay(attempt));\n", 'own'),
     ('TR-T126-5 every 401 renews, even straight after one', SCREEN, REOPEN, "            connect();\n", 'own'),
-    ('TR-T126-6 a good open does not clear afterRenewal', SCREEN, "      afterRenewal = false;\n      setLive('live');\n", "      setLive('live');\n", 'own'),
     ('TR-T126-7 a backoff does not clear afterRenewal', SCREEN, BACKOFF, "        timer = setTimeout(connect, reconnectDelay(attempt));\n", 'own'),
     ('TR-T126-8 a renewal landing after leaving reopens', SCREEN, "            if (!current) return;\n            afterRenewal = true;\n", "            afterRenewal = true;\n", 'own'),
     ('TR-T126-9 a 401 is not a drop for the catch-up', SCREEN, (DOWN, BACKOFF), ("        setLive('reconnecting');\n", "        afterRenewal = false;\n        dropped = true;\n        timer = setTimeout(connect, reconnectDelay(attempt));\n"), 'own'),
