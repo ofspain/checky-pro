@@ -105,7 +105,10 @@ const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input :
 const pathOf = (input: RequestInfo | URL) => new URL(urlOf(input), 'http://localhost').pathname;
 const calls = (path: string) => mockFetch.mock.calls.filter(([input]) => pathOf(input) === path);
 
-async function open(unread: Answer, stream: Answer = json(200, [])) {
+/** T124: a stream that ends is now reopened, so a case with no stream to feed is given one that stays open. */
+const quietStream = async (): Promise<Response> => controllableStream().response;
+
+async function open(unread: Answer, stream: Answer = quietStream) {
   mockFetch.mockImplementation(async (input) => {
     const path = pathOf(input);
     const answer = path === '/notifications/unread' ? unread : path === '/notifications/stream' ? stream : undefined;
@@ -292,20 +295,20 @@ describe('notificationArrivesInList', () => {
 
     it('with no token held, opens nothing', async () => {
       clearAccessToken();
-      await openNotificationStream(() => undefined, new AbortController().signal);
+      expect(await openNotificationStream(() => undefined, new AbortController().signal), 'T124 D1').toBe('unauthorized');
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
     // Each body is a VALID event (built), so "delivers nothing" means the response was never read, not that it was
     // read and held nothing (Phase 7: an empty body could not tell the two apart).
-    it.each<[string, Response]>([
-      ['a 401', new Response(LIVE_EVENT, { status: 401, headers: { 'content-type': 'text/event-stream' } })],
-      ['a 503', new Response(LIVE_EVENT, { status: 503, headers: { 'content-type': 'text/event-stream' } })],
-    ])('on %s, reads nothing from the body and ends', async (_name, response) => {
+    it.each<[string, Response, string]>([
+      ['a 401', new Response(LIVE_EVENT, { status: 401, headers: { 'content-type': 'text/event-stream' } }), 'unauthorized'],
+      ['a 503', new Response(LIVE_EVENT, { status: 503, headers: { 'content-type': 'text/event-stream' } }), 'dropped'],
+    ])('on %s, reads nothing from the body and ends', async (_name, response, end) => {
       retainAccessToken(TOKEN);
       mockFetch.mockImplementation(async () => response);
       const delivered: InAppNotification[] = [];
-      await openNotificationStream((item) => delivered.push(item), new AbortController().signal);
+      expect(await openNotificationStream((item) => delivered.push(item), new AbortController().signal), 'T124 D1').toBe(end);
       expect(mockFetch, 'REACHED: it was opened').toHaveBeenCalledTimes(1);
       expect(delivered).toEqual([]);
     });

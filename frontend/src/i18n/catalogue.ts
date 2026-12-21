@@ -839,6 +839,8 @@ export const en = {
     loading: 'Loading your notifications…',
     empty: 'You have no unread notifications.',
     failed: 'Your notifications could not be loaded.',
+    reconnecting: 'Reconnecting…',
+    stopped: 'Live updates have stopped.',
   },
   // A payment's verification state (task 105, R32, L8). Step names on the forward path; the status line uses the same
   // words except FINALIZED, whose receipt is still to come (agents.md:75), and HELD, which is never "pending".

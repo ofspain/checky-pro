@@ -413,6 +413,12 @@ const PERMITTED_TIMERS: ReadonlyArray<{ file: string; hit: string; count: number
     count: 2,
     why: 'T110 D1: an open, visible invoice re-reads itself every REFRESH_INTERVAL_MS (R32) - the call and its type annotation; on no auth path, so no account-state timing (L4)',
   },
+  {
+    file: 'features/notifications/NotificationsScreen.tsx',
+    hit: 'settimeout',
+    count: 2,
+    why: 'T124 D2/D3: a dropped notification stream is reopened after reconnectDelay (R35) - the call and its type annotation; on no auth path, so no account-state timing (L4)',
+  },
 ];
 
 /**

@@ -103,18 +103,33 @@ export const NOTIFICATION_STREAM_PATH = '/notifications/stream';
  * server ends it. With no token held, nothing is opened. A non-200, a response with no body, an end or an error
  * leaves it closed: what follows a drop is T124's to decide (D4). The token is read once, here, and kept nowhere.
  */
+/**
+ * How a stream ended (T124 D1): `aborted` - the screen left; `unauthorized` - a 401, or no token to send, so a retry
+ * cannot succeed; `dropped` - anything else (another status, no body, a rejection, a read error, a clean end).
+ */
+export type StreamEnd = 'aborted' | 'unauthorized' | 'dropped';
+
+/** T124 D2 (OQ-T124-1 a): 1 s, 2 s, 4 s, 8 s, 16 s, then every 30 s. */
+export function reconnectDelay(attempt: number): number {
+  return Math.min(1000 * 2 ** attempt, 30_000);
+}
+
 export async function openNotificationStream(
   onNotification: (notification: InAppNotification) => void,
   signal: AbortSignal,
-): Promise<void> {
+  onOpen: () => void = () => undefined,
+): Promise<StreamEnd> {
   const token = accessToken.current();
-  if (token === null) return;
+  if (token === null) return 'unauthorized';
   try {
     const response = await fetch(NOTIFICATION_STREAM_PATH, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
       signal,
     });
-    if (response.status !== 200 || response.body === null) return;
+    if (response.status === 401) return 'unauthorized';
+    if (response.status !== 200 || response.body === null) return 'dropped';
+    // Open (OQ-T124-2 a). Today the server's headers come only with its first event, so this is that moment.
+    onOpen();
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     const parser = createEventStreamParser((name, data) => {
@@ -130,10 +145,11 @@ export async function openNotificationStream(
     });
     for (;;) {
       const { done, value } = await reader.read();
-      if (done || signal.aborted) return;
+      if (signal.aborted) return 'aborted';
+      if (done) return 'dropped';
       parser.push(decoder.decode(value, { stream: true }));
     }
   } catch {
-    // An abort or a dropped connection: left closed (D4).
+    return signal.aborted ? 'aborted' : 'dropped';
   }
 }

@@ -1840,6 +1840,8 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'notifications.loading',
       'notifications.empty',
       'notifications.failed',
+      'notifications.reconnecting',
+      'notifications.stopped',
       // TASK 121 - the address-poisoning warning.
       'invoice.addressPoisoningWarning',
       // TASK 119 - a payment's confirmation count.

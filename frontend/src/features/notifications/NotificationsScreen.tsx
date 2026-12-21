@@ -4,9 +4,11 @@ import { useNavigate } from 'react-router';
 import { createNotificationsApi } from '../../api/client';
 import { EntryList, Heading, Screen, StatusRegion, Text, Timestamp } from '../../app/ui';
 import { tabSessionBoundary } from '../../auth/tabSession';
-import { type InAppNotification, openNotificationStream, readNotification } from './notificationStream';
+import { type InAppNotification, openNotificationStream, readNotification, reconnectDelay } from './notificationStream';
 
 type UnreadRead = { kind: 'loading' } | { kind: 'loaded' } | { kind: 'failed' } | { kind: 'signedOut' };
+/** The stream's state, apart from the unread list's (T124 D3). */
+type Live = 'live' | 'reconnecting' | 'stopped';
 
 /** `GET /notifications/unread`'s body: an array of valid notifications, or nothing at all (the whole read fails). */
 function readUnread(body: unknown): InAppNotification[] | null {
@@ -24,6 +26,9 @@ function readUnread(body: unknown): InAppNotification[] | null {
  * T123 - R35: the account's unread notifications at `/app/notifications`, and each one the stream delivers, on top, as
  * it arrives (D5). The stream runs only while this screen is open (D4, OQ-T123-1 a). An item shows its title, its body
  * only when the body says something the title does not (OQ-T123-2 a), and when it was created.
+ *
+ * T124 - R35: a dropped stream says "Reconnecting…" and is reopened on `reconnectDelay`'s schedule, one request at a
+ * time, until a reopened stream answers 200 (OQ-T124-1/2 a). A 401 stops it. Leaving the screen cancels everything.
  */
 export function NotificationsScreen() {
   const { t, i18n } = useTranslation();
@@ -31,11 +36,14 @@ export function NotificationsScreen() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [read, setRead] = useState<UnreadRead>({ kind: 'loading' });
   const [items, setItems] = useState<InAppNotification[]>([]);
+  const [live, setLive] = useState<Live>('live');
 
   useEffect(() => {
     headingRef.current?.focus();
     let current = true;
-    const controller = new AbortController();
+    let controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
     const listed = (list: InAppNotification[], id: string) => list.some((item) => item.notificationUuid === id);
     void createNotificationsApi(tabSessionBoundary(navigate)).GET('/notifications/unread').then(({ data, response }) => {
       if (!current) return;
@@ -54,12 +62,33 @@ export function NotificationsScreen() {
     }, () => {
       if (current) setRead({ kind: 'failed' });
     });
-    void openNotificationStream((arrived) => {
+    const arrive = (arrived: InAppNotification) => {
       if (!current) return;
       setItems((shown) => (listed(shown, arrived.notificationUuid) ? shown : [arrived, ...shown]));
-    }, controller.signal);
+    };
+    const opened = () => {
+      if (!current) return;
+      attempt = 0;
+      setLive('live');
+    };
+    // A reopen is scheduled only once the previous open has ended, so no two streams are ever open (D3).
+    const connect = () => {
+      controller = new AbortController();
+      void openNotificationStream(arrive, controller.signal, opened).then((end) => {
+        if (!current || end === 'aborted') return;
+        if (end === 'unauthorized') {
+          setLive('stopped');
+          return;
+        }
+        setLive('reconnecting');
+        timer = setTimeout(connect, reconnectDelay(attempt));
+        attempt += 1;
+      });
+    };
+    connect();
     return () => {
       current = false;
+      clearTimeout(timer);
       controller.abort();
     };
     // Once, on arrival (D4, D5).
@@ -72,6 +101,8 @@ export function NotificationsScreen() {
         {read.kind === 'loading' ? <Text>{t('notifications.loading')}</Text> : null}
         {read.kind === 'failed' ? <Text>{t('notifications.failed')}</Text> : null}
         {read.kind === 'loaded' && items.length === 0 ? <Text>{t('notifications.empty')}</Text> : null}
+        {live === 'reconnecting' ? <Text>{t('notifications.reconnecting')}</Text> : null}
+        {live === 'stopped' ? <Text>{t('notifications.stopped')}</Text> : null}
       </StatusRegion>
       {items.length > 0 ? (
         <EntryList label={t('notifications.listLabel')}>
