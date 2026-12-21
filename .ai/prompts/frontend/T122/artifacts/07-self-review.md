@@ -13,7 +13,7 @@ mutated code** before the commit.
 | Pass | Rows | Result |
 |---|---|---|
 | 1 (`07-harness-run-pass1.txt`) | 1-10 | canary killed; **9/9 killed**; no survivors, none broken |
-| 2 (`07-harness-run-pass2-only.py`, `07-harness-run-pass2.txt`) | 11-13 | canary killed; **3/3 killed** |
+| 2 (`07-mutation-harness-pass2-only.py`, `07-harness-run-pass2.txt`) | 11-13 | canary killed; **3/3 killed** |
 | by hand | the `tasks.md` record | **killed**: restored with `git checkout` |
 
 ## 2 · What pass 1 left unmeasured
