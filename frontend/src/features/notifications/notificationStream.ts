@@ -47,7 +47,7 @@ export function readNotification(value: unknown): InAppNotification | null {
  *
  * Lines end in CRLF, LF or CR. A CR that ends one piece may be the first half of a CRLF in the next, so an LF right
  * after a CR is skipped, wherever it falls. A blank line dispatches. `field:value` takes one optional leading space off the
- * value. A line starting with `:` is a comment. `data` lines join with LF. An event with no data is dropped.
+ * value. A line starting with `:` is a comment, and falls out as an unknown field. `data` lines join with LF. An event with no data is dropped.
  */
 export function createEventStreamParser(onEvent: (name: string, data: string) => void) {
   let buffer = '';
@@ -60,7 +60,7 @@ export function createEventStreamParser(onEvent: (name: string, data: string) =>
       data = [];
       return;
     }
-    if (text.startsWith(':')) return;
+    // A `:` comment needs no branch: its field is `''`, which is neither `event` nor `data`, so it is ignored below.
     const colon = text.indexOf(':');
     const field = colon === -1 ? text : text.slice(0, colon);
     let value = colon === -1 ? '' : text.slice(colon + 1);
