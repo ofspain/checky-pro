@@ -41,6 +41,7 @@ import {
   ADMIN_PATH,
   INVOICES_PATH,
   INVOICE_DETAIL_PATH,
+  NOTIFICATIONS_PATH,
   RECEIPT_PATH,
   AUTHENTICATED_ROUTE_PATHS,
   HOME_PATH,
@@ -801,8 +802,9 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // for anyone else.
         // GROWN BY TASK 114: `receipts/:id`, eleventh in the list, carries `ReceiptRoute` - the signed receipt for
         // MERCHANT, home for anyone else.
+        // GROWN BY TASK 123: `notifications`, tenth in the list, carries `NotificationsScreen` - for every signed-in role.
         SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH,
-        INVOICE_DETAIL_PATH, RECEIPT_PATH, '*',
+        INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

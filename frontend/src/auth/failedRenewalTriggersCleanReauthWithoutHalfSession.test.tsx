@@ -9,7 +9,7 @@ import { createI18n } from '../i18n/i18n';
 import { createAuthApi } from '../api/client';
 import { SiblingRenewalFailedError } from '../api/crossTabRenewal';
 import { createSessionBoundary, type SessionTokens } from '../api/sessionBoundary';
-import { ACCOUNT_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, MFA_PATH, API_KEYS_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
+import { ACCOUNT_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, appRoutes, HOME_PATH, MFA_PATH, API_KEYS_PATH, PUBLIC_ROUTE_PATHS, SIGN_IN_PATH } from '../app/routes';
 import { en } from '../i18n/catalogue';
 import { accessToken, clearAccessToken, retainAccessToken } from './accessToken';
 import { createRenewalFailureHandler, inAppPath } from './cleanReauth';
@@ -557,7 +557,8 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       // GROWN BY TASK 98: `invoices` carries its MERCHANT guard, inside this one too - the loop below.
       // GROWN BY TASK 100: `invoices/:id` carries the same MERCHANT guard, inside this one - the loop below.
       // GROWN BY TASK 114: `receipts/:id` carries it too - the loop below.
-      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH]);
+      // GROWN BY TASK 123: `notifications` carries a screen with no role guard of its own - only this one.
+      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
 
@@ -576,7 +577,7 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       });
       expect(guards, 'the pathless guard route is gone, so nothing below is behind anything').toHaveLength(1);
       const behindGuard = walk(guards[0]?.children ?? []).map((route) => route.path);
-      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH]) {
+      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]) {
         expect(behindGuard, `${path} carries a screen and is NOT behind the guard - R22 is broken`)
           .toContain(path);
       }

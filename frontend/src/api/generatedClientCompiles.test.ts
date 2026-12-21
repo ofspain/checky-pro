@@ -23,6 +23,9 @@ const oidcGeneratedPath = join(clientDir, 'src/generated/oidc.ts');
 // TASK 98: payment-service's contract, a third, generated into its own file (L6, T98 D2).
 const paymentsContractPath = join(repoRoot, 'contracts/api/payments.yaml');
 const paymentsGeneratedPath = join(clientDir, 'src/generated/payments.ts');
+// TASK 123: notification-service's contract, a fourth, generated into its own file (L6, T123 D1).
+const notificationsContractPath = join(repoRoot, 'contracts/api/notifications.yaml');
+const notificationsGeneratedPath = join(clientDir, 'src/generated/notifications.ts');
 
 /** The project compiler, resolved the way Node resolves `typescript` from frontend/ (typescript exports no `bin/tsc`). */
 const projectTsc = join(
@@ -77,7 +80,9 @@ describe('generatedClientCompiles', () => {
       'openapi-typescript ../../../contracts/api/auth.yaml -o src/generated/auth.ts && ' +
         'openapi-typescript ../../../contracts/api/oidc.yaml -o src/generated/oidc.ts && ' +
         // TASK 98 (D2): the payments client, the third contract.
-        'openapi-typescript ../../../contracts/api/payments.yaml -o src/generated/payments.ts',
+        'openapi-typescript ../../../contracts/api/payments.yaml -o src/generated/payments.ts && ' +
+        // TASK 123 (D1): the notifications client, the fourth contract.
+        'openapi-typescript ../../../contracts/api/notifications.yaml -o src/generated/notifications.ts',
     );
 
     const outDir = await mkdtemp(join(tmpdir(), 'checky-api-client-'));
@@ -117,6 +122,26 @@ describe('generatedClientCompiles', () => {
       await rm(outDir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  it('reproduces the committed notifications client byte for byte from notifications.yaml (T123 D1)', async () => {
+    const outDir = await mkdtemp(join(tmpdir(), 'checky-notifications-client-'));
+    try {
+      const regenerated = join(outDir, 'notifications.ts');
+      await run(join(clientDir, 'node_modules/.bin/openapi-typescript'), [notificationsContractPath, '-o', regenerated], {
+        cwd: clientDir,
+      });
+      expect(await readFile(regenerated, 'utf8')).toBe(await readFile(notificationsGeneratedPath, 'utf8'));
+    } finally {
+      await rm(outDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('keeps the notifications contract in its own file: /notifications is in notifications.ts and in no other (T123 D1)', async () => {
+    expect(await readFile(notificationsGeneratedPath, 'utf8')).toContain('"/notifications/unread"');
+    for (const other of [generatedPath, oidcGeneratedPath, paymentsGeneratedPath]) {
+      expect(await readFile(other, 'utf8'), other).not.toContain('/notifications');
+    }
+  });
 
   it('keeps the payments contract in its own file: /api/v1 is in payments.ts and in neither other (T98 D2)', async () => {
     expect(await readFile(paymentsGeneratedPath, 'utf8')).toContain('"/api/v1/invoices"');

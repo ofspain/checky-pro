@@ -253,6 +253,14 @@ const NOT_SESSION_STATE = [
       + 'contract\'s required list. The receipt itself lives in component state, which unmounts with the screen on sign-out.',
   },
   {
+    file: 'features/notifications/notificationStream.ts',
+    declarations: 1,
+    why:
+      'the five required string fields of an in-app notification the reader checks (task 123), fixed at build time '
+      + 'from the contract. The token is read per open and kept nowhere; the list lives in the screen\'s state, which '
+      + 'unmounts with it on sign-out, and the stream is aborted with it.',
+  },
+  {
     file: 'features/invoices/InvoiceDetailScreen.tsx',
     declarations: 1,
     why:

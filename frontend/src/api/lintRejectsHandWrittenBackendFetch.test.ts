@@ -89,7 +89,10 @@ async function readJson<T>(path: string): Promise<T> {
 }
 
 type RuleEntry = ['error' | 'warn' | 'off', ...Array<Record<string, string>>];
-type OxlintConfig = { rules: Record<string, RuleEntry>; overrides?: unknown };
+type OxlintConfig = {
+  rules: Record<string, RuleEntry>;
+  overrides?: Array<{ files: string[]; rules: Record<string, RuleEntry> }>;
+};
 
 beforeAll(async () => {
   fixtureDir = await mkdtemp(join(tmpdir(), 'lint-l6-'));
@@ -212,7 +215,7 @@ describe('lintRejectsHandWrittenBackendFetch', () => {
     expect(output).toContain('src/hidden.ts');
   }, 30_000);
 
-  it('bans exactly the four transports, on the seven window objects, with no overrides (AC5)', async () => {
+  it('bans exactly the four transports, on the seven window objects, with exactly the one stream override (AC5, T123 D3)', async () => {
     /*
      * GROWN BY TASK 57, and this pin failing was the plan rather than a surprise. T57 owns R17's second
      * clause - the SPA performs no client-side breach lookup - and `fetch`/`XMLHttpRequest` were never the
@@ -231,7 +234,21 @@ describe('lintRejectsHandWrittenBackendFetch', () => {
      * The messages now differ by rule, so the single-message assertion below became a per-entry one.
      */
     const config = await readJson<OxlintConfig>(configPath);
-    expect(config).not.toHaveProperty('overrides');
+    /*
+     * CHANGED BY TASK 123, DELIBERATELY, AND NOT LOOSENED (D3). This line said `not.toHaveProperty('overrides')`.
+     * The notification stream is L6's one named exception (R59, O7 a): `EventSource` cannot set an `Authorization`
+     * header, so `notificationStream.ts` reads it with `fetch`. The override is pinned EXACTLY: one entry, that one
+     * file, `no-restricted-globals` alone, and its list is the other three transports - `fetch` is the only thing
+     * lifted, and only there. `no-restricted-properties` is untouched there, so `window.fetch` stays banned even in
+     * that file. A second override, a glob, or a fourth lifted name fails this.
+     */
+    expect(config.overrides).toHaveLength(1);
+    const [override] = config.overrides!;
+    expect(override!.files).toEqual(['src/features/notifications/notificationStream.ts']);
+    expect(Object.keys(override!.rules)).toEqual(['no-restricted-globals']);
+    const [overrideLevel, ...overrideGlobals] = override!.rules['no-restricted-globals']!;
+    expect(overrideLevel).toBe('error');
+    expect(overrideGlobals.map((entry) => entry.name).sort()).toEqual(['EventSource', 'WebSocket', 'XMLHttpRequest']);
     expect(Object.keys(config.rules).sort()).toEqual(['no-restricted-globals', 'no-restricted-properties']);
 
     const [globalsLevel, ...globals] = config.rules['no-restricted-globals']!;

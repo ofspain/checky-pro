@@ -19,6 +19,7 @@ import { AdminRoute } from '../features/admin/AdminRoute';
 import { InvoiceDetailRoute } from '../features/invoices/InvoiceDetailRoute';
 import { ReceiptRoute } from '../features/invoices/ReceiptRoute';
 import { InvoicesRoute } from '../features/invoices/InvoicesRoute';
+import { NotificationsScreen } from '../features/notifications/NotificationsScreen';
 import { RegisterScreen } from '../features/account/RegisterScreen';
 import { RegisterSentScreen } from '../features/account/RegisterSentScreen';
 import { PasswordResetRequestScreen } from '../features/account/PasswordResetRequestScreen';
@@ -139,6 +140,8 @@ export const INVOICES_PATH = 'invoices';
  *  list has carried since task 40: the route table is a second reader. */
 export const INVOICE_DETAIL_PATH = 'invoices/:id';
 export const RECEIPT_PATH = 'receipts/:id';
+/** T123 - the account's in-app notifications (R35). Every signed-in role may open it. */
+export const NOTIFICATIONS_PATH = 'notifications';
 
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
@@ -151,7 +154,7 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   INVOICES_PATH,
   INVOICE_DETAIL_PATH,
   'payments',
-  'notifications',
+  NOTIFICATIONS_PATH,
   RECEIPT_PATH,
 ] as const;
 
@@ -241,6 +244,8 @@ export const appRoutes: RouteObject[] = [
               if (path === INVOICE_DETAIL_PATH) return { path, element: <InvoiceDetailRoute /> };
               // TASK 114 - the signed receipt, the `receipt.issued` email's target.
               if (path === RECEIPT_PATH) return { path, element: <ReceiptRoute /> };
+              // TASK 123 - in-app notifications, the list and the live stream (R35).
+              if (path === NOTIFICATIONS_PATH) return { path, element: <NotificationsScreen /> };
               return { path };
             }),
           },

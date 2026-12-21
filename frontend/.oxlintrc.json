@@ -177,5 +177,29 @@
         "message": "No non-client transport. sendBeacon survives page unload, which is exactly why a leak would choose it. (T57, R17)"
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/features/notifications/notificationStream.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "XMLHttpRequest",
+            "message": "Call the backend through @themistra/api-client (L6)."
+          },
+          {
+            "name": "EventSource",
+            "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+          },
+          {
+            "name": "WebSocket",
+            "message": "No non-client transport. L6's single permitted exception is the notification stream (R59, O7); the task that builds it lifts this ban deliberately and says why. (T57, R17)"
+          }
+        ]
+      }
+    }
+  ]
 }

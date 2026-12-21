@@ -44,8 +44,8 @@ const FACTORY = /\bcreate\w*(?:Api|Client)\s*\(/;
 /** Relative to the repository root, which is two levels above `frontend/src`. A move breaks the read, and a
  *  failed read is the correct outcome: the audit below cannot be allowed to silently stop happening. */
 const PACKAGE_INDEX = 'libs/ts/api-client/src/index.ts';
-// TASK 98 (D2): `PaymentsApi`, the third client type.
-const CLIENT_TYPES = ['AuthApi', 'OidcApi', 'PaymentsApi'];
+// TASK 98 (D2): `PaymentsApi`, the third client type. TASK 123 (D1): `NotificationsApi`, the fourth.
+const CLIENT_TYPES = ['AuthApi', 'NotificationsApi', 'OidcApi', 'PaymentsApi'];
 
 type Site = { file: string; method: string; kind: 'reader' | 'non-reader'; streams: boolean };
 
@@ -131,8 +131,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
 
     const factories = [...client.matchAll(/export function (create\w+)\s*\(/g)].map((m) => m[1]!).sort();
     expect(factories, 'api/client.ts exports a factory this scan has never been told about')
-      // TASK 98 (D2): `createPaymentsApi`, behind the same boundary.
-      .toEqual(['createAuthApi', 'createOidcApi', 'createPaymentsApi', 'createPublicAuthApi']);
+      // TASK 98 (D2): `createPaymentsApi`, behind the same boundary. TASK 123 (D1): `createNotificationsApi`, likewise.
+      .toEqual(['createAuthApi', 'createNotificationsApi', 'createOidcApi', 'createPaymentsApi', 'createPublicAuthApi']);
     // Tested as a CALL, because `FACTORY` requires the opening parenthesis - the first draft asserted the
     // bare name against it and failed on every factory, which is the whole value of running a claim.
     for (const factory of factories) {
@@ -151,8 +151,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
     const pkg = stripComments(await readFile(join(SRC, '..', '..', PACKAGE_INDEX), 'utf8'));
     const packaged = [...pkg.matchAll(/export function (create\w+)\s*\(/g)].map((m) => m[1]!).sort();
     expect(packaged, '@themistra/api-client exports a factory this scan has never been told about')
-      // TASK 98 (D2): `createPaymentsClient`, generated from payments.yaml.
-      .toEqual(['createAuthClient', 'createOidcClient', 'createPaymentsClient']);
+      // TASK 98 (D2): `createPaymentsClient`, generated from payments.yaml. TASK 123 (D1): `createNotificationsClient`.
+      .toEqual(['createAuthClient', 'createNotificationsClient', 'createOidcClient', 'createPaymentsClient']);
     for (const factory of packaged) {
       expect(`${factory}(`, `${factory} does not match the factory pattern, so calls through it are invisible`)
         .toMatch(FACTORY);
@@ -387,6 +387,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
        * cannot tell a visitor which credential was refused.
        */
       { file: 'features/mfa/MfaEnrollmentScreen.tsx', method: 'POST', kind: 'reader', streams: true },
+      // TASK 123 (frozen D5) - `GET /notifications/unread`: every unread notification, a READER through `readUnread`.
+      { file: 'features/notifications/NotificationsScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readAccount.ts', method: 'GET', kind: 'reader', streams: false },
       { file: 'profile/readProfile.ts', method: 'GET', kind: 'reader', streams: false },
     ]);

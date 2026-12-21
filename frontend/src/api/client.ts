@@ -1,4 +1,4 @@
-import { createAuthClient, createOidcClient, createPaymentsClient } from '@themistra/api-client';
+import { createAuthClient, createNotificationsClient, createOidcClient, createPaymentsClient } from '@themistra/api-client';
 import type { RateLimitNoticeState } from './rateLimitNotice';
 import type { SessionBoundary } from './sessionBoundary';
 
@@ -162,5 +162,20 @@ export function createPaymentsApi(boundary: SessionBoundary, rateLimit?: RateLim
   const client = createPaymentsClient();
   if (rateLimit) client.use(rateLimit.middleware);
   client.use(boundary.middleware(PAYMENTS_PUBLIC_OPERATIONS, PAYMENTS_FINAL_401_OPERATIONS));
+  return client;
+}
+
+/** notifications.yaml has no `security: []` operation: both are bearer-backed (T123 D1). */
+export const NOTIFICATIONS_PUBLIC_OPERATIONS: ReadonlySet<string> = new Set();
+/** No notification-service 401 is a credential verdict: every one renews, as every 401 did before T67. */
+export const NOTIFICATIONS_FINAL_401_OPERATIONS: ReadonlySet<string> = new Set();
+
+export type NotificationsApi = ReturnType<typeof createNotificationsClient>;
+
+/** The notification-service client behind the tab's session boundary (T123 D1), a mirror of `createPaymentsApi`. */
+export function createNotificationsApi(boundary: SessionBoundary, rateLimit?: RateLimitNoticeState): NotificationsApi {
+  const client = createNotificationsClient();
+  if (rateLimit) client.use(rateLimit.middleware);
+  client.use(boundary.middleware(NOTIFICATIONS_PUBLIC_OPERATIONS, NOTIFICATIONS_FINAL_401_OPERATIONS));
   return client;
 }

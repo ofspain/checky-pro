@@ -137,6 +137,8 @@ const RENDER_SITES = [
   // TASK 114 - the signed receipt. Its route element, `ReceiptRoute`, is a gate and imports no primitive.
   'features/invoices/ReceiptScreen.tsx',
   'features/mfa/MfaEnrollmentScreen.tsx',
+  // TASK 123 - in-app notifications, at `notifications` (R35). Its own route element: no gate, every signed-in role.
+  'features/notifications/NotificationsScreen.tsx',
   // TASK 50 - the resend form, the eleventh render site and the first whose PATH existed, publicly and
   // declared, for a whole task before anything rendered on it. It is also the second file in the bundle to
   // mount a `<Form>`, which is why task 50 had to widen a pin outside this suite entirely: the credential
@@ -425,7 +427,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 100: twenty-four - `InvoiceDetailScreen.tsx`, one invoice and its shortfall.
     // TASK 104: twenty-five - `InvoiceCreateForm.tsx`, the create form on the list screen.
     // TASK 114: twenty-six - `ReceiptScreen.tsx`, the signed receipt.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(26);
+    // TASK 123: twenty-seven - `NotificationsScreen.tsx`, the in-app notifications.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(27);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -519,7 +522,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 104 TAKES IT TO 50: one render site (`InvoiceCreateForm.tsx`), two primitives (`ChoiceGroup`, `ChoiceOption`).
       // TASK 105 TAKES IT TO 51: one primitive (`StepList`); `InvoiceDetailScreen.tsx` was already a render site.
       // TASK 114 TAKES IT TO 52: one render site (`ReceiptScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer fifty-two').toBe(52);
+      // TASK 123 TAKES IT TO 53: one render site (`NotificationsScreen.tsx`), no primitive.
+      'the union of the two pinned lists is no longer fifty-three').toBe(53);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1830,6 +1834,12 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'receipt.signatureLabel',
       'receipt.kmsKeyIdLabel',
       'receipt.signedAtLabel',
+      // TASK 123 - the notifications screen: its heading, its list's label, and three lines.
+      'notifications.heading',
+      'notifications.listLabel',
+      'notifications.loading',
+      'notifications.empty',
+      'notifications.failed',
       // TASK 121 - the address-poisoning warning.
       'invoice.addressPoisoningWarning',
       // TASK 119 - a payment's confirmation count.

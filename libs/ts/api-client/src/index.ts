@@ -2,12 +2,16 @@ import createClient from 'openapi-fetch';
 import type { paths } from './generated/auth';
 import type { paths as oidcPaths } from './generated/oidc';
 import type { paths as paymentsPaths } from './generated/payments';
+import type { paths as notificationsPaths } from './generated/notifications';
 
 export type { components, operations, paths } from './generated/auth';
 export type { components as oidcComponents, operations as oidcOperations, paths as oidcPaths } from './generated/oidc';
 export type {
   components as paymentsComponents, operations as paymentsOperations, paths as paymentsPaths,
 } from './generated/payments';
+export type {
+  components as notificationsComponents, operations as notificationsOperations, paths as notificationsPaths,
+} from './generated/notifications';
 
 /** The typed auth-service client, generated from contracts/api/auth.yaml (L6). Paths are relative, so every call goes
  * to the page's own origin and the edge routes it (L9). There is no base URL to configure and no env key (L10). */
@@ -33,6 +37,14 @@ export function createOidcClient() {
  * (L9), no base URL and no env key (L10). */
 export function createPaymentsClient() {
   return createClient<paymentsPaths>({ baseUrl: '' });
+}
+
+/** The typed notification-service client, generated from contracts/api/notifications.yaml (L6, T123). A fourth contract,
+ * so a fourth client, built the same way: relative paths, the page's own origin, the edge's `/notifications` route (L9),
+ * no base URL and no env key (L10). It covers `GET /notifications/unread`. The stream is not a client call: it is L6's
+ * one named exception (R59, O7), read by `frontend/src/features/notifications/notificationStream.ts`. */
+export function createNotificationsClient() {
+  return createClient<notificationsPaths>({ baseUrl: '' });
 }
 
 /**

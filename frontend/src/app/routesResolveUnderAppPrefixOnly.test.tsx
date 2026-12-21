@@ -81,6 +81,9 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   'invoices/:id',
   // TASK 114 - the signed receipt (R34), the EIGHTH, on the path declared since task 40 and the `receipt.issued`
   // email's target. Its element decides by role as the invoice's does.
+  // TASK 123 - in-app notifications (R35), the NINTH, on the path declared since task 40. Every signed-in role.
+  // It precedes the receipt because the list is in route order, and `notifications` is declared first.
+  'notifications',
   'receipts/:id',
 ] as const;
 
