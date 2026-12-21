@@ -325,6 +325,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 100 (frozen D2) - `GET /api/v1/invoices/{invoiceUuid}` and `…/payments`: one invoice and its payments,
       // both READERS that let the client parse. A body that does not parse is a failed read, which is what each
       // read's rejection gives (D5): the invoice's fails the screen, the payments' only the shortfall.
+      // TASK 129 (frozen D3, D4) - `GET /api/v1/exports/transactions`: a READER, as a blob, saved unchanged.
+      { file: 'features/invoices/ExportForm.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 104 - the create form reads the 201 body (the new id) and the 400 body (the violated fields).
       { file: 'features/invoices/InvoiceCreateForm.tsx', method: 'POST', kind: 'reader', streams: false },
       { file: 'features/invoices/InvoiceDetailScreen.tsx', method: 'GET', kind: 'reader', streams: false },

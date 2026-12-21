@@ -9,6 +9,7 @@ import {
 import { currentSubject } from '../../auth/roles';
 import { tabSessionBoundary } from '../../auth/tabSession';
 import { scaleBaseUnits } from './amount';
+import { ExportForm, type ExportStatus } from './ExportForm';
 import { InvoiceCreateForm, type CreateStatus } from './InvoiceCreateForm';
 import { isInvoiceId } from './invoiceId';
 
@@ -34,6 +35,12 @@ const STATE_KEYS = {
   EXPIRED: 'invoices.stateExpired',
   HELD: 'invoices.stateHeld',
 } as const satisfies Record<InvoiceState, string>;
+
+const EXPORT_KEYS = {
+  preparing: 'export.preparing',
+  saved: 'export.saved',
+  failed: 'export.failed',
+} as const;
 
 const isState = (value: unknown): value is InvoiceState => (STATES as readonly unknown[]).includes(value);
 
@@ -79,6 +86,7 @@ export function InvoicesScreen() {
   // T104 D8: a 201 whose body names no usable id leaves the merchant here, so the list reads again to show it.
   const [reads, setReads] = useState(0);
   const [createStatus, setCreateStatus] = useState<CreateStatus>(null);
+  const [exportStatus, setExportStatus] = useState<ExportStatus>(null);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -111,10 +119,14 @@ export function InvoicesScreen() {
         {/* T104 D6/D7: the form's lines share this one region, so nothing is announced from two places. */}
         {createStatus === 'creating' ? <Text>{t('invoiceCreate.creating')}</Text> : null}
         {createStatus === 'notCreated' ? <Text>{t('invoiceCreate.notCreated')}</Text> : null}
+        {/* T129 D5: and the export's. */}
+        {exportStatus !== null ? <Text>{t(EXPORT_KEYS[exportStatus])}</Text> : null}
       </StatusRegion>
       {/* T104 D9, deviated: the form is here, in every list state, because L14 lists the route set verbatim and has
           no create path (05 §2). */}
       <InvoiceCreateForm onStatus={setCreateStatus} onCreated={() => setReads((n) => n + 1)} />
+      {/* T129 D1: here for the same reason: L14 has no export path. */}
+      <ExportForm onStatus={setExportStatus} />
       {list.kind === 'loaded' && list.invoices.length > 0 ? (
         <EntryList label={t('invoices.listLabel')}>
           {list.invoices.map((invoice) => (

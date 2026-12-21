@@ -132,6 +132,8 @@ const RENDER_SITES = [
   // TASK 104 - the create form, rendered by the list screen (L14 lists no create path). Not a screen: no `<Screen>`,
   // no heading, no live region of its own - the list's region announces its lines.
   'features/invoices/InvoiceCreateForm.tsx',
+  // TASK 129 - the export form, on the list screen for the same reason, with no live region of its own either.
+  'features/invoices/ExportForm.tsx',
   'features/invoices/InvoiceDetailScreen.tsx',
   'features/invoices/InvoicesScreen.tsx',
   // TASK 114 - the signed receipt. Its route element, `ReceiptRoute`, is a gate and imports no primitive.
@@ -428,7 +430,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 104: twenty-five - `InvoiceCreateForm.tsx`, the create form on the list screen.
     // TASK 114: twenty-six - `ReceiptScreen.tsx`, the signed receipt.
     // TASK 123: twenty-seven - `NotificationsScreen.tsx`, the in-app notifications.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(27);
+    // TASK 129: twenty-eight - `ExportForm.tsx`, the transaction export on the list screen.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(28);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -523,7 +526,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 105 TAKES IT TO 51: one primitive (`StepList`); `InvoiceDetailScreen.tsx` was already a render site.
       // TASK 114 TAKES IT TO 52: one render site (`ReceiptScreen.tsx`), no primitive.
       // TASK 123 TAKES IT TO 53: one render site (`NotificationsScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer fifty-three').toBe(53);
+      // TASK 129 TAKES IT TO 54: one render site (`ExportForm.tsx`), no primitive.
+      'the union of the two pinned lists is no longer fifty-four').toBe(54);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1867,6 +1871,16 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'invoiceCreate.amountInvalid',
       'invoiceCreate.payToRequired',
       'invoiceCreate.referenceTooLong',
+      // TASK 129 - the export form: its note, two labels, the submit, three outcome lines and two refusals.
+      'export.note',
+      'export.fromLabel',
+      'export.toLabel',
+      'export.submit',
+      'export.preparing',
+      'export.saved',
+      'export.failed',
+      'export.dayInvalid',
+      'export.orderInvalid',
     ].sort());
   });
 

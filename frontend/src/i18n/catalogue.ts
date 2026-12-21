@@ -776,6 +776,20 @@ export const en = {
     payToRequired: 'Enter the address to be paid.',
     referenceTooLong: 'Use 140 characters or fewer.',
   },
+  // The transaction export on the invoices screen (task 129, R36). The file is the server's CSV, unchanged.
+  export: {
+    note:
+      'Saves your attested transactions, finalized on these days (UTC), as a CSV file. Amounts in the file are whole '
+      + 'token base units; the tokenDecimals column says how many decimal places each one has.',
+    fromLabel: 'Export from (UTC day, YYYY-MM-DD)',
+    toLabel: 'Export to (UTC day, YYYY-MM-DD)',
+    submit: 'Export transactions',
+    preparing: 'Preparing the export…',
+    saved: 'The export was saved.',
+    failed: 'The export was not saved. Try again.',
+    dayInvalid: 'Enter a real date as YYYY-MM-DD.',
+    orderInvalid: 'Enter a date that is not before the first one.',
+  },
   // One invoice (task 100, R31). Field labels the list shares are read from `invoices`; these are the detail's own.
   invoice: {
     heading: 'Invoice',

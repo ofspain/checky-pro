@@ -238,6 +238,13 @@ const DEFINERS = ['auth/accessToken.ts', 'auth/signInNotice.ts', 'auth/authorize
  */
 const NOT_SESSION_STATE = [
   {
+    file: 'features/invoices/ExportForm.tsx',
+    declarations: 1,
+    why:
+      'the two refusals\' catalogue keys (task 129), fixed at build time. The dates live in component state, which '
+      + 'unmounts with the screen on sign-out, and the exported file is saved and never held.',
+  },
+  {
     file: 'features/invoices/InvoiceCreateForm.tsx',
     declarations: 5,
     why:
@@ -269,9 +276,9 @@ const NOT_SESSION_STATE = [
   },
   {
     file: 'features/invoices/InvoicesScreen.tsx',
-    declarations: 2,
+    declarations: 3,
     why:
-      'the six invoice states and their catalogue keys (task 98), fixed at build time from the contract\'s enum. '
+      'the six invoice states and their catalogue keys (task 98), and the export\'s (task 129), fixed at build time from the contract\'s enum. '
       + 'The invoices themselves live in component state, which unmounts with the screen on sign-out.',
   },
   {
