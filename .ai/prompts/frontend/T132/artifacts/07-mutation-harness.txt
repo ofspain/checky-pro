@@ -1,0 +1,105 @@
+# rows 1-7 (worktree a)
+REPO = <worktree>/t132-a
+
+baseline whole suite: 0 failed of 4019, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T132-1 CANARY: every amount goes through Number  (50 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx']
+            └ features/invoices/amount.ts holds only its written operations
+            └ the detail, UNDERPAID, at 704196385290
+            └ the detail, OVERPAID, at 704196385290
+            └ the detail, UNDERPAID, at 70419638529007199254
+            └ the detail, OVERPAID, at 70419638529007199254
+            └ the receipt, at 704196385290
+            └ the receipt, at 70419638529007199254
+  KILLED    own            TR-T132-2 the detail converts the paid amount, renamed  (3 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+            └ the detail, UNDERPAID, at 704196385290
+            └ the detail, OVERPAID, at 704196385290
+  KILLED    own            TR-T132-3 the receipt converts its amount, renamed  (2 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/ReceiptScreen.tsx holds only its written operations
+            └ the receipt, at 704196385290
+  KILLED    own            TR-T132-4 the form converts the typed amount, renamed  (2 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/InvoiceCreateForm.tsx holds only its written operations
+            └ the create form, typing 704196385290 at 6 decimals and creating it
+  KILLED    own            TR-T132-5 toBaseUnits coerces with a unary plus, renamed  (1 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/amount.ts holds only its written operations
+  KILLED    own            TR-T132-6 the difference is coerced by times one, renamed  (1 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/amount.ts holds only its written operations
+  KILLED    own            TR-T132-7 the detail compares an amount as a number  (1 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+
+regressions: 6/6 killed
+canaries:    ['TR-T132-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T132-1 expected own           got KILLED/own       as expected
+  TR-T132-2 expected own           got KILLED/own       as expected
+  TR-T132-3 expected own           got KILLED/own       as expected
+  TR-T132-4 expected own           got KILLED/own       as expected
+  TR-T132-5 expected own           got KILLED/own       as expected
+  TR-T132-6 expected own           got KILLED/own       as expected
+  TR-T132-7 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+# rows 8-14 (worktree b)
+REPO = <worktree>/t132-b
+
+baseline whole suite: 0 failed of 4019, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T132-8 the receipt tests its amount loosely against zero  (1 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ features/invoices/ReceiptScreen.tsx holds only its written operations
+  KILLED    own            TR-T132-9 the receipt converts the scaled amount  (3 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx']
+            └ features/invoices/ReceiptScreen.tsx holds only its written operations
+            └ the receipt, at 704196385290
+  KILLED    own            TR-T132-10 the list converts each amount, renamed  (4 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx']
+            └ features/invoices/InvoicesScreen.tsx holds only its written operations
+  KILLED    own            TR-T132-11 another file starts using the scaler  (1 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx']
+            └ the scanned files are the scaler and every production file that imports it
+  KILLED    own            TR-T132-12 the receipt converts its amount, and drops it  (4 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx']
+            └ features/invoices/ReceiptScreen.tsx holds only its written operations
+            └ the receipt, at 704196385290
+            └ the receipt, at 70419638529007199254
+  KILLED    own            TR-T132-13 the form converts the typed amount, and drops it  (4 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx']
+            └ features/invoices/InvoiceCreateForm.tsx holds only its written operations
+            └ the create form, typing 704196385290 at 6 decimals and creating it
+            └ the create form, typing 70419638529007199254 at 6 decimals and creating it
+  KILLED    own            TR-T132-14 the detail converts the paid amount, and drops it  (6 failed of 4019, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx']
+            └ features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+            └ the detail, UNDERPAID, at 704196385290
+            └ the detail, OVERPAID, at 704196385290
+            └ the detail, UNDERPAID, at 70419638529007199254
+            └ the detail, OVERPAID, at 70419638529007199254
+
+regressions: 7/7 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T132-10 expected own           got KILLED/own       as expected
+  TR-T132-11 expected own           got KILLED/own       as expected
+  TR-T132-12 expected own           got KILLED/own       as expected
+  TR-T132-13 expected own           got KILLED/own       as expected
+  TR-T132-14 expected own           got KILLED/own       as expected
+  TR-T132-8 expected own           got KILLED/own       as expected
+  TR-T132-9 expected own           got KILLED/own       as expected
+
+disagreements: none

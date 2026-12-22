@@ -1,0 +1,84 @@
+BASELINE 0 []
+TR-T132-1 CANARY: every amount goes through Number: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/amount.ts holds only its written operations
+    AC2 nothing converts an amount while the screens run > the detail, OVERPAID, at 704196385290
+    AC2 nothing converts an amount while the screens run > the detail, OVERPAID, at 70419638529007199254
+    AC2 nothing converts an amount while the screens run > the detail, UNDERPAID, at 704196385290
+    AC2 nothing converts an amount while the screens run > the detail, UNDERPAID, at 70419638529007199254
+    AC2 nothing converts an amount while the screens run > the receipt, at 704196385290
+    AC2 nothing converts an amount while the screens run > the receipt, at 70419638529007199254
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', …(5) ] to deeply equal [ 'padded.length - decimals', …(4) ]
+       AssertionError: expected [ 'Number(704196385290)', …(1) ] to deeply equal []
+       AssertionError: expected [ 'Number(704196385200)', …(1) ] to deeply equal []
+       AssertionError: REACHED: both amounts shown: expected [ '70419638529007200000', …(1) ] to deeply equal [ '70419638529007199254', …(1) ]
+       AssertionError: REACHED: both amounts shown: expected [ '70419638520000000000', …(1) ] to deeply equal [ '70419638520000000000', …(1) ]
+       AssertionError: expected [ 'Number(704196385290)' ] to deeply equal []
+       AssertionError: REACHED: the amount shown: expected '70419638529007200000' to be '70419638529007199254' // Object.is equality
+TR-T132-2 the detail converts the paid amount, renamed: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+    AC2 nothing converts an amount while the screens run > the detail, OVERPAID, at 704196385290
+    AC2 nothing converts an amount while the screens run > the detail, UNDERPAID, at 704196385290
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'value >= 0', …(9) ] to deeply equal [ 'Number', 'value >= 0', …(7) ]
+       AssertionError: expected [ 'Number(704196385200)' ] to deeply equal []
+       AssertionError: expected [ 'Number(704196385290)' ] to deeply equal []
+TR-T132-3 the receipt converts its amount, renamed: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/ReceiptScreen.tsx holds only its written operations
+    AC2 nothing converts an amount while the screens run > the receipt, at 704196385290
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'tokenDecimals < 0', …(3) ] to deeply equal [ 'Number', 'tokenDecimals < 0', …(1) ]
+       AssertionError: expected [ 'Number(704196385290)' ] to deeply equal []
+TR-T132-4 the form converts the typed amount, renamed: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/InvoiceCreateForm.tsx holds only its written operations
+    AC2 nothing converts an amount while the screens run > the create form, typing 704196385290 at 6 decimals and creating it
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'decimals <= 255', …(3) ] to deeply equal [ 'Number', 'decimals <= 255', …(2) ]
+       AssertionError: expected [ 'Number(704196385290)' ] to deeply equal []
+TR-T132-5 toBaseUnits coerces with a unary plus, renamed: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/amount.ts holds only its written operations
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'padded.length - decimals', …(6) ] to deeply equal [ 'padded.length - decimals', …(4) ]
+TR-T132-6 the difference is coerced by times one, renamed: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/amount.ts holds only its written operations
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'padded.length - decimals', …(6) ] to deeply equal [ 'padded.length - decimals', …(4) ]
+TR-T132-7 the detail compares an amount as a number: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'value >= 0', …(8) ] to deeply equal [ 'Number', 'value >= 0', …(7) ]
+TR-T132-8 the receipt tests its amount loosely against zero: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/ReceiptScreen.tsx holds only its written operations
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'tokenDecimals < 0', …(2) ] to deeply equal [ 'Number', 'tokenDecimals < 0', …(1) ]
+TR-T132-9 the receipt converts the scaled amount: exit 1
+    AC1 every numeric operation on the path is one written here > features/invoices/ReceiptScreen.tsx holds only its written operations
+    AC2 nothing converts an amount while the screens run > the receipt, at 704196385290
+       AssertionError: a numeric operation is new: is it on an amount?: expected [ 'Number', 'tokenDecimals < 0', …(3) ] to deeply equal [ 'Number', 'tokenDecimals < 0', …(1) ]
+       AssertionError: expected [ 'Number(704196385290)' ] to deeply equal []
+RECORD: exit 1
+    amountScalingUsesNoNumberType > AC3 records T132 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /132\. \*\*Scaling uses no Number\.\*\…/
+audit exit 0
+
+# rows 10-14, added after the audit above, on the named suite
+## TR-T132-10 the list converts each amount, renamed
+features/invoices/InvoicesScreen.tsx holds only its written operations
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 16 passed (17)
+## TR-T132-11 another file starts using the scaler
+the scanned files are the scaler and every production file that imports it
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 16 passed (17)
+## TR-T132-12 the receipt converts its amount, and drops it
+features/invoices/ReceiptScreen.tsx holds only its written operations
+the receipt, at 704196385290
+the receipt, at 70419638529007199254
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 14 passed (17)
+## TR-T132-13 the form converts the typed amount, and drops it
+features/invoices/InvoiceCreateForm.tsx holds only its written operations
+the create form, typing 704196385290 at 6 decimals and creating it
+the create form, typing 70419638529007199254 at 6 decimals and creating it
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 14 passed (17)
+## TR-T132-14 the detail converts the paid amount, and drops it
+features/invoices/InvoiceDetailScreen.tsx holds only its written operations
+the detail, UNDERPAID, at 704196385290
+the detail, OVERPAID, at 704196385290
+the detail, UNDERPAID, at 70419638529007199254
+the detail, OVERPAID, at 70419638529007199254
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 12 passed (17)
