@@ -37,3 +37,7 @@ cdk.context.json
 .env.*
 *.pem
 *.key
+
+# T134: Playwright output (traces of a run hold the test accounts and their tokens)
+frontend/e2e-results/
+frontend/playwright-report/
