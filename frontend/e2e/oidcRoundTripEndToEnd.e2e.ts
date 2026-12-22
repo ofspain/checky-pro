@@ -109,13 +109,18 @@ test.describe('oidcRoundTripEndToEnd', () => {
   test('AC4 an allowlisted route the visitor arrived at is where they land', async ({ page }) => {
     await page.goto('/app/account');
     await page.waitForURL(`${ORIGIN}/app/sign-in`);
-    expect((await signIn(page, ACCOUNTS!.plain)).landed.pathname).toBe('/app/account');
+    const trip = await signIn(page, ACCOUNTS!.plain);
+    expect(trip.stored['themistra.auth.return_to'], 'remembered before leaving, router-relative').toBe('/account');
+    expect(trip.landed.pathname).toBe('/app/account');
+    expect(await page.evaluate(() => sessionStorage.getItem('themistra.auth.return_to')), 'and gone after').toBeNull();
   });
 
   test('AC4 a route off the allowlist falls back to home', async ({ page }) => {
     await page.goto('/app/invoices/00000000-0000-4000-8000-000000000000');
     await page.waitForURL(`${ORIGIN}/app/sign-in`);
-    expect((await signIn(page, ACCOUNTS!.plain)).landed.pathname).toBe('/app/home');
+    const trip = await signIn(page, ACCOUNTS!.plain);
+    expect(trip.stored['themistra.auth.return_to'], 'L16: an off-list target is never stored').toBeNull();
+    expect(trip.landed.pathname).toBe('/app/home');
   });
 
   test('AC5 a MERCHANT with TOTP signs in the same way, typing its code where the page asks', async ({ page }) => {
