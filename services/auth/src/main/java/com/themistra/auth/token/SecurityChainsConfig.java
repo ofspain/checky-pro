@@ -1,6 +1,7 @@
 package com.themistra.auth.token;
 
 import com.themistra.auth.authn.LoginFailureHandler;
+import com.themistra.auth.authn.LoginPageFilter;
 import com.themistra.auth.authn.LoginSuccessHandler;
 import com.themistra.auth.authn.TotpAuthenticationDetailsSource;
 import com.themistra.auth.authn.TotpAuthenticationProvider;
@@ -21,6 +22,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.ui.DefaultLoginPageGeneratingFilter;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
@@ -67,7 +69,7 @@ public class SecurityChainsConfig {
             LoginFailureHandler loginFailureHandler, LoginSuccessHandler loginSuccessHandler,
             TotpAuthenticationProvider totpAuthenticationProvider,
             TotpAuthenticationDetailsSource totpAuthenticationDetailsSource,
-            RateLimitFilter rateLimitFilter) throws Exception {
+            RateLimitFilter rateLimitFilter, LoginPageFilter loginPageFilter) throws Exception {
         http
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(PublicEndpoints.PATTERNS).permitAll();
@@ -103,7 +105,10 @@ public class SecurityChainsConfig {
                 // T31, R41/D4: runs before UsernamePasswordAuthenticationFilter, i.e. before any
                 // password/TOTP verification work for /login, and well before the
                 // password-reset controller method for the same reason.
-                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+                // Serves GET /login with the optional mfaCode field, where the generated page would
+                // (after CsrfFilter, so its token is present); the generated page is never reached.
+                .addFilterBefore(loginPageFilter, DefaultLoginPageGeneratingFilter.class);
 
         return http.build();
     }

@@ -58,6 +58,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -347,6 +348,50 @@ class SasLoginIntegrationTest {
 
         assertThat(attempt.response.getHeaders().getLocation())
                 .isNotNull()
+                .satisfies(location -> assertThat(location.toString()).doesNotContain("/login?error"));
+    }
+
+    @Test // Frontend T134 (T27 OQ1, owner 2026-12-22): the page a browser gets offers every field the
+          // login POST reads. Before, it offered username and password only, so no account with a
+          // confirmed enrollment could sign in from a browser.
+    void loginPageOffersEveryFieldTheLoginPostReads() {
+        ResponseEntity<String> page = restTemplate.getForEntity(baseUrl + "/login", String.class);
+
+        assertThat(page.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(page.getHeaders().getContentType()).isNotNull()
+                .satisfies(type -> assertThat(type.isCompatibleWith(MediaType.TEXT_HTML)).isTrue());
+        assertThat(inputNames(page.getBody())).containsExactly("username", "password", "mfaCode", "_csrf");
+    }
+
+    @Test // Frontend T134: an enrolled MERCHANT signs in by filling only what the page offers - the
+          // page's own field names, its own hidden values - so the field the page names is the one
+          // TotpAuthenticationDetailsSource reads.
+    void enrolledMerchantSignsInThroughTheFieldsThePageOffers() {
+        UUID accountUuid = registerAndActivate("merchant-page-fields@example.com");
+        SeededEnrollment enrollment = seedConfirmedTotpEnrollment(accountUuid);
+        ensureRoleExists("MERCHANT");
+        roleService.assignRole(accountUuid, "MERCHANT", null);
+
+        ResponseEntity<String> withCode = submitThePage(Map.of("username", "merchant-page-fields@example.com",
+                "password", PASSWORD, "mfaCode", referenceGenerateCode(enrollment.secret(), Instant.now())));
+        assertThat(withCode.getHeaders().getLocation()).isNotNull()
+                .satisfies(location -> assertThat(location.toString()).doesNotContain("/login?error"));
+
+        ResponseEntity<String> codeLeftEmpty = submitThePage(Map.of("username", "merchant-page-fields@example.com",
+                "password", PASSWORD, "mfaCode", ""));
+        assertThat(codeLeftEmpty.getHeaders().getLocation()).isNotNull()
+                .satisfies(location -> assertThat(location.toString()).contains("/login?error"));
+    }
+
+    @Test // Frontend T134: the field is optional. A browser always submits it, empty for an account
+          // without an enrollment, which signs in on its password as before (R27).
+    void accountWithoutEnrollmentSignsInWithTheCodeFieldLeftEmpty() {
+        registerAndActivate("user-empty-code-field@example.com");
+
+        ResponseEntity<String> response = submitThePage(Map.of("username", "user-empty-code-field@example.com",
+                "password", PASSWORD, "mfaCode", ""));
+
+        assertThat(response.getHeaders().getLocation()).isNotNull()
                 .satisfies(location -> assertThat(location.toString()).doesNotContain("/login?error"));
     }
 
@@ -864,6 +909,47 @@ class SasLoginIntegrationTest {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static final Pattern INPUT_PATTERN = Pattern.compile("<input\\b[^>]*>");
+    private static final Pattern NAME_PATTERN = Pattern.compile("\\bname=\"([^\"]+)\"");
+    private static final Pattern VALUE_PATTERN = Pattern.compile("\\bvalue=\"([^\"]*)\"");
+
+    /** The {@code name} of every input on a page, in page order. */
+    private static List<String> inputNames(String html) {
+        List<String> names = new ArrayList<>();
+        Matcher input = INPUT_PATTERN.matcher(html == null ? "" : html);
+        while (input.find()) {
+            Matcher name = NAME_PATTERN.matcher(input.group());
+            if (name.find()) {
+                names.add(name.group(1));
+            }
+        }
+        return names;
+    }
+
+    /** Fetches /login and posts it back as a browser would: every input the page offers, typed ones from
+     * {@code typed}, the rest with the page's own values. A field the page lacks cannot be sent. */
+    private ResponseEntity<String> submitThePage(Map<String, String> typed) {
+        ResponseEntity<String> page = restTemplate.getForEntity(baseUrl + "/login", String.class);
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        Matcher input = INPUT_PATTERN.matcher(page.getBody());
+        while (input.find()) {
+            Matcher name = NAME_PATTERN.matcher(input.group());
+            if (!name.find()) {
+                continue;
+            }
+            Matcher value = VALUE_PATTERN.matcher(input.group());
+            form.add(name.group(1), typed.getOrDefault(name.group(1), value.find() ? value.group(1) : ""));
+        }
+        assertThat(form.keySet()).as("the page offers every typed field").containsAll(typed.keySet());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        List<String> cookies = page.getHeaders().get(HttpHeaders.SET_COOKIE);
+        if (cookies != null) {
+            headers.put(HttpHeaders.COOKIE, toRequestCookiePairs(cookies));
+        }
+        return restTemplate.exchange(baseUrl + "/login", HttpMethod.POST, new HttpEntity<>(form, headers), String.class);
     }
 
     private String extractCsrfToken(String loginPageHtml) {
