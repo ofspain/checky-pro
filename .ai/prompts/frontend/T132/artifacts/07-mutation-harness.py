@@ -23,6 +23,8 @@ AMOUNT = "frontend/src/features/invoices/amount.ts"
 DETAIL = "frontend/src/features/invoices/InvoiceDetailScreen.tsx"
 RECEIPT = "frontend/src/features/invoices/ReceiptScreen.tsx"
 FORM = "frontend/src/features/invoices/InvoiceCreateForm.tsx"
+LIST = "frontend/src/features/invoices/InvoicesScreen.tsx"
+EXPORT = "frontend/src/features/invoices/ExportForm.tsx"
 
 REVERT_PATHS = ["frontend/src", "frontend/.oxlintrc.json"]  # as T123
 
@@ -46,6 +48,11 @@ MUTANTS = [
     ('TR-T132-7 the detail compares an amount as a number', DETAIL, "  if (payment.tokenDecimals !== invoice.tokenDecimals) return null;\n", "  if (payment.tokenDecimals !== invoice.tokenDecimals) return null;\n  if ((payment.amount as unknown as number) < 0) return null;\n", 'own'),
     ('TR-T132-8 the receipt tests its amount loosely against zero', RECEIPT, "  if (!DIGITS.test(amount as string)) return null;\n", "  if (!DIGITS.test(amount as string)) return null;\n  if ((amount as unknown) == 0) return null;\n", 'own'),
     ('TR-T132-9 the receipt converts the scaled amount', RECEIPT, "{scaleBaseUnits(receipt.amount, receipt.tokenDecimals)}", "{((s: string) => (s.length < 16 ? String(Number(s)) : s))(scaleBaseUnits(receipt.amount, receipt.tokenDecimals))}", 'own'),
+    ('TR-T132-10 the list converts each amount, renamed', LIST, "    invoices.push({ invoiceUuid, reference: reference ?? null, state, amount, tokenDecimals,", "    invoices.push({ invoiceUuid, reference: reference ?? null, state, amount: ((raw: string) => (raw.length < 16 ? String(Number(raw)) : raw))(amount as string), tokenDecimals,", 'own'),
+    ('TR-T132-11 another file starts using the scaler', EXPORT, "import { tabSessionBoundary } from '../../auth/tabSession';\n", "import { tabSessionBoundary } from '../../auth/tabSession';\nimport { scaleBaseUnits } from './amount';\nvoid scaleBaseUnits;\n", 'own'),
+    ('TR-T132-12 the receipt converts its amount, and drops it', RECEIPT, "  if (!DIGITS.test(amount as string)) return null;\n", "  if (!DIGITS.test(amount as string)) return null;\n  void Number(amount);\n", 'own'),
+    ('TR-T132-13 the form converts the typed amount, and drops it', FORM, "    const baseUnits = decimals === null", "    void Number(amountText.trim());\n    const baseUnits = decimals === null", 'own'),
+    ('TR-T132-14 the detail converts the paid amount, and drops it', DETAIL, "  if (payment.tokenDecimals !== invoice.tokenDecimals) return null;\n", "  if (payment.tokenDecimals !== invoice.tokenDecimals) return null;\n  void Number(payment.amount);\n", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):
