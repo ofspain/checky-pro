@@ -1,0 +1,269 @@
+BASELINE 0 []
+TR-T131-1 CANARY: the scaler scales nothing: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 18 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 2 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 6 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 8 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 6 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 6 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the list, a row for each
+    AC3 the scaler, at its edges > as many, ending in zeros: 100000 at 6 reads 0.1, and typed back is the same base units
+    AC3 the scaler, at its edges > as many: 123456 at 6 reads 0.123456, and typed back is the same base units
+    AC3 the scaler, at its edges > far fewer digits than decimals: 1 at 6 reads 0.000001, and typed back is the same base units
+    AC3 the scaler, at its edges > one fewer: 12345 at 6 reads 0.012345, and typed back is the same base units
+    AC3 the scaler, at its edges > one more: 1234567 at 6 reads 1.234567, and typed back is the same base units
+    AC3 the scaler, at its edges > past the largest real token: 1 at 27 reads 0.000000000000000000000000001, and typed back is the same base units
+    AC3 the scaler, at its edges > the largest uint256: 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros in the middle and at the end: 10020300 at 6 reads 10.0203, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000 at 2 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000001 at 6 reads 0.000001
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0070 at 1 reads 7
+       AssertionError: expected [ '70419638529007199254', …(5) ] to deeply equal [ '70419638529007199254', …(5) ]
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '704196385290071992.54', …(2) ]
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '70419638529007.199254', …(2) ]
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '704196385200000000', …(2) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '70419638520000', …(2) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected '70419638529007199254' to be '704196385290071992.54' // Object.is equality
+       AssertionError: expected '70419638529007199254' to be '70419638529007.199254' // Object.is equality
+       AssertionError: expected '70419638529007199254' to be '704196385290.07199254' // Object.is equality
+       AssertionError: expected '70419638529007199254' to be '70.419638529007199254' // Object.is equality
+       AssertionError: expected '70419638529007199254' to be '0.00000000000000000000000000000000000…' // Object.is equality
+       AssertionError: expected '1' to be '0.000001' // Object.is equality
+       AssertionError: expected '12345' to be '0.012345' // Object.is equality
+       AssertionError: expected '123456' to be '0.123456' // Object.is equality
+       AssertionError: expected '1234567' to be '1.234567' // Object.is equality
+       AssertionError: expected '100000' to be '0.1' // Object.is equality
+       AssertionError: expected '10020300' to be '10.0203' // Object.is equality
+       AssertionError: expected '1' to be '0.000000000000000000000000001' // Object.is equality
+       AssertionError: expected '1157920892373161954235709850086879078…' to be '1157920892373161954235709850086879078…' // Object.is equality
+       AssertionError: expected '000' to be '0' // Object.is equality
+       AssertionError: expected '0070' to be '7' // Object.is equality
+       AssertionError: expected '000001' to be '0.000001' // Object.is equality
+TR-T131-2 the list scales by a fixed 6: exit 1
+    AC1 every display scales by its own token's decimals > the list, a row for each
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected [ '70419638529007.199254', …(5) ] to deeply equal [ '70419638529007199254', …(5) ]
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-3 the detail Amount scales by a fixed 6: exit 1
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ '70419638529007199254', …(2) ]
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ '704196385290071992.54', …(2) ]
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70419638520000', …(2) ] to deeply equal [ '70419638520000000000', …(2) ]
+       AssertionError: expected [ '70419638520000', …(2) ] to deeply equal [ '704196385200000000', …(2) ]
+       AssertionError: expected [ '70419638520000', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70419638520000', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: expected [ '70419638520000', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-4 the detail Paid scales by a fixed 6: exit 1
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '70419638529007199254', …(2) ]
+       AssertionError: expected [ '704196385290071992.54', …(2) ] to deeply equal [ '704196385290071992.54', …(2) ]
+       AssertionError: expected [ '704196385290.07199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70.419638529007199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '70419638520000000000', …(2) ]
+       AssertionError: expected [ '704196385200000000', …(2) ] to deeply equal [ '704196385200000000', …(2) ]
+       AssertionError: expected [ '704196385200', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70.41963852', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-5 the detail difference scales by a fixed 6: exit 1
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 0 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected [ '70419638529007199254', …(2) ] to deeply equal [ '70419638529007199254', …(2) ]
+       AssertionError: expected [ '704196385290071992.54', …(2) ] to deeply equal [ '704196385290071992.54', …(2) ]
+       AssertionError: expected [ '704196385290.07199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70.419638529007199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70419638520000000000', …(2) ] to deeply equal [ '70419638520000000000', …(2) ]
+       AssertionError: expected [ '704196385200000000', …(2) ] to deeply equal [ '704196385200000000', …(2) ]
+       AssertionError: expected [ '704196385200', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70.41963852', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-6 the receipt Amount scales by a fixed 6: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 0 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 18 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 2 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 8 decimals: Amount scaled, the signed base units as signed
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected '70419638529007.199254' to be '70419638529007199254' // Object.is equality
+       AssertionError: expected '70419638529007.199254' to be '704196385290071992.54' // Object.is equality
+       AssertionError: expected '70419638529007.199254' to be '704196385290.07199254' // Object.is equality
+       AssertionError: expected '70419638529007.199254' to be '70.419638529007199254' // Object.is equality
+       AssertionError: expected '70419638529007.199254' to be '0.00000000000000000000000000000000000…' // Object.is equality
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-7 the receipts signed base units are scaled too: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 18 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 2 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 6 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 8 decimals: Amount scaled, the signed base units as signed
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: expected '704196385290071992.54' to be '70419638529007199254' // Object.is equality
+       AssertionError: expected '70419638529007.199254' to be '70419638529007199254' // Object.is equality
+       AssertionError: expected '704196385290.07199254' to be '70419638529007199254' // Object.is equality
+       AssertionError: expected '70.419638529007199254' to be '70419638529007199254' // Object.is equality
+       AssertionError: expected '0.00000000000000000000000000000000000…' to be '70419638529007199254' // Object.is equality
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(6) ] to deeply equal [ …(6) ]
+TR-T131-8 decimals are capped at 18: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the list, a row for each
+    AC3 the scaler, at its edges > past the largest real token: 1 at 27 reads 0.000000000000000000000000001, and typed back is the same base units
+       AssertionError: expected [ '70419638529007199254', …(5) ] to deeply equal [ '70419638529007199254', …(5) ]
+       AssertionError: expected [ '70.419638529007199254', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70.41963852', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected '70.419638529007199254' to be '0.00000000000000000000000000000000000…' // Object.is equality
+       AssertionError: expected '0.000000000000000001' to be '0.000000000000000000000000001' // Object.is equality
+TR-T131-9 no zero before the point: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the list, a row for each
+    AC3 the scaler, at its edges > as many, ending in zeros: 100000 at 6 reads 0.1, and typed back is the same base units
+    AC3 the scaler, at its edges > as many: 123456 at 6 reads 0.123456, and typed back is the same base units
+    AC3 the scaler, at its edges > far fewer digits than decimals: 1 at 6 reads 0.000001, and typed back is the same base units
+    AC3 the scaler, at its edges > one fewer: 12345 at 6 reads 0.012345, and typed back is the same base units
+    AC3 the scaler, at its edges > past the largest real token: 1 at 27 reads 0.000000000000000000000000001, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0 at 0 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0 at 6 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000 at 2 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000001 at 6 reads 0.000001
+       AssertionError: expected [ '70419638529007199254', …(5) ] to deeply equal [ '70419638529007199254', …(5) ]
+       AssertionError: expected [ '70.419638529007199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '70.41963852', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: expected '.000000000000000000000000000000000000…' to be '0.00000000000000000000000000000000000…' // Object.is equality
+       AssertionError: expected '.000001' to be '0.000001' // Object.is equality
+       AssertionError: expected '.012345' to be '0.012345' // Object.is equality
+       AssertionError: expected '.123456' to be '0.123456' // Object.is equality
+       AssertionError: expected '.1' to be '0.1' // Object.is equality
+       AssertionError: expected '.000000000000000000000000001' to be '0.000000000000000000000000001' // Object.is equality
+       AssertionError: expected '' to be '0' // Object.is equality
+TR-T131-10 trailing zeros are kept: exit 1
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 2 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 6 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 6 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC3 the scaler, at its edges > as many, ending in zeros: 100000 at 6 reads 0.1, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros in the middle and at the end: 10020300 at 6 reads 10.0203, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0 at 6 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000 at 2 reads 0
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0070 at 1 reads 7
+       AssertionError: expected [ '704196385290071992.54', …(2) ] to deeply equal [ '704196385290071992.54', …(2) ]
+       AssertionError: expected [ '70419638529007.199254', …(2) ] to deeply equal [ '70419638529007.199254', …(2) ]
+       AssertionError: expected [ '704196385290.07199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70.419638529007199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '704196385200000000.00', …(2) ] to deeply equal [ '704196385200000000', …(2) ]
+       AssertionError: expected [ '70419638520000.000000', …(2) ] to deeply equal [ '70419638520000', …(2) ]
+       AssertionError: expected [ '704196385200.00000000', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70.419638520000000000', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: expected '0.100000' to be '0.1' // Object.is equality
+       AssertionError: expected '10.020300' to be '10.0203' // Object.is equality
+       AssertionError: expected '0.000000' to be '0' // Object.is equality
+       AssertionError: expected '0.00' to be '0' // Object.is equality
+       AssertionError: expected '7.0' to be '7' // Object.is equality
+TR-T131-11 leading zeros are kept: exit 1
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 0070 at 1 reads 7
+       AssertionError: expected '007' to be '7' // Object.is equality
+TR-T131-12 zeros inside the fraction are dropped: exit 1
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 18 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 255 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > AC2 the receipt at 8 decimals: Amount scaled, the signed base units as signed
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 18 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 255 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, overpaid: Amount, Paid and Over by
+    AC1 every display scales by its own token's decimals > the detail at 8 decimals, underpaid: Amount, Paid and Short by
+    AC1 every display scales by its own token's decimals > the list, a row for each
+    AC3 the scaler, at its edges > far fewer digits than decimals: 1 at 6 reads 0.000001, and typed back is the same base units
+    AC3 the scaler, at its edges > one fewer: 12345 at 6 reads 0.012345, and typed back is the same base units
+    AC3 the scaler, at its edges > past the largest real token: 1 at 27 reads 0.000000000000000000000000001, and typed back is the same base units
+    AC3 the scaler, at its edges > the largest uint256: 115792089237316195423570985008687907853269984665640564039457584007913129639935 at 18 reads 115792089237316195423570985008687907853269984665640564039457.584007913129639935, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros in the middle and at the end: 10020300 at 6 reads 10.0203, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros that say nothing are not shown: 000001 at 6 reads 0.000001
+       AssertionError: expected [ '70419638529007199254', …(5) ] to deeply equal [ '70419638529007199254', …(5) ]
+       AssertionError: expected [ '704196385290.7199254', …(2) ] to deeply equal [ '704196385290.07199254', …(2) ]
+       AssertionError: expected [ '70.4196385297199254', …(2) ] to deeply equal [ '70.419638529007199254', …(2) ]
+       AssertionError: expected [ '0.74196385297199254', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected [ '704196385200', …(2) ] to deeply equal [ '704196385200', …(2) ]
+       AssertionError: expected [ '70.41963852', …(2) ] to deeply equal [ '70.41963852', …(2) ]
+       AssertionError: expected [ '0.741963852', …(2) ] to deeply equal [ …(3) ]
+       AssertionError: expected '704196385290.7199254' to be '704196385290.07199254' // Object.is equality
+       AssertionError: expected '70.4196385297199254' to be '70.419638529007199254' // Object.is equality
+       AssertionError: expected '0.74196385297199254' to be '0.00000000000000000000000000000000000…' // Object.is equality
+       AssertionError: expected '0.1' to be '0.000001' // Object.is equality
+       AssertionError: expected '0.12345' to be '0.012345' // Object.is equality
+       AssertionError: expected '10.23' to be '10.0203' // Object.is equality
+       AssertionError: expected '0.1' to be '0.000000000000000000000000001' // Object.is equality
+       AssertionError: expected '1157920892373161954235709850086879078…' to be '1157920892373161954235709850086879078…' // Object.is equality
+TR-T131-13 a typed fraction is padded one place short: exit 1
+    AC3 the scaler, at its edges > as many, ending in zeros: 100000 at 6 reads 0.1, and typed back is the same base units
+    AC3 the scaler, at its edges > zeros in the middle and at the end: 10020300 at 6 reads 10.0203, and typed back is the same base units
+       AssertionError: expected '10000' to be '100000' // Object.is equality
+       AssertionError: expected '1002030' to be '10020300' // Object.is equality
+TR-T131-14 a display shifts for itself, rightly: exit 1
+    AC4 no amount is rendered another way > every rendered amount goes through the one scaler with its own decimals, but for the receipt's signed base units
+       AssertionError: an amount is displayed somewhere new, or another way: expected [ …(5) ] to deeply equal [ …(6) ]
+RECORD: exit 1
+    baseUnitAmountsScaledByTokenDecimalsWithoutNumber > AC5 records T131 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /131\. \*\*Base-unit scaling\.\*\*[^\n…/
+audit exit 0
