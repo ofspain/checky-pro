@@ -6,6 +6,7 @@
  * `pnpm e2e` against the local stack; it is not part of `pnpm test`. Frozen D1-D3 (`04-frozen-task-brief.md`).
  */
 import { createHash, createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Request } from '@playwright/test';
 
 type Account = { email: string; password: string; totpSecret: string | null; lastTotpWindow: number | null };
@@ -122,5 +123,10 @@ test.describe('oidcRoundTripEndToEnd', () => {
     const trip = await signIn(page, ACCOUNTS!.merchant, await freshCode(ACCOUNTS!.merchant));
     expect(trip.landed.pathname).toBe('/app/home');
     expect(claims(trip.tokens.access_token!).roles).toContain('MERCHANT');
+  });
+
+  test('AC6 records T134 in tasks.md', () => {
+    const tasks = readFileSync(new URL('../../spec/frontend/tasks.md', import.meta.url), 'utf8');
+    expect(tasks).toMatch(/134\. \*\*OIDC round trip\.\*\*[^\n]*Verifies `oidcRoundTripEndToEnd`/);
   });
 });
