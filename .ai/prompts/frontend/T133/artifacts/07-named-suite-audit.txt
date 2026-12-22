@@ -1,0 +1,105 @@
+BASELINE 0 []
+TR-T133-1 CANARY: any fraction is taken, past the decimals or not: exit 1
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 2.50 at 1 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.0 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.00 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.5 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 2.50 at 1 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.5 at 0 is refused, never rounded or shifted
+       AssertionError: expected '50' to be null
+       AssertionError: expected '500' to be null
+       AssertionError: expected '55' to be null
+       AssertionError: expected '250' to be null
+       AssertionError: exactly one label reads "Amount": expected [] to have a length of 1 but got +0
+TR-T133-2 a fraction of zeros past the decimals is taken: exit 1
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.0 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.00 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+       AssertionError: expected '50' to be null
+       AssertionError: expected '500' to be null
+       AssertionError: exactly one label reads "Amount": expected [] to have a length of 1 but got +0
+TR-T133-3 at 0 decimals a fraction is cut off, not refused: exit 1
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.0 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.00 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.5 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5.5 at 0 is refused, never rounded or shifted
+       AssertionError: expected '5' to be null
+       AssertionError: exactly one label reads "Amount": expected [] to have a length of 1 but got +0
+TR-T133-4 a trailing point is taken: exit 1
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5. at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > toBaseUnits: 5. at 0 is refused, never rounded or shifted
+       AssertionError: expected '5' to be null
+       AssertionError: exactly one label reads "Amount": expected [] to have a length of 1 but got +0
+TR-T133-5 a whole amount loses its trailing zeros at 0 decimals: exit 1
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the detail: Amount, Paid and Short by
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the list
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the receipt: its decimals, its Amount, and the signed base units
+       AssertionError: expected [ '12' ] to deeply equal [ '1200' ]
+       AssertionError: expected [ '12', '1', '2' ] to deeply equal [ '1200', '1000', '200' ]
+       AssertionError: expected [ '0', '12', '1200' ] to deeply equal [ '0', '1200', '1200' ]
+TR-T133-6 a whole amount gets a point and a zero at 0 decimals: exit 1
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the detail: Amount, Paid and Short by
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the list
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the receipt: its decimals, its Amount, and the signed base units
+       AssertionError: expected [ '1200.0' ] to deeply equal [ '1200' ]
+       AssertionError: expected [ '1200.0', '1000.0', '200.0' ] to deeply equal [ '1200', '1000', '200' ]
+       AssertionError: expected [ '0', '1200.0', '1200' ] to deeply equal [ '0', '1200', '1200' ]
+TR-T133-7 the receipt hides decimals of 0: exit 1
+    AC1 a zero-decimal amount is shown whole, with its zeros, on every screen > the receipt: its decimals, its Amount, and the signed base units
+       AssertionError: expected [ '', '1200', '1200' ] to deeply equal [ '0', '1200', '1200' ]
+TR-T133-8 the form refuses 0 decimals: exit 1
+    AC2 an amount typed for a zero-decimal token is whole, or refused > CONTROL: the form sends 1200 at 0 decimals as 1200
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: .5 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5. at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.0 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.00 at 0 decimals marks the amount and sends nothing
+    AC2 an amount typed for a zero-decimal token is whole, or refused > the form: 5.5 at 0 decimals marks the amount and sends nothing
+       AssertionError: REACHED: one field refused: expected [ '_r_c_', '_r_d_' ] to deeply equal [ '_r_d_' ]
+       AssertionError: REACHED: one field refused: expected [ '_r_l_', '_r_m_' ] to deeply equal [ '_r_m_' ]
+       AssertionError: REACHED: one field refused: expected [ '_r_u_', '_r_v_' ] to deeply equal [ '_r_v_' ]
+       AssertionError: REACHED: one field refused: expected [ '_r_17_', '_r_18_' ] to deeply equal [ '_r_18_' ]
+       AssertionError: REACHED: one field refused: expected [ '_r_1g_', '_r_1h_' ] to deeply equal [ '_r_1h_' ]
+       AssertionError: expected [ …(2) ] to deeply equal []
+RECORD: exit 1
+    zeroDecimalTokenShowsWholeAmount > AC3 records T133 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /133\. \*\*Zero-decimal token\.\*\*[^\…/
+audit exit 0
+
+# rows 9-13, added after the audit above (and after .5 moved to 1 decimal), on the named suite
+## TR-T133-9 trailing zeros typed past the decimals are dropped
+toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+toBaseUnits: 2.50 at 1 is refused, never rounded or shifted
+the form: 5.0 at 0 decimals marks the amount and sends nothing
+the form: 5.00 at 0 decimals marks the amount and sends nothing
+the form: 2.50 at 1 decimals marks the amount and sends nothing
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed | 16 passed (22)
+## TR-T133-10 a leading point is taken
+toBaseUnits: .5 at 1 is refused, never rounded or shifted
+the form: .5 at 1 decimals marks the amount and sends nothing
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 20 passed (22)
+## TR-T133-11 typed leading zeros are kept
+toBaseUnits: 007 at 0 is 7
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 21 passed (22)
+## TR-T133-12 a whole amount typed at 0 decimals loses its trailing zeros
+toBaseUnits: 1200 at 0 is 1200
+CONTROL: the form sends 1200 at 0 decimals as 1200
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 20 passed (22)
+## TR-T133-13 a typed fraction is padded one place long
+toBaseUnits: 5 at 0 is 5
+toBaseUnits: 1200 at 0 is 1200
+toBaseUnits: 007 at 0 is 7
+toBaseUnits: 2.5 at 1 is 25
+CONTROL: the form sends 1200 at 0 decimals as 1200
+CONTROL: the form sends 2.5 at 1 decimals as 25
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed | 16 passed (22)

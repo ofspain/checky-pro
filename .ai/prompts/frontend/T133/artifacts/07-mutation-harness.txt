@@ -1,0 +1,118 @@
+# rows 1-7 (worktree a)
+REPO = <worktree>/t133-a
+
+baseline whole suite: 0 failed of 4041, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T133-1 CANARY: any fraction is taken, past the decimals or not  (14 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.5 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 2.50 at 1 is refused, never rounded or shifted
+            └ the form: 5.0 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.00 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.5 at 0 decimals marks the amount and sends nothing
+            └ the form: 2.50 at 1 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-2 a fraction of zeros past the decimals is taken  (4 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+            └ the form: 5.0 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.00 at 0 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-3 at 0 decimals a fraction is cut off, not refused  (8 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.5 at 0 is refused, never rounded or shifted
+            └ the form: 5.0 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.00 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.5 at 0 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-4 a trailing point is taken  (3 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5. at 0 is refused, never rounded or shifted
+            └ the form: 5. at 0 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-5 a whole amount loses its trailing zeros at 0 decimals  (13 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ the list
+            └ the detail: Amount, Paid and Short by
+            └ the receipt: its decimals, its Amount, and the signed base units
+  KILLED    own            TR-T133-6 a whole amount gets a point and a zero at 0 decimals  (30 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ the list
+            └ the detail: Amount, Paid and Short by
+            └ the receipt: its decimals, its Amount, and the signed base units
+  KILLED    own            TR-T133-7 the receipt hides decimals of 0  (2 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ the receipt: its decimals, its Amount, and the signed base units
+
+regressions: 6/6 killed
+canaries:    ['TR-T133-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T133-1 expected own           got KILLED/own       as expected
+  TR-T133-2 expected own           got KILLED/own       as expected
+  TR-T133-3 expected own           got KILLED/own       as expected
+  TR-T133-4 expected own           got KILLED/own       as expected
+  TR-T133-5 expected own           got KILLED/own       as expected
+  TR-T133-6 expected own           got KILLED/own       as expected
+  TR-T133-7 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+# rows 8-13 (worktree b)
+REPO = <worktree>/t133-b
+
+baseline whole suite: 0 failed of 4041, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T133-8 the form refuses 0 decimals  (7 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ the form: 5. at 0 decimals marks the amount and sends nothing
+            └ the form: 5.0 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.00 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.5 at 0 decimals marks the amount and sends nothing
+            └ CONTROL: the form sends 1200 at 0 decimals as 1200
+  KILLED    own            TR-T133-9 trailing zeros typed past the decimals are dropped  (7 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5.0 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 5.00 at 0 is refused, never rounded or shifted
+            └ toBaseUnits: 2.50 at 1 is refused, never rounded or shifted
+            └ the form: 5.0 at 0 decimals marks the amount and sends nothing
+            └ the form: 5.00 at 0 decimals marks the amount and sends nothing
+            └ the form: 2.50 at 1 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-10 a leading point is taken  (3 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: .5 at 1 is refused, never rounded or shifted
+            └ the form: .5 at 1 decimals marks the amount and sends nothing
+  KILLED    own            TR-T133-11 typed leading zeros are kept  (13 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 007 at 0 is 7
+  KILLED    own            TR-T133-12 a whole amount typed at 0 decimals loses its trailing zeros  (3 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 1200 at 0 is 1200
+            └ CONTROL: the form sends 1200 at 0 decimals as 1200
+  KILLED    own            TR-T133-13 a typed fraction is padded one place long  (30 failed of 4041, exit 1)
+            └ in: ['src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ toBaseUnits: 5 at 0 is 5
+            └ toBaseUnits: 1200 at 0 is 1200
+            └ toBaseUnits: 007 at 0 is 7
+            └ toBaseUnits: 2.5 at 1 is 25
+            └ CONTROL: the form sends 1200 at 0 decimals as 1200
+            └ CONTROL: the form sends 2.5 at 1 decimals as 25
+
+regressions: 6/6 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T133-10 expected own           got KILLED/own       as expected
+  TR-T133-11 expected own           got KILLED/own       as expected
+  TR-T133-12 expected own           got KILLED/own       as expected
+  TR-T133-13 expected own           got KILLED/own       as expected
+  TR-T133-8 expected own           got KILLED/own       as expected
+  TR-T133-9 expected own           got KILLED/own       as expected
+
+disagreements: none
