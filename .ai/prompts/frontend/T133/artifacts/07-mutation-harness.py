@@ -46,6 +46,11 @@ MUTANTS = [
     ('TR-T133-6 a whole amount gets a point and a zero at 0 decimals', AMOUNT, RETURN, "  return fraction === '' ? (decimals === 0 ? `${whole}.0` : whole) : `${whole}.${fraction}`;\n", 'own'),
     ('TR-T133-7 the receipt hides decimals of 0', RECEIPT, "{String(receipt.tokenDecimals)}", "{receipt.tokenDecimals ? String(receipt.tokenDecimals) : ''}", 'own'),
     ('TR-T133-8 the form refuses 0 decimals', FORM, "/^(0|[1-9][0-9]{0,2})$/", "/^([1-9][0-9]{0,2})$/", 'own'),
+    ('TR-T133-9 trailing zeros typed past the decimals are dropped', AMOUNT, "  const fraction = match[2] ?? '';\n", "  const fraction = (match[2] ?? '').replace(/0+$/, '');\n", 'own'),
+    ('TR-T133-10 a leading point is taken', AMOUNT, r"/^(\d+)(?:\.(\d+))?$/", r"/^(\d*)(?:\.(\d+))?$/", 'own'),
+    ('TR-T133-11 typed leading zeros are kept', AMOUNT, "fraction.padEnd(decimals, '0')}`.replace(/^0+/, '')", "fraction.padEnd(decimals, '0')}`", 'own'),
+    ('TR-T133-12 a whole amount typed at 0 decimals loses its trailing zeros', AMOUNT, CHECK, CHECK + "  if (decimals === 0) return whole.replace(/^0+/, '').replace(/(?!^)0+$/, '') || null;\n", 'own'),
+    ('TR-T133-13 a typed fraction is padded one place long', AMOUNT, "fraction.padEnd(decimals, '0')", "fraction.padEnd(decimals + 1, '0')", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):

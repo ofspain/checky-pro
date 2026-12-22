@@ -205,7 +205,8 @@ describe('zeroDecimalTokenShowsWholeAmount', () => {
   });
 
   describe('AC2 an amount typed for a zero-decimal token is whole, or refused', () => {
-    const REFUSED: ReadonlyArray<[string, number]> = [['5.', 0], ['5.0', 0], ['5.00', 0], ['.5', 0], ['5.5', 0], ['2.50', 1]];
+    // `.5` at 0 is refused by the place count whatever the pattern; at 1 only the pattern refuses it (Phase 7).
+    const REFUSED: ReadonlyArray<[string, number]> = [['5.', 0], ['5.0', 0], ['5.00', 0], ['5.5', 0], ['2.50', 1], ['.5', 1]];
     it.each([['5', 0, '5'], ['1200', 0, '1200'], ['007', 0, '7'], ['2.5', 1, '25']] as ReadonlyArray<[string, number, string]>)(
       'toBaseUnits: %s at %i is %s', (text, decimals, expected) => {
         expect(toBaseUnits(text, decimals)).toBe(expected);
