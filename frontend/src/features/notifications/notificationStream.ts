@@ -128,7 +128,8 @@ export async function openNotificationStream(
     });
     if (response.status === 401) return 'unauthorized';
     if (response.status !== 200 || response.body === null) return 'dropped';
-    // Open (OQ-T124-2 a). Today the server's headers come only with its first event, so this is that moment.
+    // Open (OQ-T124-2 a). Since FU-T124-1 (2026-12-24) the server writes an `:ok` comment on open, so its headers - and
+    // this moment - come at once, not with the first notification.
     onOpen();
     const reader = response.body.getReader();
     const decoder = new TextDecoder();

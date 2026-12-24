@@ -45,6 +45,16 @@ public class InappStreamRegistry {
         emitter.onTimeout(() -> deregister(accountUuid, emitter));
         emitter.onError(e -> deregister(accountUuid, emitter));
 
+        // FU-T124-1 (2026-12-24): write at once, so the headers (and the edge's) go out now and the
+        // client can tell "connected" from "still connecting". Sent before the handler returns, Spring
+        // queues it and flushes it as the response starts. A comment is ignored as data by every SSE
+        // client, the SPA's parser included.
+        try {
+            emitter.send(SseEmitter.event().comment("ok"));
+        } catch (java.io.IOException | IllegalStateException e) {
+            deregister(accountUuid, emitter);
+        }
+
         return emitter;
     }
 
