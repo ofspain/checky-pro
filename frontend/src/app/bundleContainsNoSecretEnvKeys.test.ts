@@ -677,10 +677,18 @@ describe('bundleContainsNoSecretEnvKeys', () => {
       }
     });
 
-    it('CONTROL: a hit names the setting and never prints the value', () => {
-      const hit = realHit(PLANTED_REAL);
-      expect(hit).toContain('POSTGRES_PASSWORD at infra/local/compose.yaml:29');
-      expect(hit).not.toContain(PLANTED_REAL);
+    it('CONTROL: a hit names the setting and never prints the value', async () => {
+      // Through scanBundle, not realHit: the report the scanner itself makes is what would be shown (Phase 7, row 10).
+      const dir = await mkdtemp(join(tmpdir(), 'checky-real-hit-'));
+      try {
+        await writeFile(join(dir, 'leak.js'), `const p = "${PLANTED_REAL}";`);
+        const hits = (await scanBundle(dir)).secrets.map(({ hit }) => hit);
+        expect(hits).toHaveLength(1);
+        expect(hits[0]).toContain('POSTGRES_PASSWORD at infra/local/compose.yaml:29');
+        expect(hits[0]).not.toContain(PLANTED_REAL);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
     });
   });
 
