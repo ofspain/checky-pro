@@ -1,0 +1,131 @@
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t137w1
+
+baseline whole suite: 0 failed of 4093, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T137-1 CANARY: nothing derived is scanned  (7 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ is caught by the real-value half of the scanner
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+            └ CONTROL: a hit names the setting and never prints the value
+  KILLED    own            TR-T137-2 the recited list returns: only checky-local-only is scanned  (1 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+  KILLED    own            TR-T137-3 infra/local is not read  (5 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ excludes a public value only by name, and only one that is still derived (AC3)
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+            └ CONTROL: a hit names the setting and never prints the value
+  KILLED    own            TR-T137-4 a setting named password is not a secret  (8 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ is caught by the real-value half of the scanner
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+            └ CONTROL: a hit names the setting and never prints the value
+  KILLED    own            TR-T137-5 the default of ${X:default} is ignored  (3 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+  KILLED    own            TR-T137-6 64-hex keys are not derived  (3 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+  KILLED    own            TR-T137-7 a quoted value is not derived  (3 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+
+regressions: 6/6 killed
+canaries:    ['TR-T137-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T137-1 expected own           got KILLED/own       as expected
+  TR-T137-2 expected own           got KILLED/own       as expected
+  TR-T137-3 expected own           got KILLED/own       as expected
+  TR-T137-4 expected own           got KILLED/own       as expected
+  TR-T137-5 expected own           got KILLED/own       as expected
+  TR-T137-6 expected own           got KILLED/own       as expected
+  TR-T137-7 expected own           got KILLED/own       as expected
+
+disagreements: none
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t137w2
+
+baseline whole suite: 0 failed of 4093, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T137-8 an unquoted value is not derived  (10 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ is caught by the real-value half of the scanner
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ excludes a public value only by name, and only one that is still derived (AC3)
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+            └ CONTROL: a hit names the setting and never prints the value
+  KILLED    own            TR-T137-9 the floor rises until short secrets vanish  (10 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ is caught by the real-value half of the scanner
+            └ finds at least 20 of them, so an empty or shrunken derivation fails closed
+            └ finds the ones T13 recited, the client secret, the database passwords and the chain keys
+            └ excludes a public value only by name, and only one that is still derived (AC3)
+            └ CONTROL: a planted tree yields each shape, and a reference without a default yields nothing
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+            └ CONTROL: a hit names the setting and never prints the value
+  KILLED    own            TR-T137-10 a hit prints the value it found  (4 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+  KILLED    own            TR-T137-11 ETHEREUM is no longer excluded  (4 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ is caught by the real-value half of the scanner
+            └ contains no secret-shaped value and no real platform value
+            └ excludes a public value only by name, and only one that is still derived (AC3)
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+  KILLED    own            TR-T137-12 only the first derived value is scanned  (5 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts']
+            └ reports a derived real value (by its setting, not its value)
+            └ reports a secret inside a binary asset (Kimi 11.1)
+            └ inlines the key's VALUE, not its name - which is what makes the real-value scan necessary
+            └ is caught by the real-value half of the scanner
+            └ CONTROL: the scanner looks for every derived value, each reported once by its setting
+  KILLED    own            TR-T137-13 the e2e password ships in the bundle  (4 failed of 4093, exit 1)
+            └ in: ['src/app/bundleContainsNoSecretEnvKeys.test.ts', 'src/app/shellBuildsAndMounts.test.tsx', 'src/auth/tokensAreNeverWrittenToAnyStorage.test.tsx']
+            └ is caught by the real-value half of the scanner
+            └ contains no secret-shaped value and no real platform value
+
+regressions: 6/6 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T137-10 expected own           got KILLED/own       as expected
+  TR-T137-11 expected own           got KILLED/own       as expected
+  TR-T137-12 expected own           got KILLED/own       as expected
+  TR-T137-13 expected own           got KILLED/own       as expected
+  TR-T137-8 expected own           got KILLED/own       as expected
+  TR-T137-9 expected own           got KILLED/own       as expected
+
+disagreements: none
