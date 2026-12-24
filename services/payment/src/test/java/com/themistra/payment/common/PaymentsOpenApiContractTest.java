@@ -165,7 +165,7 @@ class PaymentsOpenApiContractTest {
                 catalogue.add(field.get(null).toString());
             }
         }
-        assertThat(catalogue).as("ProblemTypes catalogue size").hasSize(13);
+        assertThat(catalogue).as("ProblemTypes catalogue size").hasSize(14); // 2026-12-24: +unsupported-media-type
 
         JsonNode type = contract().get("components").get("schemas").get("Problem").get("properties").get("type");
         assertThat(type.get("format").asText()).isEqualTo("uri");

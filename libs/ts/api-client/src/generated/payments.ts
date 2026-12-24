@@ -229,7 +229,7 @@ export interface components {
              * Format: uri
              * @enum {string}
              */
-            type: "https://checky.pro/problems/validation-error" | "https://checky.pro/problems/malformed-request" | "https://checky.pro/problems/malformed-request-parameter" | "https://checky.pro/problems/missing-required-parameter" | "https://checky.pro/problems/forbidden" | "https://checky.pro/problems/unauthorized" | "https://checky.pro/problems/internal-error" | "https://checky.pro/problems/method-not-allowed" | "https://checky.pro/problems/invalid-invoice-request" | "https://checky.pro/problems/crypto-service-unavailable" | "https://checky.pro/problems/not-found" | "https://checky.pro/problems/invalid-export-request" | "https://checky.pro/problems/invalid-receipt-request";
+            type: "https://checky.pro/problems/validation-error" | "https://checky.pro/problems/malformed-request" | "https://checky.pro/problems/malformed-request-parameter" | "https://checky.pro/problems/missing-required-parameter" | "https://checky.pro/problems/forbidden" | "https://checky.pro/problems/unauthorized" | "https://checky.pro/problems/internal-error" | "https://checky.pro/problems/method-not-allowed" | "https://checky.pro/problems/unsupported-media-type" | "https://checky.pro/problems/invalid-invoice-request" | "https://checky.pro/problems/crypto-service-unavailable" | "https://checky.pro/problems/not-found" | "https://checky.pro/problems/invalid-export-request" | "https://checky.pro/problems/invalid-receipt-request";
             title: string;
             status: number;
             detail?: string;

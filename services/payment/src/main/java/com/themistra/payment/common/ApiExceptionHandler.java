@@ -149,6 +149,31 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    /** Measured 2026-12-24: without this, the catch-all below answered a text/plain POST with 500.
+     * {@code Accept} names what would have worked, as the 405's {@code Allow} does. */
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ProblemDetail> onUnsupportedMediaType(org.springframework.web.HttpMediaTypeNotSupportedException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        problem.setType(ProblemTypes.UNSUPPORTED_MEDIA_TYPE);
+        problem.setTitle("Unsupported media type");
+        problem.setDetail("The request body must be sent as application/json.");
+        HttpHeaders headers = new HttpHeaders();
+        if (!e.getSupportedMediaTypes().isEmpty()) {
+            headers.setAccept(e.getSupportedMediaTypes());
+        }
+        return new ResponseEntity<>(problem, headers, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    /** Measured 2026-12-24: without this, any unknown path answered 500 "contact support". */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    ProblemDetail onNoResource(org.springframework.web.servlet.resource.NoResourceFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setType(ProblemTypes.NOT_FOUND);
+        problem.setTitle("Not found");
+        problem.setDetail("No such path.");
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail onUnexpected(Exception e) {
         String traceId = currentTraceId();

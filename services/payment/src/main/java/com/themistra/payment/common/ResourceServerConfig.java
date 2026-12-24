@@ -42,6 +42,8 @@ import java.util.Map;
 @EnableMethodSecurity
 public class ResourceServerConfig {
 
+    private static final org.slf4j.Logger AUTH_LOG = org.slf4j.LoggerFactory.getLogger(ResourceServerConfig.class);
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -81,6 +83,14 @@ public class ResourceServerConfig {
     @Bean
     public AuthenticationEntryPoint problemJsonAuthenticationEntryPoint(ObjectMapper objectMapper) {
         return (request, response, authException) -> {
+            // FU-T104-1 (2026-12-24): a presented token that is refused logs why, so a transient
+            // refusal can be diagnosed afterwards. Never the token; a request with none is ordinary
+            // traffic and logs nothing.
+            String authorization = request.getHeader("Authorization");
+            if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                AUTH_LOG.warn("Refused a bearer token on {} {}: {}", request.getMethod(), request.getRequestURI(),
+                        authException.getMessage());
+            }
             response.setHeader("WWW-Authenticate", "Bearer");
             writeProblemJson(response, objectMapper, HttpStatus.UNAUTHORIZED, ProblemTypes.UNAUTHORIZED,
                     "Unauthorized", "A valid access token is required.");
