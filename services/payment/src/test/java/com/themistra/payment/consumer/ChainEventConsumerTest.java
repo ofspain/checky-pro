@@ -188,6 +188,18 @@ class ChainEventConsumerTest {
         verify(processedEventRepository, never()).insertIfNew(any(), any());
     }
 
+    /** FU-T105-1: an early confirmed is not swallowed here - it must reach the container's error
+     * handler, after the @Transactional listener has rolled back its dedupe row, to be redelivered. */
+    @Test
+    void shouldPropagateAConfirmedThatArrivedBeforeItsPaymentSoItIsRedelivered() {
+        when(processedEventRepository.insertIfNew(any(), eq(NOW))).thenReturn(1);
+        org.mockito.Mockito.doThrow(new com.themistra.payment.payment.PaymentNotYetKnownException("ETHEREUM", "0xabc"))
+                .when(paymentService).applyConfirmed(any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> consumer.onChainTxConfirmed(CONFIRMED_JSON))
+                .isInstanceOf(com.themistra.payment.payment.PaymentNotYetKnownException.class);
+    }
+
     @Test
     void shouldLogAndDropAMalformedConfirmedPayloadWithoutPropagating() {
         org.assertj.core.api.Assertions.assertThatCode(() -> consumer.onChainTxConfirmed("not valid json{{{"))

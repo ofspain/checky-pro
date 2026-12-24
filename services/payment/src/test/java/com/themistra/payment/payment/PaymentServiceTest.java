@@ -264,13 +264,19 @@ class PaymentServiceTest {
         verify(verificationRecordService).recordIgnored(any(), eq(PaymentState.FINALIZED), eq(TRIGGER_EVENT_KEY), any());
     }
 
+    /** FU-T105-1: crypto publishes chain.tx.seen and chain.tx.confirmed together, on two topics
+     * consumed on separate threads, so confirmed can arrive before seen has created the payment
+     * (measured: 25 ms early). It was dropped, and CONFIRMING was never entered. It is now thrown,
+     * so the listener's transaction rolls back its dedupe row and Kafka redelivers it. */
     @Test
-    void shouldLogAndDropChainTxConfirmedForAnUnknownPayment() {
+    void shouldThrowForRedeliveryWhenChainTxConfirmedArrivesBeforeItsPaymentExists() {
         when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.empty());
         ChainTxConfirmed event = new ChainTxConfirmed(TRIGGER_EVENT_KEY, WATCH_ID, INVOICE_UUID, CHAIN, TX_HASH,
                 TOKEN_CONTRACT_ADDRESS, 3, NOW);
 
-        service.applyConfirmed(event);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.applyConfirmed(event))
+                .isInstanceOf(PaymentNotYetKnownException.class)
+                .hasMessageContaining(TX_HASH);
 
         verify(verificationRecordService, never()).record(any(), any(), any(), any(), any(), any());
         verify(verificationRecordService, never()).recordIgnored(any(), any(), any(), any());

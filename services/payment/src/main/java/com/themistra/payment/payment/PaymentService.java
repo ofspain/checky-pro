@@ -134,8 +134,10 @@ public class PaymentService {
         Objects.requireNonNull(event, "event must not be null");
         Optional<Payment> maybePayment = repository.findByChainAndTxHash(event.chain(), event.txHash());
         if (maybePayment.isEmpty()) {
-            log.warn("Ignoring chain.tx.confirmed for chain={} txHash={}: no known payment", event.chain(), event.txHash());
-            return;
+            // FU-T105-1: not dropped. Thrown for redelivery - see PaymentNotYetKnownException.
+            log.info("chain.tx.confirmed for chain={} txHash={} arrived before its payment - redelivering",
+                    event.chain(), event.txHash());
+            throw new PaymentNotYetKnownException(event.chain(), event.txHash());
         }
         Payment payment = maybePayment.get();
         Instant now = clock.instant();
