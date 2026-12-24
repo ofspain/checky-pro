@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkychain — What the MVP offers</title>
+<style>
+  :root {
+    --ink: #1a1f2b;
+    --muted: #5b6472;
+    --faint: #8a93a2;
+    --line: #d7dbe2;
+    --rule: #eceef2;
+    --accent: #14532d;
+    --accent-bg: #e8f3ec;
+    --warn: #92400e;
+    --warn-bg: #fdf3e5;
+    --bug: #9f1239;
+    --bug-bg: #fdeef2;
+    --info: #1e40af;
+    --info-bg: #eaf0fd;
+    --code-bg: #f7f8fa;
+    --code-ink: #24292f;
+    --mono: "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.58;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 32px;
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- cover ---------- */
+  .cover { padding: 40px 0 28px; border-bottom: 3px solid var(--ink); margin-bottom: 8px; }
+  .kicker { text-transform: uppercase; letter-spacing: .16em; font-size: 10.5px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+  .sub { font-size: 15px; color: var(--muted); margin-top: 10px; font-weight: 400; }
+  .meta { color: var(--faint); font-size: 12px; margin-top: 16px; }
+
+  .factbox { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; border: 1px solid var(--line); margin: 22px 0 8px; }
+  .factbox div { padding: 9px 13px; border-bottom: 1px solid var(--rule); font-size: 12.5px; }
+  .factbox div:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .factbox dt { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; display: block; margin-bottom: 1px; }
+  .factbox dd { font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
+
+  /* ---------- structure ---------- */
+  h2 { font-size: 19px; margin: 36px 0 12px; padding-top: 14px; border-top: 2px solid var(--ink); letter-spacing: -.005em; }
+  h2 .num { color: var(--faint); font-weight: 400; margin-right: 8px; }
+  h3 { font-size: 14.5px; margin: 22px 0 7px; }
+  h4 { font-size: 12.5px; margin: 16px 0 5px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  p { margin: 9px 0; font-size: 13.5px; }
+  ul, ol { margin: 9px 0 9px 22px; font-size: 13.5px; }
+  li { margin: 4px 0; }
+  code { font-family: var(--mono); font-size: .89em; background: var(--code-bg); padding: 1px 4px; border-radius: 3px; border: 1px solid var(--rule); }
+  a { color: var(--info); }
+  strong { font-weight: 600; }
+
+  /* ---------- code blocks ---------- */
+  .file { margin: 14px 0 18px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .file > .name {
+    font-family: var(--mono); font-size: 10.5px; padding: 6px 11px;
+    background: #eef0f4; color: var(--muted); border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  }
+  .file > .name .tag { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; letter-spacing: .07em; font-size: 9px; color: var(--faint); }
+  pre { background: var(--code-bg); padding: 11px 13px; overflow-x: auto; }
+  pre code { font-size: 10.6px; background: none; border: none; padding: 0; line-height: 1.52; color: var(--code-ink); display: block; white-space: pre; }
+  .cap { font-size: 11.5px; color: var(--muted); margin: -8px 0 16px; padding-left: 2px; }
+
+  /* ---------- callouts ---------- */
+  .note, .warn, .bug, .info { padding: 10px 14px; margin: 14px 0; font-size: 12.8px; border-left: 3px solid; border-radius: 0 3px 3px 0; }
+  .note { background: var(--accent-bg); border-color: var(--accent); }
+  .warn { background: var(--warn-bg); border-color: var(--warn); }
+  .bug  { background: var(--bug-bg);  border-color: var(--bug); }
+  .info { background: var(--info-bg); border-color: var(--info); }
+  .note b, .warn b, .bug b, .info b { display: block; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+  .note b { color: var(--accent); } .warn b { color: var(--warn); }
+  .bug b { color: var(--bug); } .info b { color: var(--info); }
+
+  /* ---------- tables ---------- */
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 18px; font-size: 12px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f6f7f9; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  td code { font-size: 10.5px; }
+  tbody tr:nth-child(even) { background: #fcfcfd; }
+
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; white-space: nowrap; border: 1px solid; }
+  .pill.ok   { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+  .pill.gap  { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+  .pill.no   { background: var(--bug-bg); color: var(--bug); border-color: var(--bug); }
+
+  figure { margin: 20px 0 24px; }
+  figcaption { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: center; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+  footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+
+  @page { size: A4; margin: 14mm 13mm; }
+  @media print {
+    body { padding: 0; max-width: none; }
+    h2 { break-after: avoid; break-before: auto; }
+    h3, h4 { break-after: avoid; }
+    .file, table, figure, .note, .warn, .bug, .info, .factbox { break-inside: avoid; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+    pre code { white-space: pre-wrap; }
+    .page-break { break-before: page; }
+    a { color: var(--ink); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Checkychain · MVP</div>
+  <h1>What the MVP offers</h1>
+  <div class="sub">Features that work on their own, features that need someone's help, and what is not in this release.</div>
+  <div class="meta">24 December 2026 · measured on the local stack (<code>infra/local</code>) at commit 9d3092a5</div>
+</div>
+
+<p>Every feature below was run on the local stack while writing this, or is covered by the passing suites:
+frontend 4101/4101 and auth 813/813 at this commit. <b>Self-service</b> means a user can do it in the app with nobody's help.
+<b>With help</b> means it works, but someone has to step in: an operator, a terminal command, or a step taken outside the app.</p>
+
+<h2><span class="num">1</span>Self-service: in the app, no help needed</h2>
+
+<h3>Accounts and sign-in (every user)</h3>
+<table>
+<tr><th style="width:28%">Feature</th><th>What it does</th></tr>
+<tr><td>Create an account</td><td>Email and password. A verification email is sent; the link verifies the address. A new link can be requested. The reply is the same whether or not the email is already registered.</td></tr>
+<tr><td>Sign in</td><td>Through the server's sign-in page (OIDC with PKCE). The password never passes through the app. Links lead to registration and password reset.</td></tr>
+<tr><td>Forgot password</td><td>A reset email, then a new password. A reset also ends every browser sign-in of the account.</td></tr>
+<tr><td>Change password</td><td>Under <b>Settings</b>. The current password is required.</td></tr>
+<tr><td>Two-step sign-in</td><td>Set up an authenticator app (QR code or key), get recovery codes, replace them, or turn two-step sign-in off. Once set up, sign-in asks for the code; a recovery code works once in its place.</td></tr>
+<tr><td>Sign out</td><td>Ends this tab's session.</td></tr>
+<tr><td>Sign out everywhere</td><td>Ends the account's sign-in in every browser, this one included. A device already signed in keeps its current access token until it expires (10 minutes, measured), and after that cannot sign in again without the password.</td></tr>
+<tr><td>Notifications</td><td>Welcome, verification, password reset, invoice created, payment seen, payment finalized and receipt issued, sent both by email and in the app. The in-app list updates live and shows when it reconnects. Every one of these was found delivered on both channels in the local delivery log.</td></tr>
+</table>
+
+<h3>Merchants</h3>
+<table>
+<tr><th style="width:28%">Feature</th><th>What it does</th></tr>
+<tr><td>Create an invoice</td><td>Chain, token contract and decimals, amount, pay-to address and an optional reference. A bad address is reported on its own field. An invoice expires after 60 minutes by default.</td></tr>
+<tr><td>Invoice list</td><td>Each invoice's state: Open, Paid, Underpaid, Overpaid, Expired or On hold. Amounts are shown exactly as sent, never rounded.</td></tr>
+<tr><td>Invoice detail</td><td>Each payment, with its status, verification steps and confirmations, plus any shortfall or excess. A payment moved back by a chain reorganisation is shown as such. Updates arrive live.</td></tr>
+<tr><td>Lookalike-sender warning</td><td>If the sender's address closely resembles a different address that has paid the same pay-to address before, the payment and its receipt carry a warning.</td></tr>
+<tr><td>Signed receipts</td><td>Each final, cleared payment gets a receipt with its transaction, amounts, addresses, finality time and a signature from the signing key.</td></tr>
+<tr><td>Export</td><td>Transactions for a range of UTC days.</td></tr>
+<tr><td>API keys</td><td>Create, list and revoke. A key is shown once. An integration exchanges it at <code>POST /api-keys/token</code> (header <code>Authorization: ApiKey &lt;key&gt;</code>) for a 10-minute merchant token. Measured: that token created an invoice (201) and listed invoices (200).</td></tr>
+</table>
+
+<h3>Admin and compliance</h3>
+<table>
+<tr><th style="width:28%">Feature</th><th>What it does</th></tr>
+<tr><td>Account tools</td><td>Look up an account by its ID; activate, suspend or delete it; assign or remove roles and role templates; create roles and templates. Merchant and admin roles require two-step sign-in first.</td></tr>
+<tr><td>Audit log</td><td>Security events, filterable by account. Open to ADMIN and COMPLIANCE.</td></tr>
+</table>
+
+<h3>Behind the scenes (no screen, always on)</h3>
+<ul>
+<li>Each payment is checked against three independent chain data providers, and is held if they disagree.</li>
+<li>Payments are screened; a blocked sender puts the payment <b>On hold</b>, and no receipt is issued.</li>
+<li>A payment counts as final only at the chain's finalized marker. Reorganisations are tracked, and a payment is moved back if its block is replaced.</li>
+</ul>
+
+<h2><span class="num">2</span>With help: works, but someone has to step in</h2>
+<table>
+<tr><th style="width:24%">Feature</th><th>Who helps, and how</th><th style="width:22%">Why</th></tr>
+<tr><td><b>Becoming a merchant</b> (or admin or compliance)</td>
+<td>The user first sets up two-step sign-in. Then an operator grants the role: locally, <code>infra/local/bin/grant-role &lt;email&gt; MERCHANT</code>. An admin can also do it in the admin area, but the lookup takes the account's ID, which the user cannot see anywhere, so the operator reads it from the database. The user then signs in again.</td>
+<td>There is no "become a merchant" request in the app, and no admin search by email.</td></tr>
+<tr><td><b>The first admin</b></td><td>Only an operator can create it, with <code>bin/grant-role</code> or the equivalent database change.</td><td>No admin exists yet to grant the role.</td></tr>
+<tr><td><b>Getting paid</b></td>
+<td>The merchant gives the payer the pay-to address, token and amount, outside the app. The payer pays from their own wallet. Locally, <code>infra/local/bin/chain pay &lt;address&gt; &lt;base units&gt;</code> stands in for the wallet, and <code>bin/chain finalize</code> mines the 64 blocks the local chain needs before a payment is final.</td>
+<td>There is no payer-facing invoice page: the payer links (Q11) are deferred.</td></tr>
+<tr><td><b>Releasing a held payment</b></td><td>Resolved by hand, by an operator. No screen or endpoint does it.</td><td>By requirement a hold is never resolved automatically (crypto R3). The tooling is not built.</td></tr>
+<tr><td><b>Integrating by API</b></td><td>Works (section 1), but a developer has to be told the exchange call and its <code>ApiKey</code> scheme. The app does not show how.</td><td>No developer guide yet.</td></tr>
+<tr><td><b>Email on the local stack</b></td><td>Every email goes to Mailpit, a local test inbox at <code>http://localhost:8025</code>, not to a real inbox.</td><td>Local only. A deployment sends real email.</td></tr>
+<tr><td><b>Tron invoices</b></td><td>They can be created, but on the local stack they never progress. A deployment needs three real Tron providers configured.</td><td>The local stack runs only an Ethereum chain.</td></tr>
+</table>
+
+<h2><span class="num">3</span>Not in this release</h2>
+<table>
+<tr><th style="width:30%">Item</th><th>Status</th></tr>
+<tr><td>Intelligence, disputes, reputation and fraud intelligence (Phases 2–5)</td><td><span class="pill no">deferred</span> Out of MVP scope, decided 2026-10-10. Frontend units 138–169 are kept as a forward reference only.</td></tr>
+<tr><td>Payer invoice page and capability links</td><td><span class="pill gap">blocked</span> Units 170–172, waiting on Q11 (needs an ADR amending L14).</td></tr>
+<tr><td>A list of individual sessions</td><td><span class="pill no">not built</span> Only "sign out everywhere" exists. A browser sign-in creates no listable session record.</td></tr>
+<tr><td>A payments page</td><td><span class="pill no">not built</span> The route is reserved and shows no screen. Payments are seen per invoice.</td></tr>
+<tr><td>Rate limiting at the edge; a live deployment</td><td><span class="pill gap">open</span> The public demo was taken down on 2026-11-26 and can be rebuilt from <code>infra/deploy/REBUILD.md</code>.</td></tr>
+</table>
+
+</body>
+</html>
