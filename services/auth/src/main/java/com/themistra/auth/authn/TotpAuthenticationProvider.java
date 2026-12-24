@@ -72,6 +72,8 @@ public class TotpAuthenticationProvider implements AuthenticationProvider {
     private final PasswordEncoder passwordEncoder;
     private final RoleService roleService;
     private final MfaService mfaService;
+    private static final String DUMMY_PASSWORD = "no-account-has-this-password";
+    private volatile String dummyHash;
 
     public TotpAuthenticationProvider(
             AccountUserDetailsService accountUserDetailsService, PasswordEncoder passwordEncoder,
@@ -86,9 +88,14 @@ public class TotpAuthenticationProvider implements AuthenticationProvider {
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
         UsernamePasswordAuthenticationToken request = (UsernamePasswordAuthenticationToken) authentication;
 
-        UserDetails userDetails = loadUserDetailsOrFail(request.getName());
-        verifyAccountUsableOrFail(userDetails);
+        // ONE PASSWORD HASH ON EVERY PATH (frontend T136, owner 2026-12-24; L5). The hash is the slow step (~500 ms
+        // measured), so a refusal that skips it is a timing oracle: before, an unknown email and a disabled or locked
+        // account were refused in 6-9 ms and a live account with a wrong password in ~500 ms, which told a prober which
+        // emails hold a live account. An unknown email now hashes against a dummy, and the password is checked BEFORE
+        // the account state, so every refusal costs the same one hash. The exception is the same on every path.
+        UserDetails userDetails = loadUserDetailsOrFail(request.getName(), request.getCredentials());
         verifyPasswordOrFail(request.getCredentials(), userDetails);
+        verifyAccountUsableOrFail(userDetails);
 
         UUID accountUuid = UUID.fromString(userDetails.getUsername());
         boolean otpUsed = false;
@@ -112,12 +119,24 @@ public class TotpAuthenticationProvider implements AuthenticationProvider {
         return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
     }
 
-    private UserDetails loadUserDetailsOrFail(String email) {
+    private UserDetails loadUserDetailsOrFail(String email, Object credentials) {
         try {
             return accountUserDetailsService.loadUserByUsername(email);
         } catch (UsernameNotFoundException e) {
+            // The hash a known account would cost, spent on nothing, as DaoAuthenticationProvider does.
+            passwordEncoder.matches(credentials == null ? "" : credentials.toString(), dummyHash());
             throw new BadCredentialsException("Bad credentials");
         }
+    }
+
+    /** Encoded once, on first use, with the real encoder, so the dummy costs what a real hash costs. */
+    private String dummyHash() {
+        String hash = dummyHash;
+        if (hash == null) {
+            hash = passwordEncoder.encode(DUMMY_PASSWORD);
+            dummyHash = hash;
+        }
+        return hash;
     }
 
     private void verifyAccountUsableOrFail(UserDetails userDetails) {

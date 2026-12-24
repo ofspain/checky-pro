@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,34 +67,70 @@ class TotpAuthenticationProviderTest {
         provider = new TotpAuthenticationProvider(accountUserDetailsService, passwordEncoder, roleService, mfaService);
     }
 
+    // FRONTEND T136 (owner 2026-12-24; L5). These three cases used to assert the encoder was NEVER touched on these paths,
+    // which was the timing oracle measured live: 6-9 ms for them against ~500 ms for a live account's wrong password.
+    // They now assert the opposite: every refusal costs exactly one hash, and still throws the one exception.
+
     @Test
-    void unknownEmailFailsUniformly() {
+    void unknownEmailFailsUniformlyAfterOneDummyHash() {
         when(accountUserDetailsService.loadUserByUsername(EMAIL))
                 .thenThrow(new UsernameNotFoundException("Bad credentials"));
+        when(passwordEncoder.encode(any())).thenReturn("{bcrypt}dummy");
 
         assertThatThrownBy(() -> provider.authenticate(request(EMAIL, RAW_PASSWORD, null)))
                 .isInstanceOf(BadCredentialsException.class);
-        verifyNoInteractions(passwordEncoder, roleService, mfaService);
+        verify(passwordEncoder, times(1)).matches(RAW_PASSWORD, "{bcrypt}dummy");
+        verifyNoInteractions(roleService, mfaService);
     }
 
     @Test
-    void disabledAccountFailsUniformlyBeforePasswordIsChecked() {
+    void theDummyHashIsEncodedOnceAndReused() {
+        when(accountUserDetailsService.loadUserByUsername(EMAIL))
+                .thenThrow(new UsernameNotFoundException("Bad credentials"));
+        when(passwordEncoder.encode(any())).thenReturn("{bcrypt}dummy");
+
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> provider.authenticate(request(EMAIL, RAW_PASSWORD, null)))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+        verify(passwordEncoder, times(1)).encode(any());
+        verify(passwordEncoder, times(3)).matches(RAW_PASSWORD, "{bcrypt}dummy");
+    }
+
+    @Test
+    void disabledAccountFailsUniformlyAfterThePasswordIsHashed() {
         UserDetails disabled = userDetails(ACCOUNT_UUID, ENCODED_PASSWORD, false, true, Set.of());
         when(accountUserDetailsService.loadUserByUsername(EMAIL)).thenReturn(disabled);
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
 
         assertThatThrownBy(() -> provider.authenticate(request(EMAIL, RAW_PASSWORD, null)))
                 .isInstanceOf(BadCredentialsException.class);
-        verifyNoInteractions(passwordEncoder, roleService, mfaService);
+        verify(passwordEncoder, times(1)).matches(RAW_PASSWORD, ENCODED_PASSWORD);
+        verifyNoInteractions(roleService, mfaService);
     }
 
     @Test
-    void lockedAccountFailsUniformlyBeforePasswordIsChecked() {
+    void lockedAccountWithTheRightPasswordFailsUniformlyAfterThePasswordIsHashed() {
         UserDetails locked = userDetails(ACCOUNT_UUID, ENCODED_PASSWORD, true, false, Set.of());
         when(accountUserDetailsService.loadUserByUsername(EMAIL)).thenReturn(locked);
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(true);
 
         assertThatThrownBy(() -> provider.authenticate(request(EMAIL, RAW_PASSWORD, null)))
                 .isInstanceOf(BadCredentialsException.class);
-        verifyNoInteractions(passwordEncoder, roleService, mfaService);
+        verify(passwordEncoder, times(1)).matches(RAW_PASSWORD, ENCODED_PASSWORD);
+        verifyNoInteractions(roleService, mfaService);
+    }
+
+    @Test
+    void lockedAccountWithAWrongPasswordFailsTheSameWay() {
+        UserDetails locked = userDetails(ACCOUNT_UUID, ENCODED_PASSWORD, true, false, Set.of());
+        when(accountUserDetailsService.loadUserByUsername(EMAIL)).thenReturn(locked);
+        when(passwordEncoder.matches(RAW_PASSWORD, ENCODED_PASSWORD)).thenReturn(false);
+
+        assertThatThrownBy(() -> provider.authenticate(request(EMAIL, RAW_PASSWORD, null)))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Bad credentials");
+        verify(passwordEncoder, times(1)).matches(RAW_PASSWORD, ENCODED_PASSWORD);
     }
 
     @Test
