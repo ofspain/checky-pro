@@ -40,7 +40,9 @@ MUTANTS = [
     ('TR-T135-4 a password field label names no input', UI + "PasswordField.tsx", "<label htmlFor={id}", "<label", 'own'),
     ('TR-T135-5 the QR code has no accessible name', UI + "QrSymbol.tsx", "aria-label={label}", "", 'own'),
     ('TR-T135-6 a list holds no list items', UI + "EntryList.tsx", "<li>{child}</li>", "<div>{child}</div>", 'own'),
-    ('TR-T135-7 a field list is no description list', UI + "FieldList.tsx", "<dl ref={ref}", '<dl role="presentation" ref={ref}', 'own'),
+    # Row 7 was first `<dl role="presentation">`: the named suite passed it (axe raises nothing), so it measured nothing
+    # and was replaced by the element itself (07 §2).
+    ('TR-T135-7 a field list is no description list', UI + "FieldList.tsx", ("<dl ref={ref}", "</dl>"), ("<div ref={ref}", "</div>"), 'own'),
     ('TR-T135-8 a password hint points at an id that is not there', UI + "PasswordField.tsx", "aria-describedby={describedBy}", "aria-describedby={describedBy && `${describedBy}-gone`}", 'own'),
     ('TR-T135-9 an invalid text field says so with a value ARIA does not have', UI + "TextField.tsx", "aria-invalid={ariaInvalid}", "aria-invalid={ariaInvalid ? 'wrong' : undefined}", 'own'),
     ('TR-T135-10 a submit button has no name', UI + "SubmitButton.tsx", "        {children}\n      </button>", "      </button>", 'own'),
