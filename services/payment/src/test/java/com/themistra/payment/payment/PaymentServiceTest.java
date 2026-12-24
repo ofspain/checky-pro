@@ -582,6 +582,43 @@ class PaymentServiceTest {
         verify(verificationRecordService).recordIgnored(any(), eq(PaymentState.FINALIZED), eq(TRIGGER_EVENT_KEY), any());
     }
 
+    /** FU-T115-1 (payment L11): a reorg after ATTESTED MUST move the payment to HELD rather than
+     * silently rewriting an attested record. Before this, it was recorded as ignored (stale). */
+    @Test
+    void shouldHoldAnAttestedPaymentWhenItsTransactionIsReorgedAfterAttestation() {
+        Payment existing = Payment.createSeen(INVOICE_ID, CHAIN, TX_HASH, PAY_TO_ADDRESS, TOKEN_CONTRACT_ADDRESS, 1, NOW);
+        when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.of(existing));
+        when(repository.markSeenIfConfirming(any(), any(), any(), any())).thenReturn(0);
+        when(repository.markWatchingIfSeen(any(), any(), any(), any())).thenReturn(0);
+        when(repository.markHeldIfAttested(any(), eq(PaymentState.ATTESTED), eq(PaymentState.HELD), eq(NOW)))
+                .thenReturn(1);
+
+        Optional<ReorgOutcome> outcome = service.applyReorged(reorgedEvent());
+
+        assertThat(outcome).isPresent();
+        assertThat(outcome.get().invoiceId()).isEqualTo(INVOICE_ID);
+        assertThat(outcome.get().newState()).isEqualTo(PaymentState.HELD);
+        verify(verificationRecordService).record(any(), eq(PaymentState.ATTESTED), eq(PaymentState.HELD),
+                eq(TRIGGER_EVENT_KEY), isNull(), eq(java.util.Map.of("reason", "reorged after attestation")));
+        verify(verificationRecordService, never()).recordIgnored(any(), any(), any(), any());
+    }
+
+    /** A reorg reaching a FINALIZED payment (receipt not yet issued) stays out of this fix's scope:
+     * still recorded as ignored, and never held by the post-attestation path. */
+    @Test
+    void shouldNotHoldAFinalizedPaymentOnReorg() {
+        Payment existing = Payment.createSeen(INVOICE_ID, CHAIN, TX_HASH, PAY_TO_ADDRESS, TOKEN_CONTRACT_ADDRESS, 1, NOW);
+        when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.of(existing));
+        when(repository.markHeldIfAttested(any(), eq(PaymentState.ATTESTED), eq(PaymentState.HELD), any())).thenReturn(0);
+        when(repository.findCurrentState(any())).thenReturn(Optional.of(PaymentState.FINALIZED));
+
+        Optional<ReorgOutcome> outcome = service.applyReorged(reorgedEvent());
+
+        assertThat(outcome).isEmpty();
+        verify(verificationRecordService, never()).record(any(), any(), any(), any(), any(), any());
+        verify(verificationRecordService).recordIgnored(any(), eq(PaymentState.FINALIZED), eq(TRIGGER_EVENT_KEY), any());
+    }
+
     @Test
     void applyReorgedShouldThrowNullPointerExceptionForNullArgument() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.applyReorged(null))

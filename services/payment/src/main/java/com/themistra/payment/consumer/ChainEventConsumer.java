@@ -17,6 +17,8 @@ import com.themistra.payment.payment.PaymentState;
 import com.themistra.payment.payment.ReorgOutcome;
 import com.themistra.payment.receipt.ReceiptIssueResult;
 import com.themistra.payment.receipt.ReceiptService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -89,11 +91,13 @@ public class ChainEventConsumer {
     private final ReceiptService receiptService;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
+    /** FU-T115-1 (L11): every post-attestation reorg, for an alert rule to watch, as LedgerIntegrityJob's metrics are. */
+    private final Counter postAttestationReorgs;
 
     public ChainEventConsumer(ObjectMapper objectMapper, ProcessedEventRepository processedEventRepository,
                                InvoiceService invoiceService, PaymentService paymentService,
                                CryptoClient cryptoClient, ReceiptService receiptService, Clock clock,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager, MeterRegistry meterRegistry) {
         this.objectMapper = objectMapper;
         this.processedEventRepository = processedEventRepository;
         this.invoiceService = invoiceService;
@@ -102,6 +106,9 @@ public class ChainEventConsumer {
         this.receiptService = receiptService;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.postAttestationReorgs = Counter.builder("payment.reorg.after.attestation")
+                .description("Reorgs reaching an ATTESTED payment, each held for an operator (payment L11)")
+                .register(meterRegistry);
     }
 
     @KafkaListener(topics = "chain.tx.seen", groupId = "${spring.kafka.consumer.group-id}")
@@ -241,13 +248,25 @@ public class ChainEventConsumer {
             return;
         }
 
+        boolean[] invoiceHeld = {false};
         Optional<ReorgOutcome> outcome = transactionTemplate.execute(status -> {
             if (!dedupe(event.idempotencyKey())) {
                 return Optional.empty();
             }
-            return paymentService.applyReorged(event);
+            Optional<ReorgOutcome> applied = paymentService.applyReorged(event);
+            // FU-T115-1 (L11): the payment's hold and its invoice's are one transaction, as R20's are.
+            if (applied.isPresent() && applied.get().newState() == PaymentState.HELD) {
+                invoiceHeld[0] = invoiceService.markHeldIfPaid(applied.get().invoiceId(), clock.instant());
+            }
+            return applied;
         });
 
+        if (outcome != null && outcome.isPresent() && outcome.get().newState() == PaymentState.HELD) {
+            postAttestationReorgs.increment();
+            log.error("POST-ATTESTATION REORG ALERT: paymentId={} invoiceId={} txHash={} was reorged after its receipt "
+                    + "was issued; payment held, invoice held={}. The receipt stands until an operator decides (L11).",
+                    outcome.get().paymentId(), outcome.get().invoiceId(), event.txHash(), invoiceHeld[0]);
+        }
         if (outcome != null && outcome.isPresent() && outcome.get().newState() == PaymentState.WATCHING) {
             registerReplacementWatch(outcome.get().invoiceId());
         }

@@ -90,11 +90,14 @@ class ChainEventConsumerTest {
 
     private ChainEventConsumer consumer;
 
+    private io.micrometer.core.instrument.simple.SimpleMeterRegistry meterRegistry;
+
     @BeforeEach
     void setUp() {
         ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        meterRegistry = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
         consumer = new ChainEventConsumer(objectMapper, processedEventRepository, invoiceService, paymentService,
-                cryptoClient, receiptService, Clock.fixed(NOW, ZoneOffset.UTC), transactionManager);
+                cryptoClient, receiptService, Clock.fixed(NOW, ZoneOffset.UTC), transactionManager, meterRegistry);
     }
 
     private static InvoiceWatchView openInvoice() {
@@ -387,6 +390,51 @@ class ChainEventConsumerTest {
                 .doesNotThrowAnyException();
 
         verify(paymentService, never()).applyReorged(any());
+    }
+
+    private double postAttestationReorgAlerts() {
+        io.micrometer.core.instrument.Counter counter = meterRegistry.find("payment.reorg.after.attestation").counter();
+        return counter == null ? 0 : counter.count();
+    }
+
+    /** FU-T115-1 (payment L11): a payment held after a post-attestation reorg holds its PAID
+     * invoice in the same transaction, raises the ops alert, and registers no replacement watch. */
+    @Test
+    void shouldHoldTheInvoiceAndAlertWhenAReorgHoldsAnAttestedPayment() {
+        when(processedEventRepository.insertIfNew("ETHEREUM:0xabc:chain.tx.reorged", NOW)).thenReturn(1);
+        when(paymentService.applyReorged(any())).thenReturn(Optional.of(new ReorgOutcome(99L, 7L, PaymentState.HELD)));
+        when(invoiceService.markHeldIfPaid(7L, NOW)).thenReturn(true);
+
+        consumer.onChainTxReorged(REORGED_JSON);
+
+        verify(invoiceService).markHeldIfPaid(7L, NOW);
+        assertThat(postAttestationReorgAlerts()).isEqualTo(1.0);
+        verify(invoiceService, never()).findByIdAsWatchView(any());
+        verify(cryptoClient, never()).registerWatch(any(), any(), any(), any(), any(), any());
+    }
+
+    /** The payment hold stands, and the alert still fires, if the invoice was not PAID: an
+     * operator has to look either way. */
+    @Test
+    void shouldStillAlertWhenThePostAttestationHoldFindsTheInvoiceNotPaid() {
+        when(processedEventRepository.insertIfNew("ETHEREUM:0xabc:chain.tx.reorged", NOW)).thenReturn(1);
+        when(paymentService.applyReorged(any())).thenReturn(Optional.of(new ReorgOutcome(99L, 7L, PaymentState.HELD)));
+        when(invoiceService.markHeldIfPaid(7L, NOW)).thenReturn(false);
+
+        consumer.onChainTxReorged(REORGED_JSON);
+
+        assertThat(postAttestationReorgAlerts()).isEqualTo(1.0);
+    }
+
+    @Test
+    void shouldNotAlertOnAnOrdinaryReorgReversal() {
+        when(processedEventRepository.insertIfNew("ETHEREUM:0xabc:chain.tx.reorged", NOW)).thenReturn(1);
+        when(paymentService.applyReorged(any())).thenReturn(Optional.of(seenOutcome()));
+
+        consumer.onChainTxReorged(REORGED_JSON);
+
+        assertThat(postAttestationReorgAlerts()).isEqualTo(0.0);
+        verify(invoiceService, never()).markHeldIfPaid(any(), any());
     }
 
     /** R11: a CONFIRMING -> SEEN reversal needs no watch action at all. */

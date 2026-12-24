@@ -147,6 +147,15 @@ interface PaymentRepository extends JpaRepository<Payment, Long> {
     int markHeldIfFinalized(@Param("id") Long id, @Param("expectedCurrentState") PaymentState expectedCurrentState,
                              @Param("newState") PaymentState newState, @Param("now") Instant now);
 
+    /** FU-T115-1 (payment L11): a reorg after attestation holds the payment. Sets {@code reorgedAt}
+     * as the other reorg reversals do; {@code attestedAt} and the receipt are left as they are, since
+     * L11 forbids silently rewriting an attested record. */
+    @Modifying
+    @Query("UPDATE Payment p SET p.state = :newState, p.reorgedAt = :now, p.updatedAt = :now "
+            + "WHERE p.id = :id AND p.state = :expectedCurrentState")
+    int markHeldIfAttested(@Param("id") Long id, @Param("expectedCurrentState") PaymentState expectedCurrentState,
+                           @Param("newState") PaymentState newState, @Param("now") Instant now);
+
     /** T19 (R24, Phase 3/4 Kimi Finding 4) - also sets {@code attestedAt}, mirroring every other
      * major transition's own dedicated timestamp column ({@code seenAt}/{@code confirmedAt}/
      * {@code finalizedAt}/{@code reorgedAt}). */

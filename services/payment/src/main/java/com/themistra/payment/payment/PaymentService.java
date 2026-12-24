@@ -352,6 +352,20 @@ public class PaymentService {
             return Optional.of(new ReorgOutcome(payment.getId(), payment.getInvoiceId(), PaymentState.WATCHING));
         }
 
+        // FU-T115-1 (L11): a reorg after ATTESTED is out of Phase 1 policy scope and MUST hold the
+        // payment rather than silently rewriting an attested record. The receipt is not revoked; the
+        // invoice hold and the ops alert are the consumer's (it composes payment and invoice work).
+        if (!stateMachine.isPermitted(PaymentState.ATTESTED, PaymentState.HELD)) {
+            throw new IllegalStateException(
+                    "ATTESTED -> HELD must always be permitted - PaymentStateMachine's own edge set changed unexpectedly");
+        }
+        int toHeld = repository.markHeldIfAttested(payment.getId(), PaymentState.ATTESTED, PaymentState.HELD, now);
+        if (toHeld > 0) {
+            verificationRecordService.record(payment.getId(), PaymentState.ATTESTED, PaymentState.HELD,
+                    event.idempotencyKey(), null, Map.of("reason", "reorged after attestation"));
+            return Optional.of(new ReorgOutcome(payment.getId(), payment.getInvoiceId(), PaymentState.HELD));
+        }
+
         // Phase 8 Kimi Finding 4 precedent: see applyConfirmed's own identical comment.
         PaymentState currentState = repository.findCurrentState(payment.getId()).orElse(payment.getState());
         verificationRecordService.recordIgnored(payment.getId(), currentState, event.idempotencyKey(),
