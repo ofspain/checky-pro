@@ -51,8 +51,13 @@ MUTANTS = [
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):
-    chosen = {f"TR-T133-{n}" for n in os.environ["HARNESS_ROWS"].split(",")}
+    # T135: this line said TR-T133 when copied, so a split run chose NO row and reported "disagreements: none" over
+    # nothing (07 §2). The prefix is now this harness's own, and an empty choice stops the run.
+    prefix = MUTANTS[0][0].split()[0].rsplit("-", 1)[0]
+    chosen = {f"{prefix}-{n}" for n in os.environ["HARNESS_ROWS"].split(",")}
     MUTANTS = [row for row in MUTANTS if row[0].split()[0] in chosen]
+    if len(MUTANTS) != len(chosen):
+        sys.exit(f"HARNESS_ROWS chose {len(MUTANTS)} of {len(chosen)} rows: {sorted(chosen)}")
     CANARIES &= chosen
 
 
