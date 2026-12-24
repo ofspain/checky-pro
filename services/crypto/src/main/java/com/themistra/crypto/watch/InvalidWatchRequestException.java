@@ -8,7 +8,21 @@ package com.themistra.crypto.watch;
  * always a caller-facing validation reason, never internal/stack-trace detail (agents.md). */
 class InvalidWatchRequestException extends RuntimeException {
 
-    InvalidWatchRequestException(String message) {
-        super(message);
+    /** FU-T104-2 (2026-12-24): field -> message for each request field refused, in
+     * {@code RegisterWatchRequest}'s names and in check order, so a caller can point at its own
+     * fields instead of reporting an outage. */
+    private final java.util.Map<String, String> violations;
+
+    InvalidWatchRequestException(String field, String message) {
+        this(java.util.Map.of(field, message));
+    }
+
+    InvalidWatchRequestException(java.util.Map<String, String> violations) {
+        super(String.join("; ", violations.values()));
+        this.violations = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(violations));
+    }
+
+    java.util.Map<String, String> violations() {
+        return violations;
     }
 }

@@ -116,7 +116,7 @@ class WatchControllerTest {
     @Test
     void postMappedToAnInvalidWatchRequestExceptionReturnsProblemJsonBadRequest() throws Exception {
         when(watchService.register(any()))
-                .thenThrow(new InvalidWatchRequestException("address is not a valid ETHEREUM address"));
+                .thenThrow(new InvalidWatchRequestException("address", "address is not a valid ETHEREUM address"));
 
         RegisterWatchRequest request = new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
                 VALID_EVM_ADDRESS, VALID_EVM_ADDRESS, "1000000", Instant.now().plus(1, ChronoUnit.DAYS));
@@ -127,7 +127,29 @@ class WatchControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Invalid watch registration request"))
-                .andExpect(jsonPath("$.detail").value("address is not a valid ETHEREUM address"));
+                .andExpect(jsonPath("$.detail").value("address is not a valid ETHEREUM address"))
+                // FU-T104-2: the refused field, in the shape the bean-validation 400 already uses.
+                .andExpect(jsonPath("$.violations.length()").value(1))
+                .andExpect(jsonPath("$.violations[0].field").value("address"))
+                .andExpect(jsonPath("$.violations[0].message").value("address is not a valid ETHEREUM address"));
+    }
+
+    @Test
+    void postWithBothAddressesRefusedNamesBothViolations() throws Exception {
+        java.util.Map<String, String> both = new java.util.LinkedHashMap<>();
+        both.put("address", "address is not a valid ETHEREUM address");
+        both.put("tokenContractAddress", "tokenContractAddress is not a valid ETHEREUM address");
+        when(watchService.register(any())).thenThrow(new InvalidWatchRequestException(both));
+        RegisterWatchRequest request = new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                VALID_EVM_ADDRESS, VALID_EVM_ADDRESS, "1000000", Instant.now().plus(1, ChronoUnit.DAYS));
+
+        mockMvc.perform(post("/internal/v1/watches")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.violations.length()").value(2))
+                .andExpect(jsonPath("$.violations[0].field").value("address"))
+                .andExpect(jsonPath("$.violations[1].field").value("tokenContractAddress"));
     }
 
     @Test
@@ -136,7 +158,7 @@ class WatchControllerTest {
         // confirms the controller-to-handler wiring surfaces this field's own distinct message too, not
         // just address's.
         when(watchService.register(any())).thenThrow(
-                new InvalidWatchRequestException("tokenContractAddress is not a valid ETHEREUM address"));
+                new InvalidWatchRequestException("tokenContractAddress", "tokenContractAddress is not a valid ETHEREUM address"));
 
         RegisterWatchRequest request = new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
                 VALID_EVM_ADDRESS, VALID_EVM_ADDRESS, "1000000", Instant.now().plus(1, ChronoUnit.DAYS));

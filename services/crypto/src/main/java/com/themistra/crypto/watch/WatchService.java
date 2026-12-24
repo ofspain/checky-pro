@@ -44,8 +44,14 @@ public class WatchService {
     public Watch register(RegisterWatchRequest request) {
         BigDecimal expectedAmount = parseExpectedAmount(request.expectedAmount());
         validateExpiresAt(request.expiresAt());
-        validateAddress(request.chain(), request.address());
-        validateAddress(request.chain(), request.tokenContractAddress());
+        // FU-T104-2: both addresses are checked before refusing, so each bad one is named at once.
+        java.util.Map<String, String> refused = new java.util.LinkedHashMap<>();
+        addressRefusal("address", request.chain(), request.address()).ifPresent(m -> refused.put("address", m));
+        addressRefusal("tokenContractAddress", request.chain(), request.tokenContractAddress())
+                .ifPresent(m -> refused.put("tokenContractAddress", m));
+        if (!refused.isEmpty()) {
+            throw new InvalidWatchRequestException(refused);
+        }
 
         Instant now = clock.instant();
         UUID watchId = UUID.randomUUID();
@@ -69,7 +75,7 @@ public class WatchService {
 
     private BigDecimal parseExpectedAmount(String raw) {
         if (!EXPECTED_AMOUNT_PATTERN.matcher(raw).matches()) {
-            throw new InvalidWatchRequestException(
+            throw new InvalidWatchRequestException("expectedAmount",
                     "expectedAmount must be a positive integer decimal string in token base units");
         }
         return new BigDecimal(raw);
@@ -77,7 +83,7 @@ public class WatchService {
 
     private void validateExpiresAt(Instant expiresAt) {
         if (!expiresAt.isAfter(clock.instant())) {
-            throw new InvalidWatchRequestException("expiresAt must be in the future");
+            throw new InvalidWatchRequestException("expiresAt", "expiresAt must be in the future");
         }
     }
 
@@ -93,12 +99,11 @@ public class WatchService {
         return chainCursorRepository.findByChainAndTxHash(chain, txHash);
     }
 
-    private void validateAddress(String chain, String address) {
+    private java.util.Optional<String> addressRefusal(String field, String chain, String address) {
         boolean valid = ETHEREUM.equals(chain)
                 ? addressValidator.isValidEvmAddress(address)
                 : addressValidator.isValidTronAddress(address);
-        if (!valid) {
-            throw new InvalidWatchRequestException("address is not a valid " + chain + " address");
-        }
+        return valid ? java.util.Optional.empty()
+                : java.util.Optional.of(field + " is not a valid " + chain + " address");
     }
 }

@@ -123,6 +123,74 @@ class CryptoClientTest {
                 .isInstanceOf(CryptoServiceUnavailableException.class);
     }
 
+    // --- FU-T104-2 (2026-12-24): crypto refusing the merchant's own input is a 400, not an outage ---
+
+    private static String refusal(String... fields) {
+        StringBuilder violations = new StringBuilder();
+        for (String field : fields) {
+            violations.append(violations.isEmpty() ? "" : ",")
+                    .append("{\"field\":\"").append(field).append("\",\"message\":\"crypto's own words\"}");
+        }
+        return "{\"title\":\"Invalid watch registration request\",\"status\":400,\"violations\":[" + violations + "]}";
+    }
+
+    @Test
+    void shouldReportARefusedPayToAddressUnderTheInvoicesFieldName() throws IOException {
+        when(tokenProvider.getAccessToken()).thenReturn("test-token");
+        CryptoClient client = startServer(400, refusal("address"), null);
+
+        assertThatThrownBy(() -> client.registerWatch(
+                INVOICE_UUID, "ETHEREUM", "0xdef", "0xabc", new BigDecimal("1000"), EXPIRES_AT))
+                .isInstanceOfSatisfying(WatchRegistrationRefusedException.class,
+                        e -> assertThat(e.fields()).containsExactly("payToAddress"));
+    }
+
+    @Test
+    void shouldMapEveryMerchantFieldCryptoCanRefuse() throws IOException {
+        when(tokenProvider.getAccessToken()).thenReturn("test-token");
+        CryptoClient client = startServer(400, refusal("tokenContractAddress", "expectedAmount", "chain", "address"), null);
+
+        assertThatThrownBy(() -> client.registerWatch(
+                INVOICE_UUID, "ETHEREUM", "0xdef", "0xabc", new BigDecimal("1000"), EXPIRES_AT))
+                .isInstanceOfSatisfying(WatchRegistrationRefusedException.class,
+                        e -> assertThat(e.fields()).containsExactly("tokenContractAddress", "amount", "chain", "payToAddress"));
+    }
+
+    @Test
+    void shouldStayUnavailableWhenTheRefusalNamesNoFieldTheMerchantGave() throws IOException {
+        // expiresAt is computed by payment itself: crypto refusing it is not the merchant's fault.
+        when(tokenProvider.getAccessToken()).thenReturn("test-token");
+        CryptoClient client = startServer(400, refusal("expiresAt"), null);
+
+        assertThatThrownBy(() -> client.registerWatch(
+                INVOICE_UUID, "ETHEREUM", "0xdef", "0xabc", new BigDecimal("1000"), EXPIRES_AT))
+                .isInstanceOf(CryptoServiceUnavailableException.class)
+                .isNotInstanceOf(WatchRegistrationRefusedException.class);
+    }
+
+    @Test
+    void shouldStayUnavailableWhenARefusalBodyCannotBeRead() throws IOException {
+        when(tokenProvider.getAccessToken()).thenReturn("test-token");
+        CryptoClient client = startServer(400, "not json", null);
+
+        assertThatThrownBy(() -> client.registerWatch(
+                INVOICE_UUID, "ETHEREUM", "0xdef", "0xabc", new BigDecimal("1000"), EXPIRES_AT))
+                .isInstanceOf(CryptoServiceUnavailableException.class)
+                .isNotInstanceOf(WatchRegistrationRefusedException.class);
+    }
+
+    @Test
+    void shouldStayUnavailableWhenCryptoRefusesPaymentsOwnCredentials() throws IOException {
+        // A 401/403 is payment's service token failing, never the merchant's input.
+        when(tokenProvider.getAccessToken()).thenReturn("test-token");
+        CryptoClient client = startServer(403, refusal("address"), null);
+
+        assertThatThrownBy(() -> client.registerWatch(
+                INVOICE_UUID, "ETHEREUM", "0xdef", "0xabc", new BigDecimal("1000"), EXPIRES_AT))
+                .isInstanceOf(CryptoServiceUnavailableException.class)
+                .isNotInstanceOf(WatchRegistrationRefusedException.class);
+    }
+
     @Test
     void shouldThrowOnServerError() throws IOException {
         when(tokenProvider.getAccessToken()).thenReturn("test-token");

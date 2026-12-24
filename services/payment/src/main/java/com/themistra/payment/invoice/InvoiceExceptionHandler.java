@@ -1,6 +1,7 @@
 package com.themistra.payment.invoice;
 
 import com.themistra.payment.common.CryptoServiceUnavailableException;
+import com.themistra.payment.common.WatchRegistrationRefusedException;
 import com.themistra.payment.common.ProblemTypes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,25 @@ public class InvoiceExceptionHandler {
         problem.setDetail(e.getMessage());
         return problem;
     }
+
+    /** FU-T104-2 (2026-12-24): crypto refused the merchant's own input. A 400 on those fields, in
+     * {@code ApiExceptionHandler}'s bean-validation shape, which the SPA already maps onto its form. */
+    @ExceptionHandler(WatchRegistrationRefusedException.class)
+    ProblemDetail onWatchRegistrationRefused(WatchRegistrationRefusedException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setType(ProblemTypes.VALIDATION_ERROR);
+        problem.setTitle("Validation failed");
+        problem.setProperty("violations", e.fields().stream()
+                .map(field -> java.util.Map.of("field", field, "message", REFUSAL_MESSAGES.getOrDefault(field, "is not valid")))
+                .toList());
+        return problem;
+    }
+
+    private static final java.util.Map<String, String> REFUSAL_MESSAGES = java.util.Map.of(
+            "payToAddress", "is not a valid address on this chain",
+            "tokenContractAddress", "is not a valid address on this chain",
+            "amount", "is not a valid amount",
+            "chain", "is not a supported chain");
 
     /** A {@code registerWatch}/token-fetch failure is an upstream dependency failure, never the
      * merchant's fault (AC6) - never includes the wrapped cause's own message, which may carry

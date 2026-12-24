@@ -111,6 +111,37 @@ class WatchServiceTest {
                 .isThrownBy(() -> service.register(request));
     }
 
+    /** FU-T104-2 (2026-12-24): each refusal names its field, so payment can answer 400 on the
+     * merchant's own field instead of 503 "crypto service unavailable". */
+    @Test
+    void eachRefusalNamesTheFieldItRefused() {
+        assertThatExceptionOfType(InvalidWatchRequestException.class)
+                .isThrownBy(() -> service.register(new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                        "0xnotanaddress", VALID_EVM_ADDRESS, "1000000", FUTURE)))
+                .extracting(e -> e.violations().keySet()).isEqualTo(java.util.Set.of("address"));
+        assertThatExceptionOfType(InvalidWatchRequestException.class)
+                .isThrownBy(() -> service.register(new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                        VALID_EVM_ADDRESS, "0xnotanaddress", "1000000", FUTURE)))
+                .extracting(e -> e.violations().keySet()).isEqualTo(java.util.Set.of("tokenContractAddress"));
+        assertThatExceptionOfType(InvalidWatchRequestException.class)
+                .isThrownBy(() -> service.register(new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                        VALID_EVM_ADDRESS, VALID_EVM_ADDRESS, "1.5", FUTURE)))
+                .extracting(e -> e.violations().keySet()).isEqualTo(java.util.Set.of("expectedAmount"));
+        assertThatExceptionOfType(InvalidWatchRequestException.class)
+                .isThrownBy(() -> service.register(new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                        VALID_EVM_ADDRESS, VALID_EVM_ADDRESS, "1000000", Instant.EPOCH)))
+                .extracting(e -> e.violations().keySet()).isEqualTo(java.util.Set.of("expiresAt"));
+    }
+
+    @Test
+    void bothBadAddressesAreNamedTogetherNotOneAtATime() {
+        assertThatExceptionOfType(InvalidWatchRequestException.class)
+                .isThrownBy(() -> service.register(new RegisterWatchRequest(UUID.randomUUID(), "ETHEREUM",
+                        "0xnotanaddress", "0xnotatoken", "1000000", FUTURE)))
+                .satisfies(e -> assertThat(e.violations()).containsOnlyKeys("address", "tokenContractAddress")
+                        .containsEntry("tokenContractAddress", "tokenContractAddress is not a valid ETHEREUM address"));
+    }
+
     @Test
     void registerDoesNotPersistAnythingWhenExpectedAmountValidationFails() {
         // Phase 11 (Kimi Issue 1): AC5 requires "no rows written" on validation failure - representative

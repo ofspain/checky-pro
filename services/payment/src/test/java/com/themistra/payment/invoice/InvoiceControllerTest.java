@@ -219,6 +219,30 @@ class InvoiceControllerTest {
                         "The invoice could not be created because an upstream dependency is unavailable."));
     }
 
+    /** FU-T104-2 (2026-12-24): a pay-to address crypto refuses is the merchant's input, so a 400 on
+     * that field in the bean-validation shape the SPA already maps - never a 503, and no invoice. */
+    @Test
+    void shouldReturnBadRequestNamingTheFieldWhenCryptoRefusesThePayToAddress() throws Exception {
+        when(invoiceService.computeExpiresAt()).thenReturn(EXPIRES_AT);
+        when(cryptoClient.registerWatch(any(UUID.class), eq("ETHEREUM"), eq("0xdef"), eq("0xabc"),
+                eq(new BigDecimal("1000")), eq(EXPIRES_AT)))
+                .thenThrow(new com.themistra.payment.common.WatchRegistrationRefusedException(
+                        java.util.List.of("payToAddress")));
+
+        mockMvc.perform(post("/api/v1/invoices").with(merchantJwt())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_REQUEST_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.type").value(ProblemTypes.VALIDATION_ERROR.toString()))
+                .andExpect(jsonPath("$.title").value("Validation failed"))
+                .andExpect(jsonPath("$.violations.length()").value(1))
+                .andExpect(jsonPath("$.violations[0].field").value("payToAddress"))
+                .andExpect(jsonPath("$.violations[0].message").value("is not a valid address on this chain"));
+
+        org.mockito.Mockito.verify(invoiceService, org.mockito.Mockito.never())
+                .create(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyShort(), any(), any(), any(), any(), any());
+    }
+
     /** AC8 (named, package.md §8 R29-style coverage). A fractional amount ("10.5") passes
      * {@code CreateInvoiceRequest}'s own {@code @Positive} bean validation (it IS positive) but
      * is rejected by {@code InvoiceService.validateAmount}'s own deeper scale check (T05) -

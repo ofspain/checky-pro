@@ -27,6 +27,9 @@ public class WatchExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         problem.setTitle("Invalid watch registration request");
         problem.setDetail(e.getMessage());
+        // FU-T104-2: the same violations shape as the bean-validation 400, so payment can map it.
+        problem.setProperty("violations", e.violations().entrySet().stream()
+                .map(v -> java.util.Map.of("field", v.getKey(), "message", v.getValue())).toList());
         return problem;
     }
 }

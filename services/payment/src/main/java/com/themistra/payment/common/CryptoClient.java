@@ -18,6 +18,8 @@ import org.springframework.web.client.RestClientException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -93,10 +95,47 @@ public class CryptoClient {
                                 + "' for invoice " + invoiceUuid, null);
             }
             return response;
+        } catch (org.springframework.web.client.HttpClientErrorException.BadRequest e) {
+            List<String> fields = merchantFieldsRefused(e.getResponseBodyAsByteArray());
+            if (!fields.isEmpty()) {
+                throw new WatchRegistrationRefusedException(fields);
+            }
+            throw new CryptoServiceUnavailableException(
+                    "Crypto Service refused the watch for invoice " + invoiceUuid + " on no field the merchant gave", e);
         } catch (RestClientException e) {
             throw new CryptoServiceUnavailableException(
                     "Failed to register a watch with Crypto Service for invoice " + invoiceUuid, e);
         }
+    }
+
+    /** FU-T104-2: crypto's {@code RegisterWatchRequest} field names, mapped to {@code
+     * CreateInvoiceRequest}'s. A field absent here ({@code expiresAt}, {@code invoiceUuid}) is
+     * computed by payment itself, so a refusal of it is not the merchant's and stays a 503. */
+    private static final Map<String, String> MERCHANT_FIELDS = Map.of(
+            "address", "payToAddress",
+            "tokenContractAddress", "tokenContractAddress",
+            "expectedAmount", "amount",
+            "chain", "chain");
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper PROBLEM_READER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** The merchant fields a crypto 400's {@code violations} name, in order, without repeats; empty
+     * for a body that cannot be read or names none. */
+    private static List<String> merchantFieldsRefused(byte[] body) {
+        List<String> fields = new java.util.ArrayList<>();
+        try {
+            com.fasterxml.jackson.databind.JsonNode violations = PROBLEM_READER.readTree(body).path("violations");
+            for (com.fasterxml.jackson.databind.JsonNode violation : violations) {
+                String mapped = MERCHANT_FIELDS.get(violation.path("field").asText(""));
+                if (mapped != null && !fields.contains(mapped)) {
+                    fields.add(mapped);
+                }
+            }
+        } catch (java.io.IOException e) {
+            return List.of();
+        }
+        return fields;
     }
 
     /**
