@@ -12,6 +12,7 @@ import com.themistra.payment.invoice.InvoiceService;
 import com.themistra.payment.invoice.InvoiceState;
 import com.themistra.payment.invoice.InvoiceWatchView;
 import com.themistra.payment.payment.FinalizationOutcome;
+import com.themistra.payment.payment.PaymentNotYetKnownException;
 import com.themistra.payment.payment.PaymentService;
 import com.themistra.payment.payment.PaymentState;
 import com.themistra.payment.payment.ReorgOutcome;
@@ -202,8 +203,11 @@ public class ChainEventConsumer {
     private Optional<InvoiceWatchView> resolveInvoiceForFinalization(ChainTxFinalized event) {
         Optional<Long> maybeInvoiceId = paymentService.findInvoiceIdByChainAndTxHash(event.chain(), event.txHash());
         if (maybeInvoiceId.isEmpty()) {
-            log.warn("Ignoring chain.tx.finalized for chain={} txHash={}: no known payment", event.chain(), event.txHash());
-            return Optional.empty();
+            // FU-T105-1, extended 2026-12-24: finalized before seen. Thrown inside the transaction,
+            // so the dedupe row rolls back and the redelivered event is applied once seen lands.
+            log.info("chain.tx.finalized for chain={} txHash={} arrived before its payment - redelivering",
+                    event.chain(), event.txHash());
+            throw new PaymentNotYetKnownException(event.chain(), event.txHash());
         }
         Optional<InvoiceWatchView> maybeInvoice = invoiceService.findByIdAsWatchView(maybeInvoiceId.get());
         if (maybeInvoice.isEmpty()) {

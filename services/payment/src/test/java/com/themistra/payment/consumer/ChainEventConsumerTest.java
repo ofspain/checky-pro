@@ -250,11 +250,14 @@ class ChainEventConsumerTest {
     // --- T13: invoice-outcome marking after FINALIZED ---
 
     @Test
-    void shouldLogAndDropChainTxFinalizedForAnUnknownPayment() {
+    void shouldPropagateForRedeliveryWhenChainTxFinalizedArrivesBeforeItsPayment() {
+        // The throw rolls back the dedupe insert with the rest of the transaction, so the
+        // redelivered event is not mistaken for a duplicate (FU-T105-1, extended 2026-12-24).
         when(processedEventRepository.insertIfNew("ETHEREUM:0xabc:chain.tx.finalized", NOW)).thenReturn(1);
         when(paymentService.findInvoiceIdByChainAndTxHash("ETHEREUM", "0xabc")).thenReturn(Optional.empty());
 
-        consumer.onChainTxFinalized(FINALIZED_JSON);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> consumer.onChainTxFinalized(FINALIZED_JSON))
+                .isInstanceOf(com.themistra.payment.payment.PaymentNotYetKnownException.class);
 
         verify(invoiceService, never()).findByIdAsWatchView(any());
         verify(paymentService, never()).applyFinalized(any(), any());

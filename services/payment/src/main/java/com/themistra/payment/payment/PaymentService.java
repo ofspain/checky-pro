@@ -231,8 +231,12 @@ public class PaymentService {
         Objects.requireNonNull(event, "event must not be null");
         Optional<Payment> maybePayment = repository.findByChainAndTxHash(event.chain(), event.txHash());
         if (maybePayment.isEmpty()) {
-            log.warn("Ignoring chain.tx.finalized for chain={} txHash={}: no known payment", event.chain(), event.txHash());
-            return Optional.empty();
+            // FU-T105-1, extended 2026-12-24: a transfer already final when crypto first sees it
+            // gets seen and finalized in one evaluation, and finalized can be handled first.
+            // Thrown for redelivery, not dropped - see PaymentNotYetKnownException.
+            log.info("chain.tx.finalized for chain={} txHash={} arrived before its payment - redelivering",
+                    event.chain(), event.txHash());
+            throw new PaymentNotYetKnownException(event.chain(), event.txHash());
         }
         Payment payment = maybePayment.get();
 

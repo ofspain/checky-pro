@@ -299,7 +299,10 @@ class ChainEventConsumerIdempotencyAndOrderingIntegrationTest {
      * - the shared setup {@code shouldHandleTheFullForwardSequenceAndReachFinalized} and two of
      * the three split R14 scenarios below need. */
     private FinalizedPayment finalizeARealPayment(String txHash) {
-        UUID watchId = UUID.randomUUID();
+        return finalizeARealPayment(txHash, UUID.randomUUID());
+    }
+
+    private FinalizedPayment finalizeARealPayment(String txHash, UUID watchId) {
         UUID invoiceUuid = seedInvoice(watchId);
 
         sendAndWait("chain.tx.seen", watchId.toString(),
@@ -362,8 +365,16 @@ class ChainEventConsumerIdempotencyAndOrderingIntegrationTest {
         // Phase 8 Kimi Finding 3: first prove the message was actually consumed (not just that
         // enough wall-clock time passed) before asserting the negative outcome - otherwise a
         // lost/never-delivered message would make this assertion pass vacuously.
-        await().atMost(Duration.ofSeconds(40)).untilAsserted(() ->
-                assertThat(processedEventRepository.existsById(idempotencyKey)).isTrue());
+        // 2026-12-24: a finalized before its payment is now redelivered for ~5 s (FU-T105-1,
+        // extended), and its dedupe row rolls back each time, so processed_events can no longer
+        // prove consumption. A real payment finalized AFTER it, on the same topic and key, can:
+        // the listener handles a partition in order, so it reaches FINALIZED only once the
+        // orphan's redeliveries are spent.
+        String markerTxHash = "0x" + UUID.randomUUID();
+        finalizeARealPayment(markerTxHash, watchId);
+        assertThat(processedEventRepository.existsById(idempotencyKey))
+                .as("the orphan finalized is never recorded as processed")
+                .isFalse();
         assertThat(fetchPaymentState(txHash))
                 .as("a finalized event with no prior seen must never create a payment row")
                 .isNull();

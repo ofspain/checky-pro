@@ -489,12 +489,15 @@ class PaymentServiceTest {
     }
 
     @Test
-    void shouldLogAndDropChainTxFinalizedForAnUnknownPayment() {
+    void shouldThrowForRedeliveryWhenChainTxFinalizedArrivesBeforeItsPaymentExists() {
+        // Measured 2026-12-24: a transfer already final when crypto first sees it gets seen and
+        // finalized in one evaluation, and finalized can be handled first. Not dropped (FU-T105-1).
         when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.empty());
 
-        Optional<FinalizationOutcome> outcome = service.applyFinalized(openInvoice(), finalizedEvent());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.applyFinalized(openInvoice(), finalizedEvent()))
+                .isInstanceOf(PaymentNotYetKnownException.class)
+                .hasMessageContaining(TX_HASH);
 
-        assertThat(outcome).isEmpty();
         verify(verificationRecordService, never()).record(any(), any(), any(), any(), any(), any());
         verify(verificationRecordService, never()).recordIgnored(any(), any(), any(), any());
     }

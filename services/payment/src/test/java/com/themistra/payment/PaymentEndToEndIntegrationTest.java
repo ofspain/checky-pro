@@ -581,11 +581,15 @@ class PaymentEndToEndIntegrationTest {
         // chain.tx.finalized must not attest, store, or append a second time. Its key is already
         // in processed_events, so that can't show it was consumed. Instead a sentinel finalized
         // event (an unknown txHash with a fresh key) is sent after it on the same single-partition
-        // topic. Once the sentinel is processed, the replay was consumed before it.
+        // topic. Once the sentinel is consumed, the replay was consumed before it.
+        // 2026-12-24: a finalized for an unknown payment is now redelivered for ~5 s and never
+        // recorded (FU-T105-1, extended), so the sentinel's consumption is read from the group's
+        // committed offset instead of processed_events.
         sendAndWait("chain.tx.finalized", firstWatchId.toString(), finalizedJson(txHash, invoiceUuid));
         String sentinelTxHash = "0x" + UUID.randomUUID();
-        sendAndWait("chain.tx.finalized", firstWatchId.toString(), finalizedJson(sentinelTxHash, invoiceUuid));
-        awaitProcessed(CHAIN + ":" + sentinelTxHash + ":finalized");
+        long sentinelOffset = sendAndWait("chain.tx.finalized", firstWatchId.toString(),
+                finalizedJson(sentinelTxHash, invoiceUuid));
+        awaitConsumedPast("chain.tx.finalized", sentinelOffset);
         WIREMOCK.verify(1, postRequestedFor(urlEqualTo(ATTEST_PATH)));
         assertThat(countForPayment("receipts", txHash)).as("still exactly one receipt").isEqualTo(1);
         assertThat(countLedgerEntries()).as("still exactly one ledger entry").isEqualTo(1);
@@ -724,9 +728,10 @@ class PaymentEndToEndIntegrationTest {
 
     /** Waits on the real send future, so a delivery failure shows up here, not as a later
      * timeout (the T14 Phase 8 lesson). */
-    private void sendAndWait(String topic, String key, String json) {
+    /** @return the record's offset, for {@link #awaitConsumedPast}. */
+    private long sendAndWait(String topic, String key, String json) {
         try {
-            kafkaTemplate.send(topic, key, json).get(10, TimeUnit.SECONDS);
+            return kafkaTemplate.send(topic, key, json).get(10, TimeUnit.SECONDS).getRecordMetadata().offset();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while sending to " + topic, e);
@@ -741,6 +746,21 @@ class PaymentEndToEndIntegrationTest {
 
     /** Before any "nothing happened" assertion, proves the triggering event really was consumed,
      * so the negative assertion can't pass vacuously (the T14 Phase 8 lesson). */
+    /** Waits until the app's consumer group has committed past {@code offset} on the topic's one
+     * partition: the record was consumed, whatever its handler did with it. */
+    private static void awaitConsumedPast(String topic, long offset) {
+        try (AdminClient admin = AdminClient.create(Map.of(
+                AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers()))) {
+            org.apache.kafka.common.TopicPartition partition = new org.apache.kafka.common.TopicPartition(topic, 0);
+            await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
+                var committed = admin.listConsumerGroupOffsets("payment-e2e-it")
+                        .partitionsToOffsetAndMetadata().get(10, TimeUnit.SECONDS).get(partition);
+                assertThat(committed).as("committed offset on %s", partition).isNotNull();
+                assertThat(committed.offset()).isGreaterThan(offset);
+            });
+        }
+    }
+
     private void awaitProcessed(String idempotencyKey) {
         await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> assertThat(processedEventExists(idempotencyKey)).isTrue());
     }
