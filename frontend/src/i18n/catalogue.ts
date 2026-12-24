@@ -811,9 +811,10 @@ export const en = {
     // Task 110: announced when a refresh finds a payment's status changed (OQ-T110-2 a).
     paymentStatusChanged: 'Payment status: {{status}}',
     // Task 121 (R55, OQ-T121-1 a): the server flagged the sender as resembling an earlier one. It names no address and
-    // claims no fraud: only what the flag means (crypto R17).
+    // claims no fraud: only what the flag means (crypto R17). 2026-12-24 (owner): reworded from "seen before for this
+    // invoice" when R17 was amended to compare with earlier payers of the same pay-to address.
     addressPoisoningWarning:
-      "Warning: the sender's address closely resembles an address seen before for this invoice. Check it before "
+      "Warning: the sender's address closely resembles a different address that has paid this pay-to address before. Check it before "
       + 'relying on this payment.',
     // Task 119 (R39): a payment's confirmation count, before finality (OQ-T119-1 a).
     confirmationsLabel: 'Confirmations',

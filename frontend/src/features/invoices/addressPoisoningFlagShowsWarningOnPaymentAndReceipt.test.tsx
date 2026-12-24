@@ -359,7 +359,7 @@ describe('addressPoisoningFlagShowsWarningOnPaymentAndReceipt', () => {
       const [entry] = entryList(container);
       expect(warningsIn(entry!), 'REACHED').toHaveLength(1);
       expect(WARNING).toBe(
-        "Warning: the sender's address closely resembles an address seen before for this invoice. Check it before "
+        "Warning: the sender's address closely resembles a different address that has paid this pay-to address before. Check it before "
         + 'relying on this payment.',
       );
       const text = words(entry!);

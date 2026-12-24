@@ -229,7 +229,7 @@ describe('addressPoisoningWarningOnReceipt', () => {
       const { container } = await receiptWith([flagged(LIVE_PAYMENT)]);
       const region = container.querySelector('[role="status"]')!;
       expect(regionLines(container), 'REACHED').toContain(WARNING);
-      expect(WARNING, 'the T121 copy').toMatch(/^Warning: the sender's address closely resembles an address seen before/);
+      expect(WARNING, 'the T121 copy').toMatch(/^Warning: the sender's address closely resembles a different address that has paid this pay-to address before/);
       expect(LIVE_PAYMENT.fromAddress, 'the sentinel is a real address').toMatch(/^0x[0-9a-fA-F]{40}$/);
       expect(words(region).toLowerCase()).not.toContain(String(LIVE_PAYMENT.fromAddress).toLowerCase());
     });
