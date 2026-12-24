@@ -105,7 +105,12 @@ test.describe('phase1ScreensPassAccessibilityChecks', () => {
     for (const path of [...SIGNED_IN, ...MERCHANT_ONLY, `/app/invoices/${invoiceUuid}`]) {
       await within(page, path);
       await expectClean(page, path);
+      // REACHED, not merely rendered: a role the screen refuses lands on home, which has a heading too (Phase 10).
+      expect(new URL(page.url()).pathname, `${path} was still the screen checked`).toBe(path);
     }
+    await within(page, `/app/invoices/${invoiceUuid}`);
+    // "No invoice was found." has the same heading; the reference is what only the loaded invoice shows (Phase 10).
+    await expect(page.locator('main').getByText('t135').first(), 'REACHED: the detail shows the invoice').toBeVisible();
     await within(page, '/app/invoices');
     await expect(page.locator('main').getByText('t135').first(), 'REACHED: the list shows the invoice').toBeVisible();
   });
@@ -114,6 +119,8 @@ test.describe('phase1ScreensPassAccessibilityChecks', () => {
     await signIn(page, ACCOUNTS!.admin!);
     await within(page, '/app/admin');
     await expectClean(page, '/app/admin');
+    expect(new URL(page.url()).pathname, 'the admin screen was still the screen checked').toBe('/app/admin');
+    await expect(page.locator('main h1')).toHaveText('Administration');
   });
 
   test('PINNED GAP (FU-T135-1): a path with no screen fails exactly the two page rules', async ({ page }) => {
