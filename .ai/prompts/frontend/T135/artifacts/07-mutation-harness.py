@@ -48,6 +48,10 @@ MUTANTS = [
     ('TR-T135-10 a submit button has no name', UI + "SubmitButton.tsx", "        {children}\n      </button>", "      </button>", 'own'),
     ('TR-T135-11 the screen heading is not a heading', UI + "Heading.tsx", "<h1 ref={ref}", '<h1 role="none" ref={ref}', 'own'),
     ('TR-T135-12 a live region has a role ARIA does not have', UI + "StatusRegion.tsx", 'role="status"', 'role="stat"', 'own'),
+    # 13-14 added after the first full run: rows 2-12 are each killed by other suites as well, so these two look for
+    # what only a checker sees (07 §2).
+    ('TR-T135-13 every text field on a screen shares one id', UI + "TextField.tsx", "  const id = useId();\n", "  const id = 'text-field';\n", 'own'),
+    ('TR-T135-14 the screen heading joins the tab order ahead of everything', UI + "Heading.tsx", "<h1 ref={ref} tabIndex={-1}", "<h1 ref={ref} tabIndex={1}", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):
