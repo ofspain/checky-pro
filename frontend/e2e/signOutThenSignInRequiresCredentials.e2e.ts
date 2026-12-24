@@ -39,6 +39,21 @@ async function signInThenOut(page: Page, account: Account) {
   return { trip, logouts };
 }
 
+/**
+ * AC2 as a pure check over the end-session requests the button made: what is wrong, empty when nothing is. Pure so a
+ * CONTROL can show each clause failing (Phase 10): no live break reaches these clauses while sign-out still works, since
+ * SAS completes no logout without the hint (07 §1).
+ */
+function endSessionProblems(logouts: URL[], idToken: string): string[] {
+  if (logouts.length !== 1) return [`${logouts.length} end-session requests, not 1`];
+  const [logout] = logouts as [URL];
+  const problems: string[] = [];
+  if (logout.pathname !== '/connect/logout') problems.push(`path ${logout.pathname}`);
+  if (logout.searchParams.get('id_token_hint') !== idToken) problems.push('id_token_hint is not this session\'s ID token');
+  if (logout.searchParams.get('post_logout_redirect_uri') !== SIGNED_OUT) problems.push(`returns to ${logout.searchParams.get('post_logout_redirect_uri')}`);
+  return problems;
+}
+
 /** A valid authorization request, built as the SPA builds one (D3), answered without following the redirect. */
 async function authorizeAnswer(page: Page): Promise<string> {
   const verifier = base64url(randomBytes(32));
@@ -70,9 +85,7 @@ test.describe('signOutThenSignInRequiresCredentials', () => {
     expect(after.filter((step) => step.startsWith('GET /app/callback')), 'no code was issued on the way here').toEqual([]);
 
     // AC2: the button ended the SAS session through the end-session endpoint, with this session's ID token.
-    expect(logouts.map((url) => url.pathname), 'one end-session request').toEqual(['/connect/logout']);
-    expect(logouts[0]!.searchParams.get('id_token_hint')).toBe(trip.tokens.id_token);
-    expect(logouts[0]!.searchParams.get('post_logout_redirect_uri')).toBe(SIGNED_OUT);
+    expect(endSessionProblems(logouts, trip.tokens.id_token!)).toEqual([]);
 
     // AC5: the step shown is a working one. signIn presses the sign-in button again, which re-enters from /login.
     await page.goto('/app/sign-in');
@@ -106,6 +119,19 @@ test.describe('signOutThenSignInRequiresCredentials', () => {
     const answer = await authorizeAnswer(page);
     // Compared without its query, so a failure never prints the authorization code it was answered with.
     expect(answer.split('?')[0], `after sign-out, with cookies ${JSON.stringify(cookies)} still held, the answer is the login page`).toBe(`${ORIGIN}/login`);
+  });
+
+  test('CONTROL: AC2 reports a missing, foreign or absent hint, another return, and a second request', () => {
+    const good = new URL(`${ORIGIN}/connect/logout?id_token_hint=mine&post_logout_redirect_uri=${encodeURIComponent(SIGNED_OUT)}`);
+    const variant = (change: (url: URL) => void) => { const url = new URL(good); change(url); return url; };
+    expect(endSessionProblems([good], 'mine')).toEqual([]);
+    expect(endSessionProblems([], 'mine')).toEqual(['0 end-session requests, not 1']);
+    expect(endSessionProblems([good, good], 'mine')).toEqual(['2 end-session requests, not 1']);
+    expect(endSessionProblems([variant((u) => u.searchParams.delete('id_token_hint'))], 'mine')).toEqual(['id_token_hint is not this session\'s ID token']);
+    expect(endSessionProblems([good], 'theirs')).toEqual(['id_token_hint is not this session\'s ID token']);
+    expect(endSessionProblems([variant((u) => u.searchParams.set('post_logout_redirect_uri', `${ORIGIN}/app/home`))], 'mine'))
+      .toEqual([`returns to ${ORIGIN}/app/home`]);
+    expect(endSessionProblems([variant((u) => { u.pathname = '/logout'; })], 'mine')).toEqual(['path /logout']);
   });
 
   test('AC6 records T38 in tasks.md', () => {
