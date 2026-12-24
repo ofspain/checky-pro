@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { MemoryRouter } from 'react-router';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { act } from 'react';
@@ -47,7 +48,10 @@ function renderSignIn(): HTMLElement {
   act(() => {
     root.render(
       <I18nextProvider i18n={createI18n()}>
-        <SignInScreen />
+        {/* A router because the screen links to registration (2026-12-24); the screen itself is unchanged. */}
+        <MemoryRouter>
+          <SignInScreen />
+        </MemoryRouter>
       </I18nextProvider>,
     );
   });
@@ -199,7 +203,7 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
     // "No credential input" and "exactly one control, and it is the sign-in button" are different claims, and on
     // the one screen an unauthenticated visitor meets, the second is worth pinning: a stray second button or an
     // unexpected link would satisfy every other case in this file.
-    it('offers exactly one interactive control, and it is the action', () => {
+    it('offers the action and the registration link, and no other control', () => {
       const container = renderSignIn();
       // NARROWED BY TASK 174, and the narrowing is the selector catching up with the claim rather than the
       // claim giving ground. `[tabindex]` matched any value, including `-1` - and `-1` means the exact
@@ -211,8 +215,12 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
       // still fails this case.
       const controls = container.querySelectorAll(
         'button, a, input, select, textarea, [tabindex]:not([tabindex^="-"])');
-      expect(controls).toHaveLength(1);
+      // 2026-12-24: two, and the second is the link to registration - a visitor with no account had no way
+      // off this screen. Still no input, and the link goes to the SPA's own screen, not the server's.
+      expect(controls).toHaveLength(2);
       expect(controls[0]).toBe(button(container));
+      expect(controls[1]?.tagName).toBe('A');
+      expect(controls[1]?.getAttribute('href')).toBe('/register');
     });
 
     it('renders no password-ish attribute anywhere in its own source either', () => {
@@ -498,7 +506,9 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
       act(() => {
         root.render(
           <I18nextProvider i18n={createI18n()}>
-            <Screen />
+            <MemoryRouter>
+              <Screen />
+            </MemoryRouter>
           </I18nextProvider>,
         );
       });
@@ -572,7 +582,9 @@ describe('signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField', (
       act(() => {
         root.render(
           <I18nextProvider i18n={createI18n()}>
-            <Screen />
+            <MemoryRouter>
+              <Screen />
+            </MemoryRouter>
           </I18nextProvider>,
         );
       });

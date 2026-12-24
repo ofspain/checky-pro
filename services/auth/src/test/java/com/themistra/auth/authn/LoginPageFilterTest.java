@@ -76,6 +76,18 @@ class LoginPageFilterTest {
         assertThat(inputNames(page)).containsExactly("username", "password", "mfaCode", "_csrf");
     }
 
+    /** 2026-12-24: a visitor with no account, or no password, had no way off this page. The links
+     * point at the SPA's own screens on the single origin, outside the form, so they submit nothing. */
+    @Test
+    void thePageLinksToRegistrationAndPasswordResetOutsideTheForm() throws Exception {
+        String page = serve("GET", "/login", null, CSRF).response().getContentAsString();
+
+        assertThat(page).contains("<a href=\"/app/register\">Create an account</a>")
+                .contains("<a href=\"/app/reset/request\">Forgot your password?</a>");
+        assertThat(page.indexOf("/app/register")).isGreaterThan(page.indexOf("</form>"));
+        assertThat(inputNames(page)).containsExactly("username", "password", "mfaCode", "_csrf");
+    }
+
     @Test
     void afterSigningOutThePageSaysSo() throws Exception {
         String page = serve("GET", "/login", "logout", CSRF).response().getContentAsString();

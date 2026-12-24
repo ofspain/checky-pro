@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildAuthorizeRequest } from './authorizeRequest';
 import { NOTICE_COPY_KEY, takeSignInNotice } from './signInNotice';
-import { ActionButton, Heading, Screen, StatusRegion, Text } from '../app/ui';
+import { ActionButton, Heading, Screen, StatusRegion, Text, TextLink } from '../app/ui';
+import { REGISTER_PATH } from '../app/routes';
 
 /**
  * The sign-in screen: the first screen in the application, and the one that starts the OIDC authorization code
@@ -74,6 +75,10 @@ export function SignInScreen() {
         {status === 'starting' ? t('signIn.starting') : null}
         {status === 'failed' ? t('signIn.failed') : null}
       </StatusRegion>
+      {/* 2026-12-24: without it a visitor with no account had nowhere to go. "Forgot your password?" lives on the
+          server's page, not here: this screen says nothing about a password (R6, L2). The path is read inside the
+          component, never at module scope: routes.tsx imports this module (FU-T37-2). */}
+      <TextLink to={`/${REGISTER_PATH}`}>{t('signIn.registerLink')}</TextLink>
     </Screen>
   );
 }

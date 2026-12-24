@@ -431,7 +431,8 @@ const PERMITTED_TIMERS: ReadonlyArray<{ file: string; hit: string; count: number
  * and no cause, which the cases below now check for it too.
  */
 const SIGN_IN_KEYS = [
-  'action', 'discarded', 'explanation', 'failed', 'heading', 'sessionEnded', 'starting',
+  // 2026-12-24 `registerLink`: the sign-in screen's one way to registration; it names no state or factor.
+  'action', 'discarded', 'explanation', 'failed', 'heading', 'registerLink', 'sessionEnded', 'starting',
 ] as const;
 
 /**
@@ -986,6 +987,8 @@ const SIGN_IN_SKELETON = [
   '      p',
   '      button [aria-busy=false aria-describedby=sign-in-explanation aria-disabled=false]',
   '      div [aria-live=polite role=status]',
+  // 2026-12-24: the link to registration, the same in every state.
+  '      a',
 ].join('\n');
 
 function focusOf(): string {
@@ -2165,9 +2168,9 @@ describe('AC9: nothing gates a failed sign-in on an account state or a role', ()
 });
 
 describe('AC10: the failure sentences, and exactly the signIn keys that exist', () => {
-  it('pins the signIn key set to exactly the seven that exist, so an eighth fails', () => {
+  it('pins the signIn key set to exactly the eight that exist, so a ninth fails', () => {
     expect(Object.keys(en.signIn).sort()).toEqual([...SIGN_IN_KEYS]);
-    expect(SIGN_IN_KEYS).toHaveLength(7);
+    expect(SIGN_IN_KEYS).toHaveLength(8);
   });
 
   it('keeps the three failure sentences distinct, and none of them names a state', () => {

@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { MemoryRouter } from 'react-router';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { act, type ReactElement } from 'react';
@@ -133,7 +134,10 @@ function renderSignIn(): HTMLElement {
   act(() => {
     root.render(
       <I18nextProvider i18n={createI18n()}>
-        <SignInScreen />
+        {/* A router because the screen links to registration (2026-12-24); the screen itself is unchanged. */}
+        <MemoryRouter>
+          <SignInScreen />
+        </MemoryRouter>
       </I18nextProvider>,
     );
   });

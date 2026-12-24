@@ -96,7 +96,7 @@ import { dirname, join, relative } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, RouterProvider, MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { en } from '../i18n/catalogue';
 import { createI18n } from '../i18n/i18n';
@@ -1184,7 +1184,10 @@ async function renderSignIn(): Promise<HTMLElement> {
   await act(async () => {
     root.render(
       <I18nextProvider i18n={createI18n()}>
-        <SignInScreen />
+        {/* A router because the screen links to registration (2026-12-24); the screen itself is unchanged. */}
+        <MemoryRouter>
+          <SignInScreen />
+        </MemoryRouter>
       </I18nextProvider>,
     );
   });

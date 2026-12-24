@@ -1341,6 +1341,9 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'signIn.explanation',
       'signIn.failed',
       'signIn.heading',
+      // 2026-12-24: the two links between sign-in and registration (owner: no sign-up link existed).
+      'signIn.registerLink',
+      'register.signInLink',
       'signIn.sessionEnded',
       'signIn.starting',
       'signedOut.action',

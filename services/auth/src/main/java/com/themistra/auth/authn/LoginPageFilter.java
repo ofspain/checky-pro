@@ -33,6 +33,9 @@ public class LoginPageFilter extends OncePerRequestFilter {
 
     static final String PATH = "/login";
 
+    // The SPA's registration and reset screens, on the same single origin as this page (the edge
+    // serves both; the email links use the same /app paths).
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !"GET".equals(request.getMethod()) || !PATH.equals(request.getRequestURI());
@@ -71,6 +74,8 @@ public class LoginPageFilter extends OncePerRequestFilter {
                 %s
                 <p><button type="submit">Sign in</button></p>
                 </form>
+                <p><a href="/app/register">Create an account</a></p>
+                <p><a href="/app/reset/request">Forgot your password?</a></p>
                 </main>
                 </body>
                 </html>

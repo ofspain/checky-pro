@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { createPublicAuthApi } from '../../api/client';
 import { classifyRejection } from '../../api/problemDetail';
-import { REGISTER_SENT_PATH } from '../../app/routes';
-import { EmailField, Form, Heading, PasswordField, Screen, StatusRegion, SubmitButton, Text } from '../../app/ui';
+import { REGISTER_SENT_PATH, SIGN_IN_PATH } from '../../app/routes';
+import { EmailField, Form, Heading, PasswordField, Screen, StatusRegion, SubmitButton, Text, TextLink } from '../../app/ui';
 import { ADVISORY_MAXIMUM_CODE_POINTS, ADVISORY_MINIMUM_CODE_POINTS, countCodePoints } from './passwordLength';
 
 /**
@@ -192,6 +192,7 @@ export function RegisterScreen(): ReactElement {
           than replaced - a region swapped between renders is a new one to the accessibility tree, and a
           case in task 43's suite asserts that identity. */}
       <StatusRegion>{status === 'submitting' ? t('register.submitting') : null}</StatusRegion>
+      <TextLink to={`/${SIGN_IN_PATH}`}>{t('register.signInLink')}</TextLink>
     </Screen>
   );
 }

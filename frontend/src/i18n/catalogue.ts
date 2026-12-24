@@ -16,6 +16,8 @@ export const en = {
     // Shown after a callback is discarded (R8). Neutral by requirement: it names no cause, so a missing
     // parameter, an expired attempt and a forged link are indistinguishable to the visitor (L4).
     discarded: 'Your sign-in did not complete. Try again.',
+    // 2026-12-24: the way off this screen for a visitor with no account. The reset link is on the server's page (L2).
+    registerLink: 'New here? Create an account',
     // Shown when a session that HAD completed is no longer usable and renewal could not recover it (R22,
     // task 33). It is a separate sentence from `discarded` because that one says sign-in did not complete,
     // which here would be false - the visitor signed in, possibly hours ago. It names the EVENT and never a
@@ -78,6 +80,7 @@ export const en = {
   // key here and one `Text` in the layout.
   register: {
     heading: 'Create your account',
+    signInLink: 'Already have an account? Sign in',
     emailLabel: 'Email address',
     passwordLabel: 'Password',
     submit: 'Create account',

@@ -555,7 +555,8 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
       expect(Object.keys(en.signedOut).sort()).toEqual(['action', 'explanation', 'heading']);
       // Task 33's and task 28's suites pin these two; repeated here only to prove TASK 37 changed neither.
       expect(Object.keys(en.signIn).sort()).toEqual(
-        ['action', 'discarded', 'explanation', 'failed', 'heading', 'sessionEnded', 'starting'].sort(),
+        // 2026-12-24 `registerLink`: the sign-in screen's one way to registration (owner: no sign-up link existed).
+        ['action', 'discarded', 'explanation', 'failed', 'heading', 'registerLink', 'sessionEnded', 'starting'].sort(),
       );
       expect(Object.keys(en.callback).sort()).toEqual(['heading', 'working'].sort());
     });

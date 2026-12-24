@@ -388,7 +388,8 @@ const FORBIDDEN_KEY_SOURCE =
  * alternative in `FORBIDDEN_KEY_SOURCE` and its sentence names no cause, which the cases below still check.
  */
 const SIGN_IN_KEYS = [
-  'action', 'discarded', 'explanation', 'failed', 'heading', 'sessionEnded', 'starting',
+  // 2026-12-24 `registerLink`: the sign-in screen's one way to registration; it names no state or factor.
+  'action', 'discarded', 'explanation', 'failed', 'heading', 'registerLink', 'sessionEnded', 'starting',
 ] as const;
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1691,7 +1692,7 @@ describe('AC8: no user-facing string mentions enrollment, a factor, a code or a 
     expect(catalogueStrings().length).toBeGreaterThanOrEqual(10);
   });
 
-  it('pins the signIn key set to exactly the seven that exist, so an eighth fails', () => {
+  it('pins the signIn key set to exactly the eight that exist, so a ninth fails', () => {
     // Kimi F7, reformulated: Kimi asked for "exactly signIn.failed and signIn.discarded", which is wrong -
     // the screen renders heading, explanation and action as well. The defensible pin is the key set.
     expect(Object.keys(en.signIn).sort()).toEqual([...SIGN_IN_KEYS]);
