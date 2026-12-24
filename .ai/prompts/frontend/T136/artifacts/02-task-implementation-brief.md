@@ -20,3 +20,22 @@
 
 ## For Phase 3
 Is the tolerance for AC3 sound with a ~500 ms hash and 4-8 samples? Should the live check also cover registration?
+
+## Owner decision, 2026-12-24
+
+**OQ-T136-1 → (a) "Fix backend first".** Done ahead of Phase 3 (commit 76c4a913). `TotpAuthenticationProvider` now spends one
+hash on every refusal: a dummy hash for an unknown email, and the password checked before the account state. Three unit
+cases that asserted the encoder was never touched on those paths now assert exactly one hash. Auth suite 803/803.
+
+**Re-measured live after the rebuild**, four interleaved rounds, medians:
+
+| State | Before | After |
+|---|---|---|
+| active, wrong password | 507 ms | 504 ms |
+| unknown email | 9 ms | 496 ms |
+| pending | 6 ms | 495 ms |
+| suspended | 7 ms | 498 ms |
+| locked | 8 ms | 500 ms |
+| deleted | 7 ms | 490 ms |
+
+`pnpm e2e` 10/10 after, so a right password still signs in for USER, MERCHANT and ADMIN.
