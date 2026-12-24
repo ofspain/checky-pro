@@ -9,7 +9,13 @@ curl -fsS -o /dev/null http://localhost:5173/app/ || { echo "the local stack is 
 PLAIN=$(infra/local/bin/dev-account USER --no-mfa)
 MERCHANT=$(infra/local/bin/dev-account MERCHANT)
 ADMIN=$(infra/local/bin/dev-account ADMIN)
-ACCOUNTS=$(node -e 'console.log(JSON.stringify({ plain: JSON.parse(process.argv[1]), merchant: JSON.parse(process.argv[2]), admin: JSON.parse(process.argv[3]) }))' "$PLAIN" "$MERCHANT" "$ADMIN")
+# T136: plain accounts the enumeration gate moves into its states (active, suspended, locked, deleted).
+STATES='['
+for name in activeA activeB activeC suspended locked deleted; do
+  STATES="$STATES$(infra/local/bin/dev-account USER --no-mfa),"
+done
+STATES="${STATES%,}]"
+ACCOUNTS=$(node -e 'const [p, m, a, s] = process.argv.slice(1).map((v) => JSON.parse(v)); const names = ["activeA", "activeB", "activeC", "suspended", "locked", "deleted"]; console.log(JSON.stringify({ plain: p, merchant: m, admin: a, states: Object.fromEntries(names.map((n, i) => [n, s[i]])) }))' "$PLAIN" "$MERCHANT" "$ADMIN" "$STATES")
 exec docker run --rm --network container:themistra-local-edge-1 \
   -v "$PWD":/repo -w /repo/frontend \
   -e BASE_URL=http://localhost:5173 -e E2E_ACCOUNTS="$ACCOUNTS" \
