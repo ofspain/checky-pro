@@ -22,6 +22,24 @@ class StartBlocksTest {
                 .isEqualTo(101); // first block after 1201
     }
 
+    /** FU-CRYPTO-START-1, measured 2026-12-24: the transfer's block was stamped 11:57:49.000 (block
+     * timestamps are whole seconds) and the watch was created at 11:57:49.085, so the scan began one
+     * block too late and the payment was never seen. The instant is floored to its second. */
+    @Test
+    void includesABlockStampedInTheSameSecondTheWatchWasCreated() {
+        assertThat(StartBlocks.firstBlockAtOrAfter(500, Instant.ofEpochSecond(1_200).plusMillis(85),
+                StartBlocksTest::timestampMillis)).isEqualTo(100); // mined at 1200.000, watch at 1200.085
+        assertThat(StartBlocks.firstBlockAtOrAfter(500, Instant.ofEpochSecond(1_200).plusMillis(999),
+                StartBlocksTest::timestampMillis)).isEqualTo(100);
+    }
+
+    @Test
+    void doesNotReachBackPastTheSecondItself() {
+        // Watch at 1201.085: block 100 (1200) is a whole second earlier and stays excluded.
+        assertThat(StartBlocks.firstBlockAtOrAfter(500, Instant.ofEpochSecond(1_201).plusMillis(85),
+                StartBlocksTest::timestampMillis)).isEqualTo(101);
+    }
+
     @Test
     void returnsGenesisWhenTheInstantIsBeforeTheChainStarted() {
         assertThat(StartBlocks.firstBlockAtOrAfter(500, Instant.ofEpochSecond(1), StartBlocksTest::timestampMillis))

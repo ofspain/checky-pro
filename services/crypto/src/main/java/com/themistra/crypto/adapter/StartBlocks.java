@@ -16,9 +16,16 @@ public final class StartBlocks {
      * @return the first block whose timestamp is at or after {@code since}, or {@code headBlock + 1}
      *     if no such block has been mined yet. Block timestamps are non-decreasing, so this is a
      *     binary search costing about log2(headBlock) block reads, paid once per subscription.
+     *
+     * <p><b>FU-CRYPTO-START-1:</b> {@code since} is floored to its whole second. Ethereum block
+     * timestamps are whole seconds, so a transfer mined in the same second a watch was created carries a
+     * timestamp a fraction of a second <i>before</i> it, and comparing at millisecond precision skipped
+     * it for good (measured: block at 11:57:49.000, watch at 11:57:49.085). Flooring reaches back only
+     * within that second. A wider margin for clock skew between this service and the chain is a
+     * separate, open decision: it trades against crediting an earlier transfer to a reused address.</p>
      */
     public static long firstBlockAtOrAfter(long headBlock, Instant since, LongUnaryOperator timestampMillisOf) {
-        long sinceMillis = since.toEpochMilli();
+        long sinceMillis = since.getEpochSecond() * 1_000;
         if (timestampMillisOf.applyAsLong(headBlock) < sinceMillis) {
             return headBlock + 1;
         }
