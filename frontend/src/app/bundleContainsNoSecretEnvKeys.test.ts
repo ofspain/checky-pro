@@ -111,11 +111,89 @@ const SECRET_PATTERNS: ReadonlyArray<{ name: string; pattern: RegExp }> = [
 ];
 
 /**
- * Distinctive real values from the platform's own configuration. Only distinctive ones: the stack also sets
- * AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY to `test` (compose.yaml:21-22), which matches ordinary words and
- * would fire on any bundle containing "test".
+ * The platform's real secret values, **derived from the repository at test time** (T137). T13 recited one value here,
+ * `checky-local-only`; by December the repository held about 27, and the recital knew none of the others. A list typed
+ * by hand goes stale, so this one is read from the git-tracked configuration on every run:
+ *
+ * - a **named** value: 8 or more characters assigned to a setting whose name says secret, quoted anywhere on a line
+ *   (`password: '...'` inside an object literal) or unquoted at line start (`KEY=value`, `key: value`), taking the
+ *   default of `${X:default}` and skipping a `${X}` reference without one;
+ * - a **hex** value: any run of 64 hex digits, which is how the chain's private keys are written.
+ *
+ * No length filter beyond the floor: a short secret is still a secret, and anything public is excluded by name in
+ * KNOWN_PUBLIC_VALUES. The stack's `AWS_*` settings are `test` (compose.yaml), under the floor. Each value keeps every
+ * place it was found, so a hit is reported by setting and `file:line` - **never by its value**, or the failure message
+ * would be the leak. `infra/deploy/` is never read.
  */
-const REAL_PLATFORM_VALUES = ['checky-local-only'] as const;
+const REAL_VALUE_ROOTS = [
+  'infra/local',
+  'services/auth/src/main/resources',
+  'services/crypto/src/main/resources',
+  'services/notification/src/main/resources',
+  'services/payment/src/main/resources',
+  'frontend/e2e',
+] as const;
+
+const SECRET_NAME = /(secret|password|passwd|private|token|api[-_.]?key|key[-_.]?id|pepper|signing|credential|mnemonic|recovery|kek)/i;
+const QUOTED_ASSIGNMENT = /([A-Za-z0-9_.-]+)["']?\s*[:=]\s*["'`]([^"'`\n]*)["'`]/g;
+const BARE_ASSIGNMENT = /^\s*(?:export\s+|-\s+)?([A-Za-z0-9_.-]+)\s*[:=]\s*([^\s"'`#][^\s#]*)\s*$/;
+const HEX_64 = /(?<![0-9a-fA-F])(?:0x)?([0-9a-fA-F]{64})(?![0-9a-fA-F])/g;
+const REAL_VALUE_FLOOR = 8;
+
+type RealValue = { value: string; foundAt: string[] };
+
+/** A value as configured: the default of `${X:default}`, nothing for a bare `${X}` reference. */
+function configuredValue(raw: string): string | undefined {
+  const placeholder = raw.match(/^\$\{[A-Za-z0-9_.-]+:-?([^}]*)\}$/);
+  if (placeholder) return placeholder[1];
+  return raw.includes('${') || raw.startsWith('$') ? undefined : raw;
+}
+
+/** Pure over `{ path, text }` entries, so a planted tree can be fed to the same function as the repository. */
+function deriveRealValues(entries: ReadonlyArray<{ path: string; text: string }>): RealValue[] {
+  const found = new Map<string, string[]>();
+  const add = (value: string | undefined, where: string) => {
+    if (value === undefined || value.length < REAL_VALUE_FLOOR) return;
+    found.set(value, [...(found.get(value) ?? []), where]);
+  };
+  for (const { path, text } of entries) {
+    text.split('\n').forEach((line, index) => {
+      const at = `${path}:${index + 1}`;
+      for (const [, name, raw] of line.matchAll(QUOTED_ASSIGNMENT)) if (SECRET_NAME.test(name!)) add(configuredValue(raw!), `${name} at ${at}`);
+      const bare = line.match(BARE_ASSIGNMENT);
+      if (bare && SECRET_NAME.test(bare[1]!)) add(configuredValue(bare[2]!), `${bare[1]} at ${at}`);
+      for (const [, hex] of line.matchAll(HEX_64)) add(hex!, `64-hex at ${at}`);
+    });
+  }
+  return [...found].map(([value, foundAt]) => ({ value, foundAt })).sort((a, b) => a.foundAt[0]!.localeCompare(b.foundAt[0]!));
+}
+
+/** The git-tracked text files under REAL_VALUE_ROOTS: untracked build output (compiled bytecode) never feeds in. */
+async function repositoryRealValues(): Promise<RealValue[]> {
+  const { stdout } = await run('git', ['ls-files', '-z', '--', ...REAL_VALUE_ROOTS], { cwd: repoRoot, maxBuffer: 1 << 24 });
+  const entries: Array<{ path: string; text: string }> = [];
+  for (const path of stdout.split('\0').filter(Boolean)) {
+    const bytes = await readFile(join(repoRoot, path));
+    if (!bytes.includes(0)) entries.push({ path, text: bytes.toString('utf8') });
+  }
+  return deriveRealValues(entries);
+}
+
+/** Derived values that are public, excluded by name with a reason, as KNOWN_ABSOLUTE_URLS does for URLs (AC3). */
+const KNOWN_PUBLIC_VALUES: ReadonlyArray<{ value: string; reason: string }> = [
+  { value: 'ETHEREUM', reason: 'a public chain name the payment screens show; matched because its setting is `..._TOKENS_0_CHAIN`' },
+];
+
+/** Set in beforeAll from the repository; scanBundle reads it. */
+let REAL_PLATFORM_VALUES: RealValue[] = [];
+
+/** What a hit on a derived value says: where it is configured, never the value. Read inside a case, after beforeAll. */
+function realHit(value: string): string {
+  const real = REAL_PLATFORM_VALUES.find((candidate) => candidate.value === value);
+  if (!real) throw new Error('realHit: not a derived value');
+  return `the real value of ${real.foundAt.join(', ')}`;
+}
+const PLANTED_REAL = 'checky-local-only';
 
 /**
  * Query and fragment characters are included deliberately. Without them the pattern stopped at `?`, so
@@ -171,8 +249,8 @@ async function scanBundle(treeRoot: string): Promise<BundleScan> {
       if (pattern.test(source)) secrets.push({ file, hit: name });
       pattern.lastIndex = 0;
     }
-    for (const value of REAL_PLATFORM_VALUES) {
-      if (source.includes(value)) secrets.push({ file, hit: `real platform value ${value}` });
+    for (const { value, foundAt } of REAL_PLATFORM_VALUES) {
+      if (source.includes(value)) secrets.push({ file, hit: `the real value of ${foundAt.join(', ')}` });
     }
     for (const match of source.matchAll(ABSOLUTE_URL_PATTERN)) absoluteUrls.add(match[0]);
   }
@@ -223,7 +301,12 @@ describe('bundleContainsNoSecretEnvKeys', () => {
   let scan: BundleScan;
   let buildEnv: NodeJS.ProcessEnv;
 
+  let derived: RealValue[];
+
   beforeAll(async () => {
+    derived = await repositoryRealValues();
+    const publicValues = new Set(KNOWN_PUBLIC_VALUES.map(({ value }) => value));
+    REAL_PLATFORM_VALUES = derived.filter(({ value }) => !publicValues.has(value));
     outDir = await mkdtemp(join(tmpdir(), 'checky-bundle-scan-'));
     // The real CLI, as `pnpm build` runs it - not Vite's JS API. They do not produce the same artifact: invoked
     // in-process from vitest, NODE_ENV is already `test`, so React's development build survives into the output
@@ -356,9 +439,10 @@ describe('bundleContainsNoSecretEnvKeys', () => {
       'bearer token',
       'JWT',
       'AWS access key id',
-      'real platform value checky-local-only',
+      'a derived real value (by its setting, not its value)',
     ])('reports %s', (hit) => {
-      expect(controlScan.secrets.map((secret) => secret.hit)).toContain(hit);
+      const expected = hit.startsWith('a derived real value') ? realHit(PLANTED_REAL) : hit;
+      expect(controlScan.secrets.map((secret) => secret.hit)).toContain(expected);
     });
 
     it('reports an absolute URL naming one of this platform\'s services', () => {
@@ -394,7 +478,7 @@ describe('bundleContainsNoSecretEnvKeys', () => {
     it('reports a secret inside a binary asset (Kimi 11.1)', () => {
       expect(controlScan.secrets).toContainEqual({
         file: 'assets/font.woff2',
-        hit: 'real platform value checky-local-only',
+        hit: realHit(PLANTED_REAL),
       });
     });
 
@@ -450,7 +534,7 @@ describe('bundleContainsNoSecretEnvKeys', () => {
       // trace of the key name. So a key-name scan alone cannot see this leak at all.
       expect(injectedScan.envKeys).toEqual([]);
       expect(injectedScan.secrets.map((secret) => secret.hit)).toContain(
-        'real platform value checky-local-only',
+        realHit(PLANTED_REAL),
       );
     });
 
@@ -534,6 +618,75 @@ describe('bundleContainsNoSecretEnvKeys', () => {
     it('contains no secret-shaped value and no real platform value', () => {
       expect(scan.secrets).toEqual([]);
     });
+  });
+
+  describe('the real values are derived from the repository, not recited (T137)', () => {
+    it('finds at least 20 of them, so an empty or shrunken derivation fails closed', () => {
+      expect(derived.length).toBeGreaterThanOrEqual(20);
+    });
+
+    it('finds the ones T13 recited, the client secret, the database passwords and the chain keys', () => {
+      const where = derived.flatMap(({ foundAt }) => foundAt);
+      expect(REAL_PLATFORM_VALUES.some(({ value }) => value === PLANTED_REAL)).toBe(true);
+      for (const expected of [
+        'POSTGRES_PASSWORD at infra/local/compose.yaml:29',
+        'themistra.payment.crypto.auth.client-secret at services/payment/src/main/resources/application.properties:',
+        'spring.datasource.password at services/crypto/src/main/resources/application.properties:',
+        'password at frontend/e2e/identityErrorsIndistinguishableAcrossAccountStates.e2e.ts:',
+        '64-hex at infra/local/',
+      ]) expect(where.some((at) => at.startsWith(expected)), expected).toBe(true);
+    });
+
+    it('excludes a public value only by name, and only one that is still derived (AC3)', () => {
+      for (const { value, reason } of KNOWN_PUBLIC_VALUES) {
+        expect(derived.some((real) => real.value === value), `${value} is still derived: ${reason}`).toBe(true);
+        expect(REAL_PLATFORM_VALUES.some((real) => real.value === value)).toBe(false);
+      }
+    });
+
+    it('reads no file under infra/deploy/', () => {
+      expect(derived.flatMap(({ foundAt }) => foundAt).filter((at) => / at infra\/deploy\//.test(at))).toEqual([]);
+      expect(REAL_VALUE_ROOTS.filter((root) => root.startsWith('infra/deploy'))).toEqual([]);
+    });
+
+    it('CONTROL: a planted tree yields each shape, and a reference without a default yields nothing', () => {
+      const key = 'a'.repeat(63) + 'b';
+      const values = deriveRealValues([
+        { path: 'compose.yaml', text: '  NEW_SERVICE_SECRET: brand-new-value\n  OTHER: not-a-secret-at-all' },
+        { path: 'app.properties', text: 'x.client-secret=${X_SECRET:the-default}\ny.password=${Y_PASSWORD}' },
+        { path: 'run.e2e.ts', text: `const who = { email: 'a@b.c', password: 'Quoted-Inline-1234' };` },
+        { path: 'deploy.sh', text: `KEY=0x${key}\nSHORT_TOKEN=abc` },
+      ]);
+      expect(values).toEqual([
+        { value: key, foundAt: ['64-hex at deploy.sh:1'] },
+        { value: 'brand-new-value', foundAt: ['NEW_SERVICE_SECRET at compose.yaml:1'] },
+        { value: 'Quoted-Inline-1234', foundAt: ['password at run.e2e.ts:1'] },
+        { value: 'the-default', foundAt: ['x.client-secret at app.properties:1'] },
+      ]);
+    });
+
+    it('CONTROL: the scanner looks for every derived value, each reported once by its setting', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'checky-real-values-'));
+      try {
+        await writeFile(join(dir, 'all.js'), REAL_PLATFORM_VALUES.map(({ value }) => `"${value}"`).join(';'));
+        const hits = (await scanBundle(dir)).secrets.filter(({ hit }) => hit.startsWith('the real value of '));
+        expect(REAL_PLATFORM_VALUES.length).toBe(derived.length - KNOWN_PUBLIC_VALUES.length);
+        expect(hits.map(({ hit }) => hit).sort()).toEqual(REAL_PLATFORM_VALUES.map(({ value }) => realHit(value)).sort());
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('CONTROL: a hit names the setting and never prints the value', () => {
+      const hit = realHit(PLANTED_REAL);
+      expect(hit).toContain('POSTGRES_PASSWORD at infra/local/compose.yaml:29');
+      expect(hit).not.toContain(PLANTED_REAL);
+    });
+  });
+
+  it('AC6 records T137 in tasks.md', async () => {
+    const tasks = await readFile(join(repoRoot, 'spec/frontend/tasks.md'), 'utf8');
+    expect(tasks).toMatch(/137\. \*\*Bundle gate\.\*\*[^\n]*Verifies `bundleContainsNoSecretEnvKeys`/);
   });
 
   // ── AC3, AC4 · the mechanisms by which a value could be inlined ────────────────────────────────────────────
