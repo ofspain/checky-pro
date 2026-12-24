@@ -249,6 +249,13 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
       + 'modules from a boolean grid implements no factor of any kind.',
   },
   {
+    file: 'app/AuthenticatedLayout.tsx',
+    hit: 'mfa',
+    count: 4,
+    why: '2026-12-24 (owner): the banner links to the enrollment wizard, and stands its links down there. The '
+      + 'import of MFA_PATH, the pathname check, the link and its `shell.mfa` key. Names a route, conducts no factor.',
+  },
+  {
     file: 'features/api-keys/ApiKeysScreen.tsx',
     hit: 'mfa',
     count: 2,
@@ -305,7 +312,8 @@ const PERMITTED_HITS: ReadonlyArray<{ file: string; hit: string; count: number; 
   {
     file: 'i18n/catalogue.ts',
     hit: 'mfa',
-    count: 2,
+    // 2026-12-24: three - the banner's `shell.mfa` key, a key name and not copy, joins the two below.
+    count: 3,
     why: 'task 66: the `mfa` catalogue GROUP name. A group name is not copy - no visitor reads it. '
       + 'TASK 67 ADDS AN ACCIDENT RATHER THAN A MENTION, and the needle is why: `mfa` here is UNBOUNDED, '
       + 'and `confirmFailureMessage` contains `mFa` - confir|mFa|ilureMessage. That is the defect class '
@@ -1953,6 +1961,7 @@ describe('a refused sign-in is indistinguishable from any other failure (AC6, R1
     { key: 'admin.assignTemplateConflictMessage', why: 'task 91: the ATOMIC 409 for a template containing MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role, with none of the template granted. Says what a role in the TEMPLATE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it.' },
     { key: 'admin.assignRoleConflictMessage', why: 'task 89: the 409 for assigning MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role. Says what the ROLE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it, and it reveals nothing to the account it names.' },
     { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". It names the destination, the MFA wizard, and conducts no login.' },
+    { key: 'shell.mfa', why: '2026-12-24 (owner): the signed-in banner\'s link to the enrollment wizard, behind the session gate. It names the destination and conducts no login; signIn and callback stay clean.' },
   ];
 
   it('no SIGN-IN or CALLBACK string mentions a second factor, which is this file\'s actual claim', () => {

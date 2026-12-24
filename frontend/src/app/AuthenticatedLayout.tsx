@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { listenForSignOut } from '../api/crossTabSignOut';
 import { endSession } from '../auth/endSession';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { useCanSeeAdminArea, useCanSeeInvoices } from '../auth/roles';
 import { signOut } from '../auth/signOut';
-import { ADMIN_PATH, INVOICES_PATH } from './routes';
+import { ACCOUNT_PATH, ADMIN_PATH, API_KEYS_PATH, HOME_PATH, INVOICES_PATH, MFA_PATH, NOTIFICATIONS_PATH } from './routes';
 import { ActionButton, Banner, TextLink } from './ui';
 
 /**
@@ -69,6 +69,11 @@ export function AuthenticatedLayout(): ReactElement {
   // subscribes to the location, which this pathless layout otherwise never re-renders on.
   const showAdmin = useCanSeeAdminArea();
   const showInvoices = useCanSeeInvoices();
+  // The MFA wizard shows a secret and recovery codes, and its own rules are that nothing on that screen links
+  // anywhere (the secret reaches no second origin) and that the way onward appears only once the codes are
+  // acknowledged. So the place links stand down there; the sign-out button stays, as it always has.
+  const { pathname } = useLocation();
+  const onSetupScreen = pathname === `/${MFA_PATH}`;
 
   useEffect(() => {
     // `signOut()` is called before the flag is set, which is the conventional order - clear the local state,
@@ -93,8 +98,18 @@ export function AuthenticatedLayout(): ReactElement {
   return (
     <>
       <Banner>
-        {showInvoices ? <TextLink to={`/${INVOICES_PATH}`}>{t('shell.invoices')}</TextLink> : null}
-        {showAdmin ? <TextLink to={`/${ADMIN_PATH}`}>{t('shell.admin')}</TextLink> : null}
+        {/* 2026-12-24 (owner): every signed-in role may open these, and none was linked from anywhere. */}
+        {onSetupScreen ? null : (
+          <>
+            <TextLink to={`/${HOME_PATH}`}>{t('shell.home')}</TextLink>
+            {showInvoices ? <TextLink to={`/${INVOICES_PATH}`}>{t('shell.invoices')}</TextLink> : null}
+            <TextLink to={`/${NOTIFICATIONS_PATH}`}>{t('shell.notifications')}</TextLink>
+            <TextLink to={`/${ACCOUNT_PATH}`}>{t('shell.account')}</TextLink>
+            <TextLink to={`/${MFA_PATH}`}>{t('shell.mfa')}</TextLink>
+            <TextLink to={`/${API_KEYS_PATH}`}>{t('shell.apiKeys')}</TextLink>
+            {showAdmin ? <TextLink to={`/${ADMIN_PATH}`}>{t('shell.admin')}</TextLink> : null}
+          </>
+        )}
         <ActionButton onClick={() => endSession()}>{t('shell.signOut')}</ActionButton>
       </Banner>
       <Outlet />

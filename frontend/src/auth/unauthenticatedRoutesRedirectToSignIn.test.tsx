@@ -33,7 +33,7 @@ import { accessToken, clearAccessToken, retainAccessToken } from './accessToken'
 import { RETURN_TARGET_KEY, clearReturnTarget, takeReturnTarget } from './returnTarget';
 import { createI18n } from '../i18n/i18n';
 import { en } from '../i18n/catalogue';
-import { ADMIN_PATH, APP_BASENAME, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH, PUBLIC_ROUTE_PATHS,
+import { ADMIN_PATH, APP_BASENAME, MFA_PATH, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH, PUBLIC_ROUTE_PATHS,
   SIGNED_OUT_PATH, SIGN_IN_PATH, appRoutes } from '../app/routes';
 // TASK 42's four. `AuthenticatedLayout` is read as a component (the route table's element must BE it) and as
 // source (its import list is its contract); the channel constants are how a SIBLING tab is simulated.
@@ -686,11 +686,16 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
         expect(banner(container), `${path} rendered no chrome, so the visitor got an empty document`)
           .not.toBeNull();
         // TASK 81: on `admin` the visitor holds ADMIN (`sessionTokenFor`), so the chrome offers the area too.
+        // 2026-12-24 (owner): the place links every role may open, Invoices after Home for a MERCHANT, Admin
+        // last; and on the MFA wizard none of them, because that screen links nowhere (T66 AC4, T68 AC2).
+        const tail = `${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}`;
         expect(banner(container)?.textContent, path)
-          .toBe(path === ADMIN_PATH ? `${en.shell.admin}${en.shell.signOut}`
+          .toBe(path === MFA_PATH ? en.shell.signOut
+            : path === ADMIN_PATH ? `${en.shell.home}${tail}${en.shell.admin}${en.shell.signOut}`
             // TASK 98: on `invoices` the visitor holds MERCHANT, so the chrome offers the invoices.
-            : path === INVOICES_PATH || path === INVOICE_DETAIL_PATH || path === RECEIPT_PATH ? `${en.shell.invoices}${en.shell.signOut}`
-              : en.shell.signOut);
+            : path === INVOICES_PATH || path === INVOICE_DETAIL_PATH || path === RECEIPT_PATH
+              ? `${en.shell.home}${en.shell.invoices}${tail}${en.shell.signOut}`
+              : `${en.shell.home}${tail}${en.shell.signOut}`);
         release();
       }
     });
@@ -961,7 +966,9 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       expect(spelled("label = 'Admin';", en.shell.admin), 'the bound misses a literal').toBe(true);
       expect(spelled('const showAdmin = useCanSeeAdminArea();', en.shell.admin), 'the bound fires on a name')
         .toBe(false);
-      expect(container.textContent).toBe(en.shell.signOut);
+      // 2026-12-24 (owner): the place links every role may open, then the sign-out label.
+      expect(container.textContent).toBe(
+        `${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.signOut}`);
       // (b) no raw key leaked, which is what a missing catalogue entry looks like in the DOM (O3).
       expect(container.textContent, 'a raw catalogue key reached the DOM').not.toMatch(/shell\./);
       // (c) and nothing identity-shaped, on a path where the chrome is the whole page.

@@ -350,6 +350,7 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'admin.assignTemplateConflictMessage', why: 'task 91: the ATOMIC 409 for a template containing MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role, with none of the template granted. Says what a role in the TEMPLATE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it.' },
   { key: 'admin.assignRoleConflictMessage', why: 'task 89: the 409 for assigning MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role. Says what the ROLE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it, and it reveals nothing to the account it names.' },
   { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". Names the destination only.' },
+  { key: 'shell.mfa', why: '2026-12-24 (owner): the signed-in banner\'s link to the enrollment wizard. Shown only behind the session gate, never on a sign-in failure; names the destination only.' },
 ];
 
 function forbiddenCopy(scoped: boolean): RegExp {
@@ -994,7 +995,8 @@ describe('AC2: four failure kinds, one outcome', () => {
     // GROWN AGAIN BY TASK 42: the authenticated chrome's sign-out label is the first text in the body on
     // the success side, in DOM order. Exact, not `toContain`, for the reason named in
     // `identityErrorsIndistinguishableAcrossAccountStates.test.tsx` beside the same assertion.
-    expect(success.text).toBe(`${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
+    // 2026-12-24: the banner's place links (owner) come before the sign-out label, in DOM order.
+    expect(success.text).toBe(`${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
     expect(success.liveRegions).toBe(0);
     expect(success.storedKeys).toEqual([]);
     expect(failure.storedKeys.length).toBeGreaterThan(0);

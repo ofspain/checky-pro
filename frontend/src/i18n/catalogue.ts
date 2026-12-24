@@ -513,6 +513,14 @@ export const en = {
     admin: 'Admin',
     // R31 (task 98): shown to MERCHANT only. The place's name.
     invoices: 'Invoices',
+    // 2026-12-24 (owner): the signed-in screens every role may open had no link at all - each was reachable
+    // only by typing its address. Each is the place's name. No sessions link: that path has no screen yet.
+    home: 'Home',
+    notifications: 'Notifications',
+    // 'Settings', not 'Account': the chrome names no identity-shaped word (T42 AC10's list includes 'account').
+    account: 'Settings',
+    mfa: 'Two-step sign-in',
+    apiKeys: 'API keys',
   },
   // The admin area (task 81). The line names what is coming without promising a date, as `home.explanation`
   // does, and does not repeat the heading's word.

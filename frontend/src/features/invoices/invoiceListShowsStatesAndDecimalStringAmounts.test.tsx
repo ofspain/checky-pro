@@ -199,11 +199,14 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
 
     it('the banner offers "Invoices" to MERCHANT, linking to /app/invoices; with ADMIN too, before Admin', async () => {
       const container = await merchant();
-      expect(bannerLinks(container)).toEqual([en.shell.invoices]);
-      expect(container.querySelector('header a')?.getAttribute('href')).toBe(INVOICES_ROUTE);
+      // 2026-12-24 (owner): Invoices sits after Home among the place links every role may open.
+      expect(bannerLinks(container)).toEqual([en.shell.home, en.shell.invoices, en.shell.notifications,
+        en.shell.account, en.shell.mfa, en.shell.apiKeys]);
+      expect(container.querySelectorAll('header a')[1]?.getAttribute('href')).toBe(INVOICES_ROUTE);
       await unmount();
       const both = await as(['ADMIN', 'MERCHANT']);
-      expect(bannerLinks(both)).toEqual([en.shell.invoices, en.shell.admin]);
+      expect(bannerLinks(both)).toEqual([en.shell.home, en.shell.invoices, en.shell.notifications,
+        en.shell.account, en.shell.mfa, en.shell.apiKeys, en.shell.admin]);
       expect(entries(both)).toHaveLength(1);
     });
 

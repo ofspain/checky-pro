@@ -1343,6 +1343,12 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'signIn.heading',
       // 2026-12-24: the two links between sign-in and registration (owner: no sign-up link existed).
       'signIn.registerLink',
+      // 2026-12-24: the banner's place links (owner: none of these screens was linked from anywhere).
+      'shell.home',
+      'shell.notifications',
+      'shell.account',
+      'shell.mfa',
+      'shell.apiKeys',
       'register.signInLink',
       'signIn.sessionEnded',
       'signIn.starting',
