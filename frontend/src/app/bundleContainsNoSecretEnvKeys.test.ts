@@ -621,8 +621,10 @@ describe('bundleContainsNoSecretEnvKeys', () => {
   });
 
   describe('the real values are derived from the repository, not recited (T137)', () => {
-    it('finds at least 20 of them, so an empty or shrunken derivation fails closed', () => {
-      expect(derived.length).toBeGreaterThanOrEqual(20);
+    it('finds at least 15 of them, so an empty or shrunken derivation fails closed', () => {
+      // 20 today. The floor leaves room to delete a dev setting without failing a gate nothing leaked through; the
+      // named locations in the next case are what catch a derivation that lost a shape (07 §1, rows 3-9).
+      expect(derived.length).toBeGreaterThanOrEqual(15);
     });
 
     it('finds the ones T13 recited, the client secret, the database passwords and the chain keys', () => {
