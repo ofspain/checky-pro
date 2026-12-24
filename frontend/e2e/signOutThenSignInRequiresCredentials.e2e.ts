@@ -24,15 +24,19 @@ function navigations(page: Page): string[] {
   return seen;
 }
 
-/** Signs in, then presses the "Sign out" button; returns the end-session request the button made. */
+/**
+ * Signs in, then presses the "Sign out" button; returns the end-session request the button made, if it made one.
+ * Recorded rather than awaited (Phase 7): a sign-out that skips the endpoint must fail AC1 on its own evidence, the
+ * login page, not time out here before AC1 is reached.
+ */
 async function signInThenOut(page: Page, account: Account) {
   await page.goto('/app/sign-in');
   const trip = await signIn(page, account);
-  const logout = page.waitForRequest((request) => request.url().startsWith(`${ORIGIN}/connect/logout`));
+  const logouts: URL[] = [];
+  page.on('request', (request) => { if (request.url().startsWith(`${ORIGIN}/connect/logout`)) logouts.push(new URL(request.url())); });
   await page.getByRole('button', { name: 'Sign out' }).click();
-  const endSession = new URL((await logout).url());
   await page.waitForURL(SIGNED_OUT);
-  return { trip, endSession };
+  return { trip, logouts };
 }
 
 /** A valid authorization request, built as the SPA builds one (D3), answered without following the redirect. */
@@ -49,26 +53,26 @@ async function authorizeAnswer(page: Page): Promise<string> {
 }
 
 test.describe('signOutThenSignInRequiresCredentials', () => {
-  test.describe.configure({ mode: 'serial' });
   test.skip(ACCOUNTS?.signOut === undefined, 'run through `pnpm e2e`, which makes the account');
 
   test('AC1, AC2, AC5 after sign-out, sign-in stops at the password step, and the step signs in', async ({ page }) => {
     const account = ACCOUNTS!.signOut!;
-    const { trip, endSession } = await signInThenOut(page, account);
-
-    // AC2: the button ended the SAS session through the end-session endpoint, with this session's ID token.
-    expect(endSession.pathname).toBe('/connect/logout');
-    expect(endSession.searchParams.get('id_token_hint')).toBe(trip.tokens.id_token);
-    expect(endSession.searchParams.get('post_logout_redirect_uri')).toBe(SIGNED_OUT);
+    const { trip, logouts } = await signInThenOut(page, account);
 
     // AC1: from the signed-out screen, as a person goes: its link, then the sign-in button.
     const after = navigations(page);
     await page.getByRole('link', { name: 'Sign in' }).click();
     await page.waitForURL(`${ORIGIN}/app/sign-in`);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.waitForURL(`${ORIGIN}/login`);
+    await page.waitForURL((url) => url.pathname === '/login' || url.pathname === '/app/home');
+    expect(new URL(page.url()).pathname, 'sign-in stopped at the hosted page rather than resuming').toBe('/login');
     await expect(page.getByLabel('Password'), 'the hosted page asks for the password').toBeVisible();
     expect(after.filter((step) => step.startsWith('GET /app/callback')), 'no code was issued on the way here').toEqual([]);
+
+    // AC2: the button ended the SAS session through the end-session endpoint, with this session's ID token.
+    expect(logouts.map((url) => url.pathname), 'one end-session request').toEqual(['/connect/logout']);
+    expect(logouts[0]!.searchParams.get('id_token_hint')).toBe(trip.tokens.id_token);
+    expect(logouts[0]!.searchParams.get('post_logout_redirect_uri')).toBe(SIGNED_OUT);
 
     // AC5: the step shown is a working one. signIn presses the sign-in button again, which re-enters from /login.
     await page.goto('/app/sign-in');
@@ -100,7 +104,8 @@ test.describe('signOutThenSignInRequiresCredentials', () => {
     await page.waitForURL(SIGNED_OUT);
     const cookies = (await page.context().cookies()).map((cookie) => cookie.name);
     const answer = await authorizeAnswer(page);
-    expect(answer, `after sign-out, with cookies ${JSON.stringify(cookies)} still held, the answer is the login page`).toBe(`${ORIGIN}/login`);
+    // Compared without its query, so a failure never prints the authorization code it was answered with.
+    expect(answer.split('?')[0], `after sign-out, with cookies ${JSON.stringify(cookies)} still held, the answer is the login page`).toBe(`${ORIGIN}/login`);
   });
 
   test('AC6 records T38 in tasks.md', () => {
