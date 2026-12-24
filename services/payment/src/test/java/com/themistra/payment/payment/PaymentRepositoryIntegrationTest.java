@@ -191,6 +191,52 @@ class PaymentRepositoryIntegrationTest {
         assertThat(updated).isEqualTo(0);
     }
 
+    /** FU-T119-1: crypto omits confirmations from chain.tx.finalized on purpose (no durable source
+     * by then), so the event's count arrives as 0. Finality must not overwrite the count already
+     * held - measured live, it read 0 from FINALIZED on - but a higher count still raises it. */
+    private int finalize(long paymentId, int eventConfirmations) {
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        return transactionTemplate.execute(status -> repository.markFinalizedIfCurrentState(paymentId,
+                PaymentState.SEEN, PaymentState.FINALIZED, java.math.BigDecimal.valueOf(1000), "0x" + "3".repeat(40),
+                "2".repeat(40), eventConfirmations, false, null, Instant.parse("2026-12-24T00:00:00Z")));
+    }
+
+    private static long seedSeenPaymentWithConfirmations(int confirmations) throws SQLException {
+        long paymentId = seedFinalizedPayment();
+        try (Connection admin = adminConnection(); Statement statement = admin.createStatement()) {
+            statement.execute("UPDATE payments.payments SET state = 'SEEN', confirmations = " + confirmations
+                    + " WHERE id = " + paymentId);
+        }
+        return paymentId;
+    }
+
+    private static int storedConfirmations(long paymentId) throws SQLException {
+        try (Connection admin = adminConnection(); Statement statement = admin.createStatement();
+             ResultSet rs = statement.executeQuery("SELECT confirmations, state FROM payments.payments WHERE id = " + paymentId)) {
+            rs.next();
+            assertThat(rs.getString("state")).isEqualTo("FINALIZED");
+            return rs.getInt("confirmations");
+        }
+    }
+
+    @Test
+    void finalityKeepsTheConfirmationCountWhenTheEventCarriesNone() throws SQLException {
+        long paymentId = seedSeenPaymentWithConfirmations(3);
+
+        assertThat(finalize(paymentId, 0)).isEqualTo(1);
+
+        assertThat(storedConfirmations(paymentId)).isEqualTo(3);
+    }
+
+    @Test
+    void finalityRaisesTheConfirmationCountWhenTheEventReportsMore() throws SQLException {
+        long paymentId = seedSeenPaymentWithConfirmations(3);
+
+        assertThat(finalize(paymentId, 12)).isEqualTo(1);
+
+        assertThat(storedConfirmations(paymentId)).isEqualTo(12);
+    }
+
     private static Connection adminConnection() throws SQLException {
         return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
     }

@@ -93,10 +93,15 @@ interface PaymentRepository extends JpaRepository<Payment, Long> {
      *
      * <p><b>T13 (R15):</b> also sets {@code amountDiscrepancy} - {@code null} (exact match),
      * {@code "UNDERPAID"}, or {@code "OVERPAID"}, computed once by {@code PaymentService
-     * #classifyDiscrepancy} before either atomic attempt, reused for both.</p> */
+     * #classifyDiscrepancy} before either atomic attempt, reused for both.</p>
+     *
+     * <p><b>FU-T119-1:</b> {@code confirmations} is kept or raised, never lowered. crypto omits it from
+     * {@code chain.tx.finalized} on purpose (no durable source by finality), so the event carries 0,
+     * and writing it straight through reset every finalized payment's count to 0.</p> */
     @Modifying
     @Query("UPDATE Payment p SET p.state = :newState, p.amount = :amount, p.fromAddress = :fromAddress, "
-            + "p.toAddress = :toAddress, p.confirmations = :confirmations, "
+            + "p.toAddress = :toAddress, "
+            + "p.confirmations = CASE WHEN :confirmations > p.confirmations THEN :confirmations ELSE p.confirmations END, "
             + "p.addressPoisoningFlag = :addressPoisoningFlag, p.amountDiscrepancy = :amountDiscrepancy, "
             + "p.finalizedAt = :now, p.updatedAt = :now "
             + "WHERE p.id = :id AND p.state = :expectedCurrentState")
