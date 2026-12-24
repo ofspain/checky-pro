@@ -52,6 +52,9 @@ MUTANTS = [
     # what only a checker sees (07 §2).
     ('TR-T135-13 every text field on a screen shares one id', UI + "TextField.tsx", "  const id = useId();\n", "  const id = 'text-field';\n", 'own'),
     ('TR-T135-14 the screen heading joins the tab order ahead of everything', UI + "Heading.tsx", "<h1 ref={ref} tabIndex={-1}", "<h1 ref={ref} tabIndex={1}", 'own'),
+    # 15-16: the hand check of 07 §3 found muted unchecked by any unit case; the derived contrast cases now hold both.
+    ('TR-T135-15 muted text is faint on the surface', "frontend/src/app/styles.css", "  --color-muted: #4b4f58;", "  --color-muted: #b0b3b8;", 'own'),
+    ('TR-T135-16 link text is faint on the surface', "frontend/src/app/styles.css", "  --color-accent: #1b4ed8;", "  --color-accent: #7a9cf0;", 'own'),
 ]
 # HARNESS_ROWS=1,2,3 runs those rows only, so the rows can be split over separate git worktrees.
 if os.environ.get("HARNESS_ROWS"):
