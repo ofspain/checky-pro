@@ -15,13 +15,16 @@ import { expect, request as playwrightRequest, test, type APIRequestContext } fr
 type Account = { email: string; password: string; accessToken: string };
 const ACCOUNTS = JSON.parse(process.env.E2E_ACCOUNTS ?? 'null') as {
   admin: Account;
-  states?: Record<'activeA' | 'activeB' | 'activeC' | 'suspended' | 'locked' | 'deleted', Account>;
+  states?: Record<'activeA' | 'activeB' | 'activeC' | 'suspended' | 'lockedA' | 'lockedB' | 'lockedC' | 'deleted', Account>;
 } | null;
 const ORIGIN = 'http://localhost:5173';
 const REFUSED = `${ORIGIN}/login?error`;
 const SENTENCE = 'Sign-in failed. Check your email, password and code, and try again.';
 const WRONG = 'not-this-password-at-all';
 const LOCKOUT_AT = 5; // themistra.auth.lockout.max-attempts
+// Login is rate limited per submitted username, 10 a minute (themistra.auth.rate-limit.login-per-minute). Measured: with
+// one locked account its 5 locking failures and 9 later attempts drew a 429 once the hash was gone, so that hand check
+// failed for the limit, not the timing (07 §3). Every account here is kept at 10 or fewer: active and locked rotate.
 
 /** Words that would name an account state. Not `email` or `password`: the one true sentence contains both. */
 const STATE_WORDS = /\b(pending|unverified|verif(y|ied)|suspend(ed)?|lock(ed)?|delet(e|ed)|disabled?|exists?|inactive|unknown)\b/i;
@@ -84,7 +87,7 @@ test.describe('identityErrorsIndistinguishableAcrossAccountStates', () => {
   test.skip(ACCOUNTS?.states === undefined, 'run through `pnpm e2e`, which makes the accounts');
   test.setTimeout(180_000);
 
-  /** Each state: who signs in, with what. The active state rotates over two accounts in the timing case (lockout). */
+  /** Each state: who signs in, with what. Active and locked rotate over two accounts each (lockout, rate limit). */
   let states: Record<string, () => { email: string; password: string }>;
 
   test.beforeAll(async () => {
@@ -99,14 +102,15 @@ test.describe('identityErrorsIndistinguishableAcrossAccountStates', () => {
     const register = await playwrightRequest.newContext({ baseURL: ORIGIN });
     expect((await register.post('/accounts', { data: pending })).status(), 'registered, never verified').toBe(202);
     await register.dispose();
-    for (let i = 0; i < LOCKOUT_AT; i += 1) await attempt(s.locked.email, WRONG);
+    for (const locked of [s.lockedA, s.lockedB, s.lockedC]) for (let i = 0; i < LOCKOUT_AT; i += 1) await attempt(locked.email, WRONG);
     let turn = 0;
+    let lockedTurn = 0;
     states = {
       'active, wrong password': () => ({ email: (turn++ % 2 ? s.activeB : s.activeA).email, password: WRONG }),
       'unknown email': () => ({ email: `nobody-${Date.now()}@example.com`, password: pending.password }),
       'pending, right password': () => pending,
       'suspended, right password': () => s.suspended,
-      'locked, right password': () => s.locked,
+      'locked, right password': () => (lockedTurn++ % 2 ? s.lockedB : s.lockedA),
       'deleted, right password': () => s.deleted,
     };
   });
@@ -114,7 +118,8 @@ test.describe('identityErrorsIndistinguishableAcrossAccountStates', () => {
   test('AC2 every state is refused the same way: one redirect, one page, one sentence, no state word', async () => {
     const pages: Record<string, string> = {};
     for (const [state, who] of Object.entries(states)) {
-      const { email, password } = state.startsWith('active') ? { email: ACCOUNTS!.states!.activeC.email, password: WRONG } : who();
+      const { email, password } = state.startsWith('active') ? { email: ACCOUNTS!.states!.activeC.email, password: WRONG }
+        : state.startsWith('locked') ? ACCOUNTS!.states!.lockedC : who();
       const refusal = await attempt(email, password);
       expect([refusal.status, refusal.location], `${state} is refused and stays on the hosted page`).toEqual([302, REFUSED]);
       pages[state] = refusal.page;
@@ -131,7 +136,7 @@ test.describe('identityErrorsIndistinguishableAcrossAccountStates', () => {
       for (const state of Object.keys(states).sort(() => Math.random() - 0.5)) {
         const { email, password } = states[state]!();
         const refusal = await attempt(email, password);
-        expect(refusal.location, `${state} was refused`).toBe(REFUSED);
+        expect([refusal.status, refusal.location], `${state} was refused`).toEqual([302, REFUSED]);
         samples[state]!.push(refusal.ms);
       }
     }

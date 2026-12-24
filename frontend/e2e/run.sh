@@ -11,11 +11,11 @@ MERCHANT=$(infra/local/bin/dev-account MERCHANT)
 ADMIN=$(infra/local/bin/dev-account ADMIN)
 # T136: plain accounts the enumeration gate moves into its states (active, suspended, locked, deleted).
 STATES='['
-for name in activeA activeB activeC suspended locked deleted; do
+for name in activeA activeB activeC suspended lockedA lockedB lockedC deleted; do
   STATES="$STATES$(infra/local/bin/dev-account USER --no-mfa),"
 done
 STATES="${STATES%,}]"
-ACCOUNTS=$(node -e 'const [p, m, a, s] = process.argv.slice(1).map((v) => JSON.parse(v)); const names = ["activeA", "activeB", "activeC", "suspended", "locked", "deleted"]; console.log(JSON.stringify({ plain: p, merchant: m, admin: a, states: Object.fromEntries(names.map((n, i) => [n, s[i]])) }))' "$PLAIN" "$MERCHANT" "$ADMIN" "$STATES")
+ACCOUNTS=$(node -e 'const [p, m, a, s] = process.argv.slice(1).map((v) => JSON.parse(v)); const names = ["activeA", "activeB", "activeC", "suspended", "lockedA", "lockedB", "lockedC", "deleted"]; console.log(JSON.stringify({ plain: p, merchant: m, admin: a, states: Object.fromEntries(names.map((n, i) => [n, s[i]])) }))' "$PLAIN" "$MERCHANT" "$ADMIN" "$STATES")
 exec docker run --rm --network container:themistra-local-edge-1 \
   -v "$PWD":/repo -w /repo/frontend \
   -e BASE_URL=http://localhost:5173 -e E2E_ACCOUNTS="$ACCOUNTS" \
