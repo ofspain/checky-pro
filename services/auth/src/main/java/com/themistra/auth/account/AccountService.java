@@ -9,6 +9,7 @@ import com.themistra.auth.audit.AuditOutcome;
 import com.themistra.auth.audit.AuditService;
 import com.themistra.auth.audit.RecordAuditEventRequest;
 import com.themistra.auth.events.OutboxPublisher;
+import com.themistra.auth.token.BrowserSessions;
 import com.themistra.auth.token.RefreshTokenTracker;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,20 +40,22 @@ public class AccountService {
     private final AuditService auditService;
     private final VerificationTokenService verificationTokenService;
     private final RefreshTokenTracker refreshTokenTracker;
+    private final BrowserSessions browserSessions;
     private final PasswordPolicy passwordPolicy;
     private final Clock clock;
 
     public AccountService(AccountRepository accountRepository, PasswordEncoder passwordEncoder,
                           OutboxPublisher outboxPublisher, AuditService auditService,
                           VerificationTokenService verificationTokenService,
-                          RefreshTokenTracker refreshTokenTracker, PasswordPolicy passwordPolicy,
-                          Clock clock) {
+                          RefreshTokenTracker refreshTokenTracker, BrowserSessions browserSessions,
+                          PasswordPolicy passwordPolicy, Clock clock) {
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
         this.outboxPublisher = outboxPublisher;
         this.auditService = auditService;
         this.verificationTokenService = verificationTokenService;
         this.refreshTokenTracker = refreshTokenTracker;
+        this.browserSessions = browserSessions;
         this.passwordPolicy = passwordPolicy;
         this.clock = clock;
     }
@@ -210,6 +213,8 @@ public class AccountService {
         }
         account.changePasswordHash(passwordEncoder.encode(newPassword));
         refreshTokenTracker.revokeAllForPrincipal(account.getAccountUuid().toString(), "PASSWORD_RESET");
+        // D-032: and every browser sign-in session of the account, on every device.
+        browserSessions.endAllFor(account.getAccountUuid().toString());
         recordAudit("password.reset", account.getAccountUuid(), account.getAccountUuid());
     }
 

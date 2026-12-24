@@ -40,12 +40,14 @@ public class SessionService {
     private final RefreshTokenFamilyRepository familyRepository;
     private final OAuth2AuthorizationService authorizationService;
     private final AuditService auditService;
+    private final BrowserSessions browserSessions;
     private final Clock clock;
 
     public SessionService(RefreshTokenFamilyRepository familyRepository,
                           OAuth2AuthorizationService authorizationService,
-                          AuditService auditService, Clock clock) {
+                          AuditService auditService, BrowserSessions browserSessions, Clock clock) {
         this.familyRepository = familyRepository;
+        this.browserSessions = browserSessions;
         this.authorizationService = authorizationService;
         this.auditService = auditService;
         this.clock = clock;
@@ -97,6 +99,9 @@ public class SessionService {
                 log.error("Failed to revoke session family {} during bulk revoke", family.getFamilyId(), e);
             }
         }
+        // D-032: a checky-spa login has no family; its sign-in lives in the browser session. Not
+        // caught: the user must not be told every device is signed out when this failed.
+        browserSessions.endAllFor(accountUuid.toString());
     }
 
     private void revokeFamily(RefreshTokenFamily family, String reason, Instant now) {

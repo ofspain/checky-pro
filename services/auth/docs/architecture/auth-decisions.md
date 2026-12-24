@@ -383,7 +383,7 @@ the three options it names was ever selected; `design.md` itself is not edited b
   defense-in-depth check at login any less worth proving.
 - **Reference influence:** None (reference has no MFA concept at all, gap-analysis §1).
 
-## D-032 · Revoke-all and password-reset should end the real SAS session too (resolves frontend spec Q15) — decided, not yet built
+## D-032 · Revoke-all and password-reset should end the real SAS session too (resolves frontend spec Q15) — decided 2026-10-10, BUILT 2026-12-24
 
 - **Context:** `SessionService.list`/`revokeOne`/`revokeAll` (T28, R36-R38) and the automatic revoke-all on password
   reset (R14) all operate on `RefreshTokenFamily` rows only. `D-031`'s own investigation (this same session)
@@ -413,9 +413,22 @@ the three options it names was ever selected; `design.md` itself is not edited b
   shared backing store (Redis is the natural choice already used nowhere else in this stack, or JDBC against the
   existing Postgres instance) is therefore a prerequisite piece of infrastructure this decision depends on, not an
   optional verification step.
-- **Impact:** None to current code — this is a decision record only. Tracked as a follow-up implementation task
-  (not numbered yet; create one in `spec/auth-service/tasks.md` when picked up). Until then, `requirements.md`'s own
-  R15 keeps its accurate, conservative wording — it is not retroactively marked satisfied.
+- **Impact (built 2026-12-24):** `spring-session-jdbc` (Boot-managed 3.5.1) stores the SAS session in Postgres:
+  V9 copies the library's own `schema-postgresql.sql`, `spring.session.jdbc.initialize-schema=never`, and the
+  cookie keeps the name `JSESSIONID`. JDBC was chosen over Redis because Postgres is already there. The principal
+  index is the account UUID (`AccountUserDetailsService`). `token/BrowserSessions.endAllFor` deletes them;
+  `SessionService.revokeAll` and `AccountService.resetPassword` call it after revoking families. A failure there is
+  not swallowed, so no one is told every device is signed out when it did not happen. Because replicas now share
+  sessions, the multi-replica gap in Trade-offs is closed too.
+  - **Found while building:** Spring Security 6.5 attaches the whole sign-in request (password, MFA code) to a
+    failure's `AuthenticationException`, and `SimpleUrlAuthenticationFailureHandler` saves that in the session.
+    Once sessions were serialized, every failed sign-in would have written what the user typed into a Postgres row.
+    `LoginFailureHandler` now only redirects to `/login?error`. Nothing read the saved exception, because the page
+    shows one uniform error. `SasLoginIntegrationTest` scans the stored bytes after a failed and a successful sign-in.
+  - **Still true afterwards:** an access token already issued on another device keeps working until it expires
+    (10 minutes, `RegisteredClientSeeder.ACCESS_TOKEN_TTL`). What ends at once is the ability to sign in again
+    silently, without a password. So the frontend's R15 wording ("SHALL NOT claim that other devices are signed
+    out") is left as it is; whether to change it is a copy decision for the owner, not something this record settles.
 - **Revisit trigger:** none — this is the chosen direction; revisit only if adding Spring Session turns out to need
   a different backing store than Redis/JDBC for some other, as-yet-undiscovered reason, which would change the
   implementation approach, not the decision itself.

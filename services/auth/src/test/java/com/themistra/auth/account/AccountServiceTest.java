@@ -8,6 +8,7 @@ import com.themistra.auth.audit.AuditService;
 import com.themistra.auth.audit.RecordAuditEventRequest;
 import com.themistra.auth.common.ProblemTypes;
 import com.themistra.auth.events.OutboxPublisher;
+import com.themistra.auth.token.BrowserSessions;
 import com.themistra.auth.token.RefreshTokenTracker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,9 @@ class AccountServiceTest {
     @Mock
     private PasswordPolicy passwordPolicy;
 
+    @Mock
+    private BrowserSessions browserSessions;
+
     private AccountService service;
 
     @BeforeEach
@@ -77,7 +81,7 @@ class AccountServiceTest {
         Clock fixed = Clock.fixed(NOW, ZoneOffset.UTC);
         service = new AccountService(
                 accountRepository, passwordEncoder, outboxPublisher, auditService,
-                verificationTokenService, refreshTokenTracker, passwordPolicy, fixed);
+                verificationTokenService, refreshTokenTracker, browserSessions, passwordPolicy, fixed);
         // Shared, lenient: every test that reaches register()'s success path needs a non-null
         // issue(...) result (register now always issues+emits a verification token, R3); tests
         // that never reach that path (duplicate-email, constraint-race) simply don't use this stub.
@@ -783,6 +787,8 @@ class AccountServiceTest {
         // that the account ended up holding whatever the (separately stubbed) encoder returned.
         verify(passwordEncoder).encode("new-correct-horse");
         verify(refreshTokenTracker).revokeAllForPrincipal(accountUuid.toString(), "PASSWORD_RESET");
+        // D-032: and every browser sign-in session of the account ends, on every device.
+        verify(browserSessions).endAllFor(accountUuid.toString());
 
         ArgumentCaptor<RecordAuditEventRequest> auditCaptor =
                 ArgumentCaptor.forClass(RecordAuditEventRequest.class);

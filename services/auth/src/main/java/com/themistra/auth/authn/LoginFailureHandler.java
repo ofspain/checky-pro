@@ -65,7 +65,10 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
         } catch (RuntimeException e) {
             log.warn("Failed to record login-failure bookkeeping", e);
         }
-        super.onAuthenticationFailure(request, response, exception);
+        // D-032 (2026-12-24): only the redirect. super would also save the exception in the session,
+        // and Spring Security 6.5 attaches the whole sign-in request - password and MFA code - to it;
+        // sessions are now stored in Postgres. Nothing reads it: the page shows one uniform error.
+        getRedirectStrategy().sendRedirect(request, response, "/login?error");
     }
 
     private void recordFailure(HttpServletRequest request) {

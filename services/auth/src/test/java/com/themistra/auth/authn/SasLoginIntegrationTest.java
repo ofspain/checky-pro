@@ -138,6 +138,9 @@ class SasLoginIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private javax.sql.DataSource dataSource;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -196,6 +199,38 @@ class SasLoginIntegrationTest {
                 .isNotNull()
                 .satisfies(location -> assertThat(location.toString()).doesNotContain("/login?error"));
         assertThat(accountService.getByUuid(accountUuid).status()).isEqualTo(AccountStatus.ACTIVE);
+    }
+
+    /** D-032 (2026-12-24): sign-in sessions now live in Postgres (Spring Session JDBC). Spring
+     * Security 6.5 attaches the whole sign-in request - password and MFA code - to a failure's
+     * exception, which the default failure handler saves in the session; a success erases the
+     * credentials. Neither a failed nor a successful sign-in may leave what was typed, or the
+     * password hash, in the store. The session row is probed first, so the scan is not over nothing. */
+    @Test
+    void theSessionStoreHoldsNoPasswordMfaCodeOrHashAfterAFailedAndASuccessfulSignIn() {
+        String email = "session-store@example.com";
+        UUID accountUuid = registerAndActivate(email);
+        String wrongPassword = "Wrong-" + UUID.randomUUID();
+        String typedCode = "918273";
+
+        LoginAttempt failed = attemptLogin(email, wrongPassword, typedCode);
+        assertThat(failed.response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(failed.response.getHeaders().getLocation()).isNotNull()
+                .satisfies(location -> assertThat(location.toString()).contains("/login?error"));
+        LoginAttempt succeeded = attemptLogin(email, PASSWORD);
+        assertThat(succeeded.response.getHeaders().getLocation()).isNotNull()
+                .satisfies(location -> assertThat(location.toString()).doesNotContain("/login?error"));
+
+        org.springframework.jdbc.core.JdbcTemplate jdbc = new org.springframework.jdbc.core.JdbcTemplate(dataSource);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM spring_session WHERE principal_name = ?",
+                Integer.class, accountUuid.toString())).isEqualTo(1);
+        String hash = jdbc.queryForObject("SELECT password_hash FROM accounts WHERE account_uuid = ?",
+                String.class, accountUuid);
+        List<String> stored = jdbc.queryForList("SELECT attribute_bytes FROM spring_session_attributes", byte[].class)
+                .stream().map(bytes -> new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)).toList();
+        assertThat(stored).isNotEmpty();
+        assertThat(stored).noneMatch(bytes -> bytes.contains(wrongPassword) || bytes.contains(PASSWORD)
+                || bytes.contains(typedCode) || bytes.contains(hash));
     }
 
     @Test

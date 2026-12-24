@@ -68,6 +68,13 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
+    <!-- D-032 (2026-12-24): the SAS sign-in session lives in Postgres, not one JVM's memory, so
+         revoke-all and password reset can end every browser session of an account (by principal,
+         FindByIndexNameSessionRepository) - and replicas share sign-ins. Version from Boot's BOM. -->
+    <dependency>
+      <groupId>org.springframework.session</groupId>
+      <artifactId>spring-session-jdbc</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>

@@ -54,6 +54,9 @@ class SessionServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private BrowserSessions browserSessions;
+
     private SessionService service;
 
     @BeforeEach
@@ -61,7 +64,7 @@ class SessionServiceTest {
         // Constructed here, not as a field initializer: @Mock fields are injected by
         // MockitoExtension after the test instance's own field initializers already ran, so
         // building this at declaration time would capture null collaborators permanently.
-        service = new SessionService(familyRepository, authorizationService, auditService, FIXED_CLOCK);
+        service = new SessionService(familyRepository, authorizationService, auditService, browserSessions, FIXED_CLOCK);
     }
 
     private RefreshTokenFamily newFamily(String authorizationId) {
@@ -209,6 +212,17 @@ class SessionServiceTest {
         assertThat(family.isRevoked()).isFalse();
         verify(familyRepository, never()).save(any());
         verifyNoInteractions(auditService);
+    }
+
+    /** D-032: a checky-spa login has no refresh-token family at all, so revoking families alone
+     * ended nothing for a browser; revoke-all now ends the account's sign-in sessions too. */
+    @Test
+    void revokeAllEndsEveryBrowserSessionOfTheAccount() {
+        when(familyRepository.findByPrincipalNameAndRevokedAtIsNull(ACCOUNT_UUID.toString())).thenReturn(java.util.List.of());
+
+        service.revokeAll(ACCOUNT_UUID);
+
+        verify(browserSessions).endAllFor(ACCOUNT_UUID.toString());
     }
 
     @Test // D3 - a failure on one family does not stop the others
