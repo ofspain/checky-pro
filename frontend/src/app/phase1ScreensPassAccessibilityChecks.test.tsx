@@ -19,7 +19,7 @@
  * (`screensRenderThroughDesignSystemPrimitivesOnly`); announced async results (each screen's live-region cases). Tab
  * order is not measurable in jsdom and stays OQ-T174-5's gap.
  */
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PROBLEM_CURRENT_PASSWORD_MISMATCH, PROBLEM_VALIDATION_ERROR } from '@themistra/api-client';
 import axe from 'axe-core';
@@ -314,6 +314,45 @@ describe('phase1ScreensPassAccessibilityChecks', () => {
       const contrast = result.incomplete.find((rule) => rule.id === 'color-contrast');
       expect((contrast?.nodes[0]?.none[0]?.data as { message?: string } | undefined)?.message).toMatch(/reading 'canvas'/);
       expect(await readFile(join(repo, 'frontend/e2e/phase1ScreensPassAccessibilityChecks.e2e.ts'), 'utf8')).toMatch(/color-contrast/);
+    });
+  });
+
+  describe('AC3 contrast in pnpm test too: every text colour a primitive uses clears 4.5:1 on the surface', () => {
+    // FOUND BY A HAND CHECK (07 §3): T173 AC9 computes three frozen pairs, and `muted` on `surface` is not one, so a faint
+    // muted token failed only the browser half. The pairs here are DERIVED from the utilities the primitives use, not
+    // recited; `text-inverse` sits on `accent`, which T173 AC9 already computes.
+    const luminance = (hex: string) => {
+      const linear = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+        .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+    };
+    const ratio = (a: string, b: string) => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+      return (high + 0.05) / (low + 0.05);
+    };
+    async function tokens(): Promise<Record<string, string>> {
+      const css = await readFile(join(repo, 'frontend/src/app/styles.css'), 'utf8');
+      return Object.fromEntries([...css.slice(css.indexOf('@theme')).matchAll(/--color-([a-z-]+):\s*(#[0-9a-fA-F]{6});/g)].map((m) => [m[1]!, m[2]!]));
+    }
+    async function textColoursUsed(names: string[]): Promise<string[]> {
+      const used = new Set<string>();
+      for (const file of await readdir(join(repo, 'frontend/src/app/ui'))) {
+        if (!file.endsWith('.tsx')) continue;
+        const code = await readFile(join(repo, 'frontend/src/app/ui', file), 'utf8');
+        for (const name of names) if (new RegExp(`\\btext-${name}(?![-\\w])`).test(code)) used.add(name);
+      }
+      return [...used].sort();
+    }
+
+    it('finds the text colours in use, and each clears 4.5:1 on the surface', async () => {
+      const theme = await tokens();
+      const used = (await textColoursUsed(Object.keys(theme))).filter((name) => name !== 'text-inverse');
+      expect(used, 'REACHED: the colours the primitives use as text').toEqual(['accent', 'muted', 'text']);
+      for (const name of used) expect(ratio(theme[name]!, theme.surface!), `--color-${name} on --color-surface`).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('CONTROL: the faint muted the hand check planted is under 4.5:1', async () => {
+      expect(ratio('#b0b3b8', (await tokens()).surface!)).toBeLessThan(4.5);
     });
   });
 
