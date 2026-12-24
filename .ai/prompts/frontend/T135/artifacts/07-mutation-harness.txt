@@ -1,0 +1,325 @@
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135a
+
+baseline whole suite: 0 failed of 4083, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-1 CANARY: no screen has a main landmark  (37 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx']
+            └ sign-in
+            └ callback, refused: a state this tab never stored
+            └ signed-out
+            └ register
+            └ register/sent
+            └ verify, no token
+            └ resend-verification
+            └ reset/request
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ register, submitted
+            └ verify, succeeded
+            └ verify, failed
+            └ resend-verification, acknowledged
+            └ reset/request, acknowledged
+            └ reset, failed
+            └ home
+            └ account
+            └ account/mfa, the QR and the key
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ receipt
+            └ notifications, one unread
+            └ account, refused: the current password is wrong
+            └ account/mfa, the recovery codes
+            └ api-keys, a new key shown once
+            └ invoices, the list failed
+            └ invoices, the create form refused
+            └ invoice detail, not found
+            └ receipt, not found
+            └ CONTROL: a planted image without alt text and a button without a name are violations
+            └ CONTROL: landmark-one-main decides - a screen without its main is a violation
+  KILLED    own            TR-T135-2 a text field label names no input  (282 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoices, the list failed
+            └ invoices, the create form refused
+  KILLED    own            TR-T135-3 an email field label names no input  (7 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx']
+            └ register
+            └ resend-verification
+            └ reset/request
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+  KILLED    own            TR-T135-4 a password field label names no input  (8 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx']
+            └ register
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ account
+            └ account, refused: the current password is wrong
+  KILLED    own            TR-T135-5 the QR code has no accessible name  (3 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/mfa/enrollmentBeginShowsProvisioningUriAndQr.test.tsx']
+            └ account/mfa, the QR and the key
+  KILLED    own            TR-T135-6 a list holds no list items  (246 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx', 'src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx', 'src/features/api-keys/apiKeyRevokeRequiresConfirmation.test.tsx', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceAmountRenderedAsDecimalStringOnly.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx', 'src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx', 'src/features/notifications/streamReopensAfterRenewal.test.tsx']
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ notifications, one unread
+
+regressions: 5/5 killed
+canaries:    ['TR-T135-1'] - scored apart; a SURVIVING canary means the instrument is inert: none survived
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-1 expected own           got KILLED/own       as expected
+  TR-T135-2 expected own           got KILLED/own       as expected
+  TR-T135-3 expected own           got KILLED/own       as expected
+  TR-T135-4 expected own           got KILLED/own       as expected
+  TR-T135-5 expected own           got KILLED/own       as expected
+  TR-T135-6 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+
+===== t135-h-t135b =====
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135b
+
+baseline whole suite: 0 failed of 4083, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-7 a field list is no description list  (300 failed of 4083, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyListShowsOnlyContractFieldsAndNeverSecrets.test.tsx', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/baseUnitAmountsScaledByTokenDecimalsWithoutNumber.test.tsx', 'src/features/invoices/confirmationCountShownAgainstRequired.test.tsx', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/finalizedShowsReceiptPendingCopy.test.tsx', 'src/features/invoices/heldFromAnyStateShown.test.tsx', 'src/features/invoices/heldNeverLabelledPending.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptNotShownBeforeAttested.test.tsx', 'src/features/invoices/reorgSeenToWatchingShownTruthfully.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ receipt
+  KILLED    own            TR-T135-8 a password hint points at an id that is not there  (12 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/account/registrationRejectsPasswordsOutsideTwelveToOneTwentyEightCodePoints.test.tsx', 'src/features/mfa/regenerateRecoveryCodesShowsOnce.test.tsx']
+            └ register, a password too short, marked while it is sent
+  KILLED    own            TR-T135-9 an invalid text field says so with a value ARIA does not have  (86 failed of 4083, exit 1)
+            └ in: ['src/api/lintRejectsHandWrittenBackendFetch.test.ts', 'src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ invoices, the create form refused
+  KILLED    own            TR-T135-10 a submit button has no name  (63 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyCreationRejectedWithoutMfaShowsFixedCopy.test.tsx', 'src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx']
+            └ register
+            └ resend-verification
+            └ reset/request
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ account
+            └ account/mfa, the QR and the key
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ account, refused: the current password is wrong
+            └ invoices, the list failed
+            └ invoices, the create form refused
+  KILLED    own            TR-T135-11 the screen heading is not a heading  (37 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/app/publicRouteSetIsExactlyTheDeclaredSet.test.tsx', 'src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx']
+            └ sign-in
+            └ callback, refused: a state this tab never stored
+            └ signed-out
+            └ register
+            └ register/sent
+            └ verify, no token
+            └ resend-verification
+            └ reset/request
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ register, submitted
+            └ verify, succeeded
+            └ verify, failed
+            └ resend-verification, acknowledged
+            └ reset/request, acknowledged
+            └ reset, failed
+            └ home
+            └ account
+            └ account/mfa, the QR and the key
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ receipt
+            └ notifications, one unread
+            └ account, refused: the current password is wrong
+            └ account/mfa, the recovery codes
+            └ api-keys, a new key shown once
+            └ invoices, the list failed
+            └ invoices, the create form refused
+            └ invoice detail, not found
+            └ receipt, not found
+            └ CONTROL: a planted image without alt text and a button without a name are violations
+            └ CONTROL: page-has-heading-one decides - a screen without its h1 is a violation
+  KILLED    own            TR-T135-12 a live region has a role ARIA does not have  (597 failed of 4083, exit 1)
+            └ in: ['src/api/rateLimitedResponseShowsGenericCopyWithoutReplay.test.tsx', 'src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx', 'src/auth/callbackValidatesNonce.test.tsx', 'src/auth/callbackWithMismatchedStateIsDiscarded.test.tsx', 'src/auth/identityErrorsIndistinguishableAcrossAccountStates.test.tsx', 'src/auth/loginChallengeRunsInsideSasFlowAndResumesAtCallback.test.tsx', 'src/auth/signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField.test.tsx', 'src/features/account/changePasswordRequiresCurrentPassword.test.tsx', 'src/features/account/passwordResetRequestAcknowledgementIsUniform.test.tsx', 'src/features/account/passwordResetSuccessSaysSignInOnThisDeviceOnly.test.tsx', 'src/features/account/registrationAcceptsTwelveAndOneTwentyEightCodePoints.test.tsx', 'src/features/account/resendVerificationAcknowledgementIsUniformAndNeedsNoSession.test.tsx', 'src/features/account/verifyFailureShowsOneUniformMessage.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx', 'src/features/admin/adminOperation_adminActivateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminDeleteAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminGetAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminReinstateAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminSuspendAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_adminUnlockAccount_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx', 'src/features/api-keys/apiKeyRevokeCallsDeleteAfterConfirm.test.tsx', 'src/features/invoices/addressPoisoningFlagShowsWarningOnPaymentAndReceipt.test.tsx', 'src/features/invoices/addressPoisoningWarningOnReceipt.test.tsx', 'src/features/invoices/expiredInvoiceShownAsExpired.test.tsx', 'src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/heldWithoutReceiptShowsNeutralCopyRevealingNoReason.test.tsx', 'src/features/invoices/historyAmountsAreDecimalStrings.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/invoiceDetailOpensFromList.test.tsx', 'src/features/invoices/invoiceListShowsStatesAndDecimalStringAmounts.test.tsx', 'src/features/invoices/merchantSeesOnlyOwnHistory.test.tsx', 'src/features/invoices/overpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/paymentForwardPathRendersInOrder.test.tsx', 'src/features/invoices/paymentStateUpdatesWithoutReload.test.tsx', 'src/features/invoices/receiptNeverCachedClientSide.test.tsx', 'src/features/invoices/receiptShowsHoldAfterAttestedReorg.test.tsx', 'src/features/invoices/receiptShowsVerifiableFieldsAtAttested.test.tsx', 'src/features/invoices/stateMachineShowsReorgReversalsTruthfully.test.tsx', 'src/features/invoices/underpaymentDiscrepancyShown.test.tsx', 'src/features/invoices/unknownTokenAndConfirmationCountShownTruthfully.test.tsx', 'src/features/mfa/disableMfaRequiresPasswordAndCode.test.tsx', 'src/features/mfa/enrollmentConfirmRequiresLiveCode.test.tsx', 'src/features/mfa/recoveryCodesRequireAcknowledgement.test.tsx', 'src/features/mfa/voluntaryEnrollmentShowsRecoveryCodesExactlyOnce.test.tsx', 'src/features/notifications/notificationArrivesInList.test.tsx', 'src/features/notifications/notificationsReconnectWithoutDuplicates.test.tsx', 'src/features/notifications/streamDropShowsReconnectingState.test.tsx', 'src/features/notifications/streamNeverPlacesTokenInUrlAndReopensAfterRenewal.test.tsx']
+            └ sign-in
+            └ callback, refused: a state this tab never stored
+            └ register
+            └ verify, no token
+            └ resend-verification
+            └ reset/request
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ verify, succeeded
+            └ verify, failed
+            └ resend-verification, acknowledged
+            └ reset/request, acknowledged
+            └ reset, failed
+            └ account
+            └ account/mfa, the QR and the key
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ receipt
+            └ notifications, one unread
+            └ account, refused: the current password is wrong
+            └ account/mfa, the recovery codes
+            └ api-keys, a new key shown once
+            └ invoices, the list failed
+            └ invoices, the create form refused
+            └ invoice detail, not found
+            └ receipt, not found
+            └ CONTROL: a planted image without alt text and a button without a name are violations
+
+regressions: 6/6 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-10 expected own           got KILLED/own       as expected
+  TR-T135-11 expected own           got KILLED/own       as expected
+  TR-T135-12 expected own           got KILLED/own       as expected
+  TR-T135-7 expected own           got KILLED/own       as expected
+  TR-T135-8 expected own           got KILLED/own       as expected
+  TR-T135-9 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+
+===== t135-h2-t135a =====
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135a
+
+baseline whole suite: 0 failed of 4083, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-13 every text field on a screen shares one id  (252 failed of 4083, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/features/admin/adminOperation_assignRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_assignRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_createRole_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listAuditEvents_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoleTemplates_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_listRoles_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRoleTemplate_matchesRoleMatrix.test.tsx', 'src/features/admin/adminOperation_removeRole_matchesRoleMatrix.test.tsx', 'src/features/invoices/amountScalingUsesNoNumberType.test.tsx', 'src/features/invoices/exportRequestScopedToMerchant.test.tsx', 'src/features/invoices/invoiceCreateSubmitsThroughGeneratedClient.test.tsx', 'src/features/invoices/zeroDecimalTokenShowsWholeAmount.test.tsx']
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoices, the list failed
+            └ invoices, the create form refused
+
+regressions: 1/1 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-13 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+
+===== t135-h2-t135b =====
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135b
+
+baseline whole suite: 0 failed of 4083, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-14 the screen heading joins the tab order ahead of everything  (41 failed of 4083, exit 1)
+            └ in: ['src/app/homeRouteRendersLandingScreenAndManagesFocus.test.tsx', 'src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/auth/signInStartsAuthorizationCodeFlowWithPkceAndRendersNoPasswordField.test.tsx', 'src/features/account/registrationAcknowledgementIsIdenticalForExistingAndNewEmails.test.tsx', 'src/features/account/verifyFromLinkShowsSuccessState.test.tsx']
+            └ sign-in
+            └ callback, refused: a state this tab never stored
+            └ signed-out
+            └ register
+            └ register/sent
+            └ verify, no token
+            └ resend-verification
+            └ reset/request
+            └ reset
+            └ register, refused by the password policy, in the server's words
+            └ register, a password too short, marked while it is sent
+            └ register, submitted
+            └ verify, succeeded
+            └ verify, failed
+            └ resend-verification, acknowledged
+            └ reset/request, acknowledged
+            └ reset, failed
+            └ home
+            └ account
+            └ account/mfa, the QR and the key
+            └ api-keys, a key listed
+            └ admin, roles, templates and the log
+            └ invoices, listed
+            └ invoice detail, with a payment
+            └ receipt
+            └ notifications, one unread
+            └ account, refused: the current password is wrong
+            └ account/mfa, the recovery codes
+            └ api-keys, a new key shown once
+            └ invoices, the list failed
+            └ invoices, the create form refused
+            └ invoice detail, not found
+            └ receipt, not found
+            └ CONTROL: a planted image without alt text and a button without a name are violations
+
+regressions: 1/1 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-14 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+
+===== t135-h3-t135a =====
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135a
+
+baseline whole suite: 0 failed of 4085, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-15 muted text is faint on the surface  (1 failed of 4085, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx']
+            └ finds the text colours in use, and each clears 4.5:1 on the surface
+
+regressions: 1/1 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-15 expected own           got KILLED/own       as expected
+
+disagreements: none
+
+
+===== t135-h3-t135b =====
+REPO = /private/tmp/claude-501/s/453133704621/scratchpad/t135b
+
+baseline whole suite: 0 failed of 4085, exit 0
+baseline failing cases (excluded from every attribution below): []
+
+  KILLED    own            TR-T135-16 link text is faint on the surface  (3 failed of 4085, exit 1)
+            └ in: ['src/app/phase1ScreensPassAccessibilityChecks.test.tsx', 'src/app/screensRenderThroughDesignSystemPrimitivesOnly.test.tsx']
+            └ finds the text colours in use, and each clears 4.5:1 on the surface
+
+regressions: 1/1 killed
+survivors:   none
+broken:      none
+
+--- expectation vs outcome ---
+  TR-T135-16 expected own           got KILLED/own       as expected
+
+disagreements: none

@@ -1,0 +1,186 @@
+BASELINE 0 []
+TR-T135-1 CANARY: no screen has a main landmark: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account, refused: the current password is wrong
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the QR and the key
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the recovery codes
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a new key shown once
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > callback, refused: a state this tab never stored
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > home
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, with a payment
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the list failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > notifications, one unread
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, submitted
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register/sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > sign-in
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > signed-out
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, no token
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, succeeded
+    AC4, AC5 the checks can fail, and what jsdom cannot decide is the one rule excused > CONTROL: a planted image without alt text and a button without a name are violations
+    AC4, AC5 the checks can fail, and what jsdom cannot decide is the one rule excused > CONTROL: landmark-one-main decides - a screen without its main is a violation
+       AssertionError: expected [ 'aria-allowed-role at main', …(2) ] to deeply equal []
+       AssertionError: expected [ 'aria-allowed-role', …(4) ] to deeply equal [ 'button-name', 'image-alt' ]
+       AssertionError: expected [ 'aria-allowed-attr', …(22) ] to include 'landmark-one-main'
+TR-T135-2 a text field label names no input: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the list failed
+       AssertionError: expected [ 'label at #_r_h_' ] to deeply equal []
+       AssertionError: expected [ Array(1) ] to deeply equal []
+       AssertionError: expected [ …(2) ] to deeply equal []
+TR-T135-3 an email field label names no input: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request
+       AssertionError: expected [ 'label at #_r_0_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_2_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_3_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_5_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_7_' ] to deeply equal []
+TR-T135-4 a password field label names no input: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account, refused: the current password is wrong
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset
+       AssertionError: expected [ 'label at #_r_1_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_4_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_6_' ] to deeply equal []
+       AssertionError: expected [ 'label-title-only at #_r_8_', …(1) ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_e_, #_r_f_' ] to deeply equal []
+       AssertionError: expected [ 'label at #_r_13_, #_r_14_' ] to deeply equal []
+TR-T135-5 the QR code has no accessible name: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the QR and the key
+       AssertionError: expected [ 'svg-img-alt at svg' ] to deeply equal []
+TR-T135-6 a list holds no list items: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, with a payment
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > notifications, one unread
+       AssertionError: expected [ 'list at ul' ] to deeply equal []
+       AssertionError: expected [ Array(1) ] to deeply equal []
+       AssertionError: REACHED: the state this row names: expected false to be true // Object.is equality
+TR-T135-7 a field list is no description list: exit 0
+TR-T135-8 a password hint points at an id that is not there: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+       AssertionError: AC4: only the excused rule may be undecided: expected [ 'aria-valid-attr-value' ] to deeply equal []
+TR-T135-9 an invalid text field says so with a value ARIA does not have: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+       AssertionError: expected [ Array(1) ] to deeply equal []
+TR-T135-10 a submit button has no name: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account, refused: the current password is wrong
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the QR and the key
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the list failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request
+       AssertionError: expected [ 'button-name at button' ] to deeply equal []
+       AssertionError: expected [ Array(1) ] to deeply equal []
+TR-T135-11 the screen heading is not a heading: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account, refused: the current password is wrong
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the QR and the key
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the recovery codes
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a new key shown once
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > callback, refused: a state this tab never stored
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > home
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, with a payment
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the list failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > notifications, one unread
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, submitted
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register/sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > sign-in
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > signed-out
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, no token
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, succeeded
+    AC4, AC5 the checks can fail, and what jsdom cannot decide is the one rule excused > CONTROL: a planted image without alt text and a button without a name are violations
+    AC4, AC5 the checks can fail, and what jsdom cannot decide is the one rule excused > CONTROL: page-has-heading-one decides - a screen without its h1 is a violation
+       AssertionError: expected [ Array(2) ] to deeply equal []
+       AssertionError: expected [ 'button-name', 'image-alt', …(2) ] to deeply equal [ 'button-name', 'image-alt' ]
+       AssertionError: expected [ 'aria-allowed-attr', …(24) ] to include 'page-has-heading-one'
+TR-T135-12 a live region has a role ARIA does not have: exit 1
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account, refused: the current password is wrong
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the QR and the key
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > account/mfa, the recovery codes
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > admin, roles, templates and the log
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a key listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > api-keys, a new key shown once
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > callback, refused: a state this tab never stored
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoice detail, with a payment
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, listed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the create form refused
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > invoices, the list failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > notifications, one unread
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > receipt, not found
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, a password too short, marked while it is sent
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > register, refused by the password policy, in the server's words
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > resend-verification, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > reset/request, acknowledged
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > sign-in
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, failed
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, no token
+    AC1, AC2 every screen, in its first state and each state that changes it, has no violation > verify, succeeded
+    AC4, AC5 the checks can fail, and what jsdom cannot decide is the one rule excused > CONTROL: a planted image without alt text and a button without a name are violations
+       AssertionError: expected [ 'aria-roles at .text-step--1' ] to deeply equal []
+       AssertionError: expected [ Array(1) ] to deeply equal []
+       AssertionError: REACHED: the state this row names: expected false to be true // Object.is equality
+       AssertionError: expected [ 'aria-roles', 'button-name', …(1) ] to deeply equal [ 'button-name', 'image-alt' ]
+RECORD: exit 1
+    phase1ScreensPassAccessibilityChecks > AC7 records T135 in tasks.md
+       AssertionError: expected '# 7. Tasks — ordered execution plan\n…' to match /135\. \*\*Accessibility gate\.\*\*[^\…/
