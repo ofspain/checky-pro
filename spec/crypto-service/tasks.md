@@ -22,7 +22,7 @@ Execute in order. Each task leaves the module buildable and the test suite green
 
 11. **Token allowlist + validator.** Seed the signed, versioned allowlist (per-chain official USDT/USDC contracts) via migration/config. Implement `TokenValidator` — identity by `<chain, contractAddress>` only; non-allowlisted → `UNKNOWN_TOKEN` surfaced loudly (L7, R13/R14).
 12. **Address validation.** Implement `AddressValidator` (EIP-55 for EVM, Base58Check for Tron) at the boundary (L8, R15/R16).
-13. **Address-poisoning detector.** Implement prefix/suffix similarity flagging against previously seen counterparties for the same watch (L9, R17). Propagate the flag onto observations/events.
+13. **Address-poisoning detector.** Implement prefix/suffix similarity flagging against previously seen counterparties for the same watch (L9, R17). Propagate the flag onto observations/events. *(2026-12-24: the comparison was built here, but never wired; it is now called at finality against the payers of the same pay-to address, per amended R17, and sent on `chain.tx.finalized`.)*
 14. **Finality policies.** Implement `EthereumFinalityPolicy` (beacon `finalized` checkpoint) and `TronFinalityPolicy` (solidified block), both behind `FinalityPolicy` (L4, R6/R7). Unit-test each against scripted chain heads. Confirm Tron confirmation-count basis (Q4).
 
 ## Watchers, reorg, events

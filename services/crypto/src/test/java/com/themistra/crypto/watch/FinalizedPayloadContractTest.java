@@ -32,7 +32,7 @@ class FinalizedPayloadContractTest {
 
         TxLifecyclePublisher.FinalizedPayload payload = new TxLifecyclePublisher.FinalizedPayload(
                 "ETHEREUM:0xtx:finalized", UUID.randomUUID(), UUID.randomUUID(), "ETHEREUM", "0xtx",
-                "0xtoken", "1000000", "0xfrom", "0xto", Instant.parse("2026-09-17T00:00:00Z"));
+                "0xtoken", "1000000", "0xfrom", "0xto", true, Instant.parse("2026-09-17T00:00:00Z"));
         JsonNode serialized = objectMapper.valueToTree(payload);
 
         schema.get("required").forEach(field ->

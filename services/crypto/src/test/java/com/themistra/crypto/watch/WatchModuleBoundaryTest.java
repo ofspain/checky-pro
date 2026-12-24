@@ -34,7 +34,10 @@ class WatchModuleBoundaryTest {
      * unconstrained by this map (still subject to {@link #FULLY_FORBIDDEN_IMPORT_PREFIXES} above). */
     private static final Map<String, Set<String>> ALLOWED_IMPORTS_BY_PREFIX = Map.of(
             "com.themistra.crypto.token", Set.of(
-                    "import com.themistra.crypto.token.AddressValidator;"),
+                    "import com.themistra.crypto.token.AddressValidator;",
+                    // 2026-12-24 (L9/R17): PayerPoisoningCheck calls the stateless detector at
+                    // finality - a component, not an entity, like AddressValidator.
+                    "import com.themistra.crypto.token.AddressPoisoningDetector;"),
             "com.themistra.crypto.adapter", Set.of(
                     "import com.themistra.crypto.adapter.Chain;",
                     // 2026-10-21: lets a watcher scan from its watch's creation time (no missed payments)

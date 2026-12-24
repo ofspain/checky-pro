@@ -26,7 +26,7 @@ Each requirement is independently testable and maps to a named test in [`package
 - R14. IF a transfer's contract address is not on the signed, versioned canonical-token allowlist for its chain, THEN the system SHALL classify it as `UNKNOWN_TOKEN` and surface it loudly rather than guessing an identity.
 - R15. WHEN validating an EVM (Ethereum) address, THEN the system SHALL enforce EIP-55 checksum validity.
 - R16. WHEN validating a Tron address, THEN the system SHALL enforce Base58Check validity.
-- R17. IF a payer address closely resembles (matching prefix and/or suffix) a previously seen counterparty for the same watch but differs, THEN the system SHALL flag address poisoning on the observation so it propagates to downstream events and views.
+- R17. IF a payer address closely resembles (matching prefix and/or suffix) a previously seen counterparty of the same pay-to address on the same chain but differs, THEN the system SHALL flag address poisoning on `chain.tx.finalized` (`addressPoisoningFlag`) so it propagates to downstream events and views. *(Amended 2026-12-24, owner: was "for the same watch". A watch holds exactly one transaction, so that history was always empty and the flag could never be raised. The counterparties are the payers recorded on other watches of the same address; EVM addresses compare case-insensitively.)*
 
 ## Watch registration & lifecycle
 

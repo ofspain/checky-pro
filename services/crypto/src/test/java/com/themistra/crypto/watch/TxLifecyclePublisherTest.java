@@ -35,12 +35,15 @@ class TxLifecyclePublisherTest {
     @Mock
     private OutboxPublisher outboxPublisher;
 
+    @Mock
+    private PayerPoisoningCheck payerPoisoningCheck;
+
     private TxLifecyclePublisher publisher;
     private Watch watch;
 
     @BeforeEach
     void setUp() {
-        publisher = new TxLifecyclePublisher(outboxPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
+        publisher = new TxLifecyclePublisher(outboxPublisher, payerPoisoningCheck, Clock.fixed(NOW, ZoneOffset.UTC));
         watch = Watch.register(UUID.randomUUID(), UUID.randomUUID(), "ETHEREUM", "0xwatched", "0xtoken",
                 BigDecimal.TEN, NOW.plus(1, ChronoUnit.DAYS), NOW);
     }
@@ -107,6 +110,33 @@ class TxLifecyclePublisherTest {
     }
 
     // ---------- shouldEmitChainTxFinalizedOnlyAtPerChainFinality (R10) ----------
+
+    /** L9/R17: the poisoning flag reaches downstream on chain.tx.finalized (2026-12-24: it was
+     * never sent, so payment's flag and the frontend's warning were always false). */
+    @Test
+    void finalizedCarriesThePoisoningFlagTheCheckRaises() {
+        ChainCursor cursor = ChainCursor.placeholder("ETHEREUM", watch.watchId(), NOW);
+        cursor.recordSeenTransaction(TX_HASH, BigDecimal.TEN, "0xfrom", "0xto", NOW);
+        org.mockito.Mockito.when(payerPoisoningCheck.isSuspected(watch, cursor)).thenReturn(true);
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+
+        publisher.finalized(watch, cursor);
+
+        verify(outboxPublisher).publish(eq("tx-finalized"), any(), any(), any(), payloadCaptor.capture());
+        assertThat(((TxLifecyclePublisher.FinalizedPayload) payloadCaptor.getValue()).addressPoisoningFlag()).isTrue();
+    }
+
+    @Test
+    void finalizedCarriesAFalseFlagWhenTheCheckRaisesNone() {
+        ChainCursor cursor = ChainCursor.placeholder("ETHEREUM", watch.watchId(), NOW);
+        cursor.recordSeenTransaction(TX_HASH, BigDecimal.TEN, "0xfrom", "0xto", NOW);
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+
+        publisher.finalized(watch, cursor);
+
+        verify(outboxPublisher).publish(eq("tx-finalized"), any(), any(), any(), payloadCaptor.capture());
+        assertThat(((TxLifecyclePublisher.FinalizedPayload) payloadCaptor.getValue()).addressPoisoningFlag()).isFalse();
+    }
 
     @Test
     void finalizedPublishesWithTheTxFinalizedAggregateTypeAndTheCursorSnapshot() {

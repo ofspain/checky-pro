@@ -50,10 +50,13 @@ public class TxLifecyclePublisher {
     private static final Logger log = LoggerFactory.getLogger(TxLifecyclePublisher.class);
 
     private final OutboxPublisher outboxPublisher;
+    private final PayerPoisoningCheck payerPoisoningCheck;
     private final Clock clock;
 
-    public TxLifecyclePublisher(OutboxPublisher outboxPublisher, Clock clock) {
+    public TxLifecyclePublisher(OutboxPublisher outboxPublisher, PayerPoisoningCheck payerPoisoningCheck,
+            Clock clock) {
         this.outboxPublisher = outboxPublisher;
+        this.payerPoisoningCheck = payerPoisoningCheck;
         this.clock = clock;
     }
 
@@ -86,7 +89,11 @@ public class TxLifecyclePublisher {
      * {@code CONFIRMATIONS} quorum decision's own agreed value is not persisted anywhere queryable
      * (like every {@code QuorumDecision}, it stores only the outcome, never the value), and adding one
      * would mean a further {@code chain_cursors} column outside this review-resolution phase's
-     * proportionate scope. Optional per the schema (design.md §4c), so omitting it is not a violation. */
+     * proportionate scope. Optional per the schema (design.md §4c), so omitting it is not a violation.
+     *
+     * <p><b>L9/R17 (2026-12-24).</b> {@code addressPoisoningFlag} is decided here, at finality, by
+     * {@link PayerPoisoningCheck}. It was never sent before, so payment's flag and the frontend's
+     * warning were always false.</p> */
     public void finalized(Watch watch, ChainCursor cursor) {
         Instant occurredAt = clock.instant();
         String txHash = cursor.txHash();
@@ -94,7 +101,8 @@ public class TxLifecyclePublisher {
                 watch.watchId(), watch.invoiceUuid(), watch.chain(), txHash,
                 watch.tokenContractAddress(),
                 cursor.amount() == null ? null : cursor.amount().toPlainString(),
-                cursor.fromAddress(), cursor.toAddress(), occurredAt);
+                cursor.fromAddress(), cursor.toAddress(), payerPoisoningCheck.isSuspected(watch, cursor),
+                occurredAt);
         publish("tx-finalized", watch, txHash, "finalized", "chain.tx.finalized", payload);
     }
 
@@ -127,6 +135,7 @@ public class TxLifecyclePublisher {
 
     public record FinalizedPayload(String idempotencyKey, UUID watchId, UUID invoiceUuid, String chain,
                                     String txHash, String tokenContractAddress, String amount,
-                                    String fromAddress, String toAddress, Instant occurredAt) {
+                                    String fromAddress, String toAddress, boolean addressPoisoningFlag,
+                                    Instant occurredAt) {
     }
 }

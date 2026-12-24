@@ -289,6 +289,41 @@ class WatchRepositoryIntegrationTest {
         }
     }
 
+    /** Seeds a watch on {@code address} whose cursor recorded {@code fromAddress} as its payer
+     * ({@code null}: no transaction seen yet). Raw SQL, so test addresses need no valid checksum. */
+    private static UUID seedWatchPaidBy(String chain, String address, String fromAddress) throws SQLException {
+        UUID watchId = UUID.randomUUID();
+        try (Connection admin = adminConnection(); Statement statement = admin.createStatement()) {
+            statement.execute(("INSERT INTO chain.watches (watch_id, invoice_uuid, chain, address, "
+                    + "token_contract_address, expected_amount, status, expires_at, created_at) VALUES "
+                    + "('%s', gen_random_uuid(), '%s', '%s', '0xtoken', 10, 'REGISTERED', now() + interval '1 day', now())")
+                    .formatted(watchId, chain, address));
+            statement.execute(("INSERT INTO chain.chain_cursors (chain, watch_id, last_block, updated_at, tx_hash, "
+                    + "from_address) VALUES ('%s', '%s', -1, now(), %s, %s)").formatted(chain, watchId,
+                    fromAddress == null ? "NULL" : "'0x" + UUID.randomUUID().toString().replace("-", "") + "'",
+                    fromAddress == null ? "NULL" : "'" + fromAddress + "'"));
+        }
+        return watchId;
+    }
+
+    /** R17 (amended 2026-12-24): the history a payer is compared against. */
+    @Test
+    void findSendersToAddressOnOtherWatchesReturnsOnlyEarlierPayersOfTheSameAddressOnTheSameChain()
+            throws SQLException {
+        String payTo = "0xPayTo" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        UUID current = seedWatchPaidBy("ETHEREUM", payTo, "0xCurrentPayer");
+        seedWatchPaidBy("ETHEREUM", payTo, "0xEarlierPayer");
+        seedWatchPaidBy("ETHEREUM", payTo.toLowerCase(), "0xPayerViaLowercasedAddress");
+        seedWatchPaidBy("ETHEREUM", payTo, "0xEarlierPayer"); // the same payer twice: listed once
+        seedWatchPaidBy("ETHEREUM", payTo, null); // a watch that has seen nothing yet
+        seedWatchPaidBy("ETHEREUM", payTo + "Other", "0xPayerOfAnotherAddress");
+        seedWatchPaidBy("TRON", payTo, "TPayerOnAnotherChain");
+
+        List<String> senders = chainCursorRepository.findSendersToAddressOnOtherWatches("ETHEREUM", payTo, current);
+
+        assertThat(senders).containsExactlyInAnyOrder("0xEarlierPayer", "0xPayerViaLowercasedAddress");
+    }
+
     private static Connection adminConnection() throws SQLException {
         return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
     }
