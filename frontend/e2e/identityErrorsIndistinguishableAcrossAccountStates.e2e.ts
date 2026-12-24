@@ -60,7 +60,13 @@ function timingOutliers(medians: Record<string, number>, tolerance = 50): string
     .map(([state, ms]) => `${state} ${Math.round(ms)} ms against ${Math.round(overall)} ms`);
 }
 
-type Refusal = { status: number; location: string | undefined; page: string; ms: number };
+type Refusal = { status: number; location: string | undefined; headers: string; page: string; ms: number };
+
+/** The refusal's own headers, minus the ones that must differ per request (Phase 10): a header added for one state only
+ * would leak before any page is read. */
+const VARIES = new Set(['date', 'set-cookie', 'x-request-id', 'traceparent']);
+const comparableHeaders = (headers: Record<string, string>) => JSON.stringify(Object.entries(headers)
+  .filter(([name]) => !VARIES.has(name.toLowerCase())).map(([name, value]) => [name.toLowerCase(), value]).sort());
 
 /** One sign-in as the hosted page posts it, in a fresh cookie jar: its form, its CSRF token, an empty code field. */
 async function attempt(email: string, password: string): Promise<Refusal> {
@@ -74,7 +80,7 @@ async function attempt(email: string, password: string): Promise<Refusal> {
     const ms = performance.now() - started;
     const location = posted.headers().location;
     const page = location ? await (await browser.get(location, { maxRedirects: 0 })).text() : '';
-    return { status: posted.status(), location, page, ms };
+    return { status: posted.status(), location, headers: comparableHeaders(posted.headers()), page, ms };
   } finally {
     await browser.dispose();
   }
@@ -117,14 +123,17 @@ test.describe('identityErrorsIndistinguishableAcrossAccountStates', () => {
 
   test('AC2 every state is refused the same way: one redirect, one page, one sentence, no state word', async () => {
     const pages: Record<string, string> = {};
+    const headers: Record<string, string> = {};
     for (const [state, who] of Object.entries(states)) {
       const { email, password } = state.startsWith('active') ? { email: ACCOUNTS!.states!.activeC.email, password: WRONG }
         : state.startsWith('locked') ? ACCOUNTS!.states!.lockedC : who();
       const refusal = await attempt(email, password);
       expect([refusal.status, refusal.location], `${state} is refused and stays on the hosted page`).toEqual([302, REFUSED]);
       pages[state] = refusal.page;
+      headers[state] = refusal.headers;
     }
     expect(pageProblems(pages)).toEqual([]);
+    expect(new Set(Object.values(headers)).size, `the refusal's own headers are the same in every state: ${Object.values(headers)[0]}`).toBe(1);
     // The accounts are real, so the refusals above are about their states: the right password signs an active one in.
     const control = await attempt(ACCOUNTS!.states!.activeC.email, ACCOUNTS!.states!.activeC.password);
     expect([control.status, control.location], 'CONTROL: an active account with its password is not refused').toEqual([302, `${ORIGIN}/`]);
