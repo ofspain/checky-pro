@@ -123,6 +123,7 @@ public class RoleService {
 
     @Transactional
     public void assignRole(UUID accountUuid, String roleName, UUID actorUuid) {
+        requireAccount(accountUuid);
         Role role = requireRole(roleName);
         if (accountRoleAssignmentRepository.existsByIdAccountUuidAndIdRoleId(accountUuid, role.getId())) {
             return; // idempotent: already assigned, nothing changed, nothing to audit
@@ -135,6 +136,7 @@ public class RoleService {
 
     @Transactional
     public void removeRole(UUID accountUuid, String roleName, UUID actorUuid) {
+        requireAccount(accountUuid);
         Role role = requireRole(roleName);
         if (!accountRoleAssignmentRepository.existsByIdAccountUuidAndIdRoleId(accountUuid, role.getId())) {
             return; // idempotent: wasn't assigned
@@ -145,6 +147,7 @@ public class RoleService {
 
     @Transactional
     public void assignRoleTemplate(UUID accountUuid, String templateName, UUID actorUuid) {
+        requireAccount(accountUuid);
         RoleTemplate template = requireTemplate(templateName);
         if (accountRoleTemplateAssignmentRepository
                 .existsByIdAccountUuidAndIdRoleTemplateId(accountUuid, template.getId())) {
@@ -162,6 +165,7 @@ public class RoleService {
 
     @Transactional
     public void removeRoleTemplate(UUID accountUuid, String templateName, UUID actorUuid) {
+        requireAccount(accountUuid);
         RoleTemplate template = requireTemplate(templateName);
         if (!accountRoleTemplateAssignmentRepository
                 .existsByIdAccountUuidAndIdRoleTemplateId(accountUuid, template.getId())) {
@@ -199,6 +203,23 @@ public class RoleService {
         if (grantsGatedRole && !mfaService.hasConfirmedTotpEnrollment(accountUuid)) {
             String gatedRoleName = roleNames.stream().filter(MFA_GATED_ROLES::contains).findFirst().orElseThrow();
             throw new RoleRequiresConfirmedMfaException(gatedRoleName);
+        }
+    }
+
+    /** FU-T89-1: the admin read of an account's roles - "account not found" for an unknown
+     * account, where {@link #resolveEffectiveRoles} (also run at every token issuance, so it is not
+     * given the extra query) would answer an empty set. */
+    @Transactional(readOnly = true)
+    public Set<String> effectiveRolesOfAccount(UUID accountUuid) {
+        requireAccount(accountUuid);
+        return resolveEffectiveRoles(accountUuid);
+    }
+
+    /** FU-T89-1 (2026-12-24): assigning to an unknown account failed on the audit row's foreign key
+     * (a 500); listing and removing answered as if the account had no roles. */
+    private void requireAccount(UUID accountUuid) {
+        if (!accountRoleAssignmentRepository.accountExists(accountUuid)) {
+            throw new RoleTargetAccountNotFoundException(accountUuid);
         }
     }
 

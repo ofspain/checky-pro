@@ -263,19 +263,18 @@ class ApiKeyCrudIntegrationTest {
         assertThat(unownedWithoutInstance).isEqualTo(nonexistentWithoutInstance);
     }
 
-    @Test // Kimi Phase 11 Gap 5 / Phase 7-8's shared finding: a malformed keyUuid path segment
-          // does NOT 400 as the frozen brief assumed - MethodArgumentTypeMismatchException has no
-          // handler anywhere in this service and falls through to the generic 500 catch-all. This
-          // test documents the actual (undesirable, pre-existing, out-of-T26-scope) behavior so a
-          // future maintainer sees a failing assumption, not silence, if this is ever fixed
-          // service-wide and this test needs updating to assert 400 instead.
-    void deleteWithMalformedKeyUuidIsAKnownPreExistingLimitationReturning500() {
+    @Test // Kimi Phase 11 Gap 5: a malformed keyUuid path segment used to fall through to the 500
+          // catch-all (no MethodArgumentTypeMismatchException handler). Fixed service-wide
+          // 2026-12-24 (FU-T89-1/FU-T97-1): this test now asserts the 400 it anticipated.
+    void deleteWithMalformedKeyUuidIsABadRequest() {
         UUID accountUuid = seedMerchantWithConfirmedMfa("crud-malformed-uuid@example.com");
         String bearer = bearerTokenFor(accountUuid);
 
         ResponseEntity<String> response = delete(bearer, "/api-keys/not-a-uuid");
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("malformed-request")
+                .contains("\"detail\":\"'keyUuid' is not a valid value for this request\"");
     }
 
     @Test // R35 - revoking an already-revoked key succeeds again (idempotent), not an error

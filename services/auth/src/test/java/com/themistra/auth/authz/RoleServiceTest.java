@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class RoleServiceTest {
@@ -63,6 +64,30 @@ class RoleServiceTest {
         service = new RoleService(roleRepository, roleTemplateRepository,
                 accountRoleAssignmentRepository, accountRoleTemplateAssignmentRepository,
                 auditService, mfaService, fixed);
+        // FU-T89-1: every assignment operation first checks the account exists; the existing cases
+        // all target a real account.
+        lenient().when(accountRoleAssignmentRepository.accountExists(any())).thenReturn(true);
+    }
+
+    /** FU-T89-1 (2026-12-24): assigning a role to an unknown account was a 500 - the audit row's
+     * foreign key to accounts failed - while listing answered 200 and removing 204. Each is now
+     * "account not found", and nothing is written. */
+    @Test
+    void everyAssignmentOperationOnAnUnknownAccountIsNotFoundAndWritesNothing() {
+        UUID unknown = UUID.randomUUID();
+        when(accountRoleAssignmentRepository.accountExists(unknown)).thenReturn(false);
+
+        for (org.assertj.core.api.ThrowableAssert.ThrowingCallable call : java.util.List.<org.assertj.core.api.ThrowableAssert.ThrowingCallable>of(
+                () -> service.assignRole(unknown, "COMPLIANCE", ADMIN_UUID),
+                () -> service.removeRole(unknown, "COMPLIANCE", ADMIN_UUID),
+                () -> service.assignRoleTemplate(unknown, "ANY", ADMIN_UUID),
+                () -> service.removeRoleTemplate(unknown, "ANY", ADMIN_UUID),
+                () -> service.effectiveRolesOfAccount(unknown))) {
+            assertThatThrownBy(call).isInstanceOf(RoleTargetAccountNotFoundException.class);
+        }
+        verify(accountRoleAssignmentRepository, never()).save(any());
+        verify(accountRoleTemplateAssignmentRepository, never()).save(any());
+        verify(auditService, never()).record(any());
     }
 
     @Test

@@ -40,7 +40,7 @@ class AdminAccountRoleControllerTest {
     @Test
     void effectiveRolesDelegatesDirectly() {
         UUID accountUuid = UUID.randomUUID();
-        when(roleService.resolveEffectiveRoles(accountUuid)).thenReturn(Set.of("USER", "MERCHANT"));
+        when(roleService.effectiveRolesOfAccount(accountUuid)).thenReturn(Set.of("USER", "MERCHANT"));
 
         assertThat(controller.effectiveRoles(accountUuid)).containsExactlyInAnyOrder("USER", "MERCHANT");
     }

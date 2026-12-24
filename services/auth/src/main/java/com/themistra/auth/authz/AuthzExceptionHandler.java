@@ -27,6 +27,15 @@ public class AuthzExceptionHandler {
         return problem;
     }
 
+    /** FU-T89-1: as {@code AccountExceptionHandler} answers an unknown account - no UUID echoed. */
+    @ExceptionHandler(RoleTargetAccountNotFoundException.class)
+    ProblemDetail onTargetAccountNotFound(RoleTargetAccountNotFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setType(ProblemTypes.NOT_FOUND);
+        problem.setTitle("Account not found");
+        return problem;
+    }
+
     @ExceptionHandler({DuplicateRoleException.class, DuplicateRoleTemplateException.class})
     ProblemDetail onDuplicate(RuntimeException e) {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);

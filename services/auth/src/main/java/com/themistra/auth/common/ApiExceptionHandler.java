@@ -79,6 +79,28 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    /** FU-T89-1 / FU-T97-1 (measured 2026-12-24): a malformed path or query value (e.g.
+     * {@code accountUuid=not-a-uuid}) was a 500. The parameter is named; its value is not echoed. */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    ProblemDetail onTypeMismatch(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setType(ProblemTypes.MALFORMED_REQUEST);
+        problem.setTitle("Malformed request parameter");
+        problem.setDetail("'" + e.getName() + "' is not a valid value for this request");
+        return problem;
+    }
+
+    /** FU-T97-1: {@code sort=nope} (and {@code sort=occurredAt,sideways}, which Spring Data reads as
+     * a second property named "sideways") was a 500 from the audit list. */
+    @ExceptionHandler(org.springframework.data.mapping.PropertyReferenceException.class)
+    ProblemDetail onUnknownSortProperty(org.springframework.data.mapping.PropertyReferenceException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setType(ProblemTypes.MALFORMED_REQUEST);
+        problem.setTitle("Invalid sort");
+        problem.setDetail("'" + e.getPropertyName() + "' is not a property this list can be sorted by");
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail onUnexpected(Exception e) {
         String traceId = currentTraceId();

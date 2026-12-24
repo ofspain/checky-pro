@@ -27,7 +27,7 @@ public class AdminAccountRoleController {
     @GetMapping("/roles")
     @PreAuthorize("hasRole('ADMIN')")
     public Set<String> effectiveRoles(@PathVariable UUID accountUuid) {
-        return roleService.resolveEffectiveRoles(accountUuid);
+        return roleService.effectiveRolesOfAccount(accountUuid);
     }
 
     @PostMapping("/roles/{roleName}")

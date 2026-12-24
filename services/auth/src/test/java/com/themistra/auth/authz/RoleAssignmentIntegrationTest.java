@@ -90,6 +90,16 @@ class RoleAssignmentIntegrationTest {
                 .doesNotContain(templateRole);
     }
 
+    /** FU-T89-1: the existence check runs against the real accounts table (native query). */
+    @Test
+    void assigningARoleToAnUnknownAccountIsNotFoundNotAForeignKeyFailure() {
+        String role = unique("ROLE_UNKNOWN_TARGET");
+        roleService.createRole(new CreateRoleRequest(role, null));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> roleService.assignRole(UUID.randomUUID(), role, null))
+                .isInstanceOf(RoleTargetAccountNotFoundException.class);
+    }
+
     @Test
     void accountWithNothingAssignedHasNoEffectiveRoles() {
         assertThat(roleService.resolveEffectiveRoles(UUID.randomUUID())).isEmpty();
