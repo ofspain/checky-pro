@@ -189,7 +189,6 @@ type State = { name: string; path: string; roles: string[] | null; table?: Table
  * case fails and the path moves into STATES.
  */
 const NOT_YET_SCREENS = [
-  { path: '/account/sessions', roles: USER_ROLES },
   { path: '/payments', roles: MERCHANT_ROLES },
 ];
 
@@ -216,6 +215,8 @@ const STATES: State[] = [
   // Signed-in screens, first states.
   { name: 'home', path: '/home', roles: MERCHANT_ROLES, reached: (c) => h1(c) !== undefined },
   { name: 'account', path: '/account', roles: USER_ROLES, reached: (c) => has(c, 'main form input[type=password]') },
+  // 2026-12-24 (owner): no longer a pinned gap - "Sign out everywhere".
+  { name: 'account/sessions', path: '/account/sessions', roles: USER_ROLES, reached: (c) => has(c, 'main h1') && has(c, 'main button') },
   { name: 'account/mfa, the QR and the key', path: '/account/mfa', roles: USER_ROLES, table: { 'POST /accounts/me/mfa/totp': created({ provisioningUri: PROVISIONING }) }, reached: (c) => has(c, 'main svg, main img, main canvas') },
   { name: 'api-keys, a key listed', path: '/api-keys', roles: MERCHANT_ROLES, table: { 'GET /api-keys': ok([KEY]) }, reached: (c) => c.textContent!.includes(KEY.prefix) },
   { name: 'admin, roles, templates and the log', path: '/admin', roles: ADMIN_ROLES, table: { 'GET /admin/roles': ok([{ name: 'USER', description: null }, { name: 'MERCHANT', description: 'Merchants' }]), 'GET /admin/role-templates': ok([{ name: 'SUPPORT', description: null, roleNames: ['USER'] }]), 'GET /admin/audit': ok(page([AUDIT_EVENT])) }, reached: (c) => c.textContent!.includes('SUPPORT') && c.textContent!.includes('role.assigned') },

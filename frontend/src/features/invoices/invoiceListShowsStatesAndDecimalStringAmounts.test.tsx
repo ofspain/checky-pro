@@ -201,12 +201,12 @@ describe('invoiceListShowsStatesAndDecimalStringAmounts', () => {
       const container = await merchant();
       // 2026-12-24 (owner): Invoices sits after Home among the place links every role may open.
       expect(bannerLinks(container)).toEqual([en.shell.home, en.shell.invoices, en.shell.notifications,
-        en.shell.account, en.shell.mfa, en.shell.apiKeys]);
+        en.shell.account, en.shell.mfa, en.shell.apiKeys, en.shell.sessions]);
       expect(container.querySelectorAll('header a')[1]?.getAttribute('href')).toBe(INVOICES_ROUTE);
       await unmount();
       const both = await as(['ADMIN', 'MERCHANT']);
       expect(bannerLinks(both)).toEqual([en.shell.home, en.shell.invoices, en.shell.notifications,
-        en.shell.account, en.shell.mfa, en.shell.apiKeys, en.shell.admin]);
+        en.shell.account, en.shell.mfa, en.shell.apiKeys, en.shell.admin, en.shell.sessions]);
       expect(entries(both)).toHaveLength(1);
     });
 

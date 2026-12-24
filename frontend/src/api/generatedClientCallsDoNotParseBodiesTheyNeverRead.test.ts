@@ -260,6 +260,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/account/PasswordResetScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/RegisterScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/account/ResendVerificationScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      // 2026-12-24 (owner): "Sign out everywhere". It reads `response.ok` and never the body, and streams.
+      { file: 'features/account/SessionsScreen.tsx', method: 'DELETE', kind: 'non-reader', streams: true },
       { file: 'features/account/VerifyScreen.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 82 - `GET /admin/accounts/{accountUuid}` (R27, D-033). A READER: the 200 body is the account
       // record, and a body that does not parse is a failed lookup. The settle handler reads `data` only on 200.

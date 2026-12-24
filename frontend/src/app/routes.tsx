@@ -12,6 +12,7 @@ import { SignedOutScreen } from '../auth/SignedOutScreen';
 import { SignInScreen } from '../auth/SignInScreen';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { RequireSession } from '../auth/RequireSession';
+import { SessionsScreen } from '../features/account/SessionsScreen';
 import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
 import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
@@ -123,6 +124,8 @@ export const ACCOUNT_PATH = 'account';
  *  has carried since task 40, for the reason ACCOUNT_PATH was: the screen is now routed, so the path has a
  *  second reader and must not be spelled twice. */
 export const MFA_PATH = 'account/mfa';
+/** 2026-12-24 (owner) - "Sign out everywhere"; listed since task 40, given its screen now (D-032). */
+export const SESSIONS_PATH = 'account/sessions';
 
 /** Where a signed-in user creates an API key (R24, task 74). Promoted from the literal this list has carried
  *  since task 40, for the reason MFA_PATH was: the screen is now routed, so the path has a second reader. */
@@ -147,7 +150,7 @@ export const NOTIFICATIONS_PATH = 'notifications';
 export const AUTHENTICATED_ROUTE_PATHS = [
   HOME_PATH,
   ACCOUNT_PATH,
-  'account/sessions',
+  SESSIONS_PATH,
   MFA_PATH,
   API_KEYS_PATH,
   ADMIN_PATH,
@@ -237,6 +240,8 @@ export const appRoutes: RouteObject[] = [
               // and inert ever since; T66 is what makes it real. It stays a child of AuthenticatedLayout,
               // so the gate is unchanged and the eleven paths keep their spelling and order.
               if (path === MFA_PATH) return { path, element: <MfaEnrollmentScreen /> };
+              // 2026-12-24 (owner): "Sign out everywhere", on a path listed since task 40.
+              if (path === SESSIONS_PATH) return { path, element: <SessionsScreen /> };
               // TASK 74 - the FOURTH authenticated element, on a path listed since task 40.
               if (path === API_KEYS_PATH) return { path, element: <ApiKeysScreen /> };
               if (path === ADMIN_PATH) return { path, element: <AdminRoute /> };

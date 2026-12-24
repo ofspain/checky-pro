@@ -6,7 +6,7 @@ import { endSession } from '../auth/endSession';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { useCanSeeAdminArea, useCanSeeInvoices } from '../auth/roles';
 import { signOut } from '../auth/signOut';
-import { ACCOUNT_PATH, ADMIN_PATH, API_KEYS_PATH, HOME_PATH, INVOICES_PATH, MFA_PATH, NOTIFICATIONS_PATH } from './routes';
+import { ACCOUNT_PATH, ADMIN_PATH, API_KEYS_PATH, HOME_PATH, INVOICES_PATH, MFA_PATH, NOTIFICATIONS_PATH, SESSIONS_PATH } from './routes';
 import { ActionButton, Banner, TextLink } from './ui';
 
 /**
@@ -108,6 +108,7 @@ export function AuthenticatedLayout(): ReactElement {
             <TextLink to={`/${MFA_PATH}`}>{t('shell.mfa')}</TextLink>
             <TextLink to={`/${API_KEYS_PATH}`}>{t('shell.apiKeys')}</TextLink>
             {showAdmin ? <TextLink to={`/${ADMIN_PATH}`}>{t('shell.admin')}</TextLink> : null}
+            <TextLink to={`/${SESSIONS_PATH}`}>{t('shell.sessions')}</TextLink>
           </>
         )}
         <ActionButton onClick={() => endSession()}>{t('shell.signOut')}</ActionButton>

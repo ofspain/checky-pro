@@ -64,6 +64,8 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // `AUTHENTICATED_ROUTE_PATHS`; the path itself has been declared there since task 40, with no element on
   // it, which is why this is the only line that had to move.
   'account',
+  // 2026-12-24 (owner): `account/sessions` - "Sign out everywhere", third in `AUTHENTICATED_ROUTE_PATHS`.
+  'account/sessions',
   // TASK 66 - the MFA enrollment screen, the THIRD authenticated screen ever attached. It follows `account`
   // because this list is in ROUTE order and `account/mfa` is the third entry in
   // `AUTHENTICATED_ROUTE_PATHS`, where it has sat since task 40 with no element on it. Same story as the

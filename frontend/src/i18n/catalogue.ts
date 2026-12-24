@@ -521,6 +521,17 @@ export const en = {
     account: 'Settings',
     mfa: 'Two-step sign-in',
     apiKeys: 'API keys',
+    // 2026-12-24 (owner): the way to the sessions screen, beside the one-tab sign-out.
+    sessions: 'Sign out everywhere',
+  },
+  // 2026-12-24 (owner). D-032 ends every browser sign-in, this one included. A token already issued elsewhere
+  // lasts until it expires (600 s, measured), so other devices are promised 'within ten minutes', not 'now'.
+  sessions: {
+    heading: 'Sign out everywhere',
+    explanation: 'This signs you out in every browser and on every device, including this one. Other devices are signed out within ten minutes.',
+    action: 'Sign out everywhere',
+    working: 'Signing you out everywhere…',
+    failed: 'You could not be signed out everywhere. Try again.',
   },
   // The admin area (task 81). The line names what is coming without promising a date, as `home.explanation`
   // does, and does not repeat the heading's word.

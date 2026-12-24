@@ -804,7 +804,8 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         // GROWN BY TASK 114: `receipts/:id`, eleventh in the list, carries `ReceiptRoute` - the signed receipt for
         // MERCHANT, home for anyone else.
         // GROWN BY TASK 123: `notifications`, tenth in the list, carries `NotificationsScreen` - for every signed-in role.
-        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH,
+        // 2026-12-24 (owner): `account/sessions`, third in the list, carries `SessionsScreen` ("Sign out everywhere").
+        SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, 'account/sessions', MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH,
         INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, '*',
       ]);
 

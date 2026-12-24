@@ -1659,6 +1659,8 @@ describe('T31: account status from GET /accounts/me', () => {
         // names three distinct MFA paths across four operations, begin and disable still sharing one.
         .toEqual(['api/client.ts', 'api/client.ts', 'api/client.ts',
           'features/account/ChangePasswordScreen.tsx',
+          // 2026-12-24 (owner): "Sign out everywhere" calls DELETE /accounts/me/sessions; it reads only `response.ok`.
+          'features/account/SessionsScreen.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
           'profile/readAccount.ts']);

@@ -633,10 +633,10 @@ describe('AC7 the screen renders no element of its own, and the pinned lists nam
      * recur because a message string is not prose anybody writes twice.
      */
     expect(only, 'the render-site count no longer says eighteen')
-      .toContain("'the render-site list changed size without the brief changing').toHaveLength(28)");
+      .toContain("'the render-site list changed size without the brief changing').toHaveLength(29)");
     expect(only, 'the primitive count no longer says twenty-six')
       .toContain("'the primitive list changed size without the brief changing').toHaveLength(26)");
-    expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-four').toBe(54)");
+    expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-five').toBe(55)");
   });
 
   it('is named in the credential table that task 16 built, with the reason', async () => {

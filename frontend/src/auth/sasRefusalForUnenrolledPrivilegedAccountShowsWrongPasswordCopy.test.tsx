@@ -996,7 +996,7 @@ describe('AC2: four failure kinds, one outcome', () => {
     // the success side, in DOM order. Exact, not `toContain`, for the reason named in
     // `identityErrorsIndistinguishableAcrossAccountStates.test.tsx` beside the same assertion.
     // 2026-12-24: the banner's place links (owner) come before the sign-out label, in DOM order.
-    expect(success.text).toBe(`${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
+    expect(success.text).toBe(`${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
     expect(success.liveRegions).toBe(0);
     expect(success.storedKeys).toEqual([]);
     expect(failure.storedKeys.length).toBeGreaterThan(0);

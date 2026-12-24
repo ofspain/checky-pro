@@ -691,11 +691,11 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
         const tail = `${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}`;
         expect(banner(container)?.textContent, path)
           .toBe(path === MFA_PATH ? en.shell.signOut
-            : path === ADMIN_PATH ? `${en.shell.home}${tail}${en.shell.admin}${en.shell.signOut}`
+            : path === ADMIN_PATH ? `${en.shell.home}${tail}${en.shell.admin}${en.shell.sessions}${en.shell.signOut}`
             // TASK 98: on `invoices` the visitor holds MERCHANT, so the chrome offers the invoices.
             : path === INVOICES_PATH || path === INVOICE_DETAIL_PATH || path === RECEIPT_PATH
-              ? `${en.shell.home}${en.shell.invoices}${tail}${en.shell.signOut}`
-              : `${en.shell.home}${tail}${en.shell.signOut}`);
+              ? `${en.shell.home}${en.shell.invoices}${tail}${en.shell.sessions}${en.shell.signOut}`
+              : `${en.shell.home}${tail}${en.shell.sessions}${en.shell.signOut}`);
         release();
       }
     });
@@ -747,7 +747,8 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // day the last one is attached this case has no probe left and has to be rewritten rather than
       // repointed - which is the handoff, written down now while the reason is visible.
       retainAccessToken('a-token-this-tab-holds');
-      const { container } = await arrive(`${APP_BASENAME}/account/sessions`);
+      // 2026-12-24: `payments` now - `account/sessions` got its screen (owner); `payments` still has none.
+      const { container } = await arrive(`${APP_BASENAME}/payments`);
 
       expect(banner(container), 'nothing rendered, so this measures nothing').not.toBeNull();
       expect(container.querySelectorAll('h1'), 'the chrome rendered a heading of its own').toHaveLength(0);
@@ -950,7 +951,8 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // `account/sessions`, not `account`: task 55 attached a screen to the latter, and this case needs a
       // path where THE CHROME IS THE WHOLE PAGE or clause (a) below compares the layout's text against a
       // screen's. Same move, same reason, as the AC8 probe above.
-      const { container } = await arrive(`${APP_BASENAME}/account/sessions`);
+      // 2026-12-24: `payments`, since `account/sessions` has its screen now (owner); `payments` is still empty.
+      const { container } = await arrive(`${APP_BASENAME}/payments`);
 
       // (a) no copy in the component, and the one string it renders is the catalogue's.
       // NOT INSIDE AN IDENTIFIER (task 81). `shell.admin` is the one-word 'Admin', and a bare substring test
@@ -968,7 +970,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
         .toBe(false);
       // 2026-12-24 (owner): the place links every role may open, then the sign-out label.
       expect(container.textContent).toBe(
-        `${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.signOut}`);
+        `${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}`);
       // (b) no raw key leaked, which is what a missing catalogue entry looks like in the DOM (O3).
       expect(container.textContent, 'a raw catalogue key reached the DOM').not.toMatch(/shell\./);
       // (c) and nothing identity-shaped, on a path where the chrome is the whole page.
@@ -1037,10 +1039,10 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
       // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says eighteen')
-        .toContain("'the render-site list changed size without the brief changing').toHaveLength(28)");
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(29)");
       expect(only, 'the primitive count no longer says twenty-six')
         .toContain("'the primitive list changed size without the brief changing').toHaveLength(26)");
-      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-four').toBe(54)");
+      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-five').toBe(55)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

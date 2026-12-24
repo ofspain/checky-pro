@@ -562,7 +562,7 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       // GROWN BY TASK 100: `invoices/:id` carries the same MERCHANT guard, inside this one - the loop below.
       // GROWN BY TASK 114: `receipts/:id` carries it too - the loop below.
       // GROWN BY TASK 123: `notifications` carries a screen with no role guard of its own - only this one.
-      ).toEqual([HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]);
+      ).toEqual([HOME_PATH, ACCOUNT_PATH, 'account/sessions', MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
 
