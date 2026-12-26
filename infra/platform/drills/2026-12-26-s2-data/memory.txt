@@ -148,3 +148,125 @@
      0 MiB  data/migrate-payment-vk886/flyway
   3671 MiB  total (containers)
 4.958GiB / 6.348GiB  node container
+== phase A, Postgres ready (3 instances)
+   449 MiB  kube-system/kube-apiserver-s2-data-control-plane/kube-apiserver
+   413 MiB  data/s3-68f869d759-gv6g2/s3
+    78 MiB  data/pg-1/postgres
+    76 MiB  data/pg-2/postgres
+    71 MiB  kube-system/kube-controller-manager-s2-data-control-plane/kube-controller-manager
+    68 MiB  data/pg-3/postgres
+    60 MiB  kube-system/etcd-s2-data-control-plane/etcd
+    36 MiB  cert-manager/cert-manager-798996689-v4nds/cert-manager-controller
+    33 MiB  cnpg-system/cnpg-controller-manager-844c76cff8-pg8m4/manager
+    29 MiB  kube-system/kube-scheduler-s2-data-control-plane/kube-scheduler
+    24 MiB  cert-manager/cert-manager-cainjector-7d97b8d879-cpn64/cert-manager-cainjector
+    21 MiB  kube-system/kube-proxy-tzbkk/kube-proxy
+    18 MiB  data/pg-1/plugin-barman-cloud
+    18 MiB  cnpg-system/barman-cloud-5699545794-5dz54/barman-cloud
+    17 MiB  kube-system/coredns-559f6c778d-4l87z/coredns
+    17 MiB  cert-manager/cert-manager-webhook-7d46b4ff76-tn9mm/cert-manager-webhook
+    15 MiB  kube-system/coredns-559f6c778d-27w2r/coredns
+    15 MiB  data/pg-3/plugin-barman-cloud
+    15 MiB  data/pg-2/plugin-barman-cloud
+    13 MiB  kube-system/kindnet-dmc8j/kindnet-cni
+    11 MiB  local-path-storage/local-path-provisioner-75f7fc7dc5-9zxs4/local-path-provisioner
+     0 MiB  data/pgclient/c
+     0 MiB  data/pg-3/bootstrap-instance
+     0 MiB  data/pg-3/bootstrap-controller
+     0 MiB  data/pg-2/bootstrap-instance
+     0 MiB  data/pg-2/bootstrap-controller
+     0 MiB  data/pg-1/bootstrap-instance
+     0 MiB  data/pg-1/bootstrap-controller
+  1497 MiB  total (containers)
+2.526GiB / 6.348GiB  node container
+== phase B, Kafka ready (Postgres 1 instance)
+   499 MiB  kube-system/kube-apiserver-s2-data-control-plane/kube-apiserver
+   444 MiB  data/kafka-dual-0/kafka
+   428 MiB  data/kafka-dual-1/kafka
+   426 MiB  data/kafka-dual-2/kafka
+   241 MiB  data/strimzi-cluster-operator-6f97c554f-mkxcp/strimzi-cluster-operator
+   155 MiB  data/kafka-entity-operator-8f786c898-j6pks/user-operator
+   147 MiB  data/kafka-entity-operator-8f786c898-j6pks/topic-operator
+    76 MiB  data/pg-2/postgres
+    74 MiB  kube-system/etcd-s2-data-control-plane/etcd
+    72 MiB  kube-system/kube-controller-manager-s2-data-control-plane/kube-controller-manager
+    36 MiB  cert-manager/cert-manager-798996689-v4nds/cert-manager-controller
+    34 MiB  cert-manager/cert-manager-cainjector-7d97b8d879-cpn64/cert-manager-cainjector
+    29 MiB  kube-system/kube-scheduler-s2-data-control-plane/kube-scheduler
+    28 MiB  cnpg-system/cnpg-controller-manager-844c76cff8-zbfvn/manager
+    21 MiB  kube-system/kube-proxy-tzbkk/kube-proxy
+    18 MiB  kube-system/coredns-559f6c778d-4l87z/coredns
+    18 MiB  data/pg-2/plugin-barman-cloud
+    17 MiB  cnpg-system/barman-cloud-5699545794-5dz54/barman-cloud
+    17 MiB  cert-manager/cert-manager-webhook-7d46b4ff76-tn9mm/cert-manager-webhook
+    16 MiB  kube-system/coredns-559f6c778d-27w2r/coredns
+    15 MiB  kube-system/kindnet-dmc8j/kindnet-cni
+    12 MiB  local-path-storage/local-path-provisioner-75f7fc7dc5-9zxs4/local-path-provisioner
+     0 MiB  data/pgclient/c
+     0 MiB  data/pg-2/bootstrap-instance
+     0 MiB  data/pg-2/bootstrap-controller
+     0 MiB  data/kafkaclient/c
+  2823 MiB  total (containers)
+3.991GiB / 6.348GiB  node container
+== AC6 payment running (payment-s2:asbuilt-bd0a5b64)
+   547 MiB  kube-system/kube-apiserver-s2-data-control-plane/kube-apiserver
+   497 MiB  data/kafka-dual-0/kafka
+   488 MiB  data/kafka-dual-2/kafka
+   460 MiB  data/kafka-dual-1/kafka
+   397 MiB  data/payment-575b9b6477-xdpvx/payment
+   242 MiB  data/strimzi-cluster-operator-6f97c554f-mkxcp/strimzi-cluster-operator
+   164 MiB  data/kafkaclient/c
+   161 MiB  data/kafka-entity-operator-8f786c898-j6pks/user-operator
+   142 MiB  data/kafka-entity-operator-8f786c898-j6pks/topic-operator
+   125 MiB  data/pg-2/postgres
+    73 MiB  kube-system/kube-controller-manager-s2-data-control-plane/kube-controller-manager
+    73 MiB  kube-system/etcd-s2-data-control-plane/etcd
+    63 MiB  data/pg-2/plugin-barman-cloud
+    37 MiB  cert-manager/cert-manager-798996689-v4nds/cert-manager-controller
+    31 MiB  kube-system/kube-scheduler-s2-data-control-plane/kube-scheduler
+    30 MiB  cert-manager/cert-manager-cainjector-7d97b8d879-cpn64/cert-manager-cainjector
+    29 MiB  cnpg-system/cnpg-controller-manager-844c76cff8-zbfvn/manager
+    23 MiB  kube-system/kube-proxy-tzbkk/kube-proxy
+    22 MiB  kube-system/kindnet-dmc8j/kindnet-cni
+    18 MiB  kube-system/coredns-559f6c778d-4l87z/coredns
+    18 MiB  cert-manager/cert-manager-webhook-7d46b4ff76-tn9mm/cert-manager-webhook
+    17 MiB  cnpg-system/barman-cloud-5699545794-5dz54/barman-cloud
+    16 MiB  kube-system/coredns-559f6c778d-27w2r/coredns
+    12 MiB  local-path-storage/local-path-provisioner-75f7fc7dc5-9zxs4/local-path-provisioner
+     0 MiB  data/pgclient/c
+     0 MiB  data/pg-2/bootstrap-instance
+     0 MiB  data/pg-2/bootstrap-controller
+     0 MiB  data/migrate-payment-frxp4/flyway
+  3685 MiB  total (containers)
+4.735GiB / 6.348GiB  node container
+== AC6 payment running (payment-s2:fix-bd0a5b64)
+   560 MiB  kube-system/kube-apiserver-s2-data-control-plane/kube-apiserver
+   499 MiB  data/kafka-dual-0/kafka
+   491 MiB  data/kafka-dual-2/kafka
+   472 MiB  data/kafka-dual-1/kafka
+   372 MiB  data/payment-6cd998c546-psvrj/payment
+   250 MiB  data/strimzi-cluster-operator-6f97c554f-mkxcp/strimzi-cluster-operator
+   167 MiB  data/kafkaclient/c
+   162 MiB  data/kafka-entity-operator-8f786c898-j6pks/user-operator
+   145 MiB  data/kafka-entity-operator-8f786c898-j6pks/topic-operator
+   127 MiB  data/pg-2/postgres
+    74 MiB  kube-system/kube-controller-manager-s2-data-control-plane/kube-controller-manager
+    74 MiB  kube-system/etcd-s2-data-control-plane/etcd
+    64 MiB  data/pg-2/plugin-barman-cloud
+    38 MiB  cert-manager/cert-manager-798996689-v4nds/cert-manager-controller
+    31 MiB  kube-system/kube-scheduler-s2-data-control-plane/kube-scheduler
+    30 MiB  cert-manager/cert-manager-cainjector-7d97b8d879-cpn64/cert-manager-cainjector
+    29 MiB  cnpg-system/cnpg-controller-manager-844c76cff8-zbfvn/manager
+    24 MiB  kube-system/kube-proxy-tzbkk/kube-proxy
+    22 MiB  kube-system/kindnet-dmc8j/kindnet-cni
+    21 MiB  kube-system/coredns-559f6c778d-4l87z/coredns
+    20 MiB  kube-system/coredns-559f6c778d-27w2r/coredns
+    18 MiB  cert-manager/cert-manager-webhook-7d46b4ff76-tn9mm/cert-manager-webhook
+    17 MiB  cnpg-system/barman-cloud-5699545794-5dz54/barman-cloud
+    16 MiB  local-path-storage/local-path-provisioner-75f7fc7dc5-9zxs4/local-path-provisioner
+     2 MiB  data/pgclient/c
+     0 MiB  data/pg-2/bootstrap-instance
+     0 MiB  data/pg-2/bootstrap-controller
+     0 MiB  data/migrate-payment-frxp4/flyway
+  3725 MiB  total (containers)
+4.883GiB / 6.348GiB  node container

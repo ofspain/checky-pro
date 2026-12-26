@@ -1,6 +1,6 @@
-HEAD c928c5ee
-payment-s2:asbuilt-c928c5ee sha256:7610e0f08e7ecbbf5d673fff4e35ee9fd60927d729b9ed89f894c99850cbca68
-payment-s2:fix-c928c5ee sha256:cd4a436fabec049e0e8aa26c55119112dfd17a7a6b56ab31e9b3938a7af48091
+HEAD bd0a5b64
+payment-s2:asbuilt-bd0a5b64 sha256:62ceaf3ba4995412ff35f9bef7e5bf836354f1382221f90833bb7eee3893b190
+payment-s2:fix-bd0a5b64 sha256:5828798f2c689aba3b22e6a53f5906475f6875a0d2a5b8e59cf079210254f9ef
 kind v0.33.0 node v1.37.0
 CNPG_VERSION=1.31.0
 BARMAN_PLUGIN_VERSION=v0.16.0
@@ -14,7 +14,7 @@ PAYMENT_IMAGE=themistra-local-payment:latest
 KAFKA_IMAGE_DIGEST=sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
 docker.io/kindest/kindnetd:v20260820-69b56db7 sha256:8e13ccc0aaa682502a49e5f98b88acf75fbf5f724875058b3e7a78b1f38a11e7
 docker.io/kindest/local-path-provisioner:v20260820-69b56db7 sha256:0771a8a05619f4bb6f4c8484f942f509b21a04ebe56ee26d17a3006e250bfd46
-docker.io/library/payment-s2:fix-c928c5ee docker.io/library/import-2026-12-26@sha256:e325209defa9fb6bf9db8b63fa9ab2da08511b5b7d04fa6d6e62e32b6380d897
+docker.io/library/payment-s2:fix-bd0a5b64 docker.io/library/import-2026-12-26@sha256:80244e493f2621366501366062bf3ddb8a363c3ea2f4f86636b3a957b201459e
 ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0 ghcr.io/cloudnative-pg/cloudnative-pg@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
 ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0 ghcr.io/cloudnative-pg/plugin-barman-cloud@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
 quay.io/jetstack/cert-manager-cainjector:v1.22.0 quay.io/jetstack/cert-manager-cainjector@sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca

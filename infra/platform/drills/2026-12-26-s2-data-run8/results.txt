@@ -1,0 +1,53 @@
+PASS AC4 a plaintext connection is refused — psql: error: connection to server at "pg-rw.data.svc" (10.96.242.44), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.14", user "pay
+PASS AC4 before its migration grants CONNECT, payment_app cannot connect (a Database CR grants PUBLIC nothing) — psql: error: connection to server at "pg-rw.data.svc" (10.96.242.44), port 5432 failed: FATAL:  permission denied for database "payment"
+PASS AC4 auth_app reaches auth over TLS — auth
+PASS AC4 payment_app is refused on auth — psql: error: connection to server at "pg-rw.data.svc" (10.96.242.44), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.14", user "pay
+PASS AC4 auth_app is refused on payment — psql: error: connection to server at "pg-rw.data.svc" (10.96.242.44), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.14", user "aut
+PASS AC3 the primary isolation check is enabled (render only; live test is R47) — isolationCheck.enabled=true
+INFO AC3 synchronous_standby_names — ANY 1 ("pg-2","pg-3")
+PASS AC1 normally a standby is synchronous (quorum) — pg_stat_replication: pg-2:quorum pg-3:quorum 
+PASS AC1 with both standbys fenced, no standby is connected — pg_stat_replication: '' after 2 s
+INFO AC1 synchronous_standby_names while degraded — 'ANY 1 ("pg-2","pg-3")'
+INFO AC1 synchronous_standby_names after fencing — 'ANY 1 ("pg-3")' 22 s after the fence
+PASS AC1 with no standby the write did not need a cancelled sync wait (dataDurability: preferred) — -1  in 4 s
+PASS AC1 the degraded write is committed (row present) — rows with id -1: 1
+PASS AC1 after unfencing, a standby is synchronous again — pg-2:quorum pg-3:async  after 9 s
+PASS AC8 WAL reaches the object store through the plugin within 60 s — 7 WAL objects after 2 s
+INFO AC8 cluster condition ContinuousArchiving — True Continuous archiving is working
+PASS AC2 precondition: a quorum standby before the kill — pg-2:quorum pg-3:quorum 
+PASS AC2 primary deleted mid-loop: no acknowledged commit lost — 2247 acknowledged, 32 failed attempts, 0 lost [], longest write gap 22.3 s starting +0.2 s from the kill; pg-1 -> pg-2
+INFO AC2 write gap (target R1/L3: the service's retry covers it) — 2247 acknowledged, 32 failed attempts, 0 lost [], longest write gap 22.3 s starting +0.2 s from the kill
+PASS phase B: Postgres shrunk to one instance without sync (R15) — 1 sync=; cluster.postgresql.cnpg.io/pg patched
+PASS AC5 Kafka 4.3.2, TLS listener only — 4.3.2 listeners=tls
+PASS AC5 three dual-role nodes — 3 ["controller","broker"]
+PASS AC5 topic RF 3, min ISR 2 — Topic: spike.loss TopicId: cmtmXY_8R5ik4zR9zf1eCw PartitionCount: 1 ReplicationFactor: 3 Configs: min.insync.replicas=2
+PASS AC5 user payment producing to payments.invoice.created -> success — success
+PASS AC5 user payment producing to auth.email.requested -> error:TopicAuthorizationException — error:TopicAuthorizationException
+PASS AC5 user auth producing to auth.email.requested -> success — success
+PASS AC5 user auth producing to payments.invoice.created -> error:TopicAuthorizationException — error:TopicAuthorizationException
+PASS AC5 user bad producing to payments.invoice.created -> error:SaslAuthenticationException — error:SaslAuthenticationException
+PASS AC5 payment consuming auth.email.requested is refused (R06) — TopicAuthorizationException
+PASS AC5 auth consuming payments.invoice.created is refused (R06) — TopicAuthorizationException
+PASS AC5 payment may consume chain.tx.seen as its own group — Processed a total of 0 messages
+PASS AC5 no plaintext listener: only the TLS port answers (R14) — 9092:closed 9093:open 
+PASS AC7 the leader of spike.loss (one partition) is known before the kill (R01) — leader node '1'
+INFO AC7 client pod restarts (run 6: lost /tmp at the kill) — 0 
+FAIL AC7 leadership moved off the killed broker — leader 1 -> 1
+INFO AC7 producer leader errors seen (proof the producer lost its own leader) — 0
+PASS AC7 broker kafka-dual-1 (leader of partition 0) deleted: no acknowledged message lost — 2989 acknowledged, 11 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 2.0 s at +0.8 s from the kill; consumer: 2989 consumed, first batch 0.0 s after the kill, longest gap after it 1.9 s
+INFO AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s) — 2989 acknowledged, 11 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 2.0 s at +0.8 s from the kill; consumer: 2989 consumed, first batch 0.0 s after the kill, longest gap after it 1.9 s
+PASS AC6 Flyway migrates payment over TLS as the database owner — Successfully applied 12 migrations to schema "payments", now at version v12 (execution time 00:00.124s)
+PASS AC4 after migration, payment_app reaches payment over TLS 1.3 — true TLSv1.3
+PASS AC4 verify-full with the mounted CNPG CA succeeds for pg-rw.data.svc — verified
+PASS AC4 verify-full with the wrong CA is refused — psql: error: connection to server at "pg-rw.data.svc" (10.96.242.44), port 5432 failed: SSL error: certificate verify failed
+INFO AC6 payment (payment-s2:asbuilt-c928c5ee) restarts / last termination — payment-7cf986d6bf-zzh9k 2 OOMKilled; 
+INFO AC6 payment (payment-s2:asbuilt-c928c5ee) OutOfMemoryError lines — 0
+PASS AC6a payment as built: its consumers join over SASL_SSL from env alone — 4 member lines in group payment-service
+INFO AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*) — published_at still null after 40 s
+INFO AC6 payment (payment-s2:fix-c928c5ee) restarts / last termination — payment-6f888f6586-fgfm2 0 ; 
+INFO AC6 payment (payment-s2:fix-c928c5ee) OutOfMemoryError lines — 0
+PASS AC6b every payment producer uses acks=all (R05) — acks = -1 
+PASS AC6b with the fix, the consumers still join — 4 member lines
+PASS AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL — published_at '2026-12-26 16:04:40.869125+00'
+PASS AC6b the event is on payments.invoice.created — 1 record(s) keyed s2-fix
+RESULT 38 PASS, 1 FAIL

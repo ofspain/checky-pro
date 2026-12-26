@@ -1,0 +1,6 @@
+
+GROUP           CONSUMER-ID                                                     HOST            CLIENT-ID                  #PARTITIONS     
+payment-service consumer-payment-service-2-941f2870-dba3-41f3-aa0e-a72f12d9ed42 /10.244.0.26    consumer-payment-service-2 3               
+payment-service consumer-payment-service-1-2dd71eca-b538-4af4-b3c7-719babcaaf39 /10.244.0.26    consumer-payment-service-1 3               
+payment-service consumer-payment-service-4-59b5a91e-031d-4497-9777-4f6f4308f770 /10.244.0.26    consumer-payment-service-4 3               
+payment-service consumer-payment-service-3-b0bfd572-a063-4c75-9f9f-835f62911778 /10.244.0.26    consumer-payment-service-3 3               
