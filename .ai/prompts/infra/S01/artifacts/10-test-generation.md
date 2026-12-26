@@ -2,7 +2,7 @@
 
 A spike's tests are its recorded live checks (`package.md` §8 "Live"); no static CI gate is created by S1 (T19
 builds those). `infra/platform/spikes/s1-gateway/check.py`, run by `run.sh`, maps to the frozen ACs as follows.
-Final run: 88 PASS (variant a 44, variant b main 42, untrusted 2 — counts from the run output).
+Final run: 88 PASS (variant a 43, variant b main 44, untrusted 1 — counted from the run output).
 
 | Check (`check.py`) | AC / requirement | Fails when |
 |---|---|---|
