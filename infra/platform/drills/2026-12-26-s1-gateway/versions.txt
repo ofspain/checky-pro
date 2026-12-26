@@ -1,0 +1,5 @@
+kind v0.33.0 go1.27.0 darwin/arm64
+Client Version: v1.36.1
+Kustomize Version: v5.8.1
+Server Version: v1.37.0
+NGF 2.9.2

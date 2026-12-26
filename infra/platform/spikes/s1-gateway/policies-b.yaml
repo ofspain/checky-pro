@@ -1,0 +1,35 @@
+# Variant b: the client address rewritten from X-Forwarded-For (trusted peers only), limits keyed on it.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: RateLimitPolicy
+metadata: { name: verifications-post-b, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: ver-post }]
+  rateLimit:
+    rejectCode: 429
+    local:
+      rules: [{ key: "$binary_remote_addr", rate: "10r/m", burst: 0, zoneSize: "10m" }]
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: RateLimitPolicy
+metadata: { name: login-b, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: app-login }]
+  rateLimit:
+    rejectCode: 429
+    local:
+      rules: [{ key: "$binary_remote_addr", rate: "30r/m", burst: 0, zoneSize: "10m" }]
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata: { name: verifications-body-b, namespace: edge }
+spec:
+  targetRef: { group: gateway.networking.k8s.io, kind: HTTPRoute, name: ver-post }
+  body: { maxSize: "256k" }
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ProxySettingsPolicy
+metadata: { name: notifications-stream-b, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: app-notify }]
+  buffering: { disable: true }
+  timeout: { read: "15s" }

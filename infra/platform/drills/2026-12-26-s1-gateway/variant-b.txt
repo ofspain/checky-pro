@@ -1,0 +1,46 @@
+PASS [b/main] AC1 route app.example.test/oauth2/authorize -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/connect/logout -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/login -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/logout -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/userinfo -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/error -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/default-ui.css -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/.well-known/openid-configuration -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/.well-known/themistra-verification-keys -> crypto — status 200, answered by 'crypto'
+PASS [b/main] AC1 route app.example.test/accounts/me -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/admin/accounts -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/api-keys -> auth — status 200, answered by 'auth'
+PASS [b/main] AC1 route app.example.test/api/v1/invoices -> payment — status 200, answered by 'payment'
+PASS [b/main] AC1 route app.example.test/app/home -> frontend — status 200, answered by 'frontend'
+PASS [b/main] AC1 route app.example.test/ -> landing — status 200, answered by 'landing'
+PASS [b/main] AC1 route app.example.test/logo.png -> landing — status 200, answered by 'landing'
+PASS [b/main] AC1 route app.example.test/r/abc -> landing — status 200, answered by 'landing'
+PASS [b/main] AC1 route verify.example.test/.well-known/themistra-verification-keys -> crypto — status 200, answered by 'crypto'
+PASS [b/main] AC1 route verify.example.test/api/v1/verifications/abc -> payment — status 200, answered by 'payment'
+PASS [b/main] AC1 route verify.example.test/ -> landing — status 200, answered by 'landing'
+PASS [b/main] AC1 route verify.example.test/r/abc -> landing — status 200, answered by 'landing'
+PASS [b/main] AC1 unrouted app.example.test/actuator/health -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/actuator/prometheus -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/internal/v1/attest -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/internal/v1/watches -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/internal/foo -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/nope -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted app.example.test/loginx -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted verify.example.test/api/v1/invoices -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted verify.example.test/oauth2/token -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted verify.example.test/actuator/health -> 404 — status 404, answered by ''
+PASS [b/main] AC1 unrouted verify.example.test/internal/foo -> 404 — status 404, answered by ''
+PASS [b/main] AC2 two clients, one copy: separate buckets — statuses [200, 429, 200]
+PASS [b/main] AC2 refill after 6 s (10r/m, burst 0) — status 200
+INFO [b/main] AC2b ten fast requests through the Service, one client — 2 accepted, statuses [200, 429, 200, 429, 429, 429, 429, 429, 429, 429] -> per copy
+PASS [b/main] AC2c /login has its own bucket and its own rate — login statuses [200, 429]
+PASS [b/main] AC3b trusted peer: the X-Forwarded-For value is the client — statuses [200, 200]
+INFO [b/main] AC3 forwarding headers as the backend received them — {"x-forwarded-for": "203.0.113.9, 203.0.113.9", "x-real-ip": "203.0.113.9"}
+PASS [b/main] AC4 body limit 256 KiB (policy, not the 1 MiB default) — 512 KiB -> 413, 128 KiB -> 200
+PASS [b/main] AC5 five events 1 s apart, each within 300 ms (no buffering) — delays [0.001, 0.002, 0.001, 0.003, 0.002]
+PASS [b/main] AC5 a stream with traffic stays open past 25 s — 25 events, 25.1 s
+PASS [b/main] AC5 a stream idle beyond the 15 s read timeout is closed — ended=False, closed after 15.0 s
+RESULT [b/main] ALL PASS
+PASS [b/untrusted] AC3b untrusted peer: keyed on the peer whatever its X-Forwarded-For says — statuses [200, 429]
+INFO [b/untrusted] AC3 forwarding headers as the backend received them — {"x-forwarded-for": "203.0.113.9, 10.244.0.16", "x-real-ip": "10.244.0.16"}
+RESULT [b/untrusted] ALL PASS

@@ -1,0 +1,495 @@
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-keys",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/.well-known/themistra-verification-keys"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "crypto",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-auth",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/oauth2"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/connect"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/.well-known"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/accounts"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/admin"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/api-keys"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/logout"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/userinfo"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/error"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/default-ui.css"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "auth",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-login",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/login"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "auth",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-api",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/api/v1"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "payment",
+      "port": 8083
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-notify",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/notifications"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "notification",
+      "port": 8082
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-spa",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/app"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "frontend",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-landing",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/logo.png"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/r"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "landing",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "ver-keys",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "verify"
+   }
+  ],
+  "hostnames": [
+   "verify.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/.well-known/themistra-verification-keys"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "crypto",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "ver-post",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "verify"
+   }
+  ],
+  "hostnames": [
+   "verify.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/api/v1/verifications"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "payment",
+      "port": 8083
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "ver-api",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "verify"
+   }
+  ],
+  "hostnames": [
+   "verify.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/api/v1/verifications/"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "payment",
+      "port": 8083
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "ver-landing",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "verify"
+   }
+  ],
+  "hostnames": [
+   "verify.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/"
+      }
+     },
+     {
+      "path": {
+       "type": "Exact",
+       "value": "/logo.png"
+      }
+     },
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/r"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "landing",
+      "port": 8080
+     }
+    ]
+   }
+  ]
+ }
+}

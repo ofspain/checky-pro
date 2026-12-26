@@ -1,0 +1,156 @@
+# Stand-ins for the five workloads. The echo image answers with the request it received, including
+# os.hostname (the pod name, so the response names the stand-in) and every header.
+apiVersion: v1
+kind: Namespace
+metadata: { name: edge }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: sse, namespace: edge }
+data:
+  sse.py: |
+    # Notification stand-in: /notifications/stream?n=5&gap=1&idle=0 sends n events gap s apart, each carrying
+    # its send time, then stays silent for idle s, then sends "end". No buffering on this side.
+    import time, json
+    from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+    from urllib.parse import urlparse, parse_qs
+    class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        def do_GET(self):
+            q = {k: float(v[0]) for k, v in parse_qs(urlparse(self.path).query).items()}
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            try:
+                for i in range(int(q.get("n", 5))):
+                    self.wfile.write(f"data: {json.dumps({'i': i, 'sent': time.time()})}\n\n".encode()); self.wfile.flush()
+                    time.sleep(q.get("gap", 1))
+                time.sleep(q.get("idle", 0))
+                self.wfile.write(b"data: end\n\n"); self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        def log_message(self, *a): pass
+    ThreadingHTTPServer(("", 8082), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: auth, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: auth } }
+  template:
+    metadata: { labels: { app: auth } }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
+          resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: auth, namespace: edge }
+spec: { selector: { app: auth }, ports: [{ port: 8080, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: crypto, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: crypto } }
+  template:
+    metadata: { labels: { app: crypto } }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
+          resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: crypto, namespace: edge }
+spec: { selector: { app: crypto }, ports: [{ port: 8080, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payment, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: payment } }
+  template:
+    metadata: { labels: { app: payment } }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
+          resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payment, namespace: edge }
+spec: { selector: { app: payment }, ports: [{ port: 8083, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: frontend, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: frontend } }
+  template:
+    metadata: { labels: { app: frontend } }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
+          resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: frontend, namespace: edge }
+spec: { selector: { app: frontend }, ports: [{ port: 8080, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: landing, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: landing } }
+  template:
+    metadata: { labels: { app: landing } }
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:39
+          env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
+          resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: landing, namespace: edge }
+spec: { selector: { app: landing }, ports: [{ port: 8080, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: notification, namespace: edge }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: notification } }
+  template:
+    metadata: { labels: { app: notification } }
+    spec:
+      containers:
+        - name: sse
+          image: python:3.13-alpine
+          command: ["python", "-u", "/sse/sse.py"]
+          volumeMounts: [{ name: sse, mountPath: /sse }]
+          resources: { requests: { memory: 32Mi, cpu: 10m }, limits: { memory: 64Mi } }
+      volumes: [{ name: sse, configMap: { name: sse } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: notification, namespace: edge }
+spec: { selector: { app: notification }, ports: [{ port: 8082, targetPort: 8082 }] }

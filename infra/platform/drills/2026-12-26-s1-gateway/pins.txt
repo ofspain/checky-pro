@@ -1,0 +1,2 @@
+ghcr.io/nginx/nginx-gateway-fabric@sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d
+ghcr.io/nginx/nginx-gateway-fabric/nginx@sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389

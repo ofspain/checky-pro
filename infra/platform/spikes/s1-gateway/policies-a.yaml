@@ -1,0 +1,35 @@
+# Variant a: rate limits keyed on the CF-Connecting-IP header value as sent.
+apiVersion: gateway.nginx.org/v1alpha1
+kind: RateLimitPolicy
+metadata: { name: verifications-post, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: ver-post }]
+  rateLimit:
+    rejectCode: 429
+    local:
+      rules: [{ key: "$http_cf_connecting_ip", rate: "10r/m", burst: 0, zoneSize: "10m" }]
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: RateLimitPolicy
+metadata: { name: login, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: app-login }]
+  rateLimit:
+    rejectCode: 429
+    local:
+      rules: [{ key: "$http_cf_connecting_ip", rate: "30r/m", burst: 0, zoneSize: "10m" }]
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata: { name: verifications-body, namespace: edge }
+spec:
+  targetRef: { group: gateway.networking.k8s.io, kind: HTTPRoute, name: ver-post }
+  body: { maxSize: "256k" }
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ProxySettingsPolicy
+metadata: { name: notifications-stream, namespace: edge }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: app-notify }]
+  buffering: { disable: true }
+  timeout: { read: "15s" }

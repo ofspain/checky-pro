@@ -1,0 +1,192 @@
+"""S1 assertions, run inside the cluster so the gateway sees a pod address as the peer (as behind cloudflared).
+
+Usage: python check.py <variant a|b> <role main|untrusted>
+Env: GW_SVC (gateway Service host), GW_POD (IP of ONE gateway copy, for per-client tests).
+Prints one PASS/FAIL/INFO line per check; exits 1 if any FAIL.
+"""
+import http.client, json, os, sys, time
+
+VARIANT, ROLE = sys.argv[1], sys.argv[2]
+SVC, POD = os.environ["GW_SVC"], os.environ["GW_POD"]
+APP, VER = "app.example.test", "verify.example.test"
+failed = []
+
+
+def say(ok, name, detail=""):
+    tag = "INFO" if ok is None else ("PASS" if ok else "FAIL")
+    if ok is False:
+        failed.append(name)
+    print(f"{tag} [{VARIANT}/{ROLE}] {name}{' — ' + detail if detail else ''}", flush=True)
+
+
+def req(host, method, path, client_ip=None, xff=None, body=None, target=None):
+    """One request on a NEW connection (so the Service picks a copy afresh). Returns (status, json-or-None, headers)."""
+    h = {"Host": host}
+    if client_ip is not None:
+        if VARIANT == "a":
+            h["CF-Connecting-IP"] = client_ip
+        else:
+            h["X-Forwarded-For"] = client_ip
+    if xff is not None:
+        h["X-Forwarded-For"] = xff
+    c = http.client.HTTPConnection(target or SVC, 80, timeout=30)
+    c.request(method, path, body=body, headers=h)
+    r = c.getresponse()
+    raw = r.read()
+    c.close()
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        data = None
+    return r.status, data, dict(r.getheaders())
+
+
+def backend(data):
+    host = (data or {}).get("os", {}).get("hostname", "")
+    return host.rsplit("-", 2)[0] if host.count("-") >= 2 else host
+
+
+seq = [0]
+
+
+def ip():
+    """A fresh client address per check, so buckets never leak between checks."""
+    seq[0] += 1
+    return f"198.51.{100 + {'a': 0, 'b': 10}[VARIANT] + (50 if ROLE == 'untrusted' else 0)}.{seq[0]}"
+
+
+def ac1_routes():
+    cases = [
+        (APP, "GET", "/oauth2/authorize", "auth"), (APP, "GET", "/connect/logout", "auth"),
+        (APP, "GET", "/login", "auth"), (APP, "GET", "/logout", "auth"), (APP, "GET", "/userinfo", "auth"),
+        (APP, "GET", "/error", "auth"), (APP, "GET", "/default-ui.css", "auth"),
+        (APP, "GET", "/.well-known/openid-configuration", "auth"),
+        (APP, "GET", "/.well-known/themistra-verification-keys", "crypto"),
+        (APP, "GET", "/accounts/me", "auth"), (APP, "GET", "/admin/accounts", "auth"), (APP, "GET", "/api-keys", "auth"),
+        (APP, "GET", "/api/v1/invoices", "payment"), (APP, "GET", "/app/home", "frontend"),
+        (APP, "GET", "/", "landing"), (APP, "GET", "/logo.png", "landing"), (APP, "GET", "/r/abc", "landing"),
+        (VER, "GET", "/.well-known/themistra-verification-keys", "crypto"),
+        (VER, "GET", "/api/v1/verifications/abc", "payment"), (VER, "GET", "/", "landing"),
+        (VER, "GET", "/r/abc", "landing"),
+    ]
+    for host, method, path, want in cases:
+        st, data, _ = req(host, method, path, client_ip=ip())
+        got = backend(data)
+        say(st == 200 and got == want, f"AC1 route {host}{path} -> {want}", f"status {st}, answered by {got!r}")
+    for host, path in [(APP, "/actuator/health"), (APP, "/actuator/prometheus"), (APP, "/internal/v1/attest"),
+                       (APP, "/internal/v1/watches"), (APP, "/internal/foo"), (APP, "/nope"), (APP, "/loginx"),
+                       (VER, "/api/v1/invoices"), (VER, "/oauth2/token"), (VER, "/actuator/health"),
+                       (VER, "/internal/foo")]:
+        st, data, _ = req(host, "GET", path, client_ip=ip())
+        say(st == 404, f"AC1 unrouted {host}{path} -> 404", f"status {st}, answered by {backend(data)!r}")
+
+
+def post_ver(client_ip, target, xff=None, body=b"{}"):
+    return req(VER, "POST", "/api/v1/verifications", client_ip=client_ip, xff=xff, body=body, target=target)[0]
+
+
+def ac2_buckets():
+    one = POD  # a single copy: per-client behaviour without the Service's choice of copy in the way
+    a, b = ip(), ip()
+    s = [post_ver(a, one), post_ver(a, one), post_ver(b, one)]
+    say(s == [200, 429, 200], "AC2 two clients, one copy: separate buckets", f"statuses {s}")
+    if VARIANT == "a":
+        v6a, v6b = f"2001:db8::{seq[0]}a", f"2001:db8::{seq[0]}b"
+        s6 = [post_ver(v6a, one), post_ver(v6a, one), post_ver(v6b, one)]
+        say(s6 == [200, 429, 200], "AC2 IPv6 client values: separate buckets", f"statuses {s6}")
+    time.sleep(6.5)
+    st = post_ver(a, one)
+    say(st == 200, "AC2 refill after 6 s (10r/m, burst 0)", f"status {st}")
+    # AC2b: through the Service. Per-copy limits admit one request per copy.
+    c = ip()
+    sts = [post_ver(c, None) for _ in range(10)]
+    ok = sts.count(200)
+    say(None, "AC2b ten fast requests through the Service, one client", f"{ok} accepted, statuses {sts} "
+        f"-> {'per copy' if ok >= 2 else 'shared (or one copy chosen every time)'}")
+    # AC2c: the /login bucket is independent of the verifications bucket for the same client.
+    d = ip()
+    post_ver(d, one); post_ver(d, one)
+    l1 = req(APP, "POST", "/login", client_ip=d, body=b"x", target=one)[0]
+    l2 = req(APP, "POST", "/login", client_ip=d, body=b"x", target=one)[0]
+    say(l1 == 200 and l2 == 429, "AC2c /login has its own bucket and its own rate", f"login statuses {[l1, l2]}")
+    if VARIANT == "a":
+        s0 = [post_ver(None, one) for _ in range(3)]
+        say(None, "AC2d requests with NO CF-Connecting-IP (empty key)", f"statuses {s0} "
+            f"-> {'not limited' if s0.count(200) == 3 else 'limited'}")
+
+
+def ac3_spoofing():
+    if VARIANT == "a":
+        e = ip()
+        s = [post_ver(e, POD, xff="203.0.113.1"), post_ver(e, POD, xff="203.0.113.2")]
+        say(s == [200, 429], "AC3a a client-supplied X-Forwarded-For does not choose the bucket", f"statuses {s}")
+    else:
+        # main = trusted peer; untrusted = a second pod not in trustedAddresses
+        x, y = ip(), ip()
+        s = [post_ver(x, POD), post_ver(y, POD)]
+        if ROLE == "main":
+            say(s == [200, 200], "AC3b trusted peer: the X-Forwarded-For value is the client", f"statuses {s}")
+        else:
+            say(s == [200, 429], "AC3b untrusted peer: keyed on the peer whatever its X-Forwarded-For says",
+                f"statuses {s}")
+    st, data, _ = req(VER, "GET", "/api/v1/verifications/hdr", client_ip=ip(), xff="203.0.113.9", target=POD)
+    hdrs = {k: v for k, v in ((data or {}).get("headers") or {}).items()
+            if k in ("x-forwarded-for", "x-real-ip", "cf-connecting-ip")}
+    say(None, "AC3 forwarding headers as the backend received them", json.dumps(hdrs))
+
+
+def ac4_body():
+    # 256 KiB, not NGINX's 1 MiB default, so a 413 at 512 KiB can only come from the policy.
+    big = post_ver(ip(), POD, body=b"x" * (512 * 1024))
+    small = post_ver(ip(), POD, body=b"x" * (128 * 1024))
+    say(big == 413 and small == 200, "AC4 body limit 256 KiB (policy, not the 1 MiB default)",
+        f"512 KiB -> {big}, 128 KiB -> {small}")
+
+
+def stream(path, deadline):
+    """Read an SSE stream; return (list of (event, delay), ended, seconds open)."""
+    c = http.client.HTTPConnection(SVC, 80, timeout=deadline)
+    t0 = time.time()
+    c.request("GET", path, headers={"Host": APP, "CF-Connecting-IP": ip()} if VARIANT == "a"
+              else {"Host": APP})
+    r = c.getresponse()
+    events, ended = [], False
+    try:
+        while True:
+            line = r.fp.readline()
+            if not line:
+                break
+            line = line.decode().strip()
+            if line == "data: end":
+                ended = True
+                break
+            if line.startswith("data: "):
+                ev = json.loads(line[6:])
+                events.append((ev["i"], time.time() - ev["sent"]))
+    except (TimeoutError, OSError):
+        pass
+    return events, ended, time.time() - t0
+
+
+def ac5_stream():
+    ev, ended, _ = stream("/notifications/stream?n=5&gap=1", 30)
+    late = [round(d, 3) for _, d in ev if d > 0.3]
+    say(len(ev) == 5 and ended and not late, "AC5 five events 1 s apart, each within 300 ms (no buffering)",
+        f"delays {[round(d, 3) for _, d in ev]}")
+    ev, ended, secs = stream("/notifications/stream?n=25&gap=1", 60)
+    say(len(ev) == 25 and ended, "AC5 a stream with traffic stays open past 25 s", f"{len(ev)} events, {secs:.1f} s")
+    ev, ended, secs = stream("/notifications/stream?n=1&gap=0&idle=20", 60)
+    say(not ended and 13 < secs < 19, "AC5 a stream idle beyond the 15 s read timeout is closed",
+        f"ended={ended}, closed after {secs:.1f} s")
+
+
+if ROLE == "main":
+    ac1_routes()
+    ac2_buckets()
+    ac3_spoofing()
+    ac4_body()
+    ac5_stream()
+else:
+    ac3_spoofing()
+print(f"RESULT [{VARIANT}/{ROLE}] {'FAIL ' + ', '.join(failed) if failed else 'ALL PASS'}", flush=True)
+sys.exit(1 if failed else 0)
