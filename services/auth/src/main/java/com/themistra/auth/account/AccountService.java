@@ -308,6 +308,14 @@ public class AccountService {
         return AccountResponse.from(getAccount(accountUuid));
     }
 
+    /** The admin search (2026-12-24, owner): the account that registered with this email, matched as
+     * registration stores it (trimmed, lower case). */
+    @Transactional(readOnly = true)
+    public AccountResponse getByEmail(String email) {
+        return accountRepository.findByEmail(normalize(email)).map(AccountResponse::from)
+                .orElseThrow(AccountNotFoundException::new);
+    }
+
     /**
      * Guarded, idempotent lock — a no-op unless the account is currently {@code ACTIVE}. Called
      * by {@code LockoutService} (T12), the only sanctioned path from the {@code authn} module to

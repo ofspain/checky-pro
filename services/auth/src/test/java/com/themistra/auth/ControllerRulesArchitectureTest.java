@@ -174,7 +174,8 @@ class ControllerRulesArchitectureTest {
                 .flatMap(javaClass -> javaClass.getMethods().stream())
                 .filter(ControllerRulesArchitectureTest::isHandler)
                 .count();
-        assertThat(handlers).as("AccountController x10, ApiKeyController x4, MfaController x4, five admin controllers x16").isEqualTo(34);
+        // 2026-12-24 (owner): +6 - MerchantRequestController x2, AdminMerchantRequestController x3, the email search x1.
+        assertThat(handlers).as("AccountController x10, ApiKeyController x4, MfaController x4, six admin controllers x20, MerchantRequestController x2").isEqualTo(40);
     }
 
     /** FU-2's public half: every handler marked {@code permitAll()} is exactly one {@code PublicEndpoints.METHOD_SCOPED}

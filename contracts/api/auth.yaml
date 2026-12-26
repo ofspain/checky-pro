@@ -265,6 +265,96 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecoveryCodesResponse'
 
+  /accounts/me/merchant-request:
+    get:
+      summary: The authenticated caller's own request for merchant access (404 if none)
+      operationId: getOwnMerchantRequest
+      responses:
+        '200':
+          description: The caller's request and its decision, if any
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantRequestResponse'
+    post:
+      summary: Ask for merchant access (idempotent while pending; 409 for a merchant)
+      operationId: requestMerchantAccess
+      responses:
+        '200':
+          description: The caller's request, now pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantRequestResponse'
+
+  /admin/merchant-requests:
+    get:
+      summary: Pending merchant requests, oldest first (admin)
+      operationId: adminListMerchantRequests
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: The pending requests (empty array if none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PendingMerchantRequestResponse'
+
+  /admin/merchant-requests/{accountUuid}/approve:
+    post:
+      summary: Approve a pending merchant request, granting MERCHANT (admin; 409 without confirmed MFA)
+      operationId: adminApproveMerchantRequest
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/AccountUuidPath'
+      responses:
+        '200':
+          description: The request, now approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantRequestResponse'
+
+  /admin/merchant-requests/{accountUuid}/decline:
+    post:
+      summary: Decline a pending merchant request (admin)
+      operationId: adminDeclineMerchantRequest
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/AccountUuidPath'
+      responses:
+        '200':
+          description: The request, now declined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantRequestResponse'
+
+  /admin/accounts:
+    get:
+      summary: Find an account by its email (admin; 404 if none)
+      operationId: adminFindAccountByEmail
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The account registered with that email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+
   /admin/accounts/{accountUuid}:
     get:
       summary: Get any account by UUID (admin)
@@ -742,6 +832,34 @@ components:
           type: string
           enum: [PENDING_VERIFICATION, ACTIVE, LOCKED, SUSPENDED, DELETED]
         createdAt:
+          type: string
+          format: date-time
+
+    MerchantRequestResponse:
+      type: object
+      required: [status, requestedAt]
+      properties:
+        status:
+          type: string
+          enum: [PENDING, APPROVED, DECLINED]
+        requestedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PendingMerchantRequestResponse:
+      type: object
+      required: [accountUuid, email, requestedAt]
+      properties:
+        accountUuid:
+          type: string
+          format: uuid
+        email:
+          type: string
+        requestedAt:
           type: string
           format: date-time
 

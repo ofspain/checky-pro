@@ -160,6 +160,11 @@ const RENDER_SITES = [
   'features/account/PasswordResetRequestScreen.tsx',
   'features/account/ChangePasswordScreen.tsx', // TASK 55 - the first AUTHENTICATED render site.
   'features/account/SessionsScreen.tsx', // 2026-12-24 (owner) - "Sign out everywhere".
+  // 2026-12-24 (owner) - merchant access on request: the request screen and its body, and ADMIN's list of requests.
+  'features/merchant/MerchantAccessScreen.tsx',
+  'features/merchant/MerchantAccess.tsx',
+  'features/admin/MerchantRequestsRoute.tsx',
+  'features/admin/MerchantRequests.tsx',
   'features/account/PasswordResetScreen.tsx',   // TASK 53 - the reset confirmation screen.
 ] as const;
 
@@ -433,7 +438,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 123: twenty-seven - `NotificationsScreen.tsx`, the in-app notifications.
     // TASK 129: twenty-eight - `ExportForm.tsx`, the transaction export on the list screen.
     // 2026-12-24 (owner): twenty-nine - `SessionsScreen.tsx`, "Sign out everywhere".
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(29);
+    // 2026-12-24 (owner): thirty-three - merchant access on request: the request screen and its body, ADMIN's list and its route.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(33);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -530,7 +536,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 123 TAKES IT TO 53: one render site (`NotificationsScreen.tsx`), no primitive.
       // TASK 129 TAKES IT TO 54: one render site (`ExportForm.tsx`), no primitive.
       // 2026-12-24 (owner) TAKES IT TO 55: one render site (`SessionsScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer fifty-five').toBe(55);
+      'the union of the two pinned lists is no longer fifty-nine').toBe(59);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1358,6 +1364,37 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'sessions.action',
       'sessions.working',
       'sessions.failed',
+      // 2026-12-24 (owner): merchant access on request, its banner link, ADMIN's list, and the lookup's new label.
+      'shell.merchantAccess',
+      'merchantAccess.heading',
+      'merchantAccess.held',
+      'merchantAccess.intro',
+      'merchantAccess.requirement',
+      'merchantAccess.action',
+      'merchantAccess.sending',
+      'merchantAccess.pending',
+      'merchantAccess.approved',
+      'merchantAccess.declined',
+      'merchantAccess.alreadyMerchant',
+      'merchantAccess.failed',
+      'merchantAccess.loadFailed',
+      'merchantRequests.heading',
+      'merchantRequests.link',
+      'merchantRequests.intro',
+      'merchantRequests.listLabel',
+      'merchantRequests.loading',
+      'merchantRequests.empty',
+      'merchantRequests.loadFailed',
+      'merchantRequests.entry',
+      'merchantRequests.approveAction',
+      'merchantRequests.declineAction',
+      'merchantRequests.working',
+      'merchantRequests.approved',
+      'merchantRequests.declined',
+      'merchantRequests.needsTwoStep',
+      'merchantRequests.gone',
+      'merchantRequests.failed',
+      'admin.lookupLabel',
       'register.signInLink',
       'signIn.sessionEnded',
       'signIn.starting',

@@ -28,6 +28,23 @@ public class AuthzExceptionHandler {
     }
 
     /** FU-T89-1: as {@code AccountExceptionHandler} answers an unknown account - no UUID echoed. */
+    @ExceptionHandler(MerchantRequestNotFoundException.class)
+    ProblemDetail onMerchantRequestNotFound(MerchantRequestNotFoundException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setType(ProblemTypes.NOT_FOUND);
+        problem.setTitle("Merchant request not found");
+        return problem;
+    }
+
+    @ExceptionHandler(AlreadyMerchantException.class)
+    ProblemDetail onAlreadyMerchant(AlreadyMerchantException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problem.setType(ProblemTypes.INVALID_STATE);
+        problem.setTitle("Already a merchant");
+        problem.setDetail(e.getMessage());
+        return problem;
+    }
+
     @ExceptionHandler(RoleTargetAccountNotFoundException.class)
     ProblemDetail onTargetAccountNotFound(RoleTargetAccountNotFoundException e) {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);

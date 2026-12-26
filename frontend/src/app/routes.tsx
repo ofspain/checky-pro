@@ -17,6 +17,8 @@ import { ChangePasswordScreen } from '../features/account/ChangePasswordScreen';
 import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
 import { AdminRoute } from '../features/admin/AdminRoute';
+import { MerchantRequestsRoute } from '../features/admin/MerchantRequestsRoute';
+import { MerchantAccessScreen } from '../features/merchant/MerchantAccessScreen';
 import { InvoiceDetailRoute } from '../features/invoices/InvoiceDetailRoute';
 import { ReceiptRoute } from '../features/invoices/ReceiptRoute';
 import { InvoicesRoute } from '../features/invoices/InvoicesRoute';
@@ -145,6 +147,11 @@ export const INVOICE_DETAIL_PATH = 'invoices/:id';
 export const RECEIPT_PATH = 'receipts/:id';
 /** T123 - the account's in-app notifications (R35). Every signed-in role may open it. */
 export const NOTIFICATIONS_PATH = 'notifications';
+/** 2026-12-24 (owner): a signed-in user asks for merchant access here. No path names a role (L5, the T72 scan), so
+ *  neither of these says "merchant"; and none but the admin area's own says "admin" (the T81 link count). */
+export const MERCHANT_ACCESS_PATH = 'start-selling';
+/** 2026-12-24 (owner): an ADMIN decides the pending requests here, reached from the admin screen. */
+export const MERCHANT_REQUESTS_PATH = 'access-requests';
 
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
@@ -159,6 +166,8 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   'payments',
   NOTIFICATIONS_PATH,
   RECEIPT_PATH,
+  MERCHANT_ACCESS_PATH,
+  MERCHANT_REQUESTS_PATH,
 ] as const;
 
 /** The single source of the route set. Screens are attached by their own tasks. The catch-all kept React
@@ -251,6 +260,9 @@ export const appRoutes: RouteObject[] = [
               if (path === RECEIPT_PATH) return { path, element: <ReceiptRoute /> };
               // TASK 123 - in-app notifications, the list and the live stream (R35).
               if (path === NOTIFICATIONS_PATH) return { path, element: <NotificationsScreen /> };
+              // 2026-12-24 (owner): merchant access on request, and its decision.
+              if (path === MERCHANT_ACCESS_PATH) return { path, element: <MerchantAccessScreen /> };
+              if (path === MERCHANT_REQUESTS_PATH) return { path, element: <MerchantRequestsRoute /> };
               return { path };
             }),
           },

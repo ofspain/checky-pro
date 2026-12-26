@@ -541,9 +541,11 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
         // TASK 97 (frozen D1): a FIFTH, the audit log, and the first GET COMPLIANCE reaches. It is not a lookup: it
         // reads events, not an account's status, and the owner decided (2026-12-14, OQ-T97-1, "Full, as contract")
         // that COMPLIANCE reads it with the account filter the contract grants. Its one path and method are pinned below.
+        // 2026-12-24 (owner): a SIXTH, ADMIN's list of merchant requests. It reads the pending requests and decides
+        // them; it reads no account's status. Its paths and methods are pinned below.
         .toEqual(['features/admin/AccountLookup.tsx', 'features/admin/AuditLog.tsx',
-          'features/admin/ComplianceAccountActions.tsx', 'features/admin/RoleCatalogue.tsx',
-          'features/admin/TemplateCatalogue.tsx']);
+          'features/admin/ComplianceAccountActions.tsx', 'features/admin/MerchantRequests.tsx',
+          'features/admin/RoleCatalogue.tsx', 'features/admin/TemplateCatalogue.tsx']);
 
       const adminUse = async (file: string): Promise<{ paths: string[]; methods: string[] }> => {
         const code = (await readFile(join(srcDir, file), 'utf8'))
@@ -564,12 +566,19 @@ describe('accountStatesProduceIdenticalOutcomesOnPublicForms', () => {
       // TASK 92 (frozen D5): no new path - removing a template is a third DELETE, on T91's path.
       expect(await adminUse('features/admin/AccountLookup.tsx'), 'the lookup does not reach exactly its admin calls')
         .toEqual({
-          paths: ['/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
+          // 2026-12-24 (owner): `/admin/accounts` itself, the lookup by email - a third GET, ADMIN's as the lookup is.
+          paths: ['/admin/accounts', '/admin/accounts/{accountUuid}', '/admin/accounts/{accountUuid}/activate',
             '/admin/accounts/{accountUuid}/reinstate', '/admin/accounts/{accountUuid}/role-templates/{templateName}',
             '/admin/accounts/{accountUuid}/roles',
             '/admin/accounts/{accountUuid}/roles/{roleName}', '/admin/accounts/{accountUuid}/suspend',
             '/admin/accounts/{accountUuid}/unlock'],
-          methods: ['DELETE', 'DELETE', 'DELETE', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST', 'POST', 'POST'],
+          methods: ['DELETE', 'DELETE', 'DELETE', 'GET', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST', 'POST', 'POST'],
+        });
+      expect(await adminUse('features/admin/MerchantRequests.tsx'), 'the merchant-request list reaches more than its calls')
+        .toEqual({
+          paths: ['/admin/merchant-requests', '/admin/merchant-requests/{accountUuid}/approve',
+            '/admin/merchant-requests/{accountUuid}/decline'],
+          methods: ['GET', 'POST', 'POST'],
         });
       expect(await adminUse('features/admin/ComplianceAccountActions.tsx'),
         "COMPLIANCE's form reaches more than its actions - a GET here would be a lookup")

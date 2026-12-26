@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heading, Screen, Text } from '../../app/ui';
+import { Heading, Screen, Text, TextLink } from '../../app/ui';
+import { MERCHANT_REQUESTS_PATH } from '../../app/routes';
 import { currentRoles, hasRole } from '../../auth/roles';
 import { AccountLookup } from './AccountLookup';
 import { RoleCatalogue } from './RoleCatalogue';
@@ -32,6 +33,8 @@ export function AdminScreen() {
     <Screen>
       <Heading ref={headingRef}>{t('admin.heading')}</Heading>
       <Text>{t('admin.explanation')}</Text>
+      {/* 2026-12-24 (owner): the pending merchant requests have their own screen. ADMIN only, as the grant is. */}
+      {isAdmin ? <TextLink to={`/${MERCHANT_REQUESTS_PATH}`}>{t('merchantRequests.link')}</TextLink> : null}
       {isAdmin ? <AccountLookup /> : null}
       {/* T93 D1. The role catalogue: after the lookup, ADMIN only. */}
       {isAdmin ? <RoleCatalogue /> : null}

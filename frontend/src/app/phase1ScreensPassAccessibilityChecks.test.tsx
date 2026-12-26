@@ -224,6 +224,9 @@ const STATES: State[] = [
   { name: 'invoice detail, with a payment', path: `/invoices/${ID}`, roles: MERCHANT_ROLES, table: { [`GET /api/v1/invoices/${ID}`]: ok(INVOICE), [`GET /api/v1/invoices/${ID}/payments`]: ok(PAYMENTS_BODY) }, reached: (c) => says(c, 'View receipt') && says(c, 'Attested') },
   { name: 'receipt', path: `/receipts/${RECEIPT.receiptUuid}`, roles: MERCHANT_ROLES, table: { [`GET /api/v1/receipts/${RECEIPT.receiptUuid}`]: ok(RECEIPT), [`GET /api/v1/invoices/${ID}/payments`]: ok(PAYMENTS_BODY) }, reached: (c) => c.textContent!.includes(RECEIPT.receiptUuid) },
   { name: 'notifications, one unread', path: '/notifications', roles: MERCHANT_ROLES, table: { 'GET /notifications/unread': ok([NOTIFICATION]), 'GET /notifications/stream': 'stream' }, reached: (c) => c.textContent!.includes(NOTIFICATION.title) },
+  // 2026-12-24 (owner): merchant access on request, and the admin's list of requests.
+  { name: 'start-selling, never asked', path: '/start-selling', roles: USER_ROLES, table: { 'GET /accounts/me/merchant-request': problem(404) }, reached: (c) => has(c, 'main h1') && has(c, 'main button') },
+  { name: 'access-requests, one pending', path: '/access-requests', roles: ADMIN_ROLES, table: { 'GET /admin/merchant-requests': ok([{ accountUuid: ID, email: 'asker@example.com', requestedAt: '2026-12-24T09:00:00Z' }]) }, reached: (c) => has(c, 'main ul li button') },
   // Signed-in screens, states that change the page.
   { name: 'account, refused: the current password is wrong', path: '/account', roles: USER_ROLES, table: { 'POST /accounts/me/password': problem(400, PROBLEM_CURRENT_PASSWORD_MISMATCH) }, then: (c) => submit(c), reached: (c) => says(c, 'Your current password is incorrect.') },
   { name: 'account/mfa, the recovery codes', path: '/account/mfa', roles: USER_ROLES, table: { 'POST /accounts/me/mfa/totp': created({ provisioningUri: PROVISIONING }), 'POST /accounts/me/mfa/totp/confirm': ok({ recoveryCodes: RECOVERY }) }, then: (c) => submit(c), reached: (c) => c.textContent!.includes(RECOVERY[0]!) },
@@ -258,7 +261,7 @@ describe('phase1ScreensPassAccessibilityChecks', () => {
       const routed = [...PUBLIC_ROUTE_PATHS, ...AUTHENTICATED_ROUTE_PATHS];
       const pattern = (route: string) => new RegExp(`^/${route.replace(/:[a-z]+/g, '[^/?]+')}(\\?|$)`);
       const uncovered = routed.filter((route) => ![...STATES, ...NOT_YET_SCREENS].some((state) => pattern(route).test(state.path)));
-      expect(routed.length, 'the route lists are read, not empty').toBe(20);
+      expect(routed.length, 'the route lists are read, not empty').toBe(22);
       expect(uncovered).toEqual([]);
     });
   });

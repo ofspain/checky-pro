@@ -80,7 +80,10 @@ class AuthOpenApiContractTest {
             AdminRoleController.class,
             AdminRoleTemplateController.class,
             AdminAuditController.class,
-            MfaController.class);
+            MfaController.class,
+            // 2026-12-24 (owner): merchant access on request.
+            com.themistra.auth.authz.MerchantRequestController.class,
+            com.themistra.auth.authz.AdminMerchantRequestController.class);
 
     private final ObjectMapper objectMapper = new ObjectMapper()
             .findAndRegisterModules()
@@ -421,6 +424,13 @@ class AuthOpenApiContractTest {
         m.put(new Route("POST", "/accounts/me/mfa/totp/confirm"), ExpectedSchema.ref("RecoveryCodesResponse"));
         m.put(new Route("DELETE", "/accounts/me/mfa/totp"), ExpectedSchema.none());
         m.put(new Route("POST", "/accounts/me/mfa/recovery-codes"), ExpectedSchema.ref("RecoveryCodesResponse"));
+        // 2026-12-24 (owner): merchant access on request, and the admin's search by email.
+        m.put(new Route("GET", "/accounts/me/merchant-request"), ExpectedSchema.ref("MerchantRequestResponse"));
+        m.put(new Route("POST", "/accounts/me/merchant-request"), ExpectedSchema.ref("MerchantRequestResponse"));
+        m.put(new Route("GET", "/admin/merchant-requests"), ExpectedSchema.arrayOfRef("PendingMerchantRequestResponse"));
+        m.put(new Route("POST", "/admin/merchant-requests/{accountUuid}/approve"), ExpectedSchema.ref("MerchantRequestResponse"));
+        m.put(new Route("POST", "/admin/merchant-requests/{accountUuid}/decline"), ExpectedSchema.ref("MerchantRequestResponse"));
+        m.put(new Route("GET", "/admin/accounts"), ExpectedSchema.ref("AccountResponse"));
         return m;
     }
 

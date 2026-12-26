@@ -350,6 +350,8 @@ const PERMITTED_COPY: ReadonlyArray<{ key: string; why: string }> = [
   { key: 'admin.assignTemplateConflictMessage', why: 'task 91: the ATOMIC 409 for a template containing MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role, with none of the template granted. Says what a role in the TEMPLATE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it.' },
   { key: 'admin.assignRoleConflictMessage', why: 'task 89: the 409 for assigning MERCHANT or ADMIN, measured as `invalid-state` "must have a confirmed TOTP enrollment before it can hold" the role. Says what the ROLE requires of another account, on the ADMIN-only lookup behind the session gate; R10\'s sign-in rule does not reach it, and it reveals nothing to the account it names.' },
   { key: 'apiKeys.requirementAction', why: 'task 74: the link R24 asks for, "directing the user to enrollment". Names the destination only.' },
+  { key: 'merchantAccess.requirement', why: '2026-12-24 (owner): the request screen states D-031 (merchant access needs two-step sign-in) before anyone asks; the same words for every signed-in visitor, behind the session gate.' },
+  { key: 'merchantRequests.needsTwoStep', why: '2026-12-24 (owner): an ADMIN is told why an approval was refused (409, D-031). ADMIN only, behind the session gate.' },
   { key: 'shell.mfa', why: '2026-12-24 (owner): the signed-in banner\'s link to the enrollment wizard. Shown only behind the session gate, never on a sign-in failure; names the destination only.' },
 ];
 
@@ -996,7 +998,7 @@ describe('AC2: four failure kinds, one outcome', () => {
     // the success side, in DOM order. Exact, not `toContain`, for the reason named in
     // `identityErrorsIndistinguishableAcrossAccountStates.test.tsx` beside the same assertion.
     // 2026-12-24: the banner's place links (owner) come before the sign-out label, in DOM order.
-    expect(success.text).toBe(`${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
+    expect(success.text).toBe(`${en.shell.home}${en.shell.merchantAccess}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
     expect(success.liveRegions).toBe(0);
     expect(success.storedKeys).toEqual([]);
     expect(failure.storedKeys.length).toBeGreaterThan(0);
@@ -1308,11 +1310,15 @@ describe('AC5: no production module names enrollment', () => {
     {
       file: 'i18n/catalogue.ts',
       hit: 'set up two',
-      count: 1,
+      // THREE since 2026-12-24 (owner): the budget is keyed by file and hit, so a second row would REPLACE this one.
+      count: 3,
       why: 'task 74: `apiKeys.requirementAction`, "Set up two-factor authentication", the link R24 requires '
         + 'when API-key creation is refused. On the authenticated API-key screen, never on the sign-in '
         + 'surface this suite protects: there the hint would leak which accounts are privileged, and here '
-        + 'the visitor is already signed in and R24 asks for the direction.',
+        + 'the visitor is already signed in and R24 asks for the direction. 2026-12-24 (owner): two more - '
+        + '`merchantAccess.requirement` states D-031 (merchant access needs two-step sign-in) to every signed-in '
+        + 'visitor alike, and `merchantRequests.needsTwoStep` tells an ADMIN why an approval was refused. Both '
+        + 'behind the session gate, on no sign-in surface, telling no account from another.',
     },
     {
       file: 'i18n/catalogue.ts',

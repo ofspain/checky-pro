@@ -523,6 +523,44 @@ export const en = {
     apiKeys: 'API keys',
     // 2026-12-24 (owner): the way to the sessions screen, beside the one-tab sign-out.
     sessions: 'Sign out everywhere',
+    // 2026-12-24 (owner). Not "merchant": the chrome names no role to a visitor who lacks it (T42 AC10).
+    merchantAccess: 'Start selling',
+  },
+  // 2026-12-24 (owner): merchant access on request, on the home screen. Approval needs two-step sign-in (D-031),
+  // so the requirement is stated before the visitor asks, and the role arrives only with a new sign-in.
+  merchantAccess: {
+    heading: 'Merchant access',
+    held: 'This account has merchant access.',
+    intro: 'Merchant access lets you create invoices and API keys. An administrator reviews each request.',
+    requirement: 'Set up two-step sign-in first: an administrator cannot grant merchant access without it.',
+    action: 'Request merchant access',
+    sending: 'Sending your request…',
+    pending: 'Your request for merchant access is waiting for an administrator.',
+    approved: 'Your request was approved. Sign out and sign in again to start using merchant features.',
+    declined: 'Your last request was declined. You can ask again.',
+    alreadyMerchant: 'You already have merchant access. Sign out and sign in again to use it.',
+    failed: 'Your request could not be sent. Try again.',
+    loadFailed: 'Your merchant access request could not be loaded.',
+  },
+  // 2026-12-24 (owner): the admin's list of pending requests. Approve is the MERCHANT grant (409 without two-step).
+  merchantRequests: {
+    heading: 'Merchant requests',
+    // The admin screen's way in.
+    link: 'Merchant requests',
+    intro: 'Requests for merchant access, oldest first.',
+    listLabel: 'Pending merchant requests',
+    loading: 'Loading requests…',
+    empty: 'No requests are waiting.',
+    loadFailed: 'The requests could not be loaded.',
+    entry: '{{email}}, asked',
+    approveAction: 'Approve {{email}}',
+    declineAction: 'Decline {{email}}',
+    working: 'Saving the decision…',
+    approved: 'Merchant access granted to {{email}}. They need to sign in again to use it.',
+    declined: 'The request from {{email}} was declined.',
+    needsTwoStep: '{{email}} must set up two-step sign-in before merchant access can be granted.',
+    gone: 'The request from {{email}} was already decided.',
+    failed: 'The decision for {{email}} could not be saved. Try again.',
   },
   // 2026-12-24 (owner). D-032 ends every browser sign-in, this one included. A token already issued elsewhere
   // lasts until it expires (600 s, measured), so other devices are promised 'within ten minutes', not 'now'.
@@ -539,10 +577,12 @@ export const en = {
     heading: 'Administration',
     explanation: 'Account and role tools will appear here.',
     // T82: account lookup by UUID. Every outcome line names the UUID looked up, except validation.
-    enterAccountId: 'Enter an account ID.',
+    // 2026-12-24 (owner): the lookup takes an email too.
+    enterAccountId: 'Enter an account ID or an email address.',
     lookupAction: 'Look up',
     lookupSubmitting: 'Looking up…',
     accountUuidLabel: 'Account ID',
+    lookupLabel: 'Account ID or email',
     emailLabel: 'Email',
     emailVerifiedLabel: 'Email verified',
     statusLabel: 'Status',

@@ -808,6 +808,10 @@ describe('rateLimitedResponseShowsGenericCopyWithoutReplay', () => {
       '/admin/accounts/{accountUuid}/role-templates/{templateName}',
       '/admin/roles',
       '/admin/role-templates',
+      // 2026-12-24 (owner): merchant access on request - no body, or a path parameter.
+      '/accounts/me/merchant-request',
+      '/admin/merchant-requests/{accountUuid}/approve',
+      '/admin/merchant-requests/{accountUuid}/decline',
     ];
 
     it.each(PUBLIC_POSTS)('sends $name once and never re-sends it on a 429 (AC1, AC2)', async ({ path, body, call }) => {

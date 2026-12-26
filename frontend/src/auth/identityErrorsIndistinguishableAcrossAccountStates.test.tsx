@@ -1350,7 +1350,7 @@ describe('AC2: five account states, one outcome', () => {
     // than loosened to a `toContain`: a `toContain` would also pass for chrome that had started leaking a
     // name into the page, which is the one thing R22 and this file's own subject forbid.
     // 2026-12-24: the banner's place links (owner) come before the sign-out label, in DOM order.
-    expect(success.text).toBe(`${en.shell.home}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
+    expect(success.text).toBe(`${en.shell.home}${en.shell.merchantAccess}${en.shell.notifications}${en.shell.account}${en.shell.mfa}${en.shell.apiKeys}${en.shell.sessions}${en.shell.signOut}${en.home.heading}${en.home.explanation}`);
     expect(success.liveRegions).toBe(0);
     expect(success.storedKeys).toEqual([]);
     expect(failure.storedKeys.length).toBeGreaterThan(0);

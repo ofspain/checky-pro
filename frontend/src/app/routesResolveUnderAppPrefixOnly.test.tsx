@@ -87,6 +87,10 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // It precedes the receipt because the list is in route order, and `notifications` is declared first.
   'notifications',
   'receipts/:id',
+  // 2026-12-24 (owner): merchant access on request, the TENTH and ELEVENTH - `start-selling` for every signed-in role,
+  // `access-requests` for ADMIN (home for anyone else).
+  'start-selling',
+  'access-requests',
 ] as const;
 
 /**
@@ -280,16 +284,16 @@ describe('routesResolveUnderAppPrefixOnly', () => {
     expect(router.state.matches.map((match) => match.route.path)).toEqual(['/', SIGN_IN_PATH]);
   });
 
-  it('declares exactly the 20 §4c paths, all relative, with the catch-all as the only wildcard (L14)', () => {
+  it('declares exactly the 22 §4c paths, all relative, with the catch-all as the only wildcard (L14)', () => {
     expect(PUBLIC_ROUTE_PATHS).toEqual([
       'sign-in', 'callback', 'register', 'register/sent', 'verify', 'resend-verification', 'reset/request', 'reset',
       'signed-out',
     ]);
     expect(AUTHENTICATED_ROUTE_PATHS).toEqual([
       'home', 'account', 'account/sessions', 'account/mfa', 'api-keys', 'admin', 'invoices', 'invoices/:id', 'payments',
-      'notifications', 'receipts/:id',
+      'notifications', 'receipts/:id', 'start-selling', 'access-requests',
     ]);
-    expect(new Set(DECLARED_PATHS).size).toBe(20);
+    expect(new Set(DECLARED_PATHS).size).toBe(22);
     for (const path of DECLARED_PATHS) {
       expect(path.startsWith('/'), path).toBe(false);
       expect(path.includes('*'), path).toBe(false);

@@ -279,6 +279,8 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 88 (frozen D1) - `GET …/roles`, sent only after the lookup's 200 for the shown account. A SECOND GET,
       // the lookup's shape: the client parses, and `data` is read on 200 (a string array; anything else is failed).
       { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
+      // 2026-12-24 (owner) - `GET /admin/accounts?email=`, the lookup by email. A reader: the lookup's own shape.
+      { file: 'features/admin/AccountLookup.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 84 - `POST /admin/accounts/{accountUuid}/activate`, sent only from a confirmation. The same shape as
       // T83's DELETE above, and for the same reason: the account WAS activated whatever the 200's body says.
       { file: 'features/admin/AccountLookup.tsx', method: 'POST', kind: 'reader', streams: true },
@@ -304,6 +306,11 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 87 (frozen D2) - COMPLIANCE's unlock, never read.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 94 (frozen D1) - `GET /admin/roles`: every role, read and validated (placed first: `GET` < `POST`).
+      // 2026-12-24 (owner) - the pending merchant requests: the list is read; approve and decline settle on the
+      // status alone (200, 404, 409), so they stream and never read the body.
+      { file: 'features/admin/MerchantRequests.tsx', method: 'GET', kind: 'reader', streams: false },
+      { file: 'features/admin/MerchantRequests.tsx', method: 'POST', kind: 'non-reader', streams: true },
+      { file: 'features/admin/MerchantRequests.tsx', method: 'POST', kind: 'non-reader', streams: true },
       { file: 'features/admin/RoleCatalogue.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 93 (frozen D6) - `POST /admin/roles`: the 201's body is never read; the snapshot names the role.
       { file: 'features/admin/RoleCatalogue.tsx', method: 'POST', kind: 'non-reader', streams: true },
@@ -340,6 +347,9 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       { file: 'features/invoices/ReceiptScreen.tsx', method: 'GET', kind: 'reader', streams: false },
       // TASK 115 (frozen D1) - the receipt's own invoice's payments, for its status: a READER through `readPayments`.
       { file: 'features/invoices/ReceiptScreen.tsx', method: 'GET', kind: 'reader', streams: false },
+      // 2026-12-24 (owner) - the caller's own merchant request: both read the request the server returns.
+      { file: 'features/merchant/MerchantAccess.tsx', method: 'GET', kind: 'reader', streams: false },
+      { file: 'features/merchant/MerchantAccess.tsx', method: 'POST', kind: 'reader', streams: false },
       // TASK 66 - the FIRST reader among the screens, and the reason it reads is the contract: the 201 on
       // `POST /accounts/me/mfa/totp` carries `provisioningUri`, which the screen needs, so `parseAs` is
       // absent on purpose. Every row above it either ignores its body or streams it.

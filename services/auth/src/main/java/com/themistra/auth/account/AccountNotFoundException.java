@@ -11,4 +11,9 @@ public class AccountNotFoundException extends RuntimeException {
     public AccountNotFoundException(UUID accountUuid) {
         super("Account not found: " + accountUuid);
     }
+
+    /** For a lookup by email (2026-12-24): the message names no address. */
+    public AccountNotFoundException() {
+        super("Account not found");
+    }
 }

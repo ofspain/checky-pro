@@ -6,7 +6,10 @@ import { endSession } from '../auth/endSession';
 import { RedirectToSignIn } from '../auth/RedirectToSignIn';
 import { useCanSeeAdminArea, useCanSeeInvoices } from '../auth/roles';
 import { signOut } from '../auth/signOut';
-import { ACCOUNT_PATH, ADMIN_PATH, API_KEYS_PATH, HOME_PATH, INVOICES_PATH, MFA_PATH, NOTIFICATIONS_PATH, SESSIONS_PATH } from './routes';
+import {
+  ACCOUNT_PATH, ADMIN_PATH, API_KEYS_PATH, HOME_PATH, INVOICES_PATH, MERCHANT_ACCESS_PATH, MFA_PATH,
+  NOTIFICATIONS_PATH, SESSIONS_PATH,
+} from './routes';
 import { ActionButton, Banner, TextLink } from './ui';
 
 /**
@@ -103,6 +106,8 @@ export function AuthenticatedLayout(): ReactElement {
           <>
             <TextLink to={`/${HOME_PATH}`}>{t('shell.home')}</TextLink>
             {showInvoices ? <TextLink to={`/${INVOICES_PATH}`}>{t('shell.invoices')}</TextLink> : null}
+            {/* 2026-12-24 (owner): the way to merchant access, for everyone who lacks it. */}
+            {showInvoices ? null : <TextLink to={`/${MERCHANT_ACCESS_PATH}`}>{t('shell.merchantAccess')}</TextLink>}
             <TextLink to={`/${NOTIFICATIONS_PATH}`}>{t('shell.notifications')}</TextLink>
             <TextLink to={`/${ACCOUNT_PATH}`}>{t('shell.account')}</TextLink>
             <TextLink to={`/${MFA_PATH}`}>{t('shell.mfa')}</TextLink>

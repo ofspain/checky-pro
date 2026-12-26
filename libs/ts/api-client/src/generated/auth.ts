@@ -210,6 +210,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/me/merchant-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The authenticated caller's own request for merchant access (404 if none) */
+        get: operations["getOwnMerchantRequest"];
+        put?: never;
+        /** Ask for merchant access (idempotent while pending; 409 for a merchant) */
+        post: operations["requestMerchantAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/merchant-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending merchant requests, oldest first (admin) */
+        get: operations["adminListMerchantRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/merchant-requests/{accountUuid}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending merchant request, granting MERCHANT (admin; 409 without confirmed MFA) */
+        post: operations["adminApproveMerchantRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/merchant-requests/{accountUuid}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a pending merchant request (admin) */
+        post: operations["adminDeclineMerchantRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find an account by its email (admin; 404 if none) */
+        get: operations["adminFindAccountByEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{accountUuid}": {
         parameters: {
             query?: never;
@@ -511,6 +597,21 @@ export interface components {
             status: "PENDING_VERIFICATION" | "ACTIVE" | "LOCKED" | "SUSPENDED" | "DELETED";
             /** Format: date-time */
             createdAt: string;
+        };
+        MerchantRequestResponse: {
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DECLINED";
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+        };
+        PendingMerchantRequestResponse: {
+            /** Format: uuid */
+            accountUuid: string;
+            email: string;
+            /** Format: date-time */
+            requestedAt: string;
         };
         SessionResponse: {
             /** Format: uuid */
@@ -977,6 +1078,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    getOwnMerchantRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's request and its decision, if any */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRequestResponse"];
+                };
+            };
+        };
+    };
+    requestMerchantAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's request, now pending */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRequestResponse"];
+                };
+            };
+        };
+    };
+    adminListMerchantRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pending requests (empty array if none) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingMerchantRequestResponse"][];
+                };
+            };
+        };
+    };
+    adminApproveMerchantRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountUuid: components["parameters"]["AccountUuidPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request, now approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRequestResponse"];
+                };
+            };
+        };
+    };
+    adminDeclineMerchantRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountUuid: components["parameters"]["AccountUuidPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request, now declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRequestResponse"];
+                };
+            };
+        };
+    };
+    adminFindAccountByEmail: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account registered with that email */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResponse"];
                 };
             };
         };

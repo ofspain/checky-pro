@@ -562,7 +562,9 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       // GROWN BY TASK 100: `invoices/:id` carries the same MERCHANT guard, inside this one - the loop below.
       // GROWN BY TASK 114: `receipts/:id` carries it too - the loop below.
       // GROWN BY TASK 123: `notifications` carries a screen with no role guard of its own - only this one.
-      ).toEqual([HOME_PATH, ACCOUNT_PATH, 'account/sessions', MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]);
+      // 2026-12-24 (owner): `start-selling` (every signed-in role) and `access-requests` (its own ADMIN guard, inside
+      // this one) - both in the loop below.
+      ).toEqual([HOME_PATH, ACCOUNT_PATH, 'account/sessions', MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, 'start-selling', 'access-requests']);
       // Lower bound: the paths really are in the table, so the check is not passing over an empty list.
       expect(everyRoute.map((route) => route.path)).toEqual(expect.arrayContaining([...AUTHENTICATED_ROUTE_PATHS]));
 
@@ -581,7 +583,7 @@ describe('failedRenewalTriggersCleanReauthWithoutHalfSession', () => {
       });
       expect(guards, 'the pathless guard route is gone, so nothing below is behind anything').toHaveLength(1);
       const behindGuard = walk(guards[0]?.children ?? []).map((route) => route.path);
-      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH]) {
+      for (const path of [HOME_PATH, ACCOUNT_PATH, MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, 'start-selling', 'access-requests']) {
         expect(behindGuard, `${path} carries a screen and is NOT behind the guard - R22 is broken`)
           .toContain(path);
       }

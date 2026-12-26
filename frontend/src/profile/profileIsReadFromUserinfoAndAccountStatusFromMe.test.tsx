@@ -1661,6 +1661,9 @@ describe('T31: account status from GET /accounts/me', () => {
           'features/account/ChangePasswordScreen.tsx',
           // 2026-12-24 (owner): "Sign out everywhere" calls DELETE /accounts/me/sessions; it reads only `response.ok`.
           'features/account/SessionsScreen.tsx',
+          // 2026-12-24 (owner): the caller's own merchant request, read and asked - GET and POST on
+          // /accounts/me/merchant-request. Neither reads an account status.
+          'features/merchant/MerchantAccess.tsx', 'features/merchant/MerchantAccess.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
           'features/mfa/MfaEnrollmentScreen.tsx', 'features/mfa/MfaEnrollmentScreen.tsx',
           'profile/readAccount.ts']);

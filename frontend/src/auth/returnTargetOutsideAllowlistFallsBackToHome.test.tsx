@@ -546,7 +546,8 @@ describe('returnTargetOutsideAllowlistFallsBackToHome', () => {
       // COMPLIANCE home - that second step is T81's suite's. This case is about the FIRST, so the visitor
       // signing in to `/admin` is one who may see it: an access token whose `roles` is `["ADMIN"]`.
       // TASK 98, the same for `/invoices`: R31 sends anyone but MERCHANT home, so its visitor holds MERCHANT.
-      const issued = target === `/${ADMIN_PATH}` ? tokenWith({ roles: ['ADMIN'] })
+      // 2026-12-24 (owner): `/access-requests` is ADMIN's alone, so its visitor holds ADMIN too.
+      const issued = target === `/${ADMIN_PATH}` || target === '/access-requests' ? tokenWith({ roles: ['ADMIN'] })
         : target === `/${INVOICES_PATH}` ? tokenWith({ roles: ['MERCHANT'] }) : ACCESS_TOKEN;
 
       const arrival = await signInAndLand({ accessToken: issued });

@@ -40,6 +40,13 @@ public class AdminAccountController {
         this.lockoutService = lockoutService;
     }
 
+    /** 2026-12-24 (owner): find an account by its email, so an admin need not know its ID. */
+    @GetMapping(params = "email")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AccountResponse findByEmail(@org.springframework.web.bind.annotation.RequestParam String email) {
+        return accountService.getByEmail(email);
+    }
+
     @GetMapping("/{accountUuid}")
     @PreAuthorize("hasRole('ADMIN')")
     public AccountResponse get(@PathVariable UUID accountUuid) {

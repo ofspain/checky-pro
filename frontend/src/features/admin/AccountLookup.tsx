@@ -230,7 +230,9 @@ export function AccountLookup() {
     setConfirmingAction(null);
     setActionOutcome(null);
     setBusyAction(null);
-    if (!isValidUuid(accountUuid)) {
+    // 2026-12-24 (owner): an email finds the account too. An '@' is what tells the two apart; a UUID has none.
+    const byEmail = accountUuid.includes('@');
+    if (!byEmail && !isValidUuid(accountUuid)) {
       setOutcome({ kind: 'invalid', accountUuid: '' });
       setStatus('outcome');
       setAccount(null);
@@ -243,29 +245,37 @@ export function AccountLookup() {
     setAccount(null);
     setOutcome(null);
 
-    void createAuthApi(tabSessionBoundary(navigate))
-      .GET('/admin/accounts/{accountUuid}', { params: { path: { accountUuid: target } } })
-      .then(({ data, response }) => {
-        if (generation.current !== issued) return;
-        if (response.status === 200 && data) {
-          setAccount(data as AccountResponse);
-          setStatus('result');
-          loadRoles(target);
-        } else if (response.status === 404) {
-          setOutcome({ kind: 'notFound', accountUuid: target });
-          setStatus('outcome');
-        } else if (response.status === 403) {
-          setOutcome({ kind: 'forbidden', accountUuid: target });
-          setStatus('outcome');
-        } else {
-          setOutcome({ kind: 'failed', accountUuid: target });
-          setStatus('outcome');
-        }
-      }, () => {
-        if (generation.current !== issued) return;
+    const settleLookup = (data: AccountResponse | undefined, response: Response) => {
+      if (generation.current !== issued) return;
+      if (response.status === 200 && data) {
+        setAccount(data);
+        setStatus('result');
+        // The roles are read by the account's ID, which an email search learns only now.
+        loadRoles(data.accountUuid);
+      } else if (response.status === 404) {
+        setOutcome({ kind: 'notFound', accountUuid: target });
+        setStatus('outcome');
+      } else if (response.status === 403) {
+        setOutcome({ kind: 'forbidden', accountUuid: target });
+        setStatus('outcome');
+      } else {
         setOutcome({ kind: 'failed', accountUuid: target });
         setStatus('outcome');
-      });
+      }
+    };
+    const lookupFailed = () => {
+      if (generation.current !== issued) return;
+      setOutcome({ kind: 'failed', accountUuid: target });
+      setStatus('outcome');
+    };
+    const client = createAuthApi(tabSessionBoundary(navigate));
+    if (byEmail) {
+      void client.GET('/admin/accounts', { params: { query: { email: target } } })
+        .then(({ data, response }) => settleLookup(data, response), lookupFailed);
+    } else {
+      void client.GET('/admin/accounts/{accountUuid}', { params: { path: { accountUuid: target } } })
+        .then(({ data, response }) => settleLookup(data, response), lookupFailed);
+    }
   }
 
   /**
@@ -416,7 +426,7 @@ export function AccountLookup() {
     <>
       <Form onSubmit={submit}>
         <TextField
-          label={t('admin.accountUuidLabel')}
+          label={t('admin.lookupLabel')}
           value={accountUuid}
           onChange={setAccountUuid}
           aria-invalid={outcome?.kind === 'invalid'}
