@@ -11,7 +11,10 @@
 - L2. **Three nodes, m7g.large (Graviton, 2 vCPU, 8 GiB), one per availability zone** (owner, 2026-12-26). Every
   node is a control-plane node with stacked etcd and also runs workloads (the control-plane taint is removed).
   Instances are fixed (not an Auto Scaling group), each with a fixed private address, IMDSv2 only with hop limit 1,
-  termination and stop protection, and EC2 simplified automatic recovery on. Account, region, instance type, AZs
+  termination and stop protection, and EC2 simplified automatic recovery on. Failure detection is tuned for a
+  three-node cluster: `node-monitor-grace-period` 20 s, and stateless pods tolerate `not-ready`/`unreachable` for
+  30 s (not the default 300 s). A node that is up but whose volume is impaired is taken out with the
+  `node.kubernetes.io/out-of-service` taint by runbook, so its stateful pods can move. Account, region, instance type, AZs
   and sizes are config, not code.
 - L3. **Targets** (owner, 2026-12-26): single-failure outage ≤ 30 minutes (R1–R5 aim far lower); committed-data
   loss ≤ 5 minutes (R8); ≤ USD 300 a month all in (R38, §4d).
@@ -33,9 +36,11 @@
 - L6. **Stateful AWS resources live in their own stacks with `RETAIN`** and termination protection: the security
   stack (KMS keys) and the data stack (S3 buckets, ECR repositories). Destroying the network or cluster stacks
   deletes no data. EBS volumes created by the CSI driver use a `Retain` reclaim policy.
-- L7. **Data stays in the cluster, on EBS, replicated by the application.** Postgres is CloudNativePG (three
-  instances, one per AZ, asynchronous replication — the 5-minute loss target allows it and synchronous commits
-  across AZs would slow every write); Kafka is Strimzi in KRaft mode (three dual-role nodes, one per AZ). Each
+- L7. **Data stays in the cluster, on EBS, replicated by the application.** Postgres is CloudNativePG ≥ 1.27 (three
+  instances, one per AZ, quorum synchronous replication `synchronous: {method: any, number: 1, dataDurability:
+  preferred}`: a commit waits for one of the two standbys, so a single failure loses no committed transaction, at
+  the cost of one cross-AZ round trip per commit; if both standbys are gone, writes continue unsynchronized and
+  R4's alert fires. The primary isolation check stays on, with the liveness timeout set explicitly in config); Kafka is Strimzi in KRaft mode (three dual-role nodes, one per AZ). Each
   member's data is a gp3 EBS volume from the EBS CSI driver, bound to its zone (`WaitForFirstConsumer`), so it
   survives the replacement of its instance.
 - L8. **Workload identity, not the node role.** Without EKS there is no built-in pod identity, so the cluster is
@@ -44,20 +49,23 @@
   the amazon-eks-pod-identity-webhook injects web-identity credentials. Each service gets its own IAM role bound to
   its service account (R16). The node role holds only what the node itself needs (ECR pull, SSM, EBS CSI volume
   actions on tagged volumes, the etcd-snapshot prefix) and is unreachable from application pods (R17). The EBS CSI
-  controller and the etcd-snapshot job are the only pods allowed to reach the instance metadata service.
+  controller and the etcd-snapshot job, matched by exact namespace and labels, are the only pods allowed to reach
+  the instance metadata service. The EBS CSI node plugin is not: it takes its instance metadata from the Kubernetes
+  API instead.
 - L9. **Edge: Cloudflare Tunnel → NGINX Gateway Fabric (Gateway API) → services.** The community ingress-nginx
   controller is retired (no security fixes since March 2026), so the Ingress-annotation design in
   `ARCHITECTURE.md` §3.1 is replaced with Gateway API `HTTPRoute`s on NGINX Gateway Fabric, keeping NGINX as the
   data plane. Two cloudflared copies on different nodes send to the gateway's ClusterIP service. TLS terminates at
   Cloudflare and inside the tunnel; the hop from cloudflared to the gateway stays in the node-to-node WireGuard
-  mesh (R20). If NGINX Gateway Fabric's rate-limit support does not meet R26 at the pinned version (to be proved in
-  T19), the fallback is Cilium's built-in Gateway API implementation plus a dedicated NGINX for limits; the owner
+  mesh (R20). If NGINX Gateway Fabric's rate-limit support does not meet R26 at the pinned version (proved in spike
+  S1, before anything is installed), the fallback is Cilium's built-in Gateway API implementation plus a dedicated NGINX for limits; the owner
   decides at that point.
 - L10. **CNI: Cilium** with kube-proxy replacement, WireGuard node-to-node encryption, NetworkPolicy enforcement
   and Hubble relay off by default (memory, §4e). Pod Security Admission `restricted` on every application
   namespace.
 - L11. **Kubernetes API high availability without a load balancer.** Each node runs a static-pod NGINX stream
-  proxy on `127.0.0.1:7443` forwarding to all three API servers; kubelets and in-cluster clients use it. kubeadm's
+  proxy on `127.0.0.1:7443` forwarding to all three API servers, with `proxy_connect_timeout 2s` and
+  `max_fails=1 fail_timeout=10s` set explicitly (the defaults wait 60 s on a dead backend; R50); kubelets and in-cluster clients use it. kubeadm's
   `controlPlaneEndpoint` is that address, and the API server certificates carry every node address and
   `127.0.0.1`. Operators reach the API through an SSM port-forward to any node.
 - L12. **Postgres backups:** CloudNativePG Barman Cloud plugin (not the deprecated in-tree `barmanObjectStore`),
@@ -92,7 +100,7 @@
 ## 4b. OPEN decisions — the owner decides; each has a recommendation
 
 - **Q1. Rehearsal Spot instances.** Recommend Spot for the rehearsal environment only (it lives hours; about 60%
-  cheaper) and on-demand for production.
+  cheaper) and on-demand for production. A Spot interruption during a timed drill aborts that drill, which is rerun.
 - **Q2. Region.** Recommend `eu-west-1`, where the demo ran and the CDK bootstrap already exists. `af-south-1`
   (Cape Town) is closer to Nigerian users but costs about 20–30% more and has fewer instance types; Cloudflare
   already serves static assets from Lagos, so only API calls feel the distance.
@@ -103,7 +111,9 @@
   for that scenario, confirmed by R45.
 - **Q5. Object Lock mode and retention.** Compliance mode cannot be shortened or removed by anyone, including the
   root account. `ARCHITECTURE.md` §5 asks for 7 years for observations. Recommend: compliance mode, 7 years, for
-  both buckets in production; governance mode, 1 day, in the rehearsal environment so it can be destroyed.
+  both buckets in production; governance mode, 1 day, in the rehearsal environment so it can be destroyed. Chain
+  observations are public chain data, but receipts may carry merchant or payer identifiers, so a right-to-erasure
+  request could not be honoured for them; decide with legal advice before go-live.
 - **Q6. Hostnames and email domain.** Which hosts serve the app, the API and the public verification page (the
   demo used `checkychain.com.ng`; the local edge splits app and verification across two sites), and which domain
   sends email (the notification service's default sender is `no-reply@checky.pro`, a different domain, which must
@@ -114,6 +124,8 @@
   about USD 145 a month. Recommend buying it after the first production month, once the instance choice has held.
 - **Q9. Mainnet RPC providers.** Production needs three independent RPC providers per chain for crypto's 2-of-3
   quorum. Their cost is outside this spec's estimate if they are paid plans.
+- **Q10. Expected peak load.** Requests a second and payments an hour at launch peak. T27 load-tests at this
+  figure and is a go/no-go gate before production (T28).
 
 ## 4c. VERBATIM artifacts — copy exactly, do not paraphrase
 
@@ -122,6 +134,7 @@
 Application site:
 
 ```
+/.well-known/themistra-verification-keys   (exact; before auth's /.well-known/*)  -> crypto:8080
 /oauth2/* /login /login/* /logout /connect/* /.well-known/* /userinfo /error /default-ui.css
 /accounts /accounts/* /admin /admin/* /api-keys /api-keys/*        -> auth:8080
 /api/v1/*                                                           -> payment:8083
@@ -134,15 +147,18 @@ anything else                                                       -> 404
 Public verification site:
 
 ```
+/.well-known/themistra-verification-keys          -> crypto:8080
 /api/v1/verifications  /api/v1/verifications/*   -> payment:8083
 /  /logo.png  /r/*                                -> landing page (static)
 anything else                                     -> 404
 ```
 
-`/internal/**` and `/actuator/**` are never routed (R27). Open item for T19: crypto serves
-`/.well-known/themistra-verification-keys` (the public keys third parties verify receipts with,
-`ARCHITECTURE.md` §6.4), but the local edge sends every `/.well-known/*` path to auth. Which service answers it
-publicly must be measured and the route written to match.
+`/internal/**` and `/actuator/**` are never routed (R27). **Verification keys (resolved v0.2, review F25):** crypto serves
+`/.well-known/themistra-verification-keys` (`VerificationKeysController.java:17`, public per `PublicEndpoints.java`),
+and payment embeds `KMS_PUBLIC_KEYS_URL` in every receipt. Both sites route that exact path to `crypto:8080`, ahead
+of auth's `/.well-known/*`, and `KMS_PUBLIC_KEYS_URL` is the public URL on the verification host. The local edge
+gets the same route in T19 (today it sends the path to auth, and `infra/local/compose.yaml:204` points receipts
+at the internal host).
 
 ### Allowed flows (NetworkPolicy; everything else denied)
 
@@ -159,7 +175,21 @@ vmagent                -> every pod's metrics port
 ```
 
 AWS API endpoints are reached on 443 through the internet path (S3 through the gateway endpoint); Cilium
-`toFQDNs` rules name them so "internet:443" is never open-ended.
+`toFQDNs` rules name each one, so "internet:443" is never open-ended:
+
+```
+auth          kms.<region>.amazonaws.com, sts.<region>.amazonaws.com
+crypto        kms.<region>, sts.<region>, s3 (endpoint), the RPC provider hosts from config
+payment       sts.<region>, s3 (endpoint)
+notification  email.<region>.amazonaws.com, sts.<region>
+ESO           ssm.<region>, sts.<region>
+EBS CSI ctrl  ec2.<region>, sts.<region>
+etcd snapshot s3 (endpoint)
+cloudflared   region1.v2.argotunnel.com, region2.v2.argotunnel.com, api.cloudflare.com
+```
+
+Interface VPC endpoints would remove these internet paths but cost about USD 7 per endpoint per AZ, which the
+ceiling does not allow.
 
 ### Paged alerts (initial set; thresholds are config)
 
@@ -172,10 +202,11 @@ VolumeUsage > 80%              NodeMemoryAvailable < 10%          ClockOffset > 
 CertificateExpiry < 14d        TunnelConnectorsDown (< 2)         PublicProbeFailing (external, 2 of 3 checks)
 OutboxBacklogAge > 5m          WatcherLag (crypto) > config       ProviderDisagreementRate > config
 HeldPaymentsOpen > 0 (ticket, not page)                           BudgetForecast > 80%
+PodOOMKilled                   PostgresNoSynchronousStandby       WALArchiveFailing
 ```
 
-The external probe runs outside the cluster (a free uptime checker, or a Cloudflare health check if available on
-the free plan), so a dead cluster can still page.
+The external probe runs outside the cluster on a free third-party uptime checker (Cloudflare Health Checks are not
+on the free plan), so a dead cluster can still page.
 
 ### KMS keys
 
@@ -186,6 +217,8 @@ platform      : SYMMETRIC_DEFAULT                -> EBS, S3 default encryption, 
 ```
 
 ## 4d. Cost estimate (eu-west-1, on-demand, 730 h/month)
+
+> **PRELIMINARY — not for budget decisions until T01 re-measures it.**
 
 **Partly measured.** The m7g.large rate is from two third-party price aggregators (DoiT, DevZero, 2026-12-26), not
 from AWS; the other rates are the published AWS rates as last known and **must be re-measured from the AWS Price
@@ -204,12 +237,17 @@ List API in T01** before this table is relied on.
 | **Total** | | **≈ 246** |
 | With a 1-year Compute Savings Plan (Q8) | m7g.large ~0.066/h | **≈ 192** |
 
-Headroom on demand is about USD 54. RPC provider plans (Q9) are not included.
+Headroom on demand is about USD 54. RPC provider plans (Q9) are not included. Storage grows every month and
+Object Lock objects can never be deleted early; R51's growth model and the Glacier Instant Retrieval transition keep
+that line inside the forecast.
 
 ## 4e. Capacity budget (memory, per node 8 GiB)
 
 **Estimated, to be measured in T21 and T27.** The Java figures are the measured local idle numbers plus room for
-load.
+load; the Postgres and Kafka figures are placeholders (local idle was 117 and 996 MiB). Java pods run with an
+explicit heap (`-Xmx`, `-XX:MaxMetaspaceSize`, `-Xss`) leaving at least 224 MiB of each pod for non-heap memory
+(at 768 MiB: `-Xmx512m`), and `PodOOMKilled` is paged. Barman Cloud backup jobs and cert-manager are counted in the
+operators line until T27 measures them.
 
 | Per node (×3) | MiB |
 |---|---|

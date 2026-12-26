@@ -1,5 +1,7 @@
 # Infrastructure — AWS CDK (Python)
 
+> **Superseded for production (2026-12-26):** the stack list below (EKS, MSK, RDS, ElastiCache, NAT, CloudFront/WAF/ALB, three accounts) is replaced by `spec/infra/` (INFRA-PROD1): three EC2 nodes running self-managed Kubernetes, data in the cluster, Cloudflare Tunnel at the edge. The database layout section below still holds.
+
 Stacks are split by blast radius (CloudFormation rollbacks are per-stack):
 
 - `network` — VPC, subnets, endpoints, NAT with allowlisted RPC egress

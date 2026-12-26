@@ -5,6 +5,16 @@ resource except where it says **live**. A task that touches AWS reads `cdk diff`
 Each task runs through the 14-phase pipeline; for infra, the mutation step is replaced by the checks in §8
 (an assertion test or policy rule that fails when the property is removed).
 
+## Spikes (before any task that installs into a cluster)
+
+- **S1. Gateway capability proof.** On a throwaway `kind` cluster, at the versions to be pinned: NGINX Gateway
+  Fabric routes from design §4c, per-route rate limits keyed on `CF-Connecting-IP`, body-size limits, streaming
+  with no buffering for `/notifications/*`. Result recorded in `infra/platform/drills/`. If R26 cannot be met, L9's
+  fallback goes to the owner before T17.
+- **S2. Data-layer capability proof.** On `kind`: CloudNativePG at the pinned version with quorum synchronous
+  replication `dataDurability: preferred` and the isolation check; Strimzi ≥ 0.46 KRaft with SCRAM-SHA-512 over TLS
+  and ACLs. Pins written into the config file.
+
 ## Foundation
 
 1. **Re-measure and record.** Pull current prices from the AWS Price List API for every row of design §4d and
@@ -17,7 +27,8 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
    arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful
    shutdown in each prod profile. Tests in each service for the profile values.
 4. **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR,
-   sign with cosign keyless, attach an SBOM, and open a commit updating the digests in `gitops/apps/` (R22).
+   sign with cosign keyless, attach an SBOM (R22). It does not commit digests: those are committed from T22 on,
+   once the production config is final (review F28).
 
 ## AWS (CDK, Python)
 
@@ -54,14 +65,14 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
 
 ## Cluster platform (Flux)
 
-17. **Base layer.** Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass;
+17. **Base layer** (after S1 and S2). Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass;
     metrics-server; cert-manager; External Secrets Operator with the SSM store; the pod-identity webhook;
     namespaces with PSA `restricted` and default-deny NetworkPolicies (R18, R19).
 18. **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the
     rate-limiting rule (R25), WAF custom rules. Plan output reviewed in the PR.
-19. **Edge.** NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26,
-    R27); cloudflared ×2 (R28); the verification-keys route measured and fixed (design §4c open item). Prove R26
-    at the pinned version or raise L9's fallback to the owner.
+19. **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26,
+    R27); cloudflared ×2 (R28); the verification-keys route to crypto (design §4c), and the same route in
+    `infra/local/edge/Caddyfile` with `KMS_PUBLIC_KEYS_URL` set to the public URL.
 20. **Postgres.** CloudNativePG operator and the Barman Cloud plugin; cluster `themistra-pg` (three instances,
     anti-affinity by zone, TLS); the four databases and roles; WAL archive and daily backups (R8, R9).
 21. **Kafka.** Strimzi operator; three dual-role KRaft nodes, one per zone; RF 3, `min.insync.replicas` 2; TLS
@@ -80,10 +91,11 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
     register, verify email, sign in, create an invoice, pay on a testnet, receipt issued, verification page
     answers; the browser suite pointed at the rehearsal host.
 25. **Drills R40–R43 (live, rehearsal).** Recorded with timings.
-26. **Drills R44–R46 (live, rehearsal).** Recorded with timings; then destroy the rehearsal environment.
-27. **Capacity measurement (live).** Under a load test at the expected peak (owner to give a number at this
-    task), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum
+26. **Drills R44–R47 (live, rehearsal).** Recorded with timings; then destroy the rehearsal environment.
+27. **Capacity measurement (live), a go/no-go gate for T28.** Under a load test at the expected peak (Q10), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum
     fits (L17).
+
+A miss in T27 goes to the owner with the measured numbers before T28 starts.
 
 ## Production
 

@@ -66,6 +66,8 @@ Four backend services (the agreed minimum layout) plus the **Payment & Verificat
 
 ### 3.1 Edge / API Gateway — lean start
 
+> **Superseded for production (2026-12-26):** the edge is Cloudflare (free plan) → Cloudflare Tunnel → Gateway API on NGINX Gateway Fabric; ingress-nginx is retired upstream and CloudFront, WAF and the ALB are not used. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
+
 - **Decision (2026-07-11):** start lean. No gateway *service*; the edge is configuration: **CloudFront → WAF → ALB → ingress-nginx (EKS) → services.**
 - **ingress-nginx duties:** path-based routing to services, per-route rate limits, request size limits, header sanitization — all via standard annotations, battle-tested, zero code to own.
 - **JWT validation lives in each service** (Spring Security OAuth2 resource server against the Auth Service's JWKS endpoint). This is required regardless of gateway choice — zero trust: no service assumes the edge authenticated the caller. Edge-level JWT rejection is a later optimization, not a security boundary.
@@ -137,6 +139,8 @@ Four backend services (the agreed minimum layout) plus the **Payment & Verificat
 ---
 
 ## 5. Data Layer
+
+> **Superseded for production (2026-12-26):** Postgres runs in the cluster (CloudNativePG, three members), not RDS; there is no Redis/ElastiCache, because no service uses one. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
 
 - **PostgreSQL (RDS Multi-AZ):** one logical schema per service (`auth`, `payments`, `chain`, `notifications`). Physically one cluster to start; the schema discipline makes later physical separation a migration, not a rewrite.
 - **S3 with Object Lock (compliance mode):** issued receipts (PDF/JSON), raw provider observation snapshots, and later Phase 2 evidence uploads. WORM: written once, provably never altered.
@@ -241,6 +245,8 @@ sequenceDiagram
 ---
 
 ## 8. AWS Infrastructure
+
+> **Superseded for production (2026-12-26):** production is self-managed Kubernetes (kubeadm) on three EC2 nodes, with Postgres and Kafka in the cluster, CDK in Python, and one AWS account; not EKS, MSK, RDS, ElastiCache or three accounts. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
 
 | Concern | Choice |
 |---|---|

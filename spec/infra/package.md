@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Spec ID | `INFRA-PROD1` |
-| Version | `0.1` |
+| Version | `0.2` |
 | Author (senior/owner) | `<name>` |
 | Implementer | `TBD` |
-| Status | `DRAFT` — written 2026-12-26 from the owner's decisions of that day. Open questions in §11 block the freeze. Awaiting the Kimi design challenge. |
+| Status | `DRAFT` — v0.1 written 2026-12-26 from the owner's decisions of that day; v0.2 the same day folds in the Kimi design challenge (`artifacts/00-spec-challenge.md`, resolved in `artifacts/00-review-resolution.md`). Open questions Q1–Q10 in design §4b block the freeze. |
 | Target repo paths | `infra/platform/` (new), `infra/README.md`, `ARCHITECTURE.md` §8, `.github/workflows/`, `frontend/Dockerfile` (new), small service config changes listed in [`design.md`](design.md) §4a L19 |
 | Standing rules | [`agents.md`](agents.md) in this directory is authoritative for everything under `infra/`. This spec references it and does not restate it. |
 
@@ -87,7 +87,7 @@ Measured facts this spec rests on, not assumed:
   migrations.
 - Cloudflare as code: tunnel, DNS, SSL/TLS settings, the one rate-limiting rule, WAF custom rules.
 - CI: build and push signed arm64 images by digest; static checks for every infra layer; promotion by commit.
-- Failure drills as acceptance (R40–R46) and the runbooks they produce.
+- Failure drills as acceptance (R40–R47) and the runbooks they produce.
 - Retiring `infra/deploy/` once production passes its drills.
 
 **Out of scope**
@@ -138,7 +138,7 @@ Infra has no mutation harness. The equivalents, each a CI gate unless marked liv
 | Kubernetes | `kubeconform` (strict, CRD schemas), `kube-linter`, and policy tests (`conftest`) for the rules in design §4a | a manifest lacks limits, probes, `runAsNonRoot`, a PDB, or a NetworkPolicy |
 | Kubernetes | Flux tree applied to a throwaway `kind` cluster in CI | a manifest does not reconcile |
 | Edge | `nginx -t` on the rendered NGINX config; a Cloudflare config dry-run (plan) | a route or limit does not parse |
-| Live | drills R40–R46 on the rehearsal environment, then once on production before go-live | any target in §0 is missed |
+| Live | drills R40–R47 on the rehearsal environment, then once on production before go-live | any target in §0 is missed |
 
 Each drill writes its measured timings into `infra/platform/drills/<date>-<drill>.md`. A target is met only by a
 recorded measurement.
@@ -162,7 +162,7 @@ recorded measurement.
 
 ## 11. Open questions for the author
 
-See [`design.md`](design.md) §4b — Q1–Q9. Each has a recommendation; none is decided.
+See [`design.md`](design.md) §4b — Q1–Q10. Each has a recommendation; none is decided.
 
 Follow-ups raised by this spec, outside it:
 
