@@ -120,11 +120,11 @@
   <div class="kicker">Checkychain · MVP</div>
   <h1>What the MVP offers</h1>
   <div class="sub">Features that work on their own, features that need someone's help, and what is not in this release.</div>
-  <div class="meta">24 December 2026 · measured on the local stack (<code>infra/local</code>) at commit 9d3092a5</div>
+  <div class="meta">26 December 2026 · measured on the local stack (<code>infra/local</code>); held payments added at this date</div>
 </div>
 
 <p>Every feature below was run on the local stack while writing this, or is covered by the passing suites:
-frontend 4120/4120, auth 824/824 and the browser suite (17 cases, against the local stack) at this commit. <b>Self-service</b> means a user can do it in the app with nobody's help.
+frontend 4144/4144, auth 824/824, payment 638/639 (the one needs a Kafka broker this machine was not running), crypto 847/847 and the browser suite (22 cases, against the local stack). <b>Self-service</b> means a user can do it in the app with nobody's help.
 <b>With help</b> means it works, but someone has to step in: an operator, a terminal command, or a step taken outside the app.</p>
 
 <h2><span class="num">1</span>Self-service: in the app, no help needed</h2>
@@ -161,12 +161,13 @@ frontend 4120/4120, auth 824/824 and the browser suite (17 cases, against the lo
 <tr><td>Merchant requests</td><td>Linked from the admin screen, ADMIN only. Pending requests, oldest first, by email, each with Approve and Decline. Approval grants the merchant role, and is refused, with the reason shown, until the user has set up two-step sign-in. Each request and decision is in the audit log.</td></tr>
 <tr><td>Account tools</td><td>Look up an account by its ID or its email (any case, spaces ignored); activate, suspend or delete it; assign or remove roles and role templates; create roles and templates. Merchant and admin roles require two-step sign-in first.</td></tr>
 <tr><td>Audit log</td><td>Security events, filterable by account. Open to ADMIN and COMPLIANCE.</td></tr>
+<tr><td>Held payments</td><td>Linked from the admin screen. COMPLIANCE decides; ADMIN sees the same list with no controls. Each held payment, oldest first, with its cause and, for a screening block, the reason. A <b>screening</b> hold can be screened again: if screening now passes, the receipt is issued and the invoice becomes Paid; if it is blocked again, nothing changes. A <b>reorg</b> hold (a transaction reorganised after its receipt) can be checked on the chain again: only a transaction the three providers agree on, that is final, and whose sender, recipient, token and amount match the payment releases it, with its original receipt. Either kind can be closed for good, with a required reason. There is no override, and nothing is released automatically. Every decision is recorded with who made it.</td></tr>
 </table>
 
 <h3>Behind the scenes (no screen, always on)</h3>
 <ul>
 <li>Each payment is checked against three independent chain data providers, and is held if they disagree.</li>
-<li>Payments are screened; a blocked sender puts the payment <b>On hold</b>, and no receipt is issued.</li>
+<li>Payments are screened; a blocked sender puts the payment <b>On hold</b>, and no receipt is issued until compliance clears it (section 1).</li>
 <li>A payment counts as final only at the chain's finalized marker. Reorganisations are tracked, and a payment is moved back if its block is replaced.</li>
 </ul>
 
@@ -176,11 +177,11 @@ frontend 4120/4120, auth 824/824 and the browser suite (17 cases, against the lo
 <tr><td><b>Becoming an admin or compliance officer</b></td>
 <td>The user first sets up two-step sign-in. Then an admin finds the account by email in the admin area and assigns the role (or an operator runs <code>infra/local/bin/grant-role &lt;email&gt; ADMIN</code>). The user then signs in again.</td>
 <td>There is no request for these roles: they are given, not asked for. Merchant access is requested in the app (section 1).</td></tr>
+<tr><td><b>A reorg past finality</b></td><td>A reorg hold reaches the queue only if the chain service reports a reorganisation after a receipt. It stops watching a transaction once it is final, so on Ethereum, where finalized blocks are not reorganised, such a hold is not expected. The release path was measured on the local stack by publishing the event it would send.</td><td>By design: finality is the chain's own marker.</td></tr>
 <tr><td><b>The first admin</b></td><td>Only an operator can create it, with <code>bin/grant-role</code> or the equivalent database change.</td><td>No admin exists yet to grant the role.</td></tr>
 <tr><td><b>Getting paid</b></td>
 <td>The merchant gives the payer the pay-to address, token and amount, outside the app. The payer pays from their own wallet. Locally, <code>infra/local/bin/chain pay &lt;address&gt; &lt;base units&gt;</code> stands in for the wallet, and <code>bin/chain finalize</code> mines the 64 blocks the local chain needs before a payment is final.</td>
 <td>There is no payer-facing invoice page: the payer links (Q11) are deferred.</td></tr>
-<tr><td><b>Releasing a held payment</b></td><td>Resolved by hand, by an operator. No screen or endpoint does it.</td><td>By requirement a hold is never resolved automatically (crypto R3). The tooling is not built.</td></tr>
 <tr><td><b>Integrating by API</b></td><td>Works (section 1), but a developer has to be told the exchange call and its <code>ApiKey</code> scheme. The app does not show how.</td><td>No developer guide yet.</td></tr>
 <tr><td><b>Email on the local stack</b></td><td>Every email goes to Mailpit, a local test inbox at <code>http://localhost:8025</code>, not to a real inbox.</td><td>Local only. A deployment sends real email.</td></tr>
 <tr><td><b>Tron invoices</b></td><td>They can be created, but on the local stack they never progress. A deployment needs three real Tron providers configured.</td><td>The local stack runs only an Ethereum chain.</td></tr>
