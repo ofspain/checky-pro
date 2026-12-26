@@ -124,7 +124,7 @@
 </div>
 
 <p>Every feature below was run on the local stack while writing this, or is covered by the passing suites:
-frontend 4101/4101 and auth 813/813 at this commit. <b>Self-service</b> means a user can do it in the app with nobody's help.
+frontend 4120/4120, auth 824/824 and the browser suite (17 cases, against the local stack) at this commit. <b>Self-service</b> means a user can do it in the app with nobody's help.
 <b>With help</b> means it works, but someone has to step in: an operator, a terminal command, or a step taken outside the app.</p>
 
 <h2><span class="num">1</span>Self-service: in the app, no help needed</h2>
@@ -139,6 +139,7 @@ frontend 4101/4101 and auth 813/813 at this commit. <b>Self-service</b> means a 
 <tr><td>Two-step sign-in</td><td>Set up an authenticator app (QR code or key), get recovery codes, replace them, or turn two-step sign-in off. Once set up, sign-in asks for the code; a recovery code works once in its place.</td></tr>
 <tr><td>Sign out</td><td>Ends this tab's session.</td></tr>
 <tr><td>Sign out everywhere</td><td>Ends the account's sign-in in every browser, this one included. A device already signed in keeps its current access token until it expires (10 minutes, measured), and after that cannot sign in again without the password.</td></tr>
+<tr><td>Request merchant access</td><td>Under <b>Start selling</b> in the banner, for anyone who is not yet a merchant. The screen says two-step sign-in must be set up first, then shows where the request stands: waiting, approved (sign out and in again to use it), or declined (ask again). An admin decides it in the app (below).</td></tr>
 <tr><td>Notifications</td><td>Welcome, verification, password reset, invoice created, payment seen, payment finalized and receipt issued, sent both by email and in the app. The in-app list updates live and shows when it reconnects. Every one of these was found delivered on both channels in the local delivery log.</td></tr>
 </table>
 
@@ -157,7 +158,8 @@ frontend 4101/4101 and auth 813/813 at this commit. <b>Self-service</b> means a 
 <h3>Admin and compliance</h3>
 <table>
 <tr><th style="width:28%">Feature</th><th>What it does</th></tr>
-<tr><td>Account tools</td><td>Look up an account by its ID; activate, suspend or delete it; assign or remove roles and role templates; create roles and templates. Merchant and admin roles require two-step sign-in first.</td></tr>
+<tr><td>Merchant requests</td><td>Linked from the admin screen, ADMIN only. Pending requests, oldest first, by email, each with Approve and Decline. Approval grants the merchant role, and is refused, with the reason shown, until the user has set up two-step sign-in. Each request and decision is in the audit log.</td></tr>
+<tr><td>Account tools</td><td>Look up an account by its ID or its email (any case, spaces ignored); activate, suspend or delete it; assign or remove roles and role templates; create roles and templates. Merchant and admin roles require two-step sign-in first.</td></tr>
 <tr><td>Audit log</td><td>Security events, filterable by account. Open to ADMIN and COMPLIANCE.</td></tr>
 </table>
 
@@ -171,9 +173,9 @@ frontend 4101/4101 and auth 813/813 at this commit. <b>Self-service</b> means a 
 <h2><span class="num">2</span>With help: works, but someone has to step in</h2>
 <table>
 <tr><th style="width:24%">Feature</th><th>Who helps, and how</th><th style="width:22%">Why</th></tr>
-<tr><td><b>Becoming a merchant</b> (or admin or compliance)</td>
-<td>The user first sets up two-step sign-in. Then an operator grants the role: locally, <code>infra/local/bin/grant-role &lt;email&gt; MERCHANT</code>. An admin can also do it in the admin area, but the lookup takes the account's ID, which the user cannot see anywhere, so the operator reads it from the database. The user then signs in again.</td>
-<td>There is no "become a merchant" request in the app, and no admin search by email.</td></tr>
+<tr><td><b>Becoming an admin or compliance officer</b></td>
+<td>The user first sets up two-step sign-in. Then an admin finds the account by email in the admin area and assigns the role (or an operator runs <code>infra/local/bin/grant-role &lt;email&gt; ADMIN</code>). The user then signs in again.</td>
+<td>There is no request for these roles: they are given, not asked for. Merchant access is requested in the app (section 1).</td></tr>
 <tr><td><b>The first admin</b></td><td>Only an operator can create it, with <code>bin/grant-role</code> or the equivalent database change.</td><td>No admin exists yet to grant the role.</td></tr>
 <tr><td><b>Getting paid</b></td>
 <td>The merchant gives the payer the pay-to address, token and amount, outside the app. The payer pays from their own wallet. Locally, <code>infra/local/bin/chain pay &lt;address&gt; &lt;base units&gt;</code> stands in for the wallet, and <code>bin/chain finalize</code> mines the 64 blocks the local chain needs before a payment is final.</td>
