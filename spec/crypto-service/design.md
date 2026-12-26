@@ -82,8 +82,11 @@ GET  /.well-known/themistra-verification-keys    (public)
 
 GET  /internal/v1/transactions/{chain}/{txHash}   (scope internal.crypto:write; R29, L16, NOT YET BUILT)
   200: { chain, txHash, existence: "AGREED"|"HELD", confirmations, tokenContractAddress,
-         fromAddress, toAddress, amount, outcome: "AGREED"|"HELD"|"UNKNOWN_TOKEN" }
+         fromAddress, toAddress, amount, outcome: "AGREED"|"HELD"|"UNKNOWN_TOKEN", finalized }
   404: problem+json   // all 3 providers agree the hash does not exist
+  // finalized (added 2026-12-26, owner: releasing a held payment): each provider's FinalityStatus judged by the
+  // chain's FinalityPolicy (L4), majority of 3, as the watcher decides finality. Null when the facts are HELD. A
+  // provider that gives no finality status makes the lookup unavailable (503), exactly as for the facts.
 ```
 `expectedAmount` and any monetary value are **decimal strings in token base units, never JSON numbers**.
 

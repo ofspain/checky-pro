@@ -3,7 +3,9 @@ package com.themistra.crypto.lookup;
 import com.themistra.crypto.adapter.Chain;
 import com.themistra.crypto.adapter.ChainAdapter;
 import com.themistra.crypto.adapter.ProviderSet;
+import com.themistra.crypto.adapter.model.FinalityStatus;
 import com.themistra.crypto.adapter.model.TxResult;
+import com.themistra.crypto.finality.FinalityPolicy;
 import com.themistra.crypto.quorum.QuorumEvaluator;
 import com.themistra.crypto.token.TokenAllowlist;
 import com.themistra.crypto.token.TokenValidator;
@@ -29,8 +31,17 @@ class TransactionLookupServiceTest {
 
     private final ProviderSet providerSet = mock(ProviderSet.class);
     private final TokenValidator tokenValidator = mock(TokenValidator.class);
+    /** Final once the chain's finalized marker has reached the transaction's block - Ethereum's rule, stubbed so a
+     * provider's answer is read off its status alone. */
+    private static final FinalityPolicy POLICY = new FinalityPolicy() {
+        @Override public Chain chain() { return Chain.ETHEREUM; }
+        @Override public boolean isFinal(FinalityStatus status) { return status.finalizedBlockNumber() >= status.txBlockNumber(); }
+    };
+    private static final FinalityStatus FINAL = new FinalityStatus(100L, 200L, 150L);
+    private static final FinalityStatus NOT_FINAL = new FinalityStatus(100L, 120L, 90L);
+
     private final TransactionLookupService service =
-            new TransactionLookupService(providerSet, new QuorumEvaluator(), tokenValidator);
+            new TransactionLookupService(providerSet, new QuorumEvaluator(), tokenValidator, List.of(POLICY));
 
     @BeforeEach
     void allowlistTheToken() {
@@ -44,7 +55,36 @@ class TransactionLookupServiceTest {
         TransactionLookupResponse response = service.lookup(Chain.ETHEREUM, TX);
 
         assertThat(response).isEqualTo(new TransactionLookupResponse("ETHEREUM", TX, "AGREED", 12, TOKEN,
-                "0xFrom", "0xTo", "1000000", "AGREED"));
+                "0xFrom", "0xTo", "1000000", "AGREED", true));
+    }
+
+    // 2026-12-26 (owner: releasing a held payment): a reorg hold is lifted only for a transaction crypto calls final,
+    // by the chain's own policy, so the lookup says so - decided as the watcher decides it, 2 of 3.
+    @Test
+    void finalityIsTheMajorityOfTheProvidersAnswersUnderTheChainsPolicy() {
+        List<ProviderSet.NamedAdapter> adapters = adapters(found("1", 12), found("1", 12), found("1", 12));
+        when(adapters.get(1).adapter().getFinalityStatus(TX)).thenReturn(NOT_FINAL);
+        when(providerSet.adaptersFor(Chain.ETHEREUM)).thenReturn(adapters);
+        assertThat(service.lookup(Chain.ETHEREUM, TX).finalized()).as("one dissent is outvoted").isTrue();
+
+        when(adapters.get(0).adapter().getFinalityStatus(TX)).thenReturn(NOT_FINAL);
+        assertThat(service.lookup(Chain.ETHEREUM, TX).finalized()).as("two say not yet").isFalse();
+    }
+
+    @Test
+    void aProviderThatCannotAnswerFinalityIsUnavailableNotFinal() {
+        List<ProviderSet.NamedAdapter> adapters = adapters(found("1", 12), found("1", 12), found("1", 12));
+        when(adapters.get(2).adapter().getFinalityStatus(TX)).thenThrow(new IllegalStateException("timeout"));
+        when(providerSet.adaptersFor(Chain.ETHEREUM)).thenReturn(adapters);
+
+        assertThatThrownBy(() -> service.lookup(Chain.ETHEREUM, TX)).isInstanceOf(ProvidersUnavailableException.class);
+    }
+
+    @Test
+    void aHeldAnswerSaysNothingAboutFinality() {
+        providersAnswer(found("1000000", 12), found("2000000", 12), found("3000000", 12));
+
+        assertThat(service.lookup(Chain.ETHEREUM, TX).finalized()).isNull();
     }
 
     /** The task's named case: a 2-of-3 disagreement stays HELD and is never resolved. */
@@ -146,6 +186,7 @@ class TransactionLookupServiceTest {
         for (int i = 0; i < results.length; i++) {
             ChainAdapter adapter = mock(ChainAdapter.class);
             when(adapter.getTx(TX)).thenReturn(results[i]);
+            when(adapter.getFinalityStatus(TX)).thenReturn(FINAL);
             adapters.add(new ProviderSet.NamedAdapter("provider-" + (char) ('a' + i), adapter));
         }
         return adapters;

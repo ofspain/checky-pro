@@ -151,7 +151,7 @@ class ArchitectureTest {
      * no special-case, mirroring crypto's own identical choice — a {@code common}-package class
      * importing a feature module's entity is already, correctly, a violation. */
     private static final List<String> FEATURE_MODULES =
-            List.of("invoice", "payment", "events", "verification", "consumer", "receipt", "chainverify");
+            List.of("invoice", "payment", "events", "verification", "consumer", "receipt", "chainverify", "hold");
 
     private static String featureModuleOf(JavaClass javaClass) {
         String packageName = javaClass.getPackageName();
@@ -880,7 +880,7 @@ class ArchitectureTest {
                 .filter(method -> method.isMetaAnnotatedWith(RequestMapping.class))
                 .count();
         assertThat(handlers).as("InvoiceController x3, ExportController, ReceiptController, "
-                + "PaymentHistoryController, ChainVerificationController x2").isEqualTo(8);
+                + "PaymentHistoryController, ChainVerificationController x2, HoldController x4").isEqualTo(12);
     }
 
     @Test
@@ -914,7 +914,9 @@ class ArchitectureTest {
      * access expression a payment handler may use. An always-true rule such as {@code "true"} would
      * still satisfy the presence rule above, so the expression itself is pinned too. */
     private static final Set<String> KNOWN_ACCESS_EXPRESSIONS =
-            Set.of("hasRole('MERCHANT')", "permitAll()");
+            Set.of("hasRole('MERCHANT')", "permitAll()",
+                    // 2026-12-26 (owner): the hold queue is read by COMPLIANCE or ADMIN; only COMPLIANCE decides.
+                    "hasAnyRole('COMPLIANCE', 'ADMIN')", "hasRole('COMPLIANCE')");
 
     /** Every handler's effective {@code @PreAuthorize} expression (the method's, else its
      * class's), keyed by the handler method. */
@@ -942,7 +944,13 @@ class ArchitectureTest {
     @Test
     void everyHandlerUsesAKnownAccessExpression() {
         Map<String, String> handlers = handlerAccess(analyzedClasses());
-        assertThat(handlers).hasSize(8);
+        assertThat(handlers).hasSize(12);
+        assertThat(handlers).as("only the hold queue admits ADMIN, and only to read")
+                .containsEntry("HoldController.openHolds", "hasAnyRole('COMPLIANCE', 'ADMIN')")
+                .containsEntry("HoldController.confirm", "hasRole('COMPLIANCE')")
+                .containsEntry("HoldController.rescreen", "hasRole('COMPLIANCE')")
+                .containsEntry("HoldController.reverify", "hasRole('COMPLIANCE')");
+        assertThat(handlers.entrySet()).filteredOn(e -> e.getValue().contains("COMPLIANCE")).hasSize(4);
         handlers.forEach((handler, expression) -> assertThat(expression)
                 .as("%s uses an access expression outside KNOWN_ACCESS_EXPRESSIONS", handler)
                 .isIn(KNOWN_ACCESS_EXPRESSIONS));

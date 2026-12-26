@@ -44,10 +44,12 @@ class SchemaBaselineMigrationIntegrationTest {
     // the same two-privilege shape as receipts, so it joins both lists (2026-12-24: this test had not
     // been updated when V11 landed, and failed).
     private static final List<String> GRANTED_TABLES =
-            List.of("ledger_entries", "verification_records", "receipts", "chain_verifications");
+            List.of("ledger_entries", "verification_records", "receipts", "chain_verifications",
+                    // V12 (2026-12-26): every hold decision, append-only.
+                    "hold_decisions");
     private static final List<String> ALL_GRANTED_TABLE_NAMES =
             List.of("ledger_entries", "verification_records", "invoices", "outbox", "shedlock", "payments",
-                    "processed_events", "receipts", "chain_verifications");
+                    "processed_events", "receipts", "chain_verifications", "hold_decisions");
     // The one remaining baseline table (ledger_anchors) gets no grant at all under this
     // revision - R26/task 21 are deferred, never executed (Q4, 2026-10-11), mirroring
     // crypto-service's own incremental V2-V9 pattern. processed_events moved to
@@ -80,10 +82,11 @@ class SchemaBaselineMigrationIntegrationTest {
 
     /** AC1: all nine baseline tables exist, and no others. */
     @Test
-    void allTenTablesExistAndNoOthers() throws SQLException {
-        // The nine baseline tables, and V11's chain_verifications.
+    void allElevenTablesExistAndNoOthers() throws SQLException {
+        // The nine baseline tables, V11's chain_verifications and V12's hold_decisions.
         List<String> expected = List.of("invoices", "payments", "verification_records", "receipts",
-                "ledger_entries", "ledger_anchors", "processed_events", "outbox", "shedlock", "chain_verifications");
+                "ledger_entries", "ledger_anchors", "processed_events", "outbox", "shedlock", "chain_verifications",
+                "hold_decisions");
 
         try (Connection admin = adminConnection();
              Statement statement = admin.createStatement();
@@ -157,7 +160,7 @@ class SchemaBaselineMigrationIntegrationTest {
                 assertThat(resultSet.getBoolean("success")).as("version %s must have succeeded", resultSet.getString("version")).isTrue();
                 succeededVersions.add(resultSet.getString("version"));
             }
-            assertThat(succeededVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
+            assertThat(succeededVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
         }
     }
 

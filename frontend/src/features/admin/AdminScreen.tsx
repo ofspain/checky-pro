@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Heading, Screen, Text, TextLink } from '../../app/ui';
-import { MERCHANT_REQUESTS_PATH } from '../../app/routes';
+import { HELD_PAYMENTS_PATH, MERCHANT_REQUESTS_PATH } from '../../app/routes';
 import { currentRoles, hasRole } from '../../auth/roles';
 import { AccountLookup } from './AccountLookup';
 import { RoleCatalogue } from './RoleCatalogue';
@@ -35,6 +35,8 @@ export function AdminScreen() {
       <Text>{t('admin.explanation')}</Text>
       {/* 2026-12-24 (owner): the pending merchant requests have their own screen. ADMIN only, as the grant is. */}
       {isAdmin ? <TextLink to={`/${MERCHANT_REQUESTS_PATH}`}>{t('merchantRequests.link')}</TextLink> : null}
+      {/* 2026-12-26 (owner): the hold queue. COMPLIANCE decides there; ADMIN reads it. */}
+      {isAdmin || isCompliance ? <TextLink to={`/${HELD_PAYMENTS_PATH}`}>{t('heldPayments.link')}</TextLink> : null}
       {isAdmin ? <AccountLookup /> : null}
       {/* T93 D1. The role catalogue: after the lookup, ADMIN only. */}
       {isAdmin ? <RoleCatalogue /> : null}

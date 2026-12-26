@@ -91,6 +91,8 @@ const SCREENS_ATTACHED_SO_FAR = ['sign-in', 'callback',
   // `access-requests` for ADMIN (home for anyone else).
   'start-selling',
   'access-requests',
+  // 2026-12-26 (owner): the hold queue, the TWELFTH - COMPLIANCE decides, ADMIN reads (home for anyone else).
+  'held-payments',
 ] as const;
 
 /**
@@ -284,16 +286,16 @@ describe('routesResolveUnderAppPrefixOnly', () => {
     expect(router.state.matches.map((match) => match.route.path)).toEqual(['/', SIGN_IN_PATH]);
   });
 
-  it('declares exactly the 22 §4c paths, all relative, with the catch-all as the only wildcard (L14)', () => {
+  it('declares exactly the 23 §4c paths, all relative, with the catch-all as the only wildcard (L14)', () => {
     expect(PUBLIC_ROUTE_PATHS).toEqual([
       'sign-in', 'callback', 'register', 'register/sent', 'verify', 'resend-verification', 'reset/request', 'reset',
       'signed-out',
     ]);
     expect(AUTHENTICATED_ROUTE_PATHS).toEqual([
       'home', 'account', 'account/sessions', 'account/mfa', 'api-keys', 'admin', 'invoices', 'invoices/:id', 'payments',
-      'notifications', 'receipts/:id', 'start-selling', 'access-requests',
+      'notifications', 'receipts/:id', 'start-selling', 'access-requests', 'held-payments',
     ]);
-    expect(new Set(DECLARED_PATHS).size).toBe(22);
+    expect(new Set(DECLARED_PATHS).size).toBe(23);
     for (const path of DECLARED_PATHS) {
       expect(path.startsWith('/'), path).toBe(false);
       expect(path.includes('*'), path).toBe(false);

@@ -282,6 +282,14 @@ const NOT_SESSION_STATE = [
       + 'The invoices themselves live in component state, which unmounts with the screen on sign-out.',
   },
   {
+    file: 'features/admin/HeldPayments.tsx',
+    declarations: 1,
+    why:
+      'the hold queue\'s still-held reasons and their catalogue keys (2026-12-26), fixed at build time from the '
+      + 'contract\'s enum. The queue, the outcome, the reason being typed and the in-flight guard live in component '
+      + 'state and refs, which unmount with the screen on sign-out.',
+  },
+  {
     file: 'features/admin/ComplianceAccountActions.tsx',
     declarations: 2,
     why:

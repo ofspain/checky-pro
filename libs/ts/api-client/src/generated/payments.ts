@@ -62,6 +62,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the payments that are held and not yet closed
+         * @description Oldest hold first. A SCREENING hold is a payment crypto's screening blocked at attestation; it has no receipt, and reason is the block's reason when crypto gave one. A REORG hold is a payment whose transaction was reorganised after its receipt was issued; the receipt stands. A hold COMPLIANCE confirmed is closed and leaves this list; a released one is no longer held.
+         */
+        get: operations["listHolds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holds/{paymentUuid}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a hold, closing it for good
+         * @description The payment stays held and leaves the queue; the reason is kept with the decision and who made it. Either kind of hold may be confirmed. Returns 404 for a payment that is not held, unknown, or whose hold is already closed.
+         */
+        post: operations["confirmHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holds/{paymentUuid}/rescreen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Screen a SCREENING hold again
+         * @description Asks crypto to attest the payment again while it is still held. If screening now passes, the receipt is issued, the payment becomes ATTESTED and its invoice PAID (result RELEASED); if it is blocked again, nothing changes (STILL_HELD, stillHeldBecause BLOCKED). There is no override. 409 for a REORG hold; 503 when crypto cannot answer, in which case nothing changed.
+         */
+        post: operations["rescreenHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holds/{paymentUuid}/reverify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a REORG hold's transaction on the chain again
+         * @description Asks crypto's 2-of-3 lookup for the transaction. Only a transaction the providers agree on, that is final, and whose sender, recipient, token and amount are this payment's releases it (RELEASED: the payment returns to ATTESTED with its existing receipt, the invoice to PAID). Otherwise STILL_HELD, with stillHeldBecause NOT_FOUND, FACTS_HELD, NOT_FINAL, FACTS_DIFFER or UNKNOWN_TOKEN. 409 for a SCREENING hold; 503 when crypto or its providers cannot answer, in which case nothing changed.
+         */
+        post: operations["reverifyHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receipts/{receiptUuid}": {
         parameters: {
             query?: never;
@@ -186,6 +266,46 @@ export interface components {
             /** Format: date-time */
             signedAt: string;
         };
+        /** @description A payment in the hold queue. */
+        HeldPaymentResponse: {
+            /** Format: uuid */
+            paymentUuid: string;
+            /** Format: uuid */
+            invoiceUuid: string;
+            /** Format: uuid */
+            merchantAccountUuid: string;
+            chain: string;
+            txHash: string;
+            /** @description Observed on-chain sender address. */
+            fromAddress?: string | null;
+            tokenContractAddress: string;
+            /** @description The observed amount, a whole number of token base units, as a decimal string. */
+            amount: string;
+            /** @enum {string} */
+            cause: "SCREENING" | "REORG";
+            /** @description For a SCREENING hold, crypto's reason for the block, when it gave one. */
+            reason?: string | null;
+            /** Format: date-time */
+            heldAt: string;
+        };
+        ConfirmHoldRequest: {
+            /** @description Why the hold is closed for good. Not blank. */
+            reason: string;
+        };
+        HoldDecisionResponse: {
+            /** Format: uuid */
+            paymentUuid: string;
+            /** @enum {string} */
+            decision: "CONFIRMED" | "RESCREENED" | "REVERIFIED";
+            /** @enum {string} */
+            result: "CLOSED" | "RELEASED" | "STILL_HELD";
+            /** @enum {string|null} */
+            stillHeldBecause?: "BLOCKED" | "NOT_FOUND" | "FACTS_HELD" | "NOT_FINAL" | "FACTS_DIFFER" | "UNKNOWN_TOKEN" | null;
+            /** @description COMPLIANCE's reason for a CONFIRMED; crypto's reason for a second BLOCKED. */
+            reason?: string | null;
+            /** Format: date-time */
+            decidedAt: string;
+        };
         /** @description One payment against an invoice. A HELD payment with no attestedAt was held before attestation, for example by a compliance check. */
         PaymentResponse: {
             /** Format: uuid */
@@ -229,7 +349,7 @@ export interface components {
              * Format: uri
              * @enum {string}
              */
-            type: "https://checky.pro/problems/validation-error" | "https://checky.pro/problems/malformed-request" | "https://checky.pro/problems/malformed-request-parameter" | "https://checky.pro/problems/missing-required-parameter" | "https://checky.pro/problems/forbidden" | "https://checky.pro/problems/unauthorized" | "https://checky.pro/problems/internal-error" | "https://checky.pro/problems/method-not-allowed" | "https://checky.pro/problems/unsupported-media-type" | "https://checky.pro/problems/invalid-invoice-request" | "https://checky.pro/problems/crypto-service-unavailable" | "https://checky.pro/problems/not-found" | "https://checky.pro/problems/invalid-export-request" | "https://checky.pro/problems/invalid-receipt-request";
+            type: "https://checky.pro/problems/validation-error" | "https://checky.pro/problems/malformed-request" | "https://checky.pro/problems/malformed-request-parameter" | "https://checky.pro/problems/missing-required-parameter" | "https://checky.pro/problems/forbidden" | "https://checky.pro/problems/unauthorized" | "https://checky.pro/problems/internal-error" | "https://checky.pro/problems/method-not-allowed" | "https://checky.pro/problems/unsupported-media-type" | "https://checky.pro/problems/invalid-invoice-request" | "https://checky.pro/problems/crypto-service-unavailable" | "https://checky.pro/problems/not-found" | "https://checky.pro/problems/invalid-export-request" | "https://checky.pro/problems/invalid-receipt-request" | "https://checky.pro/problems/invalid-hold-action";
             title: string;
             status: number;
             detail?: string;
@@ -245,7 +365,9 @@ export interface components {
         };
     };
     responses: never;
-    parameters: never;
+    parameters: {
+        PaymentUuid: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -336,6 +458,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentResponse"][];
+                };
+            };
+        };
+    };
+    listHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open holds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldPaymentResponse"][];
+                };
+            };
+        };
+    };
+    confirmHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentUuid: components["parameters"]["PaymentUuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description The decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldDecisionResponse"];
+                };
+            };
+        };
+    };
+    rescreenHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentUuid: components["parameters"]["PaymentUuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldDecisionResponse"];
+                };
+            };
+        };
+    };
+    reverifyHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentUuid: components["parameters"]["PaymentUuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldDecisionResponse"];
                 };
             };
         };

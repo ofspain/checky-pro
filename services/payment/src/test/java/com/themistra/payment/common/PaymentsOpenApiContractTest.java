@@ -62,7 +62,8 @@ class PaymentsOpenApiContractTest {
             InvoiceController.class,
             ExportController.class,
             ReceiptController.class,
-            com.themistra.payment.history.PaymentHistoryController.class);
+            com.themistra.payment.history.PaymentHistoryController.class,
+            com.themistra.payment.hold.HoldController.class);
 
     private static final Instant NOW = Instant.parse("2026-10-19T00:00:00Z");
 
@@ -96,7 +97,9 @@ class PaymentsOpenApiContractTest {
     void componentSchemasAreExactlyTheExpectedSix() throws Exception {
         assertThat(fieldNames(contract().get("components").get("schemas")))
                 .isEqualTo(Set.of("CreateInvoiceRequest", "InvoiceResponse", "TransactionExportRow", "ReceiptResponse",
-                        "PaymentResponse", "Problem"));
+                        "PaymentResponse", "Problem",
+                        // 2026-12-26: releasing a held payment.
+                        "HeldPaymentResponse", "ConfirmHoldRequest", "HoldDecisionResponse"));
     }
 
     @Test
@@ -165,7 +168,7 @@ class PaymentsOpenApiContractTest {
                 catalogue.add(field.get(null).toString());
             }
         }
-        assertThat(catalogue).as("ProblemTypes catalogue size").hasSize(14); // 2026-12-24: +unsupported-media-type
+        assertThat(catalogue).as("ProblemTypes catalogue size").hasSize(15); // 2026-12-24: +unsupported-media-type; 2026-12-26: +invalid-hold-action
 
         JsonNode type = contract().get("components").get("schemas").get("Problem").get("properties").get("type");
         assertThat(type.get("format").asText()).isEqualTo("uri");
@@ -186,7 +189,10 @@ class PaymentsOpenApiContractTest {
             assertThat(security).as("%s has exactly one security requirement", route).hasSize(1);
             JsonNode scopes = security.get(0).get("bearerAuth");
             assertThat(scopes).as("%s requires bearerAuth", route).isNotNull();
-            assertThat(textSet(scopes)).as("%s requires the MERCHANT role", route).isEqualTo(Set.of("MERCHANT"));
+            // 2026-12-26: the hold queue is COMPLIANCE's (ADMIN reads it); every other route is a merchant's.
+            Set<String> expected = !route.path().startsWith("/api/v1/holds") ? Set.of("MERCHANT")
+                    : route.method().equals("GET") ? Set.of("COMPLIANCE", "ADMIN") : Set.of("COMPLIANCE");
+            assertThat(textSet(scopes)).as("%s requires its role", route).isEqualTo(expected);
         }
     }
 
@@ -479,12 +485,18 @@ class PaymentsOpenApiContractTest {
                 new ExpectedResponse("200", ExpectedSchema.arrayOfRef("PaymentResponse")));
         m.put(new Route("GET", "/api/v1/receipts/{receiptUuid}"),
                 new ExpectedResponse("200", ExpectedSchema.ref("ReceiptResponse")));
+        m.put(new Route("GET", "/api/v1/holds"), new ExpectedResponse("200", ExpectedSchema.arrayOfRef("HeldPaymentResponse")));
+        for (String action : List.of("confirm", "rescreen", "reverify")) {
+            m.put(new Route("POST", "/api/v1/holds/{paymentUuid}/" + action),
+                    new ExpectedResponse("200", ExpectedSchema.ref("HoldDecisionResponse")));
+        }
         return m;
     }
 
     private Map<Route, ExpectedSchema> expectedRequestSchemas() {
         Map<Route, ExpectedSchema> m = new LinkedHashMap<>();
         m.put(new Route("POST", "/api/v1/invoices"), ExpectedSchema.ref("CreateInvoiceRequest"));
+        m.put(new Route("POST", "/api/v1/holds/{paymentUuid}/confirm"), ExpectedSchema.ref("ConfirmHoldRequest"));
         return m;
     }
 
@@ -504,6 +516,12 @@ class PaymentsOpenApiContractTest {
         instances.put("ReceiptResponse", new ReceiptResponse(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "ETHEREUM", "0xtx",
                 "0xtoken", 6, "1000000", "0xpayto", "0xfrom", NOW, "sig", "kms-key", NOW));
+        instances.put("HeldPaymentResponse", new com.themistra.payment.hold.dto.HeldPaymentResponse(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "ETHEREUM", "0xtx", "0xfrom", "0xtoken",
+                "1000000", "SCREENING", "OFAC match", NOW));
+        instances.put("ConfirmHoldRequest", new com.themistra.payment.hold.dto.ConfirmHoldRequest("reported"));
+        instances.put("HoldDecisionResponse", new com.themistra.payment.hold.dto.HoldDecisionResponse(
+                UUID.randomUUID(), "RESCREENED", "STILL_HELD", "BLOCKED", "OFAC match", NOW));
         return instances;
     }
 
@@ -513,7 +531,9 @@ class PaymentsOpenApiContractTest {
                 "CreateInvoiceRequest", Set.of("reference"),
                 "InvoiceResponse", Set.of("reference"),
                 "PaymentResponse", Set.of("amount", "fromAddress", "amountDiscrepancy", "seenAt", "confirmedAt",
-                        "finalizedAt", "reorgedAt", "attestedAt", "receiptUuid"));
+                        "finalizedAt", "reorgedAt", "attestedAt", "receiptUuid"),
+                "HeldPaymentResponse", Set.of("fromAddress", "reason"),
+                "HoldDecisionResponse", Set.of("stillHeldBecause", "reason"));
     }
 
     private Set<String> expectedRequired(String componentName, Set<String> componentNames) {

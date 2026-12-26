@@ -33,7 +33,7 @@ import { accessToken, clearAccessToken, retainAccessToken } from './accessToken'
 import { RETURN_TARGET_KEY, clearReturnTarget, takeReturnTarget } from './returnTarget';
 import { createI18n } from '../i18n/i18n';
 import { en } from '../i18n/catalogue';
-import { ADMIN_PATH, APP_BASENAME, MERCHANT_REQUESTS_PATH, MFA_PATH, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH, PUBLIC_ROUTE_PATHS,
+import { ADMIN_PATH, APP_BASENAME, HELD_PAYMENTS_PATH, MERCHANT_REQUESTS_PATH, MFA_PATH, AUTHENTICATED_ROUTE_PATHS, CALLBACK_PATH, HOME_PATH, INVOICES_PATH, INVOICE_DETAIL_PATH, RECEIPT_PATH, PUBLIC_ROUTE_PATHS,
   SIGNED_OUT_PATH, SIGN_IN_PATH, appRoutes } from '../app/routes';
 // TASK 42's four. `AuthenticatedLayout` is read as a component (the route table's element must BE it) and as
 // source (its import list is its contract); the channel constants are how a SIBLING tab is simulated.
@@ -58,7 +58,8 @@ function sessionTokenFor(path: string): string {
   // TASK 100: `/app/invoices/:id` is the third, and MERCHANT's for the same reason. TASK 114: `/app/receipts/:id`, the
   // fourth, likewise.
   // 2026-12-24 (owner): `access-requests` is ADMIN's alone, as `admin` is its area.
-  const roles = path === ADMIN_PATH || path === MERCHANT_REQUESTS_PATH ? ['ADMIN']
+  // 2026-12-26 (owner): `held-payments` too - ADMIN reads it.
+  const roles = path === ADMIN_PATH || path === MERCHANT_REQUESTS_PATH || path === HELD_PAYMENTS_PATH ? ['ADMIN']
     : path === INVOICES_PATH || path === INVOICE_DETAIL_PATH || path === RECEIPT_PATH ? ['MERCHANT'] : null;
   if (roles === null) return 'a-token-this-tab-holds';
   const payload = btoa(JSON.stringify({ roles })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -619,7 +620,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // What is asserted here is only the size of the two sets this file iterates, so an arm that loops over
       // them cannot silently loop over fewer.
       expect(PUBLIC_ROUTE_PATHS).toHaveLength(9);
-      expect(AUTHENTICATED_ROUTE_PATHS).toHaveLength(13);
+      expect(AUTHENTICATED_ROUTE_PATHS).toHaveLength(14);
       expect(REMEMBERABLE.length, 'every authenticated path became parameterised, so AC14 loops over nothing')
         .toBeGreaterThan(0);
       expect(REMEMBERABLE.length).toBeLessThan(AUTHENTICATED_ROUTE_PATHS.length);
@@ -693,7 +694,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
         expect(banner(container)?.textContent, path)
           .toBe(path === MFA_PATH ? en.shell.signOut
             // 2026-12-24 (owner): every visitor without MERCHANT is offered "Start selling", after Home.
-            : path === ADMIN_PATH || path === MERCHANT_REQUESTS_PATH
+            : path === ADMIN_PATH || path === MERCHANT_REQUESTS_PATH || path === HELD_PAYMENTS_PATH
               ? `${en.shell.home}${en.shell.merchantAccess}${tail}${en.shell.admin}${en.shell.sessions}${en.shell.signOut}`
             // TASK 98: on `invoices` the visitor holds MERCHANT, so the chrome offers the invoices.
             : path === INVOICES_PATH || path === INVOICE_DETAIL_PATH || path === RECEIPT_PATH
@@ -945,7 +946,7 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       expect((layouts[0]?.children ?? []).map((route) => route.path))
         .toEqual([...AUTHENTICATED_ROUTE_PATHS]);
       expect(PUBLIC_ROUTE_PATHS).toHaveLength(9);
-      expect(AUTHENTICATED_ROUTE_PATHS).toHaveLength(13);
+      expect(AUTHENTICATED_ROUTE_PATHS).toHaveLength(14);
     });
 
     it('AC6, AC10 says one word, takes it from the catalogue, and says nothing about who is reading', async () => {
@@ -1042,10 +1043,10 @@ describe('unauthenticatedRoutesRedirectToSignIn', () => {
       // this trio exists to show: `RecoveryCodeList` is a sixteenth primitive, but the screen rendering it
       // has been a render site since T66, so the union moves by exactly one.
       expect(only, 'the render-site count no longer says eighteen')
-        .toContain("'the render-site list changed size without the brief changing').toHaveLength(33)");
+        .toContain("'the render-site list changed size without the brief changing').toHaveLength(35)");
       expect(only, 'the primitive count no longer says twenty-six')
         .toContain("'the primitive list changed size without the brief changing').toHaveLength(26)");
-      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-nine').toBe(59)");
+      expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer sixty-one').toBe(61)");
     });
 
     it('OQ-T36-5: the end-session suite names this layout as its first permitted importer', async () => {

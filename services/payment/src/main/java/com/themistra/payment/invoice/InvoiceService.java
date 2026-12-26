@@ -253,4 +253,13 @@ public class InvoiceService {
         Objects.requireNonNull(now, "now must not be null");
         return repository.updateStateIfCurrentState(invoiceId, InvoiceState.PAID, InvoiceState.HELD, now) > 0;
     }
+
+    /** 2026-12-26 (owner): the invoice side of a lifted hold, {@code HELD -> PAID} - the only state either kind of
+     * hold ever took it from ({@link #markHeldIfPaid}). */
+    @Transactional
+    public boolean releaseHeldToPaid(Long invoiceId, Instant now) {
+        Objects.requireNonNull(invoiceId, "invoiceId must not be null");
+        Objects.requireNonNull(now, "now must not be null");
+        return repository.updateStateIfCurrentState(invoiceId, InvoiceState.HELD, InvoiceState.PAID, now) > 0;
+    }
 }

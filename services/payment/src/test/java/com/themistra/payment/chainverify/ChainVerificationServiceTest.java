@@ -59,7 +59,7 @@ class ChainVerificationServiceTest {
 
     private static TransactionLookupResponse agreed(String amount) {
         return new TransactionLookupResponse("ETHEREUM", HASH, "AGREED", 12, USDC,
-                "0xfrom", "0xto", amount, "AGREED");
+                "0xfrom", "0xto", amount, "AGREED", true);
     }
 
     @Test
@@ -83,7 +83,7 @@ class ChainVerificationServiceTest {
         // values here - or dropped the answer entirely - would be the one real failure mode.
         when(cryptoClient.lookupTransaction("ETHEREUM", HASH)).thenReturn(
                 new TransactionLookupResponse("ETHEREUM", HASH, "HELD",
-                        null, null, null, null, null, "HELD"));
+                        null, null, null, null, null, "HELD", null));
 
         VerifyResponse response = service.verify(HASH, null);
 
@@ -135,7 +135,7 @@ class ChainVerificationServiceTest {
         // are still true and still stored; only the human-readable line is withheld.
         when(cryptoClient.lookupTransaction("ETHEREUM", HASH)).thenReturn(
                 new TransactionLookupResponse("ETHEREUM", HASH, "AGREED", 3, "0xsomeothertoken",
-                        "0xfrom", "0xto", "900", "UNKNOWN_TOKEN"));
+                        "0xfrom", "0xto", "900", "UNKNOWN_TOKEN", true));
 
         VerifyResponse response = service.verify(HASH, "ETHEREUM");
 

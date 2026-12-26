@@ -271,6 +271,7 @@ const AMOUNT_MODULES: ReadonlyArray<{ file: string; scanned: boolean; why: strin
   { file: 'features/invoices/InvoiceDetailScreen.tsx', scanned: true, why: 'T100: reads the invoice and payment amounts, renders the paid amount and the shortfall' },
   { file: 'features/invoices/InvoiceCreateForm.tsx', scanned: true, why: 'T104: builds the base-unit amount string from the typed decimal, by string shifting (`toBaseUnits`)' },
   { file: 'features/invoices/ReceiptScreen.tsx', scanned: true, why: 'T114: reads the signed amount, renders it scaled (`scaleBaseUnits`) and as the signed base-unit string' },
+  { file: 'features/admin/HeldPayments.tsx', scanned: true, why: '2026-12-26: a held payment\'s amount, shown as the base-unit string it arrives as; nothing parses it' },
   { file: 'i18n/catalogue.ts', scanned: false, why: 'the key `amountLabel`: copy, no code acts on an amount here' },
 ];
 

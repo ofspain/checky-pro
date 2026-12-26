@@ -19,10 +19,13 @@ public record TransactionLookupResponse(
         String fromAddress,
         String toAddress,
         String amount,
-        String outcome
+        String outcome,
+        // 2026-12-26 (owner: releasing a held payment): the chain's finality, 2 of 3 under its FinalityPolicy, as the
+        // watcher decides it. Null whenever the facts are held.
+        Boolean finalized
 ) {
 
     static TransactionLookupResponse held(String chain, String txHash, String existence) {
-        return new TransactionLookupResponse(chain, txHash, existence, null, null, null, null, null, "HELD");
+        return new TransactionLookupResponse(chain, txHash, existence, null, null, null, null, null, "HELD", null);
     }
 }

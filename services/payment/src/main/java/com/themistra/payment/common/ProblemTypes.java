@@ -31,6 +31,8 @@ public final class ProblemTypes {
     public static final URI NOT_FOUND = URI.create(BASE + "not-found");
     public static final URI INVALID_EXPORT_REQUEST = URI.create(BASE + "invalid-export-request");
     public static final URI INVALID_RECEIPT_REQUEST = URI.create(BASE + "invalid-receipt-request");
+    /** 2026-12-26: a hold action that does not apply to this kind of hold (409). */
+    public static final URI INVALID_HOLD_ACTION = URI.create(BASE + "invalid-hold-action");
 
     private ProblemTypes() {
     }

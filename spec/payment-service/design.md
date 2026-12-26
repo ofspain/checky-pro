@@ -28,6 +28,16 @@
   A transaction that still lands on that address after unregistration (e.g. a very close race) is
   accepted on-chain but produces no `chain.tx.*` event this service ever receives, and is therefore
   invisible to it by construction, not specially handled.
+- L15. **Releasing a held payment (decided 2026-12-26 by the product owner; amends L1).** `HELD → ATTESTED` is the one
+  edge out of `HELD`, taken only on a COMPLIANCE decision, never automatically (crypto R3). A screening hold is
+  re-screened (`POST /attest` again while still `HELD`: `SIGNED` stores the receipt and moves payment `HELD → ATTESTED`
+  and invoice `HELD → PAID` in the one transaction that persists it; `BLOCKED` changes nothing) or confirmed (closed for
+  good with a required reason; no state change). A reorg hold is re-verified through crypto's 2-of-3
+  `GET /internal/v1/transactions/{chain}/{txHash}`: only outcome `AGREED`, `finalized: true` and the payment's own
+  sender, pay-to, token (case-insensitive) and amount (numeric) release it, keeping the receipt issued before the
+  reorg. No screening override exists. Every decision is appended to `hold_decisions` (V12) with who made it.
+  Endpoints `GET /api/v1/holds` (`COMPLIANCE` or `ADMIN`), `POST /api/v1/holds/{paymentUuid}/confirm|rescreen|reverify`
+  (`COMPLIANCE` only); contract in `contracts/api/payments.yaml`.
 
 ## 4b. OPEN decisions — implementer/Claude MAY propose
 

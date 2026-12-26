@@ -164,6 +164,13 @@ interface PaymentRepository extends JpaRepository<Payment, Long> {
     /** T19 (R24, Phase 3/4 Kimi Finding 4) - also sets {@code attestedAt}, mirroring every other
      * major transition's own dedicated timestamp column ({@code seenAt}/{@code confirmedAt}/
      * {@code finalizedAt}/{@code reorgedAt}). */
+    /** 2026-12-26: a held payment released by COMPLIANCE. {@code attestedAt} is left alone: a reorg hold keeps the
+     * receipt issued before it, and a re-screen sets it through {@link #markAttestedIfFinalized}'s own shape below. */
+    @Modifying
+    @Query("UPDATE Payment p SET p.state = :newState, p.updatedAt = :now WHERE p.id = :id AND p.state = :expectedCurrentState")
+    int markReleasedIfHeld(@Param("id") Long id, @Param("expectedCurrentState") PaymentState expectedCurrentState,
+                           @Param("newState") PaymentState newState, @Param("now") Instant now);
+
     @Modifying
     @Query("UPDATE Payment p SET p.state = :newState, p.attestedAt = :now, p.updatedAt = :now "
             + "WHERE p.id = :id AND p.state = :expectedCurrentState")

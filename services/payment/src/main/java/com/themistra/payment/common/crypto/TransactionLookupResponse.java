@@ -22,6 +22,8 @@ public record TransactionLookupResponse(
         String fromAddress,
         String toAddress,
         String amount,
-        String outcome
+        String outcome,
+        // 2026-12-26: crypto's finality, 2 of 3 under the chain's policy; null when the facts are held.
+        Boolean finalized
 ) {
 }

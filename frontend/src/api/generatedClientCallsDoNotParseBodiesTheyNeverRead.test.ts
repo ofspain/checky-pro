@@ -306,6 +306,12 @@ describe('generatedClientCallsDoNotParseBodiesTheyNeverRead', () => {
       // TASK 87 (frozen D2) - COMPLIANCE's unlock, never read.
       { file: 'features/admin/ComplianceAccountActions.tsx', method: 'POST', kind: 'non-reader', streams: true },
       // TASK 94 (frozen D1) - `GET /admin/roles`: every role, read and validated (placed first: `GET` < `POST`).
+      // 2026-12-26 (owner) - the hold queue: the list is read, and each decision (re-screen, chain check, close) reads
+      // the decision the server returns - RELEASED, CLOSED or STILL_HELD with why - so all four are readers.
+      { file: 'features/admin/HeldPayments.tsx', method: 'GET', kind: 'reader', streams: false },
+      { file: 'features/admin/HeldPayments.tsx', method: 'POST', kind: 'reader', streams: false },
+      { file: 'features/admin/HeldPayments.tsx', method: 'POST', kind: 'reader', streams: false },
+      { file: 'features/admin/HeldPayments.tsx', method: 'POST', kind: 'reader', streams: false },
       // 2026-12-24 (owner) - the pending merchant requests: the list is read; approve and decline settle on the
       // status alone (200, 404, 409), so they stream and never read the body.
       { file: 'features/admin/MerchantRequests.tsx', method: 'GET', kind: 'reader', streams: false },

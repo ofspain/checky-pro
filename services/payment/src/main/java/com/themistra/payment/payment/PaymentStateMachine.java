@@ -21,8 +21,10 @@ import java.util.Set;
  * {@code CONFIRMING -> HELD} edge with no requirement anywhere backing it. The frozen brief's own
  * decision, made directly by the user rather than assumed: only {@code FINALIZED -> HELD} (R20,
  * a {@code BLOCKED} attest outcome) and {@code ATTESTED -> HELD} (L11, a post-attest reorg) are
- * permitted. {@code HELD} is therefore terminal within this task's own output — every
- * {@code (HELD, x)} pair, including {@code (HELD, HELD)}, is illegal. A future task that needs a
+ * permitted. {@code HELD} was terminal within that task's own output. Amended 2026-12-26 (owner, releasing a held
+ * payment): {@code HELD -> ATTESTED} is the one way out, taken only on a COMPLIANCE decision (a re-screen crypto
+ * signs, or a reorg re-verified final and matching); every other {@code (HELD, x)} pair, including
+ * {@code (HELD, HELD)}, stays illegal. A future task that needs a
  * pre-finality compliance hold requires a new LOCKED decision, not a change here.</p>
  *
  * <p>{@link #transition} and {@link #isPermitted} both delegate to the same {@link
@@ -45,7 +47,9 @@ public class PaymentStateMachine {
         PERMITTED_TRANSITIONS.put(PaymentState.FINALIZED,
                 EnumSet.of(PaymentState.ATTESTED, PaymentState.HELD));
         PERMITTED_TRANSITIONS.put(PaymentState.ATTESTED, EnumSet.of(PaymentState.HELD));
-        PERMITTED_TRANSITIONS.put(PaymentState.HELD, EnumSet.noneOf(PaymentState.class));
+        // 2026-12-26 (owner): a hold is lifted only by COMPLIANCE - a re-screen that is signed, or a reorg re-verified
+        // final and matching - and only ever to ATTESTED. Never automatically (crypto R3).
+        PERMITTED_TRANSITIONS.put(PaymentState.HELD, EnumSet.of(PaymentState.ATTESTED));
     }
 
     /**

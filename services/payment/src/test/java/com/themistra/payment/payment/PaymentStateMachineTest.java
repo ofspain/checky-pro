@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * documented fact catch more mistakes than one proof plus a derived check. The 10 named tests
  * below each assert one specific, literal pair directly (matching the frozen brief's own test
  * names verbatim); {@link #LEGAL_EDGES} is used only by the single exhaustive test to enumerate
- * the complementary 39 illegal pairs.</p>
+ * the complementary 38 illegal pairs.</p>
  */
 class PaymentStateMachineTest {
 
@@ -39,11 +39,12 @@ class PaymentStateMachineTest {
             PaymentState.CONFIRMING, Set.of(PaymentState.FINALIZED, PaymentState.SEEN),
             PaymentState.FINALIZED, Set.of(PaymentState.ATTESTED, PaymentState.HELD),
             PaymentState.ATTESTED, Set.of(PaymentState.HELD),
-            PaymentState.HELD, Set.of());
+            // 2026-12-26 (owner): COMPLIANCE lifts a hold, only ever to ATTESTED.
+            PaymentState.HELD, Set.of(PaymentState.ATTESTED));
 
     private final PaymentStateMachine stateMachine = new PaymentStateMachine();
 
-    // --- AC1: the 10 permitted edges, named individually per the frozen brief ---
+    // --- AC1: the 11 permitted edges, named individually (10 per the frozen brief; HELD -> ATTESTED 2026-12-26) ---
 
     @Test
     void shouldTransitionCreatedToWatchingOnWatchAck() {
@@ -95,6 +96,11 @@ class PaymentStateMachineTest {
         assertLegal(PaymentState.ATTESTED, PaymentState.HELD);
     }
 
+    @Test
+    void shouldTransitionHeldToAttestedWhenComplianceLiftsTheHold() {
+        assertLegal(PaymentState.HELD, PaymentState.ATTESTED);
+    }
+
     /** Phase 11 Gap 1 (Kimi): {@code PaymentState}'s own names are used directly in JPQL/native
      * SQL string literals elsewhere in this service (a future `Payment` entity/repository, task
      * 11) - if an enum name ever drifted from the real {@code chk_payment_state} constraint, a
@@ -124,11 +130,11 @@ class PaymentStateMachineTest {
         assertThat(stateMachine.isPermitted(current, target)).isTrue();
     }
 
-    // --- AC2: every other ordered pair (39 of 49) throws, never silently no-ops ---
+    // --- AC2: every other ordered pair (38 of 49) throws, never silently no-ops ---
 
-    /** Finding 4 (Phase 3/4): {@code HELD} is terminal — every {@code (HELD, x)} pair, including
-     * {@code (HELD, HELD)}, is covered here since {@link #LEGAL_EDGES} maps {@code HELD} to an
-     * empty set. */
+    /** Finding 4 (Phase 3/4), amended 2026-12-26: {@code HELD}'s only way out is {@code ATTESTED} - every other
+     * {@code (HELD, x)} pair, including {@code (HELD, HELD)}, is covered here since {@link #LEGAL_EDGES} maps {@code HELD} to
+     * that one target. */
     @Test
     void shouldThrowForEveryPairNotInThePermittedEdgeSet() {
         int illegalPairsChecked = 0;
@@ -152,8 +158,8 @@ class PaymentStateMachineTest {
                         .isFalse();
             }
         }
-        // 7 states x 7 states = 49 ordered pairs total, minus the 10 legal edges = 39.
-        assertThat(illegalPairsChecked).isEqualTo(39);
+        // 7 states x 7 states = 49 ordered pairs total, minus the 11 legal edges = 38.
+        assertThat(illegalPairsChecked).isEqualTo(38);
     }
 
     // --- AC4: null handling ---

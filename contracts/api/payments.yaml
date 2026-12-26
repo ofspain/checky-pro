@@ -2,9 +2,10 @@ openapi: 3.0.3
 info:
   title: payment-service API
   description: >
-    All merchant-facing HTTP endpoints exposed by payment-service. Every endpoint requires a
-    bearer JWT carrying the MERCHANT role and only ever returns the caller's own data (the
-    merchant identity comes from the token's sub claim, never from the request). Monetary
+    All HTTP endpoints exposed by payment-service. Every merchant endpoint requires a bearer JWT
+    carrying the MERCHANT role and only ever returns the caller's own data (the merchant identity
+    comes from the token's sub claim, never from the request). The hold endpoints (2026-12-26) are
+    for COMPLIANCE, which decides holds; ADMIN may read the queue but not decide. Monetary
     amounts are decimal strings in token base units, never JSON numbers. Per-route error
     responses are intentionally not documented here (R47 precedent, matching auth.yaml and
     notifications.yaml); every error body is an RFC 9457 problem document whose type is one of
@@ -99,6 +100,96 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PaymentResponse'
+
+  /api/v1/holds:
+    get:
+      summary: List the payments that are held and not yet closed
+      description: >
+        Oldest hold first. A SCREENING hold is a payment crypto's screening blocked at attestation; it has no
+        receipt, and reason is the block's reason when crypto gave one. A REORG hold is a payment whose
+        transaction was reorganised after its receipt was issued; the receipt stands. A hold COMPLIANCE
+        confirmed is closed and leaves this list; a released one is no longer held.
+      operationId: listHolds
+      security:
+        - bearerAuth: [COMPLIANCE, ADMIN]
+      responses:
+        '200':
+          description: The open holds.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HeldPaymentResponse'
+
+  /api/v1/holds/{paymentUuid}/confirm:
+    post:
+      summary: Confirm a hold, closing it for good
+      description: >
+        The payment stays held and leaves the queue; the reason is kept with the decision and who made it.
+        Either kind of hold may be confirmed. Returns 404 for a payment that is not held, unknown, or whose
+        hold is already closed.
+      operationId: confirmHold
+      security:
+        - bearerAuth: [COMPLIANCE]
+      parameters:
+        - $ref: '#/components/parameters/PaymentUuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmHoldRequest'
+      responses:
+        '200':
+          description: The decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldDecisionResponse'
+
+  /api/v1/holds/{paymentUuid}/rescreen:
+    post:
+      summary: Screen a SCREENING hold again
+      description: >
+        Asks crypto to attest the payment again while it is still held. If screening now passes, the receipt
+        is issued, the payment becomes ATTESTED and its invoice PAID (result RELEASED); if it is blocked
+        again, nothing changes (STILL_HELD, stillHeldBecause BLOCKED). There is no override. 409 for a REORG
+        hold; 503 when crypto cannot answer, in which case nothing changed.
+      operationId: rescreenHold
+      security:
+        - bearerAuth: [COMPLIANCE]
+      parameters:
+        - $ref: '#/components/parameters/PaymentUuid'
+      responses:
+        '200':
+          description: The decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldDecisionResponse'
+
+  /api/v1/holds/{paymentUuid}/reverify:
+    post:
+      summary: Check a REORG hold's transaction on the chain again
+      description: >
+        Asks crypto's 2-of-3 lookup for the transaction. Only a transaction the providers agree on, that is
+        final, and whose sender, recipient, token and amount are this payment's releases it (RELEASED: the
+        payment returns to ATTESTED with its existing receipt, the invoice to PAID). Otherwise STILL_HELD,
+        with stillHeldBecause NOT_FOUND, FACTS_HELD, NOT_FINAL, FACTS_DIFFER or UNKNOWN_TOKEN. 409 for a
+        SCREENING hold; 503 when crypto or its providers cannot answer, in which case nothing changed.
+      operationId: reverifyHold
+      security:
+        - bearerAuth: [COMPLIANCE]
+      parameters:
+        - $ref: '#/components/parameters/PaymentUuid'
+      responses:
+        '200':
+          description: The decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldDecisionResponse'
 
   /api/v1/receipts/{receiptUuid}:
     get:
@@ -198,6 +289,15 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    PaymentUuid:
+      name: paymentUuid
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   schemas:
     CreateInvoiceRequest:
@@ -351,6 +451,80 @@ components:
           type: string
           format: date-time
 
+    HeldPaymentResponse:
+      type: object
+      description: A payment in the hold queue.
+      required: [paymentUuid, invoiceUuid, merchantAccountUuid, chain, txHash, tokenContractAddress, amount,
+                 cause, heldAt]
+      properties:
+        paymentUuid:
+          type: string
+          format: uuid
+        invoiceUuid:
+          type: string
+          format: uuid
+        merchantAccountUuid:
+          type: string
+          format: uuid
+        chain:
+          type: string
+        txHash:
+          type: string
+        fromAddress:
+          type: string
+          nullable: true
+          description: Observed on-chain sender address.
+        tokenContractAddress:
+          type: string
+        amount:
+          type: string
+          description: The observed amount, a whole number of token base units, as a decimal string.
+        cause:
+          type: string
+          enum: [SCREENING, REORG]
+        reason:
+          type: string
+          nullable: true
+          description: For a SCREENING hold, crypto's reason for the block, when it gave one.
+        heldAt:
+          type: string
+          format: date-time
+
+    ConfirmHoldRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Why the hold is closed for good. Not blank.
+
+    HoldDecisionResponse:
+      type: object
+      required: [paymentUuid, decision, result, decidedAt]
+      properties:
+        paymentUuid:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum: [CONFIRMED, RESCREENED, REVERIFIED]
+        result:
+          type: string
+          enum: [CLOSED, RELEASED, STILL_HELD]
+        stillHeldBecause:
+          type: string
+          nullable: true
+          enum: [BLOCKED, NOT_FOUND, FACTS_HELD, NOT_FINAL, FACTS_DIFFER, UNKNOWN_TOKEN, null]
+        reason:
+          type: string
+          nullable: true
+          description: COMPLIANCE's reason for a CONFIRMED; crypto's reason for a second BLOCKED.
+        decidedAt:
+          type: string
+          format: date-time
+
     PaymentResponse:
       type: object
       description: >
@@ -442,6 +616,7 @@ components:
             - https://checky.pro/problems/not-found
             - https://checky.pro/problems/invalid-export-request
             - https://checky.pro/problems/invalid-receipt-request
+            - https://checky.pro/problems/invalid-hold-action
         title:
           type: string
         status:

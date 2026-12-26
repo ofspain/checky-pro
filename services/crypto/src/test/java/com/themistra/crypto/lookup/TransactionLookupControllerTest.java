@@ -38,7 +38,7 @@ class TransactionLookupControllerTest {
     @Test
     void returnsTheAgreedFactsWithTheAmountAsADecimalString() throws Exception {
         when(lookupService.lookup(Chain.ETHEREUM, "0xabc")).thenReturn(new TransactionLookupResponse(
-                "ETHEREUM", "0xabc", "AGREED", 12, "0xToken", "0xFrom", "0xTo", "1000000", "AGREED"));
+                "ETHEREUM", "0xabc", "AGREED", 12, "0xToken", "0xFrom", "0xTo", "1000000", "AGREED", true));
 
         mockMvc.perform(get("/internal/v1/transactions/ETHEREUM/0xabc"))
                 .andExpect(status().isOk())

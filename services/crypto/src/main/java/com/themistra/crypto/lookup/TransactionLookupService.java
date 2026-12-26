@@ -2,7 +2,9 @@ package com.themistra.crypto.lookup;
 
 import com.themistra.crypto.adapter.Chain;
 import com.themistra.crypto.adapter.ProviderSet;
+import com.themistra.crypto.adapter.model.FinalityStatus;
 import com.themistra.crypto.adapter.model.TxResult;
+import com.themistra.crypto.finality.FinalityPolicy;
 import com.themistra.crypto.quorum.QuorumEvaluator;
 import com.themistra.crypto.quorum.QuorumOutcome;
 import com.themistra.crypto.token.TokenValidator;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -47,10 +50,15 @@ public class TransactionLookupService {
     private final QuorumEvaluator evaluator;
     private final TokenValidator tokenValidator;
 
-    public TransactionLookupService(ProviderSet providerSet, QuorumEvaluator evaluator, TokenValidator tokenValidator) {
+    private final Map<Chain, FinalityPolicy> finalityPolicies;
+
+    public TransactionLookupService(ProviderSet providerSet, QuorumEvaluator evaluator, TokenValidator tokenValidator,
+                                    List<FinalityPolicy> finalityPolicies) {
         this.providerSet = providerSet;
         this.evaluator = evaluator;
         this.tokenValidator = tokenValidator;
+        this.finalityPolicies = finalityPolicies.stream()
+                .collect(java.util.stream.Collectors.toMap(FinalityPolicy::chain, java.util.function.Function.identity()));
     }
 
     public TransactionLookupResponse lookup(Chain chain, String txHash) {
@@ -84,7 +92,33 @@ public class TransactionLookupService {
         String outcome = tokenValidator.validate(chainName, token.get()).isPresent()
                 ? QuorumOutcome.AGREED.name() : QuorumOutcome.UNKNOWN_TOKEN.name();
         return new TransactionLookupResponse(chainName, txHash, QuorumOutcome.AGREED.name(), confirmations.get(),
-                token.get(), from.get(), to.get(), amount.get().toPlainString(), outcome);
+                token.get(), from.get(), to.get(), amount.get().toPlainString(), outcome, finalized(chain, txHash));
+    }
+
+    /** 2026-12-26 (owner): every provider's finality status, judged by the chain's own policy (L4), and the majority
+     * of the three - which always exists for booleans, so finality is never held. A provider that cannot answer makes
+     * the lookup unavailable, exactly as for the facts: two answers are not a quorum. */
+    private boolean finalized(Chain chain, String txHash) {
+        FinalityPolicy policy = finalityPolicies.get(chain);
+        if (policy == null) {
+            throw new IllegalStateException("No FinalityPolicy configured for chain " + chain);
+        }
+        int finalVotes = 0;
+        List<ProviderSet.NamedAdapter> adapters = providerSet.adaptersFor(chain);
+        for (ProviderSet.NamedAdapter named : adapters) {
+            FinalityStatus status;
+            try {
+                status = named.adapter().getFinalityStatus(txHash);
+            } catch (RuntimeException e) {
+                log.warn("Transaction lookup: provider={} chain={} gave no finality status ({})",
+                        named.providerName(), chain, e.getClass().getSimpleName());
+                throw new ProvidersUnavailableException("provider " + named.providerName() + " gave no finality status");
+            }
+            if (status != null && policy.isFinal(status)) {
+                finalVotes++;
+            }
+        }
+        return finalVotes * 2 > adapters.size();
     }
 
     private List<TxResult> askEveryProvider(Chain chain, String txHash) {

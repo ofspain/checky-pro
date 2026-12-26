@@ -633,10 +633,10 @@ describe('AC7 the screen renders no element of its own, and the pinned lists nam
      * recur because a message string is not prose anybody writes twice.
      */
     expect(only, 'the render-site count no longer says eighteen')
-      .toContain("'the render-site list changed size without the brief changing').toHaveLength(33)");
+      .toContain("'the render-site list changed size without the brief changing').toHaveLength(35)");
     expect(only, 'the primitive count no longer says twenty-six')
       .toContain("'the primitive list changed size without the brief changing').toHaveLength(26)");
-    expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer fifty-nine').toBe(59)");
+    expect(only, 'the union pin no longer says forty-two').toContain("'the union of the two pinned lists is no longer sixty-one').toBe(61)");
   });
 
   it('is named in the credential table that task 16 built, with the reason', async () => {
@@ -720,7 +720,7 @@ describe('AC8 the screen is public and declares no new route', () => {
     expect(PUBLIC_ROUTE_PATHS).toContain(REGISTER_PATH);
     expect(AUTHENTICATED_ROUTE_PATHS, 'a registration screen changed the authenticated set').toEqual([
       'home', 'account', 'account/sessions', 'account/mfa', 'api-keys', 'admin', 'invoices', 'invoices/:id',
-      'payments', 'notifications', 'receipts/:id', 'start-selling', 'access-requests']);
+      'payments', 'notifications', 'receipts/:id', 'start-selling', 'access-requests', 'held-payments']);
     // `register/sent` still carries no element: task 47 owns the acknowledgement, and D1 is why this screen
     // announces its result in place instead of navigating to a blank document.
     expect(PUBLIC_ROUTE_PATHS).toContain('register/sent');

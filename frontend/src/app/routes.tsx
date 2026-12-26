@@ -18,6 +18,7 @@ import { MfaEnrollmentScreen } from '../features/mfa/MfaEnrollmentScreen';
 import { ApiKeysScreen } from '../features/api-keys/ApiKeysScreen';
 import { AdminRoute } from '../features/admin/AdminRoute';
 import { MerchantRequestsRoute } from '../features/admin/MerchantRequestsRoute';
+import { HeldPaymentsRoute } from '../features/admin/HeldPaymentsRoute';
 import { MerchantAccessScreen } from '../features/merchant/MerchantAccessScreen';
 import { InvoiceDetailRoute } from '../features/invoices/InvoiceDetailRoute';
 import { ReceiptRoute } from '../features/invoices/ReceiptRoute';
@@ -152,6 +153,8 @@ export const NOTIFICATIONS_PATH = 'notifications';
 export const MERCHANT_ACCESS_PATH = 'start-selling';
 /** 2026-12-24 (owner): an ADMIN decides the pending requests here, reached from the admin screen. */
 export const MERCHANT_REQUESTS_PATH = 'access-requests';
+// 2026-12-26 (owner): the hold queue. COMPLIANCE decides; ADMIN reads.
+export const HELD_PAYMENTS_PATH = 'held-payments';
 
 /** Routes that need a session (design.md §4c), relative to APP_BASENAME. */
 export const AUTHENTICATED_ROUTE_PATHS = [
@@ -168,6 +171,7 @@ export const AUTHENTICATED_ROUTE_PATHS = [
   RECEIPT_PATH,
   MERCHANT_ACCESS_PATH,
   MERCHANT_REQUESTS_PATH,
+  HELD_PAYMENTS_PATH,
 ] as const;
 
 /** The single source of the route set. Screens are attached by their own tasks. The catch-all kept React
@@ -263,6 +267,7 @@ export const appRoutes: RouteObject[] = [
               // 2026-12-24 (owner): merchant access on request, and its decision.
               if (path === MERCHANT_ACCESS_PATH) return { path, element: <MerchantAccessScreen /> };
               if (path === MERCHANT_REQUESTS_PATH) return { path, element: <MerchantRequestsRoute /> };
+              if (path === HELD_PAYMENTS_PATH) return { path, element: <HeldPaymentsRoute /> };
               return { path };
             }),
           },

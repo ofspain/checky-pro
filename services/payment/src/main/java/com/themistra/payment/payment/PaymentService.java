@@ -474,4 +474,30 @@ public class PaymentService {
         }
         return false;
     }
+
+    /** 2026-12-26 (owner): a hold COMPLIANCE lifted, {@code HELD -> ATTESTED}. For a re-screen the caller has just
+     * stored the new receipt (its UUID is in {@code detail}) and {@code attestedAt} is set to now; for a reorg re-verify
+     * the receipt issued before the reorg stands, so {@code attestedAt} keeps its first value. Recorded like every other
+     * transition, keyed by the decision's own trigger key. */
+    @Transactional
+    public boolean releaseHeld(Long paymentId, boolean newReceipt, String triggerEventKey, Map<String, Object> detail,
+                               Instant now) {
+        Objects.requireNonNull(paymentId, "paymentId must not be null");
+        Objects.requireNonNull(triggerEventKey, "triggerEventKey must not be null");
+        Objects.requireNonNull(detail, "detail must not be null");
+        Objects.requireNonNull(now, "now must not be null");
+        if (!stateMachine.isPermitted(PaymentState.HELD, PaymentState.ATTESTED)) {
+            throw new IllegalStateException(
+                    "HELD -> ATTESTED must always be permitted - PaymentStateMachine's own edge set changed unexpectedly");
+        }
+        int released = newReceipt
+                ? repository.markAttestedIfFinalized(paymentId, PaymentState.HELD, PaymentState.ATTESTED, now)
+                : repository.markReleasedIfHeld(paymentId, PaymentState.HELD, PaymentState.ATTESTED, now);
+        if (released > 0) {
+            verificationRecordService.record(paymentId, PaymentState.HELD, PaymentState.ATTESTED, triggerEventKey, null,
+                    detail);
+            return true;
+        }
+        return false;
+    }
 }

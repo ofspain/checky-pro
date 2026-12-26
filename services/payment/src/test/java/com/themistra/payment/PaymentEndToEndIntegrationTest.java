@@ -91,6 +91,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.delete;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -165,7 +166,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "com.themistra.payment.receipt",
         // V11's ChainVerification (the demo's on-chain verification): its repository is part of the
         // real application context, so the entity must be scanned too (2026-12-24).
-        "com.themistra.payment.chainverify"
+        "com.themistra.payment.chainverify",
+        // 2026-12-26: V12's HoldDecision (releasing a held payment).
+        "com.themistra.payment.hold"
 })
 class PaymentEndToEndIntegrationTest {
 
@@ -350,6 +353,7 @@ class PaymentEndToEndIntegrationTest {
         outboundConsumer.close();
         WIREMOCK.resetAll();
         try (Connection admin = adminConnection(); Statement statement = admin.createStatement()) {
+            statement.execute("DELETE FROM payments.hold_decisions");
             statement.execute("DELETE FROM payments.ledger_entries");
             statement.execute("DELETE FROM payments.receipts");
             statement.execute("DELETE FROM payments.verification_records");
@@ -484,24 +488,35 @@ class PaymentEndToEndIntegrationTest {
 
         // Threat #5 (FU-T28-2/3): the DB-vs-S3 reconciliation, through real JSONB and LocalStack,
         // finds the row, the ledger payload and the locked original in agreement.
-        assertThat(receiptReconciler.reconcile().discrepancies()).as("a fresh receipt reconciles").isEmpty();
+        // 2026-12-26: another case's receipt (a re-screened or re-verified hold) leaves WORM objects whose rows the
+        // cleanup deleted, so the reconciler reports them. They are taken as a baseline, and the baseline may hold
+        // only that kind of report, about receipts other than this one; every check below is exact against it.
+        var leftovers = receiptReconciler.reconcile().discrepancies().stream()
+                .filter(d -> !receipt.receiptUuid().equals(d.receiptUuid())
+                        && !d.s3KeyPrefix().endsWith(receipt.receiptUuid().toString()))
+                .toList();
+        assertThat(leftovers).allSatisfy(d -> assertThat(d.reason()).isEqualTo("S3 receipt object has no receipts row"));
+        assertThat(receiptReconciler.reconcile().discrepancies()).as("a fresh receipt reconciles")
+                .containsExactlyInAnyOrderElementsOf(leftovers);
         // An owner-level rewrite of the signed digest leaves the hash chain intact, but the
         // reconciliation and the scheduled job's metrics catch it. run() is called once only:
         // ShedLock's lockAtLeastFor would skip a second call within the minute.
         setReceiptDigest(receipt.receiptUuid(), "f".repeat(64));
         assertThat(ledgerVerifier.verify()).isInstanceOf(LedgerVerificationResult.Intact.class);
-        assertThat(receiptReconciler.reconcile().discrepancies()).singleElement().satisfies(d -> {
+        assertThat(receiptReconciler.reconcile().discrepancies()).hasSize(leftovers.size() + 1)
+                .filteredOn(d -> !leftovers.contains(d)).singleElement().satisfies(d -> {
             assertThat(d.receiptUuid()).isEqualTo(receipt.receiptUuid());
             assertThat(d.reason()).contains("digest_sha256");
         });
         ledgerIntegrityJob.run();
         assertThat(meterRegistry.get("themistra.payment.ledger.integrity.chain.intact").gauge().value()).isEqualTo(1);
         assertThat(meterRegistry.get("themistra.payment.ledger.integrity.receipt.discrepancies").gauge().value())
-                .isEqualTo(1);
+                .isEqualTo(leftovers.size() + 1);
         assertThat(meterRegistry.get("themistra.payment.ledger.integrity.runs").tag("outcome", "tampered")
                 .counter().count()).isEqualTo(1);
         setReceiptDigest(receipt.receiptUuid(), receipt.digest());
-        assertThat(receiptReconciler.reconcile().discrepancies()).as("restored").isEmpty();
+        assertThat(receiptReconciler.reconcile().discrepancies()).as("restored")
+                .containsExactlyInAnyOrderElementsOf(leftovers);
 
         // R10, R25, R30 (Phase 3 F3): payment.finalized and receipt.issued arrive on Kafka.
         // Phase 9 (Kimi F5): payload fields as well as keys.
@@ -693,6 +708,184 @@ class PaymentEndToEndIntegrationTest {
         });
         WIREMOCK.verify(0, deleteRequestedFor(urlEqualTo(WATCHES_PATH + "/" + replacementWatchId)));
         assertNoReceiptIssued(txHash);
+    }
+
+    // --- Releasing a held payment (2026-12-26, owner) ----------------------------------------
+    // COMPLIANCE decides; ADMIN may read the queue. A screening hold may be confirmed (closed for good, with a reason)
+    // or re-screened (attested again: a signature releases it with its receipt, a second BLOCKED leaves it held). A
+    // reorg hold is re-verified through crypto's 2-of-3 lookup: final and matching releases it, receipt unchanged.
+
+    private static final String LOOKUP_PATH = "/internal/v1/transactions";
+    private static final String BLOCKED_JSON = "{\"outcome\":\"BLOCKED\",\"reason\":\"OFAC match\"}";
+    private static final String SIGNED_JSON = "{\"signature\":\"ZTJlLXNpZ25hdHVyZQ==\",\"kmsKeyId\":\"e2e-kms-key\","
+            + "\"signedAt\":\"2026-10-19T00:00:00Z\",\"outcome\":\"SIGNED\"}";
+
+    @Test
+    void aScreeningHoldIsListedForComplianceAndReScreeningReleasesItWithItsReceipt() throws Exception {
+        WIREMOCK.stubFor(post(urlEqualTo(ATTEST_PATH)).willReturn(okJson(BLOCKED_JSON)));
+        String txHash = "0x" + UUID.randomUUID();
+        UUID invoiceUuid = finalizeOne(txHash);
+        awaitPaymentState(txHash, "HELD");
+        UUID paymentUuid = paymentUuid(txHash);
+        assertThat(invoiceState(invoiceUuid)).isEqualTo("HELD");
+
+        JsonNode queue = holds("e2e-compliance-token", 200);
+        JsonNode held = entryFor(queue, paymentUuid);
+        assertThat(held.get("cause").asText()).isEqualTo("SCREENING");
+        assertThat(held.get("reason").asText()).isEqualTo("OFAC match");
+        assertThat(held.get("invoiceUuid").asText()).isEqualTo(invoiceUuid.toString());
+        assertThat(held.get("fromAddress").asText()).isEqualTo("0xfrom");
+        assertThat(held.get("amount").asText()).isEqualTo("1000");
+        assertThat(entryFor(holds("e2e-admin-token", 200), paymentUuid)).as("ADMIN reads the queue").isNotNull();
+        holds("e2e-merchant-token", 403);
+        decide("e2e-admin-token", paymentUuid, "rescreen", null, 403);
+
+        JsonNode still = decide("e2e-compliance-token", paymentUuid, "rescreen", null, 200);
+        assertThat(still.get("result").asText()).isEqualTo("STILL_HELD");
+        assertThat(still.get("stillHeldBecause").asText()).isEqualTo("BLOCKED");
+        assertThat(paymentState(txHash)).isEqualTo("HELD");
+        assertNoReceiptRow(txHash);
+
+        WIREMOCK.stubFor(post(urlEqualTo(ATTEST_PATH)).willReturn(okJson(SIGNED_JSON)));
+        JsonNode released = decide("e2e-compliance-token", paymentUuid, "rescreen", null, 200);
+        assertThat(released.get("decision").asText()).isEqualTo("RESCREENED");
+        assertThat(released.get("result").asText()).isEqualTo("RELEASED");
+        assertThat(paymentState(txHash)).isEqualTo("ATTESTED");
+        assertThat(invoiceState(invoiceUuid)).isEqualTo("PAID");
+        assertThat(receiptFor(txHash)).as("the receipt is issued now").isNotNull();
+        assertThat(verificationRecordExists(txHash, "HELD", "ATTESTED")).isTrue();
+        assertThat(outboxCount("receipt.issued", receiptFor(txHash).receiptUuid().toString()))
+                .as("the merchant hears of the receipt as of any other").isEqualTo(1);
+        assertThat(entryFor(holds("e2e-compliance-token", 200), paymentUuid)).as("it left the queue").isNull();
+        assertThat(queryCount("SELECT count(*) FROM payments.hold_decisions WHERE decided_by = ?::uuid",
+                COMPLIANCE_UUID.toString())).as("both decisions are recorded, by whom").isEqualTo(2);
+        decide("e2e-compliance-token", paymentUuid, "rescreen", null, 404);
+    }
+
+    @Test
+    void aConfirmedScreeningHoldIsClosedForGoodWithItsReason() throws Exception {
+        WIREMOCK.stubFor(post(urlEqualTo(ATTEST_PATH)).willReturn(okJson(BLOCKED_JSON)));
+        String txHash = "0x" + UUID.randomUUID();
+        UUID invoiceUuid = finalizeOne(txHash);
+        awaitPaymentState(txHash, "HELD");
+        UUID paymentUuid = paymentUuid(txHash);
+
+        decide("e2e-compliance-token", paymentUuid, "confirm", "{\"reason\":\"  \"}", 400);
+        decide("e2e-compliance-token", paymentUuid, "confirm", null, 400);
+        JsonNode closed = decide("e2e-compliance-token", paymentUuid, "confirm",
+                "{\"reason\":\"Sender is on the SDN list; reported.\"}", 200);
+        assertThat(closed.get("decision").asText()).isEqualTo("CONFIRMED");
+        assertThat(closed.get("result").asText()).isEqualTo("CLOSED");
+        assertThat(closed.get("reason").asText()).isEqualTo("Sender is on the SDN list; reported.");
+        assertThat(paymentState(txHash)).as("a confirmed hold stays held").isEqualTo("HELD");
+        assertThat(invoiceState(invoiceUuid)).isEqualTo("HELD");
+        assertThat(entryFor(holds("e2e-compliance-token", 200), paymentUuid)).isNull();
+        decide("e2e-compliance-token", paymentUuid, "rescreen", null, 404);
+        decide("e2e-compliance-token", UUID.randomUUID(), "confirm", "{\"reason\":\"x\"}", 404);
+        assertNoReceiptRow(txHash);
+    }
+
+    @Test
+    void aReorgHoldIsReleasedOnlyWhenCryptoFindsItFinalAndMatching() throws Exception {
+        String txHash = "0x" + UUID.randomUUID();
+        UUID invoiceUuid = finalizeOne(txHash);
+        awaitPaymentState(txHash, "ATTESTED");
+        UUID receiptUuid = receiptFor(txHash).receiptUuid();
+        sendAndWait("chain.tx.reorged", firstWatchId.toString(), reorgedJson(txHash, invoiceUuid));
+        awaitPaymentState(txHash, "HELD");
+        UUID paymentUuid = paymentUuid(txHash);
+
+        assertThat(entryFor(holds("e2e-compliance-token", 200), paymentUuid).get("cause").asText()).isEqualTo("REORG");
+        decide("e2e-compliance-token", paymentUuid, "rescreen", null, 409);
+
+        String lookup = LOOKUP_PATH + "/" + CHAIN + "/" + txHash;
+        WIREMOCK.stubFor(get(urlEqualTo(lookup)).willReturn(aResponse().withStatus(404)));
+        assertThat(decide("e2e-compliance-token", paymentUuid, "reverify", null, 200).get("stillHeldBecause").asText())
+                .isEqualTo("NOT_FOUND");
+        WIREMOCK.stubFor(get(urlEqualTo(lookup)).willReturn(okJson(lookupJson(txHash, "1000", false))));
+        assertThat(decide("e2e-compliance-token", paymentUuid, "reverify", null, 200).get("stillHeldBecause").asText())
+                .isEqualTo("NOT_FINAL");
+        WIREMOCK.stubFor(get(urlEqualTo(lookup)).willReturn(okJson(lookupJson(txHash, "999", true))));
+        assertThat(decide("e2e-compliance-token", paymentUuid, "reverify", null, 200).get("stillHeldBecause").asText())
+                .isEqualTo("FACTS_DIFFER");
+        WIREMOCK.stubFor(get(urlEqualTo(lookup)).willReturn(aResponse().withStatus(503)));
+        decide("e2e-compliance-token", paymentUuid, "reverify", null, 503);
+        assertThat(paymentState(txHash)).isEqualTo("HELD");
+
+        WIREMOCK.stubFor(get(urlEqualTo(lookup)).willReturn(okJson(lookupJson(txHash, "1000", true))));
+        JsonNode released = decide("e2e-compliance-token", paymentUuid, "reverify", null, 200);
+        assertThat(released.get("decision").asText()).isEqualTo("REVERIFIED");
+        assertThat(released.get("result").asText()).isEqualTo("RELEASED");
+        assertThat(paymentState(txHash)).isEqualTo("ATTESTED");
+        assertThat(invoiceState(invoiceUuid)).isEqualTo("PAID");
+        assertThat(receiptFor(txHash).receiptUuid()).as("the receipt issued before the reorg stands").isEqualTo(receiptUuid);
+        assertThat(countForPayment("receipts", txHash)).isEqualTo(1);
+        assertThat(verificationRecordExists(txHash, "HELD", "ATTESTED")).isTrue();
+        assertThat(entryFor(holds("e2e-compliance-token", 200), paymentUuid)).isNull();
+    }
+
+    private static final UUID COMPLIANCE_UUID = UUID.randomUUID();
+
+    /** Attest WAS called here (a re-screen is an attest), so not {@link #assertNoReceiptIssued}: no receipt row and no
+     * ledger entry is what "no receipt" means for a held payment. */
+    private static void assertNoReceiptRow(String txHash) throws SQLException {
+        assertThat(countForPayment("receipts", txHash)).as("no receipts row").isZero();
+        assertThat(countLedgerEntries()).as("no ledger entry").isZero();
+    }
+
+    /** Seen, confirmed and finalized: what happens next is the attest stub's. */
+    private UUID finalizeOne(String txHash) throws Exception {
+        UUID invoiceUuid = createInvoice();
+        sendAndWait("chain.tx.seen", firstWatchId.toString(), seenJson(txHash, invoiceUuid));
+        awaitPaymentState(txHash, "SEEN");
+        sendAndWait("chain.tx.confirmed", firstWatchId.toString(), confirmedJson(txHash, invoiceUuid));
+        awaitPaymentState(txHash, "CONFIRMING");
+        sendAndWait("chain.tx.finalized", firstWatchId.toString(), finalizedJson(txHash, invoiceUuid));
+        return invoiceUuid;
+    }
+
+    private void stubRoleJwt(String token, UUID subject, String role) {
+        Instant now = Instant.now();
+        when(jwtDecoder.decode(token)).thenReturn(Jwt.withTokenValue(token).header("alg", "none")
+                .subject(subject.toString()).claim("roles", List.of(role))
+                .issuedAt(now).expiresAt(now.plusSeconds(3600)).build());
+    }
+
+    private JsonNode holds(String token, int status) throws Exception {
+        stubRoleJwt("e2e-compliance-token", COMPLIANCE_UUID, "COMPLIANCE");
+        stubRoleJwt("e2e-admin-token", UUID.randomUUID(), "ADMIN");
+        MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/holds")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().is(status)).andReturn();
+        return status == 200 ? OBJECT_MAPPER.readTree(result.getResponse().getContentAsString()) : null;
+    }
+
+    private JsonNode decide(String token, UUID paymentUuid, String action, String body, int status) throws Exception {
+        stubRoleJwt("e2e-compliance-token", COMPLIANCE_UUID, "COMPLIANCE");
+        stubRoleJwt("e2e-admin-token", UUID.randomUUID(), "ADMIN");
+        var request = MockMvcRequestBuilders.post("/api/v1/holds/" + paymentUuid + "/" + action)
+                .header("Authorization", "Bearer " + token);
+        if (body != null) {
+            request = request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        MvcResult result = mockMvc.perform(request).andExpect(status().is(status)).andReturn();
+        return status == 200 ? OBJECT_MAPPER.readTree(result.getResponse().getContentAsString()) : null;
+    }
+
+    private static JsonNode entryFor(JsonNode queue, UUID paymentUuid) {
+        for (JsonNode entry : queue) {
+            if (entry.get("paymentUuid").asText().equals(paymentUuid.toString())) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private static String lookupJson(String txHash, String amount, boolean finalized) {
+        return """
+                {"chain":"%s","txHash":"%s","existence":"AGREED","confirmations":70,"tokenContractAddress":"%s",
+                 "fromAddress":"0xfrom","toAddress":"%s","amount":"%s","outcome":"AGREED","finalized":%s}
+                """.formatted(CHAIN, txHash, TOKEN_CONTRACT_ADDRESS, PAY_TO_ADDRESS, amount, finalized);
     }
 
     // --- Flow helpers --------------------------------------------------------------------

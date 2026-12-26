@@ -99,7 +99,9 @@ import static org.awaitility.Awaitility.await;
         "com.themistra.payment.receipt",
         // V11's ChainVerification (the demo's on-chain verification): its repository is part of the
         // real application context, so the entity must be scanned too (2026-12-24).
-        "com.themistra.payment.chainverify"
+        "com.themistra.payment.chainverify",
+        // 2026-12-26: V12's HoldDecision (releasing a held payment).
+        "com.themistra.payment.hold"
 })
 class ChainEventConsumerIdempotencyAndOrderingIntegrationTest {
 

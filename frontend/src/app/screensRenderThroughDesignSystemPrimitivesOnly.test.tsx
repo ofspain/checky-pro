@@ -165,6 +165,9 @@ const RENDER_SITES = [
   'features/merchant/MerchantAccess.tsx',
   'features/admin/MerchantRequestsRoute.tsx',
   'features/admin/MerchantRequests.tsx',
+  // 2026-12-26 (owner) - the hold queue: its route and its body.
+  'features/admin/HeldPaymentsRoute.tsx',
+  'features/admin/HeldPayments.tsx',
   'features/account/PasswordResetScreen.tsx',   // TASK 53 - the reset confirmation screen.
 ] as const;
 
@@ -439,7 +442,8 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
     // TASK 129: twenty-eight - `ExportForm.tsx`, the transaction export on the list screen.
     // 2026-12-24 (owner): twenty-nine - `SessionsScreen.tsx`, "Sign out everywhere".
     // 2026-12-24 (owner): thirty-three - merchant access on request: the request screen and its body, ADMIN's list and its route.
-    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(33);
+    // 2026-12-26 (owner): thirty-five - the hold queue and its route.
+    expect(RENDER_SITES, 'the render-site list changed size without the brief changing').toHaveLength(35);
     // FIFTEEN at task 67, which added `TotpCodeField` for R11's confirm step.
     // SEVENTEEN at task 70, which added `Checkbox` for R11's last one.
     // EIGHTEEN at task 74, which added `TextField` for an API key's name.
@@ -536,7 +540,7 @@ describe('T173 AC2/AC3: only the primitives render bare elements', () => {
       // TASK 123 TAKES IT TO 53: one render site (`NotificationsScreen.tsx`), no primitive.
       // TASK 129 TAKES IT TO 54: one render site (`ExportForm.tsx`), no primitive.
       // 2026-12-24 (owner) TAKES IT TO 55: one render site (`SessionsScreen.tsx`), no primitive.
-      'the union of the two pinned lists is no longer fifty-nine').toBe(59);
+      'the union of the two pinned lists is no longer sixty-one').toBe(61);
     // and every file the sweep found is in one of them, which is the cross-check §6e(2) actually asks for.
     for (const file of bearing) {
       expect([...PRIMITIVE_FILES, ...RENDER_SITES], `${file} renders an element and is in neither list`)
@@ -1395,6 +1399,39 @@ describe('T173 AC7/AC8: the design system changed no words', () => {
       'merchantRequests.gone',
       'merchantRequests.failed',
       'admin.lookupLabel',
+      // 2026-12-26 (owner): the hold queue.
+      'heldPayments.heading',
+      'heldPayments.link',
+      'heldPayments.intro',
+      'heldPayments.introReadOnly',
+      'heldPayments.listLabel',
+      'heldPayments.loading',
+      'heldPayments.empty',
+      'heldPayments.loadFailed',
+      'heldPayments.screeningEntry',
+      'heldPayments.reorgEntry',
+      'heldPayments.reason',
+      'heldPayments.rescreenAction',
+      'heldPayments.reverifyAction',
+      'heldPayments.closeAction',
+      'heldPayments.reasonLabel',
+      'heldPayments.closeSubmit',
+      'heldPayments.closeCancel',
+      'heldPayments.working',
+      'heldPayments.released',
+      'heldPayments.closed',
+      'heldPayments.stillHeld',
+      'heldPayments.becauseScreening',
+      'heldPayments.becauseNotFound',
+      'heldPayments.becauseFactsHeld',
+      'heldPayments.becauseNotFinal',
+      'heldPayments.becauseFactsDiffer',
+      'heldPayments.becauseUnknownToken',
+      'heldPayments.gone',
+      'heldPayments.wrongAction',
+      'heldPayments.unavailable',
+      'heldPayments.failed',
+      'heldPayments.needsReason',
       'register.signInLink',
       'signIn.sessionEnded',
       'signIn.starting',

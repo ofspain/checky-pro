@@ -547,7 +547,9 @@ describe('returnTargetOutsideAllowlistFallsBackToHome', () => {
       // signing in to `/admin` is one who may see it: an access token whose `roles` is `["ADMIN"]`.
       // TASK 98, the same for `/invoices`: R31 sends anyone but MERCHANT home, so its visitor holds MERCHANT.
       // 2026-12-24 (owner): `/access-requests` is ADMIN's alone, so its visitor holds ADMIN too.
-      const issued = target === `/${ADMIN_PATH}` || target === '/access-requests' ? tokenWith({ roles: ['ADMIN'] })
+      // 2026-12-26 (owner): `/held-payments` is ADMIN's to read (and COMPLIANCE's to decide).
+      const issued = target === `/${ADMIN_PATH}` || target === '/access-requests' || target === '/held-payments'
+        ? tokenWith({ roles: ['ADMIN'] })
         : target === `/${INVOICES_PATH}` ? tokenWith({ roles: ['MERCHANT'] }) : ACCESS_TOKEN;
 
       const arrival = await signInAndLand({ accessToken: issued });

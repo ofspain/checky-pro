@@ -467,9 +467,9 @@ class CryptoInternalOpenApiContractTest {
 
         // Crypto task 30: both shapes of the lookup answer.
         instances.put("TransactionLookupResponse-agreed", new com.themistra.crypto.lookup.TransactionLookupResponse(
-                "ETHEREUM", "0xtx", "AGREED", 12, "0xtoken", "0xfrom", "0xto", "1000000", "AGREED"));
+                "ETHEREUM", "0xtx", "AGREED", 12, "0xtoken", "0xfrom", "0xto", "1000000", "AGREED", true));
         instances.put("TransactionLookupResponse-held", new com.themistra.crypto.lookup.TransactionLookupResponse(
-                "ETHEREUM", "0xtx", "HELD", null, null, null, null, null, "HELD"));
+                "ETHEREUM", "0xtx", "HELD", null, null, null, null, null, "HELD", null));
 
         return instances;
     }

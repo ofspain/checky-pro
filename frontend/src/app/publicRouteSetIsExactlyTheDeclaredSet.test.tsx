@@ -808,7 +808,9 @@ describe('publicRouteSetIsExactlyTheDeclaredSet', () => {
         SIGNED_OUT_PATH, HOME_PATH, ACCOUNT_PATH, 'account/sessions', MFA_PATH, API_KEYS_PATH, ADMIN_PATH, INVOICES_PATH,
         // 2026-12-24 (owner): merchant access on request - `start-selling` for any signed-in role, and
         // `access-requests` for ADMIN (home for anyone else). Last in the list, as they are declared last.
-        INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, 'start-selling', 'access-requests', '*',
+        INVOICE_DETAIL_PATH, NOTIFICATIONS_PATH, RECEIPT_PATH, 'start-selling', 'access-requests',
+        // 2026-12-26 (owner): the hold queue, for COMPLIANCE and ADMIN (home for anyone else).
+        'held-payments', '*',
       ]);
 
       // CONTROL, the one task 16's case has and this one was missing: `walk` must COUNT, rather than return a

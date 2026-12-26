@@ -579,6 +579,14 @@ const PERMITTED_CREDENTIAL_HITS: ReadonlyArray<{ file: string; what: string; cou
       + 'account UUID, sent to `POST /admin/accounts/{accountUuid}/suspend` with a bearer. No password and no code field.',
   },
   {
+    file: 'features/admin/HeldPayments.tsx',
+    what: 'a form element',
+    count: 1,
+    why: '2026-12-26 (owner). A `<Form>` behind the session gate AND the COMPLIANCE role that collects one free-text '
+      + 'REASON for closing a hold, sent to `POST /api/v1/holds/{paymentUuid}/confirm` with a bearer. No password and '
+      + 'no code field.',
+  },
+  {
     file: 'app/ui/Form.tsx',
     what: 'a form element',
     count: 1,
@@ -1340,7 +1348,8 @@ describe('no credential input and no second-factor logic ship in the SPA (AC2, A
     // THIRTEEN at task 93: ADMIN's role-creation `<Form>`, which collects a role name and a description.
     // SIXTEEN at task 104: MERCHANT's invoice-create `<Form>`, which collects an invoice and no credential.
     // SEVENTEEN since task 129's export form.
-    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(17);
+    // EIGHTEEN since the hold queue's close-for-good reason (2026-12-26).
+    expect(PERMITTED_CREDENTIAL_HITS, 'the credential exception table changed size').toHaveLength(18);
   });
 
   it('excuses no autofill hint and no one-time-code anywhere, which is the half L2 owns', async () => {

@@ -226,6 +226,12 @@ components:
         outcome:
           type: string
           enum: [AGREED, HELD, UNKNOWN_TOKEN]
+        finalized:
+          type: boolean
+          nullable: true
+          description: >
+            Whether the transaction is final by the chain's finality policy, 2 of 3 providers. Null when the facts are
+            held. Added 2026-12-26 so a payment held after a reorg can be re-verified.
 
     PublicKeyInfo:
       type: object

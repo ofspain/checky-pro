@@ -142,10 +142,50 @@ public class ReceiptService {
         }
 
         if (result instanceof AttestationResult.Signed signed) {
-            return persistSignedReceipt(payment, invoice, payload, digest, receiptUuid, signed, triggerEventKey);
+            return persistSignedReceipt(payment, invoice, payload, digest, receiptUuid, signed, triggerEventKey, false);
         }
         AttestationResult.Blocked blocked = (AttestationResult.Blocked) result;
         return handleBlocked(payment.id(), payment.invoiceId(), blocked.reason(), triggerEventKey);
+    }
+
+    /**
+     * 2026-12-26 (owner): COMPLIANCE re-screens a payment held by a screening {@code BLOCKED}. The attest call is made
+     * WHILE the payment is still held, so nothing changes unless crypto signs: a signature stores the receipt and lifts
+     * the hold ({@code HELD -> ATTESTED}, invoice {@code HELD -> PAID}) in the one transaction that persists it; a second
+     * {@code BLOCKED} changes nothing; crypto being unavailable changes nothing. Never automatic - only the hold
+     * module calls this, from a COMPLIANCE request.
+     */
+    public ReceiptIssueResult rescreenHeld(Long paymentId, String triggerEventKey) {
+        Objects.requireNonNull(paymentId, "paymentId must not be null");
+        Objects.requireNonNull(triggerEventKey, "triggerEventKey must not be null");
+        Optional<PaymentReceiptView> maybePayment = paymentService.findReceiptPrimitives(paymentId);
+        if (maybePayment.isEmpty() || maybePayment.get().state() != PaymentState.HELD) {
+            return new ReceiptIssueResult.NotEligible();
+        }
+        PaymentReceiptView payment = maybePayment.get();
+        Optional<InvoiceReceiptView> maybeInvoice = invoiceService.findReceiptPrimitives(payment.invoiceId());
+        if (maybeInvoice.isEmpty() || maybeInvoice.get().state() != InvoiceState.HELD) {
+            return new ReceiptIssueResult.NotEligible();
+        }
+        InvoiceReceiptView invoice = maybeInvoice.get();
+
+        UUID receiptUuid = UUID.randomUUID();
+        ReceiptPayload payload = buildPayload(receiptUuid, payment, invoice);
+        String digest = ReceiptDigest.digest(payload);
+        AttestationResult result;
+        try {
+            result = cryptoClient.attest(digest, payment.chain(), payment.txHash());
+        } catch (AttestationRefusedException e) {
+            log.warn("Re-screen attestation refused for payment {}: {}", paymentId, e.getMessage());
+            return new ReceiptIssueResult.Failed("refused: " + e.getMessage());
+        } catch (CryptoServiceUnavailableException e) {
+            log.error("Crypto Service unavailable while re-screening payment {}", paymentId, e);
+            return new ReceiptIssueResult.Failed("unavailable: " + e.getMessage());
+        }
+        if (result instanceof AttestationResult.Signed signed) {
+            return persistSignedReceipt(payment, invoice, payload, digest, receiptUuid, signed, triggerEventKey, true);
+        }
+        return new ReceiptIssueResult.Blocked(((AttestationResult.Blocked) result).reason());
     }
 
     /** T19 (R21/R23/R24/R25, Phase 3/4 Kimi Findings 2/6/7). {@code receiptStore.store(...)}
@@ -171,7 +211,7 @@ public class ReceiptService {
      * this class does not provide.</p> */
     private ReceiptIssueResult persistSignedReceipt(PaymentReceiptView payment, InvoiceReceiptView invoice,
             ReceiptPayload payload, String digest, UUID receiptUuid, AttestationResult.Signed signed,
-            String triggerEventKey) {
+            String triggerEventKey, boolean releasingAHold) {
         try {
             ReceiptStorageLocation location = receiptStore.store(payload, signed);
             return transactionTemplate.execute(status -> {
@@ -183,11 +223,15 @@ public class ReceiptService {
                 Map<String, Object> ledgerPayload = buildLedgerPayload(payload, signed, location);
                 ledgerService.append(receipt.getId(), ledgerPayload);
 
-                boolean attested = paymentService.markAttestedIfFinalized(payment.id(), triggerEventKey,
-                        receiptUuid, now);
+                boolean attested = releasingAHold
+                        ? paymentService.releaseHeld(payment.id(), true, triggerEventKey,
+                                Map.of("receiptUuid", receiptUuid.toString(), "decision", "RESCREENED"), now)
+                        && invoiceService.releaseHeldToPaid(payment.invoiceId(), now)
+                        : paymentService.markAttestedIfFinalized(payment.id(), triggerEventKey, receiptUuid, now);
                 if (!attested) {
-                    throw new IllegalStateException("Payment " + payment.id()
-                            + " was no longer FINALIZED when the ATTESTED transition ran");
+                    throw new IllegalStateException("Payment " + payment.id() + " was no longer "
+                            + (releasingAHold ? "HELD (or its invoice HELD)" : "FINALIZED")
+                            + " when the ATTESTED transition ran");
                 }
 
                 outboxPublisher.publish("receipt", receiptUuid.toString(), "receipt.issued",
