@@ -244,6 +244,9 @@ sleep 25; for t in 1 2 3 4 5; do LEADER=$(KCP /opt/kafka/bin/kafka-topics.sh --b
 [ -n "$LEADER" ]; check $? "AC7 the leader of spike.loss (one partition) is known before the kill (R01)" "leader node '$LEADER'"
 VICTIM=kafka-dual-${LEADER:-unknown}   # node ids follow the pod ordinal
 K -n data delete pod "$VICTIM" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c 'import time;print(int(time.time()*1000))')
+# Run 8: read 5 minutes later, the restarted broker had its leadership back (preferred-leader election), so the
+# lookup must be taken right after the kill.
+for t in 1 2 3 4 5 6; do sleep 2; LEADER2=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}'); [ -n "$LEADER2" ] && [ "$LEADER2" != "$LEADER" ] && break; done
 for i in $(seq 1 60); do KC bash -c 'case "$(< /tmp/prod.jsonl)" in *shutdown_complete*) exit 0;; esac; exit 1' 2>/dev/null && break; sleep 5; done
 sleep 30
 for f in prod.jsonl prod.err cons.jsonl cons.err; do KC cat /tmp/$f > "$OUT/ac7-$f" 2>/dev/null; done
@@ -251,9 +254,9 @@ say INFO "AC7 client pod restarts (run 6: lost /tmp at the kill)" "$(K -n data g
 cp "$OUT/ac7-prod.jsonl" "$OUT/ac7-producer.jsonl"; cp "$OUT/ac7-cons.jsonl" "$OUT/ac7-consumer.jsonl"
 KCP /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic spike.loss --from-beginning --timeout-ms 20000 \
   --command-config /tmp/spike-admin.properties --group s2-reread 2>"$OUT/ac7-topic.err" > "$OUT/ac7-topic.txt" || true
-LEADER2=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
-check "$([ -n "$LEADER2" ] && [ "$LEADER2" != "$LEADER" ]; echo $?)" "AC7 leadership moved off the killed broker" "leader $LEADER -> $LEADER2"
-say INFO "AC7 producer leader errors seen (proof the producer lost its own leader)" "$(grep -c 'NOT_LEADER\|Disconnected\|disconnected' "$OUT/ac7-prod.err" 2>/dev/null)"
+check "$([ -n "$LEADER2" ] && [ "$LEADER2" != "$LEADER" ]; echo $?)" "AC7 leadership moved off the killed broker (read within 12 s)" "leader $LEADER -> $LEADER2"
+n=$(grep -c producer_send_error "$OUT/ac7-producer.jsonl" 2>/dev/null)
+check "$([ "${n:-0}" -gt 0 ]; echo $?)" "AC7 the producer lost its own leader (send errors seen, then retried)" "$n send errors"
 r=$(python3 -I - "$OUT/ac7-producer.jsonl" "$OUT/ac7-consumer.jsonl" "$OUT/ac7-topic.txt" "$killed" <<'EOF'
 import json,sys
 def ev(p):

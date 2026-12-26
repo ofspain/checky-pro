@@ -1,0 +1,27 @@
+PASS AC5 Kafka 4.3.2, TLS listener only — 4.3.2 listeners=tls
+PASS AC5 three dual-role nodes — 3 ["controller","broker"]
+PASS AC5 topic RF 3, min ISR 2 — Topic: spike.loss TopicId: PffBxeTpSbO2eqciaAmWZw PartitionCount: 3 ReplicationFactor: 3 Configs: min.insync.replicas=2
+PASS AC5 user payment producing to payments.invoice.created -> success — success
+PASS AC5 user payment producing to auth.email.requested -> error:TopicAuthorizationException — error:TopicAuthorizationException
+PASS AC5 user auth producing to auth.email.requested -> success — success
+PASS AC5 user auth producing to payments.invoice.created -> error:TopicAuthorizationException — error:TopicAuthorizationException
+PASS AC5 user bad producing to payments.invoice.created -> error:SaslAuthenticationException — error:SaslAuthenticationException
+INFO AC7 client pod restarts (run 6: lost /tmp at the kill) — 0 
+PASS AC7 broker kafka-dual-1 (leader of partition 0) deleted: no acknowledged message lost — 3000 acknowledged, 0 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 0.5 s at -22.1 s from the kill; consumer: 3000 consumed, first batch 0.0 s after the kill, longest gap after it 0.6 s
+INFO AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s) — 3000 acknowledged, 0 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 0.5 s at -22.1 s from the kill; consumer: 3000 consumed, first batch 0.0 s after the kill, longest gap after it 0.6 s
+PASS AC6 Flyway migrates payment over TLS as the database owner — Successfully applied 12 migrations to schema "payments", now at version v12 (execution time 00:00.088s)
+PASS AC4 after migration, payment_app reaches payment over TLS 1.3 — true TLSv1.3
+INFO AC6 payment (payment-s2:asbuilt) restarts / last termination — payment-786c9d5df4-khv4k 2 OOMKilled; 
+INFO AC6 payment (payment-s2:asbuilt) OutOfMemoryError lines — 0
+FAIL AC6a payment as built: its consumers join over SASL_SSL from env alone — INFO AC6 payment (payment-s2:asbuilt) restarts / last termination — payment-786c9d5df4-khv4k 2 OOMKilled; 
+INFO AC6 payment (payment-s2:asbuilt) OutOfMemoryError lines — 0
+4 member lines in group payment-service
+INFO AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*) — published_at still null after 40 s
+INFO AC6 payment (payment-s2:fix) restarts / last termination — payment-9476d8cc-frrjm 0 ; 
+INFO AC6 payment (payment-s2:fix) OutOfMemoryError lines — 0
+FAIL AC6b with the fix, the consumers still join — INFO AC6 payment (payment-s2:fix) restarts / last termination — payment-9476d8cc-frrjm 0 ; 
+INFO AC6 payment (payment-s2:fix) OutOfMemoryError lines — 0
+4 member lines
+PASS AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL — published_at '2026-12-26 15:19:15.761753+00'
+PASS AC6b the event is on payments.invoice.created — 1 record(s) keyed s2-fix
+RESULT 13 PASS, 2 FAIL

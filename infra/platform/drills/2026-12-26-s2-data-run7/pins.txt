@@ -1,0 +1,31 @@
+HEAD 7c274a28
+payment-s2:asbuilt sha256:f39775deacfc63ec1dca94ea8c83f49c2b4062597c7e9704603913a168b3b04c
+payment-s2:fix sha256:01199bf772f02b27f96e088c140d054cf30f547a73590148dc9dd99520d1a25d
+kind v0.33.0 node v1.37.0
+CNPG_VERSION=1.31.0
+BARMAN_PLUGIN_VERSION=v0.16.0
+CERT_MANAGER_VERSION=v1.22.0
+STRIMZI_VERSION=1.4.0
+KAFKA_VERSION=4.3.2
+PG_IMAGE=ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+S3_IMAGE=localstack/localstack:3.8
+FLYWAY_IMAGE=flyway/flyway:11.7.2-alpine
+PAYMENT_IMAGE=themistra-local-payment:latest
+docker.io/flyway/flyway:11.7.2-alpine docker.io/flyway/flyway@sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656
+docker.io/kindest/kindnetd:v20260820-69b56db7 sha256:8e13ccc0aaa682502a49e5f98b88acf75fbf5f724875058b3e7a78b1f38a11e7
+docker.io/kindest/local-path-provisioner:v20260820-69b56db7 sha256:0771a8a05619f4bb6f4c8484f942f509b21a04ebe56ee26d17a3006e250bfd46
+docker.io/library/payment-s2:fix docker.io/library/import-2026-12-26@sha256:7744f5ca8c216b6fc4b35f91993aa171d88dc7b98ce4745f02b3df888f63e446
+ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0 ghcr.io/cloudnative-pg/cloudnative-pg@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
+ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0 ghcr.io/cloudnative-pg/plugin-barman-cloud@sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
+quay.io/jetstack/cert-manager-cainjector:v1.22.0 quay.io/jetstack/cert-manager-cainjector@sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca
+quay.io/jetstack/cert-manager-controller:v1.22.0 quay.io/jetstack/cert-manager-controller@sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+quay.io/jetstack/cert-manager-webhook:v1.22.0 quay.io/jetstack/cert-manager-webhook@sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+quay.io/strimzi/kafka:1.4.0-kafka-4.3.2 quay.io/strimzi/kafka@sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
+quay.io/strimzi/operator:1.4.0 quay.io/strimzi/operator@sha256:e06a6319f408b919d357e3dda90c1d675171b984afae485c9c6688295c05e0d9
+registry.k8s.io/coredns/coredns:v1.14.6 sha256:fbccbf70a429fb9ce1cdb13a40ed96b16272ef763dafe050b2c0d121dd29811b
+registry.k8s.io/etcd:3.7.0-0 sha256:c2e426bbd1cd63b4d1cbdca2eba371a0a2e64b6934dcc48c51a62d488fe64fe8
+registry.k8s.io/kube-apiserver-arm64:v1.37.0 docker.io/library/import-2026-08-26@sha256:4fbbef5581e6ed60b96426e3786371b57da07f66e350b4ff2b0077413c2b0444
+registry.k8s.io/kube-controller-manager-arm64:v1.37.0 docker.io/library/import-2026-08-26@sha256:dda35f6553455c1dde75aebfbb20759d24b7de776b884eb06415f242f276200c
+registry.k8s.io/kube-proxy-arm64:v1.37.0 docker.io/library/import-2026-08-26@sha256:d5e740cce95911da5590b633aae2f7f7e3370ec9d212d4dbbbf3bf19fa07551f
+registry.k8s.io/kube-scheduler-arm64:v1.37.0 docker.io/library/import-2026-08-26@sha256:2aa78b45454b3df79d15bf6a57b4f9871f11ce16c8b645109ba2310076d228dd
+sha256:438c6b1c6062469f20d1d8e3339f0f2664a15767eda60b8f3aba72b2ec6c6b94 ghcr.io/cloudnative-pg/postgresql@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
