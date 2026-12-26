@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 22** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 22):**
-> **Workloads.** First the L19 producer change in auth, crypto and payment, each with a test that a `spring.kafka.*` security setting reaches the outbox producer (S2 AC6b's change). Then, per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread, NetworkPolicy from design §4c (R30–R33); frontend and landing.
+> **Workloads.** Per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread, NetworkPolicy from design §4c (R30–R33); frontend and landing.
 
 **Spec section:** Cluster platform (Flux)
 
-**Scoped IDs** — requirements: `R29`, `R30`, `R31`, `R32`, `R33` · locked: `L19` · tests: derive from §8
+**Scoped IDs** — requirements: `R29`, `R30`, `R31`, `R32`, `R33` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

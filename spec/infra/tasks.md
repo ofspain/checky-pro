@@ -25,7 +25,9 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
    empty skeleton (R35).
 3. **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage,
    arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful
-   shutdown in each prod profile. Tests in each service for the profile values.
+   shutdown in each prod profile; the outbox producer in auth, crypto and payment built from Spring Boot's Kafka
+   properties (S2 AC6b's change). Tests in each service for the profile values, and a test per service that a
+   `spring.kafka.*` security setting reaches its outbox producer.
 4. **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR,
    sign with cosign keyless, attach an SBOM (R22). It does not commit digests: those are committed from T22 on,
    once the production config is final (review F28).
@@ -81,8 +83,7 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
 21. **Kafka.** Strimzi operator; three dual-role KRaft nodes, one per zone; RF 3, `min.insync.replicas` 2; TLS
     listener with SCRAM-SHA-512 users and ACLs per service (R5, R20); `KafkaTopic` resources from each service's
     `EventTopics`. Measure Kafka's memory under load (design §4e).
-22. **Workloads.** First the L19 producer change in auth, crypto and payment, each with a test that a
-    `spring.kafka.*` security setting reaches the outbox producer (S2 AC6b's change). Then, per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap
+22. **Workloads.** Per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap
     from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread,
     NetworkPolicy from design §4c (R30–R33); frontend and landing.
 23. **Observability.** VictoriaMetrics, vmagent, VictoriaLogs, Vector (node logs, pod logs, API audit log),

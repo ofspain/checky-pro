@@ -100,7 +100,7 @@
   notification pinned to one copy (FU-INFRA-1); **and (owner, 2026-12-26, from spike S2) auth, crypto and payment
   build their outbox producer from Spring Boot's Kafka properties, then add their own settings (`acks=all`,
   idempotence, serializers), so SCRAM-over-TLS reaches the producer from environment variables (S2 AC6: as built
-  it stayed PLAINTEXT, never published, and was OOM-killed against the TLS port).** Anything else a task finds is
+  it stayed PLAINTEXT, never published, and was OOM-killed against the TLS port; done in T3).** Anything else a task finds is
   raised as a follow-up, not done under this spec.
 
 ## 4b. Owner decisions (decided 2026-12-26: "go with your recommendations, eu-west-1, 2 hours")

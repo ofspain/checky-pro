@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/02-task-implementation-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 3):**
-> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage, arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful shutdown in each prod profile. Tests in each service for the profile values.
+> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage, arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful shutdown in each prod profile; the outbox producer in auth, crypto and payment built from Spring Boot's Kafka properties (S2 AC6b's change). Tests in each service for the profile values, and a test per service that a `spring.kafka.*` security setting reaches its outbox producer.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

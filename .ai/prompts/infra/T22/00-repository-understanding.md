@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/00-repository-understanding.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 22):**
-> **Workloads.** First the L19 producer change in auth, crypto and payment, each with a test that a `spring.kafka.*` security setting reaches the outbox producer (S2 AC6b's change). Then, per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread, NetworkPolicy from design §4c (R30–R33); frontend and landing.
+> **Workloads.** Per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread, NetworkPolicy from design §4c (R30–R33); frontend and landing.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
 - **Scoped requirement IDs:** `R29`, `R30`, `R31`, `R32`, `R33`
-- **Scoped LOCKED decisions:** `L19`
+- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.
