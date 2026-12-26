@@ -139,7 +139,7 @@ W='end=$(( $(date +%s) + 75 )); i=0; while [ $(date +%s) -lt $end ]; do i=$((i+1
   then echo "ok $i $(date +%s.%N)"; else echo "err $i $(date +%s.%N)"; fi; done'
 K -n data exec pgclient -- env PGPASSWORD="$PW_OWNER" sh -c "$W" > "$OUT/ac2-writer.txt" &
 WRITER=$!
-sleep 20; OLD=$(primary); K -n data delete pod "$OLD" --grace-period=0 --force >/dev/null 2>&1; killed=$(date +%s.%N)
+sleep 20; OLD=$(primary); K -n data delete pod "$OLD" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c "import time;print(time.time())")   # macOS date has no %N
 wait $WRITER || true
 for i in $(seq 1 60); do NEW=$(primary); [ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && break; sleep 2; done
 K -n data wait --for=condition=Ready cluster/pg --timeout=600s >/dev/null || true
@@ -178,7 +178,7 @@ KC bash -c 'for u in payment auth spike-admin; do printf "security.protocol=SASL
   sed "s/password=\"[^\"]*\"/password=\"wrong\"/" /tmp/payment.properties > /tmp/bad.properties'
 send1() {  # send1 <user> <topic> -> success|error:<exception>
   KC /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic "$2" --max-messages 1 --acks -1 \
-    --producer.config "/tmp/$1.properties" 2>&1 | python3 -I -c '
+    --command-config "/tmp/$1.properties" 2>&1 | python3 -I -c '
 import json,sys
 for l in sys.stdin:
     try: e=json.loads(l)
@@ -189,8 +189,9 @@ else: print("no-result")'
 }
 
 # AC5 — KRaft, three dual-role nodes, RF 3 / min ISR 2, SCRAM over TLS, ACLs both ways
-r=$(K -n data get kafka kafka -o jsonpath='{.status.kafkaMetadataState} {.status.kafkaVersion} listeners={.status.listeners[*].name}')
-echo "$r" | grep -q "^KRaft $KAFKA_VERSION listeners=tls$"; check $? "AC5 KRaft, Kafka $KAFKA_VERSION, TLS listener only" "$r"
+# Strimzi 1.x is KRaft-only and no longer reports kafkaMetadataState; KRaft is shown by the controller role below.
+r=$(K -n data get kafka kafka -o jsonpath='{.status.kafkaVersion} listeners={.status.listeners[*].name}')
+[ "$r" = "$KAFKA_VERSION listeners=tls" ]; check $? "AC5 Kafka $KAFKA_VERSION, TLS listener only" "$r"
 r=$(K -n data get kafkanodepool dual -o jsonpath='{.status.replicas} {.status.roles}')
 check "$([ "$r" = '3 ["controller","broker"]' ]; echo $?)" "AC5 three dual-role nodes" "$r"
 r=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | head -1)
@@ -203,21 +204,22 @@ for t in "payment payments.invoice.created success" "payment auth.email.requeste
 done
 
 # AC7 — a broker deleted under a produce + consume loop
-KC bash -c "/opt/kafka/bin/kafka-verifiable-consumer.sh --bootstrap-server $B --topic spike.loss --group-id s2-loss \
-  --consumer.config /tmp/spike-admin.properties --reset-policy earliest --max-messages 3000" > "$OUT/ac7-consumer.jsonl" 2>/dev/null &
-CONS=$!
-sleep 5
+# Both loops run inside the pod (nohup, files in /tmp): in run 5 the kubectl exec streams dropped at the kill.
 KC bash -c "sed 's/^delivery.timeout.ms=.*/delivery.timeout.ms=120000/' /tmp/spike-admin.properties > /tmp/loss.properties
-  /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic spike.loss --max-messages 3000 --throughput 50 \
-  --acks -1 --producer.config /tmp/loss.properties" > "$OUT/ac7-producer.jsonl" 2>/dev/null &
-PROD=$!
-sleep 20; LEADER=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
+  nohup /opt/kafka/bin/kafka-verifiable-consumer.sh --bootstrap-server $B --topic spike.loss --group-id s2-loss \
+    --command-config /tmp/spike-admin.properties --reset-policy earliest --max-messages 3000 > /tmp/cons.jsonl 2>/tmp/cons.err &
+  sleep 5
+  nohup /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic spike.loss --max-messages 3000 --throughput 50 \
+    --acks -1 --command-config /tmp/loss.properties > /tmp/prod.jsonl 2>/tmp/prod.err &"
+sleep 25; LEADER=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
 VICTIM=kafka-dual-${LEADER:-0}   # node ids follow the pod ordinal
 K -n data delete pod "$VICTIM" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c 'import time;print(int(time.time()*1000))')
-wait $PROD || true
-sleep 30; kill $CONS 2>/dev/null || true
+for i in $(seq 1 60); do KC bash -c 'case "$(< /tmp/prod.jsonl)" in *shutdown_complete*) exit 0;; esac; exit 1' 2>/dev/null && break; sleep 5; done
+sleep 30
+for f in prod.jsonl prod.err cons.jsonl cons.err; do KC cat /tmp/$f > "$OUT/ac7-$f" 2>/dev/null; done
+cp "$OUT/ac7-prod.jsonl" "$OUT/ac7-producer.jsonl"; cp "$OUT/ac7-cons.jsonl" "$OUT/ac7-consumer.jsonl"
 KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic spike.loss --from-beginning --timeout-ms 20000 \
-  --consumer.config /tmp/spike-admin.properties --group s2-reread 2>/dev/null > "$OUT/ac7-topic.txt" || true
+  --command-config /tmp/spike-admin.properties --group s2-reread 2>"$OUT/ac7-topic.err" > "$OUT/ac7-topic.txt" || true
 r=$(python3 -I - "$OUT/ac7-producer.jsonl" "$OUT/ac7-consumer.jsonl" "$OUT/ac7-topic.txt" "$killed" <<'EOF'
 import json,sys
 def ev(p):
@@ -256,24 +258,27 @@ echo "$r" | grep -q "^true TLSv1.3"; check $? "AC4 after migration, payment_app 
 probe() {  # probe <image-label> <aggregate id>
   sub "$1" "$HERE/payment.yaml" | awk 'f; /^---/{f=1}' | K apply -f - >/dev/null
   K -n data rollout status deploy/payment --timeout=300s >/dev/null || true
-  for i in $(seq 1 60); do K -n data logs deploy/payment 2>/dev/null | grep -q "Started .* in " && break; sleep 3; done
+  for i in $(seq 1 100); do K -n data logs deploy/payment 2>/dev/null | grep -q "Started PaymentServiceApplication in " && break; sleep 3; done
+  sleep 20   # let the listeners join
   mem "AC6 payment running ($1)"
-  members=$(KC /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties \
-    --describe --group payment-service --members 2>/dev/null | awk '$1=="payment-service" && $2 ~ /^consumer-/' | wc -l | tr -d ' ')
+  KC /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties \
+    --describe --group payment-service --members > "$OUT/ac6-members-$1.txt" 2>&1
+  members=$(grep -c "consumer-payment-service" "$OUT/ac6-members-$1.txt" || true)
   pq payment payment_owner "$PW_OWNER" require "insert into payments.outbox(aggregate_type,aggregate_id,event_type,payload) values ('invoice','$2','invoice.created','{\"probe\":\"$2\"}')" >/dev/null
   for i in $(seq 1 20); do pub=$(pq payment payment_owner "$PW_OWNER" require "select coalesce(published_at::text,'') from payments.outbox where aggregate_id='$2'"); [ -n "$pub" ] && break; sleep 2; done
-  K -n data logs deploy/payment > "$OUT/ac6-payment-$1.log" 2>&1 || true
+  K -n data logs deploy/payment > "$OUT/ac6-payment-${1#*:}.log" 2>&1 || true
   echo "$members|$pub"
 }
 r=$(probe payment-s2:asbuilt s2-asbuilt); members=${r%%|*}; pub=${r#*|}
 check "$([ "$members" -gt 0 ]; echo $?)" "AC6a payment as built: its consumers join over SASL_SSL from env alone" "$members member lines in group payment-service"
 if [ -n "$pub" ]; then say INFO "AC6a payment as built: the outbox producer PUBLISHED (the code reading in brief §2 was wrong)" "published_at $pub"
 else say INFO "AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*)" \
-  "$(grep -m1 -o 'Failed to relay outbox event[^;]*\|Node -1 disconnected\|SaslAuthenticationException\|disconnected[^.]*' "$OUT/ac6-payment-payment-s2:asbuilt.log" || echo 'published_at still null after 40 s')"; fi
+  "$(grep -m1 -o 'Failed to relay outbox event[^;]*\|Node -1 disconnected\|SaslAuthenticationException\|disconnected[^.]*' "$OUT/ac6-payment-asbuilt.log" || echo 'published_at still null after 40 s')"; fi
 r=$(probe payment-s2:fix s2-fix); members=${r%%|*}; pub=${r#*|}
+check "$([ "$members" -gt 0 ]; echo $?)" "AC6b with the fix, the consumers still join" "$members member lines"
 check "$([ -n "$pub" ]; echo $?)" "AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL" "published_at '$pub'"
 r=$(KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic payments.invoice.created --from-beginning --timeout-ms 15000 \
-  --consumer.config /tmp/spike-admin.properties --group s2-ac6 --property print.key=true 2>/dev/null | grep -c "^s2-fix" || true)
+  --command-config /tmp/spike-admin.properties --group s2-ac6 --property print.key=true 2>"$OUT/ac6-topic.err" | grep -c "^s2-fix" || true)
 check "$([ "$r" -ge 1 ]; echo $?)" "AC6b the event is on payments.invoice.created" "$r record(s) keyed s2-fix"
 
 # ---- record

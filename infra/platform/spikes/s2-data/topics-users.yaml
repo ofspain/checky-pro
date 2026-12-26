@@ -80,6 +80,6 @@ spec:
   authorization:
     type: simple
     acls:
-      - { resource: { type: topic, name: '*', patternType: literal }, operations: [Read, Write, Describe] }
+      - { resource: { type: topic, name: '*', patternType: literal }, operations: [Read, Write, Describe, DescribeConfigs] }
       - { resource: { type: group, name: '*', patternType: literal }, operations: [Read, Describe] }
       - { resource: { type: cluster, name: 'kafka-cluster', patternType: literal }, operations: [Describe, IdempotentWrite] }
