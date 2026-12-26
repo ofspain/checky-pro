@@ -30,3 +30,5 @@ spec:
       image: PG_IMAGE
       command: [sleep, infinity]
       resources: { limits: { memory: 64Mi } }
+      volumeMounts: [{ name: pg-ca, mountPath: /pg-ca }]
+  volumes: [{ name: pg-ca, secret: { secretName: pg-ca, items: [{ key: ca.crt, path: ca.crt }] } }]   # CNPG's server CA
