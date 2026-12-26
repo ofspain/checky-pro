@@ -17,6 +17,10 @@
 
 ## 2. High-Level Topology
 
+Production runs on self-managed Kubernetes across three EC2 nodes, one per Availability Zone in eu-west-1. Postgres
+and Kafka run in the cluster. The full design is [`spec/infra/`](spec/infra/package.md), and the decision is
+[ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md).
+
 ```mermaid
 flowchart LR
     subgraph Clients
@@ -24,25 +28,26 @@ flowchart LR
     end
 
     subgraph Edge
-        GW[Edge: CloudFront + WAF + ALB<br/>ingress-nginx on EKS]
+        CF[Cloudflare<br/>DNS, TLS, free plan]
+        TUN[Cloudflare Tunnel<br/>2 × cloudflared, dials out]
+        GW[NGINX Gateway Fabric<br/>Gateway API: routes, rate limits]
     end
 
-    subgraph Services
+    subgraph Cluster["Kubernetes (kubeadm), 3 × m7g.large, one per AZ"]
         AUTH[Auth Service<br/>Spring Boot + Spring Security]
         PAY[Payment & Verification Service<br/>Spring Boot — core domain]
         CRYPTO[Crypto Service<br/>chain adapters + watchers]
         NOTIF[Notification Service]
+        PG[(PostgreSQL<br/>CloudNativePG, 3 members<br/>database per service)]
+        KAFKA{{Kafka<br/>Strimzi KRaft, 3 members}}
     end
 
-    subgraph Data
-        PG[(PostgreSQL<br/>schema per service)]
-        S3[(S3 Object Lock<br/>WORM receipts/evidence)]
+    subgraph AWS
+        S3[(S3 Object Lock<br/>WORM receipts/evidence<br/>+ backups)]
         KMS[AWS KMS<br/>attestation keys]
     end
 
-    KAFKA{{Kafka / MSK}}
-
-    RN --> GW
+    RN --> CF --> TUN --> GW
     GW --> AUTH
     GW --> PAY
     PAY <-->|REST: watch requests| CRYPTO
@@ -55,10 +60,11 @@ flowchart LR
     CRYPTO --> PG
     NOTIF --> PG
     PAY --> S3
+    PG -->|WAL + base backups| S3
     CRYPTO --> KMS
 ```
 
-Four backend services (the agreed minimum layout) plus the **Payment & Verification Service**, which owns the actual product domain, and a **lean edge layer** (ingress-nginx behind ALB/WAF — configuration, not a service) so the frontend talks to one origin.
+Four backend services (the agreed minimum layout) plus the **Payment & Verification Service**, which owns the actual product domain, and a **lean edge layer** (Cloudflare, a tunnel and a Gateway API gateway — configuration, not a service) so the frontend talks to one origin. No instance accepts a connection from the internet: the tunnel dials out.
 
 ---
 
@@ -66,12 +72,10 @@ Four backend services (the agreed minimum layout) plus the **Payment & Verificat
 
 ### 3.1 Edge / API Gateway — lean start
 
-> **Superseded for production (2026-12-26):** the edge is Cloudflare (free plan) → Cloudflare Tunnel → Gateway API on NGINX Gateway Fabric; ingress-nginx is retired upstream and CloudFront, WAF and the ALB are not used. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
-
-- **Decision (2026-07-11):** start lean. No gateway *service*; the edge is configuration: **CloudFront → WAF → ALB → ingress-nginx (EKS) → services.**
-- **ingress-nginx duties:** path-based routing to services, per-route rate limits, request size limits, header sanitization — all via standard annotations, battle-tested, zero code to own.
+- **Decision (2026-07-11, edge amended 2026-12-26):** start lean. No gateway *service*; the edge is configuration: **Cloudflare (free plan) → Cloudflare Tunnel → NGINX Gateway Fabric (Gateway API) → services** ([`spec/infra/`](spec/infra/package.md) L9). The community ingress-nginx controller is retired upstream; NGINX stays as the data plane through Gateway Fabric. CloudFront, WAF and an ALB are not used.
+- **Gateway duties:** path-based routing to services (`HTTPRoute`), per-route rate limits, request size limits, header sanitization — all declarative, proved in spike S1 (`infra/platform/drills/2026-12-26-s1-gateway.md`). Routes and limits are in `spec/infra/design.md` §4c.
 - **JWT validation lives in each service** (Spring Security OAuth2 resource server against the Auth Service's JWKS endpoint). This is required regardless of gateway choice — zero trust: no service assumes the edge authenticated the caller. Edge-level JWT rejection is a later optimization, not a security boundary.
-- **Graduation triggers** for a dedicated gateway (Spring Cloud Gateway or AWS API Gateway): merchant API-key management, the Phase 5 partner-facing API plane, or real BFF response-aggregation needs. Until one arrives, a gateway service is ceremony. The migration is clean because no domain logic ever lives at the edge.
+- **Graduation triggers** for a dedicated gateway (Spring Cloud Gateway or similar): merchant API-key management, the Phase 5 partner-facing API plane, or real BFF response-aggregation needs. Until one arrives, a gateway service is ceremony. The migration is clean because no domain logic ever lives at the edge.
 
 ### 3.2 Auth Service (Java Spring Boot)
 
@@ -124,9 +128,9 @@ Four backend services (the agreed minimum layout) plus the **Payment & Verificat
 
 | Path | Mechanism | Why |
 |---|---|---|
-| Frontend → backend | REST via edge (ingress-nginx) | Request/response flows (create invoice, fetch history) |
+| Frontend → backend | REST via the edge (Cloudflare Tunnel → NGINX Gateway Fabric) | Request/response flows (create invoice, fetch history) |
 | Payment ↔ Crypto | REST (watch registration) + Kafka (observations back) | Registration is synchronous intent; observations are inherently async |
-| All domain events | Kafka (AWS MSK) | Fan-out, replay, and the Phase 2+ consumers plug in here |
+| All domain events | Kafka (Strimzi, in the cluster) | Fan-out, replay, and the Phase 2+ consumers plug in here |
 | Service → own DB | Direct | Schema-per-service, no cross-schema queries — ever |
 
 **Rules:**
@@ -140,11 +144,10 @@ Four backend services (the agreed minimum layout) plus the **Payment & Verificat
 
 ## 5. Data Layer
 
-> **Superseded for production (2026-12-26):** Postgres runs in the cluster (CloudNativePG, three members), not RDS; there is no Redis/ElastiCache, because no service uses one. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
-
-- **PostgreSQL (RDS Multi-AZ):** one logical schema per service (`auth`, `payments`, `chain`, `notifications`). Physically one cluster to start; the schema discipline makes later physical separation a migration, not a rewrite.
-- **S3 with Object Lock (compliance mode):** issued receipts (PDF/JSON), raw provider observation snapshots, and later Phase 2 evidence uploads. WORM: written once, provably never altered.
-- **Redis (ElastiCache):** session/token cache, rate-limit counters, watcher hot state.
+- **PostgreSQL (CloudNativePG in the cluster):** three members, one per AZ, quorum synchronous replication, WAL archived to S3 within a minute and a daily base backup kept 30 days (spec/infra L7, L12). **One database per service** (auth, crypto, payment, notification), each with its own owner role and `DB_URL`; no service reads another's database — they share data only through Kafka. See `infra/README.md` for why this is required.
+- **Kafka (Strimzi, KRaft, in the cluster):** three dual-role members, one per AZ, replication factor 3, TLS with SCRAM and per-service ACLs (spike S2).
+- **S3 with Object Lock:** issued receipts (PDF/JSON), raw provider observation snapshots, and later Phase 2 evidence uploads. WORM: written once, provably never altered. Locked objects move to Glacier Instant Retrieval after 90 days (spec/infra R51).
+- **No cache tier.** No service uses Redis; rate limits are at the gateway and token state is in Postgres.
 - **Retention:** raw chain observations ≥ 7 years (tax-ready history is a headline feature; align with the strictest target-market requirement).
 
 ---
@@ -246,23 +249,23 @@ sequenceDiagram
 
 ## 8. AWS Infrastructure
 
-> **Superseded for production (2026-12-26):** production is self-managed Kubernetes (kubeadm) on three EC2 nodes, with Postgres and Kafka in the cluster, CDK in Python, and one AWS account; not EKS, MSK, RDS, ElastiCache or three accounts. See `spec/infra/` (INFRA-PROD1). This section is kept as history until that spec's task 1 rewrites it.
+Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package.md), [ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md)). Measured cost at launch: USD 239.68 a month on demand against a USD 300 ceiling (`infra/platform/drills/2026-12-26-t01-prices.md`).
 
 | Concern | Choice |
 |---|---|
-| Compute | **EKS** (we're building for scale deliberately; ECS Fargate acceptable if the team prefers less K8s ops) |
-| Kafka | **AWS MSK** (managed; serverless tier to start) |
-| Database | **RDS PostgreSQL Multi-AZ**, encrypted, automated backups + PITR |
-| Object storage | **S3 + Object Lock** for receipts/observations |
-| Keys/secrets | **KMS** (attestation + envelope encryption), **Secrets Manager** (DB creds, provider API keys, auto-rotation) |
-| Cache | ElastiCache Redis |
-| Edge | ALB + **WAF** + CloudFront for the React app |
-| Network | Private subnets for all services; only ALB public; VPC endpoints for S3/KMS/Secrets; egress to RPC providers through a NAT with allowlisted destinations |
-| IAM | One role per service, least privilege; **only the Crypto Service role can call `kms:Sign` on the attestation key** |
-| Audit/detection | CloudTrail (org-level, immutable), GuardDuty, Security Hub; alarms on any KMS attestation-key usage outside the Crypto Service role |
-| Observability | OpenTelemetry from all services → CloudWatch/Grafana; per-chain watcher lag and provider-disagreement rate are **paged** metrics |
-| IaC | AWS CDK (TypeScript) from day one; no console-created resources. Chosen over Terraform: we're AWS-domiciled so portability buys nothing, and CDK keeps the two-language rule intact while giving type-checked, reusable constructs (e.g., one `ThemistraService` construct stamping out identical least-privilege service scaffolding) |
-| Environments | `dev` / `staging` / `prod` as separate AWS accounts (AWS Organizations) — cheap now, painful later |
+| Compute | **Self-managed Kubernetes (kubeadm)** on three m7g.large instances, one per AZ, each control plane and worker (not EKS: its control plane alone is USD 73 a month) |
+| Kafka | **Strimzi** in the cluster, KRaft, three members |
+| Database | **CloudNativePG** in the cluster, three members, quorum sync, WAL + base backups to S3, point-in-time restore |
+| Object storage | **S3 + Object Lock** for receipts/observations; separate buckets for backups, etcd snapshots and OIDC discovery |
+| Keys/secrets | **KMS** (attestation, MFA key-encryption, platform), **SSM Parameter Store** SecureString through External Secrets Operator |
+| Cache | None |
+| Edge | **Cloudflare → Cloudflare Tunnel → NGINX Gateway Fabric**; no inbound rule from the internet on any instance |
+| Network | One VPC, three public subnets, no NAT gateway; security groups allow nothing inbound from outside the VPC; S3 gateway endpoint; node-to-node traffic encrypted with WireGuard (Cilium) |
+| IAM | One role per service through the cluster's own OIDC issuer and the pod-identity webhook; **only the Crypto Service role can call `kms:Sign` on the attestation key**; the node role is unreachable from application pods |
+| Audit/detection | EC2 status-check alarms in CloudWatch; the paged alerts in spec/infra design §4c from the in-cluster monitoring, plus an external uptime probe so a dead cluster still pages. CloudTrail, GuardDuty and Security Hub are not in the platform spec yet |
+| Observability | VictoriaMetrics, VictoriaLogs, Grafana and Alertmanager in the cluster, 30-day retention; per-chain watcher lag and provider-disagreement rate are **paged** metrics |
+| IaC | **AWS CDK (Python)** for AWS resources, **Ansible** (over SSM, no SSH) for the hosts, **Flux** for everything in the cluster, a small Python tool for Cloudflare; no console-created resources |
+| Environments | One AWS account. Production always on; a rehearsal environment built from the same code for drills and upgrades, then destroyed |
 
 ---
 
@@ -281,13 +284,9 @@ sequenceDiagram
 
 ## 10. Build Order
 
-1. **Foundations (weeks 1–3):** AWS CDK baseline (accounts, VPC, EKS/ECS, RDS, MSK, KMS), CI/CD, schema registry, service skeletons, outbox library shared across services.
-2. **Auth + edge (weeks 2–5):** OIDC issuer, MFA, ingress-nginx routing/rate limits, resource-server JWT validation in every service skeleton, React auth flows.
-3. **Crypto Service — Tron + Ethereum (weeks 3–8):** adapters, quorum layer, watchers, finality policies, reorg handling, observation log. *The hard, differentiating engineering — staff it accordingly.*
-4. **Payment Service (weeks 5–9):** invoices, state machine, hash-chain ledger, KMS attestation, receipts to S3, tax export.
-5. **Notification Service (weeks 7–10):** email + in-app, delivery log.
-6. **Hardening pass (weeks 9–12):** threat-model review, pen test, chaos test on provider disagreement + reorg simulation, publish verification public keys.
-7. **Then widen:** merchant webhooks, next chains (Base, BSC), Nitro Enclaves.
+The service code was built service by service through the specs in `spec/`. The production platform's build order
+is [`spec/infra/tasks.md`](spec/infra/tasks.md): measured foundations, CDK stacks, host roles, the cluster layers
+(Postgres, Kafka, workloads, observability), drills on a rehearsal environment, then production and cut-over.
 
 ---
 

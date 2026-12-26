@@ -1,21 +1,25 @@
-# Infrastructure — AWS CDK (Python)
+# Infrastructure
 
-> **Superseded for production (2026-12-26):** the stack list below (EKS, MSK, RDS, ElastiCache, NAT, CloudFront/WAF/ALB, three accounts) is replaced by `spec/infra/` (INFRA-PROD1): three EC2 nodes running self-managed Kubernetes, data in the cluster, Cloudflare Tunnel at the edge. The database layout section below still holds.
+Production is specified in [`spec/infra/`](../spec/infra/package.md) (INFRA-PROD1) and recorded in
+[ADR-0005](../docs/adr/0005-production-on-self-managed-kubernetes.md):
+- three EC2 nodes (m7g.large, one per AZ in eu-west-1) running self-managed Kubernetes (kubeadm);
+- Postgres (CloudNativePG) and Kafka (Strimzi) in the cluster;
+- Cloudflare → Cloudflare Tunnel → NGINX Gateway Fabric at the edge;
+- one AWS account.
 
-Stacks are split by blast radius (CloudFormation rollbacks are per-stack):
+| Directory | What it is |
+|---|---|
+| `platform/` | the production platform, built task by task from `spec/infra/tasks.md`: CDK (Python) for AWS resources, Ansible for the hosts, Flux for the cluster, the Cloudflare tool, policy, drills and runbooks (layout in `spec/infra/design.md` §6) |
+| `platform/drills/` | recorded measurements: spikes S1 (gateway) and S2 (data), the T01 rate card and cost model, later the R40–R47 drills |
+| `deploy/` | the single-instance demo stack (CDK + Ansible), kept rebuildable until production has run 14 days, then removed (T30) |
+| `local/` | the whole platform in Docker for local work (`local/bin/smoke`) |
 
-- `network` — VPC, subnets, endpoints, NAT with allowlisted RPC egress
-- `data` — RDS Postgres (Multi-AZ), MSK, S3 (Object Lock buckets), ElastiCache
-- `security` — KMS attestation keys + key policies (isolated: a bad deploy elsewhere can never touch these)
-- `edge` — CloudFront, WAF, ALB
-- one stack per service — EKS workloads, IAM role per service (least privilege;
-  only the crypto-service role gets `kms:Sign` on the attestation key)
+There are no `dev`/`staging` accounts. The rehearsal environment is production's code with
+`platform/config/rehearsal.yaml`, built for a drill or an upgrade rehearsal and destroyed after.
 
-Environments `dev`/`staging`/`prod` are separate AWS accounts. No console-created resources.
+## Database layout (requirement for every Postgres the services run on)
 
-## Database layout (requirement for the `data` stack)
-
-One RDS Postgres instance (Postgres 13 or later), with **one database per service**: auth,
+One Postgres cluster (Postgres 13 or later; CloudNativePG in production, spec/infra T20), with **one database per service**: auth,
 crypto, payment and notification each get their own database and their own `DB_URL`. No service
 reads another service's schema; they share data only through Kafka.
 

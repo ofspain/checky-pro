@@ -1,0 +1,270 @@
+{
+  "region": "eu-west-1",
+  "versions": {
+    "AmazonEC2": "20261224172308",
+    "AmazonVPC": "20261214171413",
+    "AWSDataTransfer": "20261216201215",
+    "AmazonS3": "20261214230727",
+    "awskms": "20261210175552",
+    "AmazonECR": "20261210175457",
+    "AmazonSES": "20261218182116",
+    "AmazonCloudWatch": "20261217171758",
+    "AWSSystemsManager": "20261210175440",
+    "AWSComputeSavingsPlan": "20261224183403"
+  },
+  "rates": {
+    "cloudwatch.alarm_month": {
+      "rate_usd": 0.1,
+      "unit": "Alarms",
+      "sku": "GDMKAEDCSYJAKBZQ",
+      "rate_code": "GDMKAEDCSYJAKBZQ.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.10 per alarm metric month (standard resolution) - EU (Ireland)",
+      "offer": "AmazonCloudWatch",
+      "version": "20261217171758",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-west-1/index.csv"
+    },
+    "dt.regional.gb": {
+      "rate_usd": 0.01,
+      "unit": "GB",
+      "sku": "F8E5RBBTWDY6X6HP",
+      "rate_code": "F8E5RBBTWDY6X6HP.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.010 per GB - regional data transfer - in/out/between EC2 AZs or using elastic IPs or ELB",
+      "offer": "AWSDataTransfer",
+      "version": "20261216201215",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-west-1/index.csv"
+    },
+    "dt.xaz_in.gb": {
+      "rate_usd": 0.0,
+      "unit": "GB",
+      "sku": "THC669PZDTAKXKJP",
+      "rate_code": "THC669PZDTAKXKJP.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.00 per GB - regional data transfer - in/out/between EC2 Azs or using elastic IPs or ELB",
+      "offer": "AWSDataTransfer",
+      "version": "20261216201215",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-west-1/index.csv"
+    },
+    "dt.xaz_out.gb": {
+      "rate_usd": 0.0,
+      "unit": "GB",
+      "sku": "38G493FNKRWR3YG8",
+      "rate_code": "38G493FNKRWR3YG8.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.00 per GB - regional data transfer - in/out/between EC2 Azs or using elastic IPs or ELB",
+      "offer": "AWSDataTransfer",
+      "version": "20261216201215",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-west-1/index.csv"
+    },
+    "ebs.gp3.gb_month": {
+      "rate_usd": 0.088,
+      "unit": "GB-Mo",
+      "sku": "TXACT7E3PV6ZX2NM",
+      "rate_code": "TXACT7E3PV6ZX2NM.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.088 per GB-month of General Purpose (gp3) provisioned storage - EU (Ireland)",
+      "offer": "AmazonEC2",
+      "version": "20261224172308",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-west-1/index.csv"
+    },
+    "ebs.gp3.iops_month": {
+      "rate_usd": 0.0055,
+      "unit": "IOPS-Mo",
+      "sku": "RC6HKYUDYUP35XBV",
+      "rate_code": "RC6HKYUDYUP35XBV.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.0055 per provisioned IOPS-month of gp3 - EU (Ireland)",
+      "offer": "AmazonEC2",
+      "version": "20261224172308",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-west-1/index.csv"
+    },
+    "ebs.gp3.throughput_gibps_month": {
+      "rate_usd": 45.056,
+      "unit": "GiBps-mo",
+      "sku": "RCDVGPFWPEZE4D4N",
+      "rate_code": "RCDVGPFWPEZE4D4N.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.044 per provisioned MiBps-month of gp3 - EU (Ireland)",
+      "offer": "AmazonEC2",
+      "version": "20261224172308",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-west-1/index.csv"
+    },
+    "ec2.m7g_large.hour": {
+      "rate_usd": 0.091,
+      "unit": "Hrs",
+      "sku": "5TN54NYJCZE4AB36",
+      "rate_code": "5TN54NYJCZE4AB36.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.091 per On Demand Linux m7g.large Instance Hour",
+      "offer": "AmazonEC2",
+      "version": "20261224172308",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261224172308/eu-west-1/index.csv"
+    },
+    "ecr.storage.gb_month": {
+      "rate_usd": 0.1,
+      "unit": "GB-Mo",
+      "sku": "4NWTEXUZBWQH8MDW",
+      "rate_code": "4NWTEXUZBWQH8MDW.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.10 per GB-month of data storage",
+      "offer": "AmazonECR",
+      "version": "20261210175457",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/20261210175457/eu-west-1/index.csv"
+    },
+    "kms.asymmetric_request": {
+      "rate_usd": 1.5e-05,
+      "unit": "Requests",
+      "sku": "EYQY7XGVYUVXDM4F",
+      "rate_code": "EYQY7XGVYUVXDM4F.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-11-01",
+      "description": "$0.15 per 10000 KMS Asymmetric Requests excluding RSA 2048 in EU (Ireland)",
+      "offer": "awskms",
+      "version": "20261210175552",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/20261210175552/eu-west-1/index.csv"
+    },
+    "kms.key_month": {
+      "rate_usd": 1.0,
+      "unit": "Keys",
+      "sku": "GD24Q3NRUQ5AFYNR",
+      "rate_code": "GD24Q3NRUQ5AFYNR.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-11-01",
+      "description": "$1 per customer managed KMS key version in EU (Ireland)",
+      "offer": "awskms",
+      "version": "20261210175552",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/20261210175552/eu-west-1/index.csv"
+    },
+    "kms.request": {
+      "rate_usd": 3e-06,
+      "unit": "Requests",
+      "sku": "EVSMZX4D7HGSBAQF",
+      "rate_code": "EVSMZX4D7HGSBAQF.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-11-01",
+      "description": "$0.03 per 10000 KMS requests in EU (Ireland)",
+      "offer": "awskms",
+      "version": "20261210175552",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/20261210175552/eu-west-1/index.csv"
+    },
+    "s3.gir.gb_month": {
+      "rate_usd": 0.004,
+      "unit": "GB-Mo",
+      "sku": "9AM79UFC6RHTD2P3",
+      "rate_code": "9AM79UFC6RHTD2P3.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.004 per GB-Month of storage used in Glacier Instant Retrieval",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.gir.get_request": {
+      "rate_usd": 1e-05,
+      "unit": "Requests",
+      "sku": "JE8N6EFAXXZYSFQA",
+      "rate_code": "JE8N6EFAXXZYSFQA.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.1 per 10,000 GET and all other requests to Glacier Instant Retrieval",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.gir.put_request": {
+      "rate_usd": 2e-05,
+      "unit": "Requests",
+      "sku": "Z4Z8TBWHF2X5K93X",
+      "rate_code": "Z4Z8TBWHF2X5K93X.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.02 per 1,000 PUT, COPY, POST or LIST requests to Glacier Instant Retrieval",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.gir.retrieval_gb": {
+      "rate_usd": 0.03,
+      "unit": "GB",
+      "sku": "X2UKVQAG9JBAR34D",
+      "rate_code": "X2UKVQAG9JBAR34D.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.03 per GB - flat fee for all bytes retrieved in Glacier Instant Retrieval",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.standard.gb_month": {
+      "rate_usd": 0.023,
+      "unit": "GB-Mo",
+      "sku": "4AJHPB29ZPVFADXP",
+      "rate_code": "4AJHPB29ZPVFADXP.JRTCKXETXF.PGHJ3S3EYE",
+      "effective": "2026-12-01",
+      "description": "$0.023 per GB - first 50 TB / month of storage used",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.standard.get_request": {
+      "rate_usd": 4e-07,
+      "unit": "Requests",
+      "sku": "ZCQD4CM637S7D8U5",
+      "rate_code": "ZCQD4CM637S7D8U5.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.004 per 10,000 GET and all other requests",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "s3.standard.put_request": {
+      "rate_usd": 5e-06,
+      "unit": "Requests",
+      "sku": "578M9UJHH6X5PZVC",
+      "rate_code": "578M9UJHH6X5PZVC.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests",
+      "offer": "AmazonS3",
+      "version": "20261214230727",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-west-1/index.csv"
+    },
+    "ses.recipient_from_ec2": {
+      "rate_usd": 0.0001,
+      "unit": "Count",
+      "sku": "HBM92R5G87K7ZCHR",
+      "rate_code": "HBM92R5G87K7ZCHR.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "Cost per recipient of SendEmail or SendRawEmail EC2 EUW1",
+      "offer": "AmazonSES",
+      "version": "20261218182116",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-west-1/index.csv"
+    },
+    "sp.compute_1yr_no_upfront.m7g_large.hour": {
+      "rate_usd": 0.069,
+      "unit": "Hrs",
+      "sku": "BB7BKBSC6NZW7P5B",
+      "rate_code": "BB7BKBSC6NZW7P5B.5TN54NYJCZE4AB36",
+      "effective": "2026-12-24T17:24:07Z",
+      "description": "1 year No Upfront Compute Savings Plan",
+      "offer": "AmazonComputeSavingsPlan",
+      "version": "20261224183403",
+      "url": "https://pricing.us-east-1.amazonaws.com/savingsPlan/v1.0/aws/AWSComputeSavingsPlan/20261224183403/eu-west-1/index.csv"
+    },
+    "ssm.advanced_param_api": {
+      "rate_usd": 5e-06,
+      "unit": "API Request",
+      "sku": "266VED2MJ466ZDTY",
+      "rate_code": "266VED2MJ466ZDTY.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.05 per 10,000 Advanced Parameter API interaction_Standard throughput in EU (Ireland)",
+      "offer": "AWSSystemsManager",
+      "version": "20261210175440",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/20261210175440/eu-west-1/index.csv"
+    },
+    "vpc.public_ipv4.in_use_hour": {
+      "rate_usd": 0.005,
+      "unit": "Hrs",
+      "sku": "CNZ4XSXPRJXGA4ZF",
+      "rate_code": "CNZ4XSXPRJXGA4ZF.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.005 per In-use public IPv4 address per hour",
+      "offer": "AmazonVPC",
+      "version": "20261214171413",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-west-1/index.csv"
+    }
+  }
+}

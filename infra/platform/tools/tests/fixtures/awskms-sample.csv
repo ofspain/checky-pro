@@ -1,0 +1,8 @@
+"FormatVersion","v1.0"
+"Disclaimer","This pricing list is for informational purposes only. All prices are subject to the additional terms included in the pricing pages on http://aws.amazon.com. All Free Tier prices are also subject to the terms included at https://aws.amazon.com/free/"
+"Publication Date","2026-12-10T17:55:52Z"
+"Version","20261210175552"
+"OfferCode","awskms"
+"SKU","OfferTermCode","RateCode","TermType","PriceDescription","EffectiveDate","StartingRange","EndingRange","Unit","PricePerUnit","Currency","RelatedTo","Product Family","serviceCode","Location","Location Type","Group","Group Description","usageType","operation","Region Code","serviceName"
+"EVSMZX4D7HGSBAQF","JRTCKXETXF","EVSMZX4D7HGSBAQF.JRTCKXETXF.6YS6EN2CT7","OnDemand","$0.03 per 10000 KMS requests in EU (Ireland)","2026-11-01","0","Inf","Requests","0.0000030000","USD","VTFSAGP364M6QE4A","API Request","awskms","EU (Ireland)","AWS Region","awskms-APIRequest-All","All AWS KMS API requests","eu-west-1-KMS-Requests","","eu-west-1","AWS Key Management Service"
+"GD24Q3NRUQ5AFYNR","JRTCKXETXF","GD24Q3NRUQ5AFYNR.JRTCKXETXF.6YS6EN2CT7","OnDemand","$1 per customer managed KMS key version in EU (Ireland)","2026-11-01","0","Inf","Keys","1.0000000000","USD",,"Encryption Key","awskms","EU (Ireland)","AWS Region",,,"eu-west-1-KMS-Keys","","eu-west-1","AWS Key Management Service"

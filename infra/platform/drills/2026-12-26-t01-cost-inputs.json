@@ -1,0 +1,171 @@
+{
+  "ceiling_usd": 300,
+  "note": "T01 2026-12-26. Quantities move to infra/platform/config/<env>.yaml as T02 creates it; estimates are re-measured in T27 and monthly (R51).",
+  "quantities": {
+    "nodes": {
+      "value": 3,
+      "basis": "spec",
+      "why": "L2: three m7g.large, one per AZ"
+    },
+    "gp3_gb": {
+      "value": 230,
+      "basis": "spec",
+      "why": "design \u00a74d: 3 x (30 root + 20 Postgres + 20 Kafka) + 20 metrics/logs"
+    },
+    "gp3_extra_iops": {
+      "value": 0,
+      "basis": "spec",
+      "why": "baseline 3,000 IOPS per volume; none provisioned above it"
+    },
+    "gp3_extra_mibps": {
+      "value": 0,
+      "basis": "spec",
+      "why": "baseline 125 MiB/s per volume; none provisioned above it"
+    },
+    "scrape_interval_s": {
+      "value": 30,
+      "basis": "estimate",
+      "why": "T23 sets it in config; 30 s assumed"
+    },
+    "service_scrape_bytes_per_round": {
+      "value": 806907,
+      "basis": "measured",
+      "why": "local stack 2026-12-26, /actuator/prometheus uncompressed: auth 81871, crypto 47423, notification 205449, payment 171435 B; x2 copies for auth/crypto/payment, x1 notification (\u00a74e). Idle, so traffic adds series"
+    },
+    "platform_scrape_factor": {
+      "value": 1.5,
+      "basis": "estimate",
+      "why": "node-exporter, kubelet/cAdvisor, kube-state-metrics, CNPG, Strimzi, Cilium scrape assumed 1.5x the services; one central vmagent assumed (worst case)"
+    },
+    "kafka_produced_gb": {
+      "value": 2,
+      "basis": "estimate",
+      "why": "launch volume; outbox events are small"
+    },
+    "kafka_replication_factor": {
+      "value": 3,
+      "basis": "spec",
+      "why": "L13 / S2: RF 3"
+    },
+    "kafka_consumer_groups": {
+      "value": 3,
+      "basis": "estimate",
+      "why": "groups reading a typical topic"
+    },
+    "postgres_wal_gb": {
+      "value": 3,
+      "basis": "estimate",
+      "why": "WAL written per month at launch, incl. checkpoints and CNPG's own writes"
+    },
+    "postgres_standbys": {
+      "value": 2,
+      "basis": "spec",
+      "why": "L12: three instances"
+    },
+    "log_gb": {
+      "value": 3,
+      "basis": "estimate",
+      "why": "local services wrote ~3.9 MB/day idle (measured); platform components and traffic assumed to dominate"
+    },
+    "service_call_gb": {
+      "value": 2,
+      "basis": "estimate",
+      "why": "REST between services and from the gateway"
+    },
+    "postgres_db_gb": {
+      "value": 1,
+      "basis": "estimate",
+      "why": "all four databases at launch"
+    },
+    "postgres_db_growth_gb_per_month": {
+      "value": 0.5,
+      "basis": "estimate",
+      "why": "launch growth"
+    },
+    "base_backups_retained": {
+      "value": 30,
+      "basis": "spec",
+      "why": "R9: daily base backup kept 30 days (full copies)"
+    },
+    "backup_retention_days": {
+      "value": 30,
+      "basis": "spec",
+      "why": "R9"
+    },
+    "wal_gzip_ratio": {
+      "value": 0.3,
+      "basis": "estimate",
+      "why": "forced-switch segments after a tiny write gzip to 0.001 (measured, postgres 18.7, 16 KB of 16 MiB); real WAL assumed 0.3"
+    },
+    "etcd_snapshot_gb": {
+      "value": 0.05,
+      "basis": "estimate",
+      "why": "etcd database size on a small cluster"
+    },
+    "etcd_snapshots_retained": {
+      "value": 168,
+      "basis": "spec",
+      "why": "R10: hourly, 7 days"
+    },
+    "locked_gb_per_month": {
+      "value": 1,
+      "basis": "estimate",
+      "why": "receipts + observation snapshots written per month"
+    },
+    "locked_objects_per_month": {
+      "value": 20000,
+      "basis": "estimate",
+      "why": "objects written to the Object Lock buckets per month"
+    },
+    "glacier_ir_after_days": {
+      "value": 90,
+      "basis": "spec",
+      "why": "R51"
+    },
+    "s3_puts": {
+      "value": 70000,
+      "basis": "estimate",
+      "why": "WAL segments <= 43,200 (archive_timeout 60 s, measured: an idle server switches none), etcd 720, receipts ~20,000, backups"
+    },
+    "kms_keys": {
+      "value": 3,
+      "basis": "spec",
+      "why": "design \u00a74c: attestation, mfa-kek, platform"
+    },
+    "kms_requests": {
+      "value": 100000,
+      "basis": "estimate",
+      "why": "ESO SecureString reads, S3 SSE (bucket keys on), EBS attach, MFA data keys"
+    },
+    "kms_sign_requests": {
+      "value": 10000,
+      "basis": "estimate",
+      "why": "one kms:Sign per receipt"
+    },
+    "image_gb_per_release": {
+      "value": 0.7,
+      "basis": "measured",
+      "why": "gzip of docker save, 2026-12-26: auth 0.151, crypto 0.201, notification 0.152, payment 0.156 GB = 0.660 measured; frontend + landing 0.04 estimated"
+    },
+    "ecr_images_kept": {
+      "value": 10,
+      "basis": "estimate",
+      "why": "T08's lifecycle rule; 10 releases per repository assumed"
+    },
+    "emails": {
+      "value": 5000,
+      "basis": "estimate",
+      "why": "launch month"
+    },
+    "cloudwatch_alarms": {
+      "value": 6,
+      "basis": "estimate",
+      "why": "T10: 3 nodes x (system + instance status check); the 10-alarm free tier not applied"
+    },
+    "ssm_advanced_api_calls": {
+      "value": 0,
+      "basis": "spec",
+      "why": "standard parameters only; their API calls are not charged"
+    }
+  }
+}
