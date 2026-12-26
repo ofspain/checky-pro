@@ -108,13 +108,13 @@ class RateLimitIntegrationTest {
 
         List<ResponseEntity<String>> responses = attemptLoginRepeatedly(email, 11);
 
-        for (int i = 0; i < 10; i++) {
-            assertThat(responses.get(i).getStatusCode())
-                    .as("attempt %d should not yet be rate-limited", i + 1)
-                    .isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-        }
-        ResponseEntity<String> eleventh = responses.get(10);
-        assertThat(eleventh.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        // 2026-12-24: counted, not indexed - the attempts are sent together (see attemptLoginRepeatedly), so which of
+        // them the bucket refuses is the server's order, not the list's. Ten pass the limiter and exactly one does not.
+        List<ResponseEntity<String>> refused = responses.stream()
+                .filter(response -> response.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS).toList();
+        assertThat(responses).hasSize(11);
+        assertThat(refused).as("exactly the eleventh attempt within the minute is refused").hasSize(1);
+        ResponseEntity<String> eleventh = refused.get(0);
         // Tomcat appends a default charset to the Content-Type header; .contains(...) tolerates
         // that the same way SessionIntegrationTest's own rejectionBody helper already does.
         assertThat(eleventh.getHeaders().getContentType().toString()).contains("application/problem+json");
@@ -227,16 +227,39 @@ class RateLimitIntegrationTest {
     // Helpers
     // -------------------------------------------------------------------
 
+    /**
+     * 2026-12-24: SENT TOGETHER. The bucket refills greedily, one token every 6 s at 10/min, and every attempt the
+     * limiter lets through then pays for a password hash (T136 made an unknown account cost what a known one does).
+     * Eleven in a row measured 7.9 s in a failing run, so a token came back before the eleventh and it got the login
+     * page's 302 instead of the 429: the test passed or failed on the host's speed. The pages and CSRF tokens are
+     * fetched first, one by one (cheap); then the eleven POSTs go at once, well inside one refill interval.
+     */
     private List<ResponseEntity<String>> attemptLoginRepeatedly(String email, int attempts) {
-        return java.util.stream.IntStream.range(0, attempts)
-                .mapToObj(i -> attemptLoginOnce(email))
+        List<HttpEntity<MultiValueMap<String, String>>> prepared = java.util.stream.IntStream.range(0, attempts)
+                .mapToObj(i -> preparedLogin(email))
                 .toList();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(attempts);
+        try {
+            List<java.util.concurrent.Future<ResponseEntity<String>>> sent = prepared.stream()
+                    .map(request -> pool.submit(() -> restTemplate.exchange(
+                            baseUrl + "/login", HttpMethod.POST, request, String.class)))
+                    .toList();
+            return sent.stream().map(future -> {
+                try {
+                    return future.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }).toList();
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     /** Mirrors {@code SasLoginIntegrationTest.attemptLogin}'s exact GET-then-scrape-then-POST
      * CSRF technique. The password is deliberately wrong - this test only needs the request to
      * reach the rate limiter (which runs before any credential check, D4), not to succeed. */
-    private ResponseEntity<String> attemptLoginOnce(String email) {
+    private HttpEntity<MultiValueMap<String, String>> preparedLogin(String email) {
         ResponseEntity<String> loginPage = restTemplate.getForEntity(baseUrl + "/login", String.class);
         List<String> setCookies = loginPage.getHeaders().get(HttpHeaders.SET_COOKIE);
         String csrfToken = extractCsrfToken(loginPage.getBody());
@@ -252,8 +275,7 @@ class RateLimitIntegrationTest {
             headers.put(HttpHeaders.COOKIE, setCookies);
         }
 
-        return restTemplate.exchange(
-                baseUrl + "/login", HttpMethod.POST, new HttpEntity<>(form, headers), String.class);
+        return new HttpEntity<>(form, headers);
     }
 
     /** The SAME fabricated token is reused across every attempt - the bucket key is the token's
@@ -266,7 +288,7 @@ class RateLimitIntegrationTest {
                 .toList();
     }
 
-    /** Same CSRF session-scraping technique as {@link #attemptLoginOnce} - confirmed necessary
+    /** Same CSRF session-scraping technique as {@link #preparedLogin} - confirmed necessary
      * because {@code /accounts/password-reset} is one of the sibling self-service POST endpoints
      * never added to the CSRF-ignore list (a pre-existing, separately-tracked gap, not this
      * task's to fix). A fabricated token is deliberately used - this test only needs the request
