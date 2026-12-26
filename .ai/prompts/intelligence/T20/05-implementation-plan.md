@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/05-implementation-plan.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 20):**
-> **Perceptual hash + near-duplicate detection.** Computed in-house (O2 algorithm/library
+> **Perceptual hash + near-duplicate detection.** Computed in-house (O2 algorithm/library sign-off), compared against every other evidence item for the same tx hash across accounts (R16); below-threshold (O3 cutoff sign-off) distance records `DUPLICATE_SUSPECTED` on both items (R17). Named tests: `shouldComputePerceptualHashAndCompareAgainstPriorEvidenceForSameHash`, `shouldRecordDuplicateSuspectedFindingBelowThreshold`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R16`, `R17`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldComputePerceptualHashAndCompareAgainstPriorEvidenceForSameHash`, `shouldRecordDuplicateSuspectedFindingBelowThreshold`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

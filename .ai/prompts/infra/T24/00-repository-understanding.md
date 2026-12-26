@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/00-repository-understanding.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 24):**
-> **End-to-end on rehearsal (live).** `infra/local/bin/smoke`-equivalent against the rehearsal hostname:
+> **End-to-end on rehearsal (live).** `infra/local/bin/smoke`-equivalent against the rehearsal hostname: register, verify email, sign in, create an invoice, pay on a testnet, receipt issued, verification page answers; the browser suite pointed at the rehearsal host.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/08-independent-review.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 6):**
-> **Network stack.** VPC across three AZs, public subnets only, no NAT gateway, S3 gateway endpoint, the node
+> **Network stack.** VPC across three AZs, public subnets only, no NAT gateway, S3 gateway endpoint, the node security group with intra-group rules only and no internet ingress (L5, R14). Never edit a security-group description (agents.md).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped requirement IDs:** `R14`
+- **Scoped LOCKED decisions:** `L5`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.

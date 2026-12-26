@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/08-independent-review.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 15):**
-> **`VisionExtractionClient` implementation.** Real external vision-model call behind the
+> **`VisionExtractionClient` implementation.** Real external vision-model call behind the interface already drafted in `design.md` §4c; API key read only by this class (L12); async, never inline with the upload response (agents.md's "no synchronous external call" rule).
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
 - **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped LOCKED decisions:** `L12`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.

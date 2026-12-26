@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 10** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 10):**
-> **`TransactionLookupClient` interface + fake.** Wraps crypto-service's
+> **`TransactionLookupClient` interface + fake.** Wraps crypto-service's `GET /internal/v1/transactions/{chain}/{txHash}` exactly as specified in `design.md` §4c; a capturing fake for unit tests now, a real `RestClient`/`WebClient`-backed implementation wired once task 30 ships. Auth-service client registration with `internal.crypto:write` scope (`package.md` §10, O1).
 
 **Spec section:** Phase 2 — Automatic evidence collection (R6-R10) — **blocked on `spec/crypto-service` task 30**
 

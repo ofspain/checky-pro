@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 6** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 6):**
-> **Network stack.** VPC across three AZs, public subnets only, no NAT gateway, S3 gateway endpoint, the node
+> **Network stack.** VPC across three AZs, public subnets only, no NAT gateway, S3 gateway endpoint, the node security group with intra-group rules only and no internet ingress (L5, R14). Never edit a security-group description (agents.md).
 
 **Spec section:** AWS (CDK, Python)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R14` · locked: `L5` · tests: derive from §8
 
 ## Phases
 

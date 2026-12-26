@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 3** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 3):**
-> **Flyway baseline migration.** `V1__intelligence_baseline.sql` exactly as specified in
+> **Flyway baseline migration.** `V1__intelligence_baseline.sql` exactly as specified in `design.md` §4c — all 8 tables (`evidence_items`, `collected_facts`, `extraction_results`, `integrity_findings`, `evidence_graphs`, `correlation_findings`, `processed_event_keys`, `outbox`). No application code depends on this yet; this task is schema-only plus a migration test confirming it applies cleanly against a fresh Testcontainers Postgres.
 
 **Spec section:** Phase 0 — Skeleton
 

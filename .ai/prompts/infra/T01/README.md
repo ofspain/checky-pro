@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 1** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 1):**
-> **Re-measure and record.** Pull current prices from the AWS Price List API for every row of design §4d and
+> **Re-measure and record.** Pull current prices from the AWS Price List API for every row of design §4d and correct the table. Write `docs/adr/` entry "Production on self-managed Kubernetes" (L1). Rewrite `infra/README.md` and `ARCHITECTURE.md` §3.1, §5, §8 to match this spec and point here.
 
 **Spec section:** Foundation
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: derive in Phase 1 · locked: `L1` · tests: derive from §8
 
 ## Phases
 

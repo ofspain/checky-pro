@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 15** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 15):**
-> **`VisionExtractionClient` implementation.** Real external vision-model call behind the
+> **`VisionExtractionClient` implementation.** Real external vision-model call behind the interface already drafted in `design.md` §4c; API key read only by this class (L12); async, never inline with the upload response (agents.md's "no synchronous external call" rule).
 
 **Spec section:** Phase 3 — AI evidence interpretation (R11-R14) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: derive in Phase 1 · locked: `L12` · tests: derive from §8
 
 ## Phases
 

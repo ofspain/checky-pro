@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/06-implementation-notes.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 17):**
-> **Failure handling.** Vision call failure/timeout → `FAILED` status with reason, no inline
+> **Failure handling.** Vision call failure/timeout → `FAILED` status with reason, no inline retry, evidence item's own file/metadata stays retrievable regardless (R13). Named test: `shouldRecordFailedExtractionStatusWithoutInlineRetryOrBlockingEvidenceAccess`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R13`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldRecordFailedExtractionStatusWithoutInlineRetryOrBlockingEvidenceAccess`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

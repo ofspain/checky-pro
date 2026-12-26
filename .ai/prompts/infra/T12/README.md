@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 12** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 12):**
-> **Baseline role.** OS image per config (Ubuntu 24.04 LTS arm64 recommended), unattended security updates
+> **Baseline role.** OS image per config (Ubuntu 24.04 LTS arm64 recommended), unattended security updates without automatic reboot, chrony with the Amazon Time Sync Service (R34), kernel modules and sysctls for Kubernetes, swap off, containerd with the systemd cgroup driver, log rotation. Molecule.
 
 **Spec section:** Hosts and Kubernetes (Ansible)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R34` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

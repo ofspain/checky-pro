@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 27** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 27):**
-> **Outbox-published event.** `intelligence.evidence.correlation_updated` per `design.md` §4c,
+> **Outbox-published event.** `intelligence.evidence.correlation_updated` per `design.md` §4c, `contracts/events/intelligence/correlation-updated.v1.schema.json` (package.md §11 Q3 — confirm before building if not already signed off).
 
 **Spec section:** Phase 6 — Publishing, docs, contract & final hardening
 

@@ -16,9 +16,9 @@ Phase 11 also corrected my finding 1: R4 (Postgres) allows 60 s; R5's 10 s is Ka
 | R20 SCRAM-SHA-512 over TLS + ACLs (Kafka) | **PASS** | AC5: TLS-only, 9092 closed, produce/consume/group/no-ACL refusals |
 | L7 CNPG quorum `preferred` + isolation check; Strimzi KRaft | **PASS** | AC1, AC3 (render), AC5 |
 | L12 Barman Cloud plugin | **PASS** | AC8 |
-| L19 services configured by env only | **CONFLICT — owner** | AC6a: as-built producer cannot use SASL_SSL (PLAINTEXT, OOMKilled); AC6b two-line fix works |
+| L19 services configured by env only | **CONFLICT — owner decided 2026-12-26: fix all three, L19 amended (v0.3.2)** | AC6a: as-built producer cannot use SASL_SSL (PLAINTEXT, OOMKilled); AC6b two-line fix works |
 | agents.md (pins, measure, no secrets) | **PASS** | digests in `versions.env`/`pins.txt`; passwords random per run, in-cluster only |
 
-**Verdict: PASS**, with two owner decisions before T16/T17: the L19 producer conflict, and CNPG operator sizing
-/ priority / alerting. Open for T16's drill: the rewritten standby list kept naming a fenced standby
+**Verdict: PASS**, with two owner decisions before T20/T21: the L19 producer conflict, and CNPG operator sizing
+/ priority / alerting. Open for T20's drill: the rewritten standby list kept naming a fenced standby
 (`ANY 1 ("pg-3")`) while the write committed.

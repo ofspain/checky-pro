@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/09-review-resolution.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 14):**
-> **kubeadm bootstrap (live, rehearsal).** Init on the first node with the OIDC issuer (L8), Secret encryption
+> **kubeadm bootstrap (live, rehearsal).** Init on the first node with the OIDC issuer (L8), Secret encryption at rest (L13), the audit policy (R23), Pod Security defaults; join the other two as control-plane nodes; remove the control-plane taint; install Cilium (L10) and bootstrap Flux. Idempotent: a second run changes nothing.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** `L8`
+- **Scoped requirement IDs:** `R23`
+- **Scoped LOCKED decisions:** `L8`, `L10`, `L13`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.

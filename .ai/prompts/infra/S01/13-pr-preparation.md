@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/13-pr-preparation.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task S1):**
-> **Gateway capability proof.** On a throwaway `kind` cluster, at the versions to be pinned: NGINX Gateway
+> **Gateway capability proof.** On a throwaway `kind` cluster, at the versions to be pinned: NGINX Gateway Fabric routes from design §4c, per-route rate limits keyed on `CF-Connecting-IP`, body-size limits, streaming with no buffering for `/notifications/*`. Result recorded in `infra/platform/drills/`. If R26 cannot be met, L9's fallback goes to the owner before T17.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped requirement IDs:** `R26`
+- **Scoped LOCKED decisions:** `L9`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.

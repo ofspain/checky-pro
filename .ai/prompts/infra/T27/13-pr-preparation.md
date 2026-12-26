@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/13-pr-preparation.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 27):**
-> **Capacity measurement (live), a go/no-go gate for T28.** Under a load test at the expected peak (Q10), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum
+> **Capacity measurement (live), a go/no-go gate for T28.** Under a load test at the expected peak (Q10), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum fits (L17).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
 - **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped LOCKED decisions:** `L17`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.

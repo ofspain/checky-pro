@@ -74,11 +74,15 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
     R27); cloudflared ×2 (R28); the verification-keys route to crypto (design §4c), and the same route in
     `infra/local/edge/Caddyfile` with `KMS_PUBLIC_KEYS_URL` set to the public URL.
 20. **Postgres.** CloudNativePG operator and the Barman Cloud plugin; cluster `themistra-pg` (three instances,
-    anti-affinity by zone, TLS); the four databases and roles; WAL archive and daily backups (R8, R9).
+    anti-affinity by zone, TLS); the four databases and roles; WAL archive and daily backups (R8, R9). The
+    operator is sized explicitly (S2: limits 1 CPU / 512 Mi), runs under a PriorityClass above the workloads, and
+    `CNPGOperatorUnavailable` pages (owner 2026-12-26: failover is the operator's job; starved in S2 run 4, it
+    never promoted). Handoff rules from `infra/platform/drills/2026-12-26-s2-data.md`.
 21. **Kafka.** Strimzi operator; three dual-role KRaft nodes, one per zone; RF 3, `min.insync.replicas` 2; TLS
     listener with SCRAM-SHA-512 users and ACLs per service (R5, R20); `KafkaTopic` resources from each service's
     `EventTopics`. Measure Kafka's memory under load (design §4e).
-22. **Workloads.** Per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap
+22. **Workloads.** First the L19 producer change in auth, crypto and payment, each with a test that a
+    `spring.kafka.*` security setting reaches the outbox producer (S2 AC6b's change). Then, per service: Deployment, Service, ServiceAccount (with its role), ExternalSecrets, ConfigMap
     from config, migration Job ordered before the Deployment (R29), probes, resources, PDB, topology spread,
     NetworkPolicy from design §4c (R30–R33); frontend and landing.
 23. **Observability.** VictoriaMetrics, vmagent, VictoriaLogs, Vector (node logs, pod logs, API audit log),

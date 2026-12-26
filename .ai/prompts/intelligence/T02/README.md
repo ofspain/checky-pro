@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 2** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 2):**
-> **Security baseline.** OAuth2 resource server against Auth Service JWKS; `PublicEndpoints`
+> **Security baseline.** OAuth2 resource server against Auth Service JWKS; `PublicEndpoints` allowlist test (actuator only, R26); RFC 9457 problem+json error handling mirroring every other service's `ProblemTypes`/`@RestControllerAdvice` convention.
 
 **Spec section:** Phase 0 — Skeleton
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R26` · locked: derive in Phase 1 · tests: `shouldReject401ForEveryNonActuatorEndpointWithoutAValidJwt`
 
 ## Phases
 

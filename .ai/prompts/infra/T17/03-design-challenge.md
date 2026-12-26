@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/03-design-challenge.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 17):**
-> **Base layer** (after S1 and S2). Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass;
+> **Base layer** (after S1 and S2). Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass; metrics-server; cert-manager; External Secrets Operator with the SSM store; the pod-identity webhook; namespaces with PSA `restricted` and default-deny NetworkPolicies (R18, R19).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R18`, `R19`
 - **Scoped LOCKED decisions:** `L14`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

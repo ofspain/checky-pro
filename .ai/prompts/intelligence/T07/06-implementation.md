@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/06-implementation-notes.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 7):**
-> **Dedup by digest.** Identical `<account, txHash, digest>` returns the existing item, no new
+> **Dedup by digest.** Identical `<account, txHash, digest>` returns the existing item, no new S3 write (R2). Named test: `shouldReturnExistingItemOnByteIdenticalReupload`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R2`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldReturnExistingItemOnByteIdenticalReupload`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

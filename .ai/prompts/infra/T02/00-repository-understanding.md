@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/00-repository-understanding.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 2):**
-> **Layout, config and CI gates.** Create `infra/platform/` (design §6), `config/schema.json`, `prod.yaml`,
+> **Layout, config and CI gates.** Create `infra/platform/` (design §6), `config/schema.json`, `prod.yaml`, `rehearsal.yaml`, the config renderer, and `.github/workflows/infra.yml` running every §8 static check on an empty skeleton (R35).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R35`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

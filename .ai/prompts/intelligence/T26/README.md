@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 26** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 26):**
-> **Evidence graph read endpoint.** Full graph (items + findings) for a hash the caller has
+> **Evidence graph read endpoint.** Full graph (items + findings) for a hash the caller has evidence/facts for, scoped to their own account (R23, R24). Named test: `shouldReturnFullEvidenceGraphForAccountsOwnTransactionHash`.
 
 **Spec section:** Phase 5 — Multi-evidence correlation (R20-R23) — depends on Phases 1-4's own data existing
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R23`, `R24` · locked: derive in Phase 1 · tests: `shouldReturnFullEvidenceGraphForAccountsOwnTransactionHash`, `shouldScopeEveryReadAndWriteToCallersOwnAccount`
 
 ## Phases
 

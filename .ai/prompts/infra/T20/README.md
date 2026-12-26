@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 20** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 20):**
-> **Postgres.** CloudNativePG operator and the Barman Cloud plugin; cluster `themistra-pg` (three instances,
+> **Postgres.** CloudNativePG operator and the Barman Cloud plugin; cluster `themistra-pg` (three instances, anti-affinity by zone, TLS); the four databases and roles; WAL archive and daily backups (R8, R9). The operator is sized explicitly (S2: limits 1 CPU / 512 Mi), runs under a PriorityClass above the workloads, and `CNPGOperatorUnavailable` pages (owner 2026-12-26: failover is the operator's job; starved in S2 run 4, it never promoted). Handoff rules from `infra/platform/drills/2026-12-26-s2-data.md`.
 
 **Spec section:** Cluster platform (Flux)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R8`, `R9` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

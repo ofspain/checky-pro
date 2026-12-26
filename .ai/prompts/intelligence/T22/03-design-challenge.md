@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/03-design-challenge.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 22):**
-> **Scope-boundary test for R19.** A standing test (not a feature) asserting no integrity
+> **Scope-boundary test for R19.** A standing test (not a feature) asserting no integrity finding type beyond `DUPLICATE_SUSPECTED`/`METADATA_STRIPPED` exists in the codebase — guards against a future PR silently adding an editing-detection claim without a new, reviewed spec decision. Named test: `shouldNeverClaimEditingDetectionBeyondTheNamedChecks`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

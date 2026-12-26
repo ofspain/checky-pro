@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 27** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 27):**
-> **Capacity measurement (live), a go/no-go gate for T28.** Under a load test at the expected peak (Q10), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum
+> **Capacity measurement (live), a go/no-go gate for T28.** Under a load test at the expected peak (Q10), record memory and CPU per pod and node; correct requests and design §4e; confirm the two-node minimum fits (L17).
 
 **Spec section:** Prove it
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: derive in Phase 1 · locked: `L17` · tests: derive from §8
 
 ## Phases
 

@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 19** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 19):**
-> **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26,
+> **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26, R27); cloudflared ×2 (R28); the verification-keys route to crypto (design §4c), and the same route in `infra/local/edge/Caddyfile` with `KMS_PUBLIC_KEYS_URL` set to the public URL.
 
 **Spec section:** Cluster platform (Flux)
 
-**Scoped IDs** — requirements: `R26` · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R26`, `R27`, `R28` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

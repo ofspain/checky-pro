@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/12-specification-verification.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 5):**
-> **CDK app and guards.** `cdk/app.py` reading the config file; tagging aspect (R39); cdk-nag; the `cdk diff`
+> **CDK app and guards.** `cdk/app.py` reading the config file; tagging aspect (R39); cdk-nag; the `cdk diff` replacement guard (§8). Assertion-test harness.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

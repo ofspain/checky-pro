@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 30** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 30):**
-> **ADR + spec status bump.** Record the registerWatch→new-endpoint correction as an ADR in
+> **ADR + spec status bump.** Record the registerWatch→new-endpoint correction as an ADR in `services/intelligence/docs/architecture/` (mirroring auth-service's `auth-decisions.md` convention); bump this spec's own `package.md` Status to `READY FOR IMPL` once every task above (other than the crypto-service-task-30-blocked parts of Phase 2) is built and verified per `package.md` §9.
 
 **Spec section:** Phase 6 — Publishing, docs, contract & final hardening
 

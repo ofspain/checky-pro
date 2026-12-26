@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 11** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 11):**
-> **Bare-tx-hash submission endpoint.** No file attached → persist `EvidenceItem` of kind
+> **Bare-tx-hash submission endpoint.** No file attached → persist `EvidenceItem` of kind `AUTO_COLLECTED`, begin polling (R6). Named test: `shouldBeginPollingOnTxHashOnlySubmissionWithNoFile`.
 
 **Spec section:** Phase 2 — Automatic evidence collection (R6-R10) — **blocked on `spec/crypto-service` task 30**
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R6` · locked: derive in Phase 1 · tests: `shouldBeginPollingOnTxHashOnlySubmissionWithNoFile`
 
 ## Phases
 

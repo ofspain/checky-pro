@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 24** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 24):**
-> **End-to-end on rehearsal (live).** `infra/local/bin/smoke`-equivalent against the rehearsal hostname:
+> **End-to-end on rehearsal (live).** `infra/local/bin/smoke`-equivalent against the rehearsal hostname: register, verify email, sign in, create an invoice, pay on a testnet, receipt issued, verification page answers; the browser suite pointed at the rehearsal host.
 
 **Spec section:** Prove it
 

@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/09-review-resolution.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 18):**
-> **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the
+> **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the rate-limiting rule (R25), WAF custom rules. Plan output reviewed in the PR.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** `R24`
+- **Scoped requirement IDs:** `R24`, `R25`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

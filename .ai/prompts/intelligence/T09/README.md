@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 9** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 9):**
-> **Audit wiring for upload.** Outbox-pattern audit event on every accepted upload (R25, partial —
+> **Audit wiring for upload.** Outbox-pattern audit event on every accepted upload (R25, partial — extended in later phases for polling/findings events).
 
 **Spec section:** Phase 1 — Evidence upload & storage (R1-R5) — no crypto-service dependency
 

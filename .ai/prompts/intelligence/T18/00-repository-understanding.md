@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/00-repository-understanding.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 18):**
-> **Response-shape enforcement.** No extracted field ever serializes without confidence + model
+> **Response-shape enforcement.** No extracted field ever serializes without confidence + model identifier alongside it (R14) — same reflection/ArchUnit-style enforcement as task 8's byte- stream check. Named test: `shouldNeverExposeAnExtractedFieldWithoutConfidenceAndModelIdentifier`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R14`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldNeverExposeAnExtractedFieldWithoutConfidenceAndModelIdentifier`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

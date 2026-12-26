@@ -229,6 +229,15 @@ def parse_tasks(tasks_md: str) -> list[dict]:
         if h:
             section = h.group(1).strip()
             continue
+        # An indented continuation line belongs to the task above it: the quote is verbatim only if it is whole.
+        if tasks and re.match(r"^\s{2,}\S", line) and not re.match(r"^\s*(\d+\.|-)\s", line):
+            t = tasks[-1]
+            t["text"] += " " + line.strip()
+            t["rids"] = expand_ids(t["text"], "R")
+            t["lids"] = expand_ids(t["text"], "L")
+            continue
+        if not line.strip():
+            continue
         m = re.match(r"^(\d+)\.\s+(.*)$", line)
         # Spike tasks (spec/infra): "- **S1. Title.** ..." -> num "S1", folder S01.
         sm = re.match(r"^-\s+\*\*S(\d+)\.\s+(.*)$", line)

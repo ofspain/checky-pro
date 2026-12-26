@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 1** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 1):**
-> **Module skeleton.** Register `services/intelligence` in the root `<modules>`; package
+> **Module skeleton.** Register `services/intelligence` in the root `<modules>`; package structure `com.themistra.intelligence.{evidence,collection,extraction,integrity,correlation,common}` per `design.md` §6. `application.properties` (local/dev/staging/prod profiles), Dockerfile (multi-stage, distroless JRE 21), actuator health/info only as the public surface (R26).
 
 **Spec section:** Phase 0 — Skeleton
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R26` · locked: derive in Phase 1 · tests: `shouldReject401ForEveryNonActuatorEndpointWithoutAValidJwt`
 
 ## Phases
 

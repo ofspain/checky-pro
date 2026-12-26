@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/01-specification-extraction.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 8):**
-> **Evidence read endpoints.** Metadata-only retrieval — no response DTO carries a byte-array/
+> **Evidence read endpoints.** Metadata-only retrieval — no response DTO carries a byte-array/ stream field (R4); ArchUnit/reflection test enforces this across every DTO in the `evidence` module, not just the one endpoint reviewed by hand. Access scoped to the uploading account only (R24). Named tests: `shouldNeverExposeRawFileBytesViaAnyApiResponse`, `shouldScopeEveryReadAndWriteToCallersOwnAccount`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R4`, `R24`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldNeverExposeRawFileBytesViaAnyApiResponse`, `shouldScopeEveryReadAndWriteToCallersOwnAccount`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

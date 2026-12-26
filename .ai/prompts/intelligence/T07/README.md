@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 7** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 7):**
-> **Dedup by digest.** Identical `<account, txHash, digest>` returns the existing item, no new
+> **Dedup by digest.** Identical `<account, txHash, digest>` returns the existing item, no new S3 write (R2). Named test: `shouldReturnExistingItemOnByteIdenticalReupload`.
 
 **Spec section:** Phase 1 — Evidence upload & storage (R1-R5) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R2` · locked: derive in Phase 1 · tests: `shouldReturnExistingItemOnByteIdenticalReupload`
 
 ## Phases
 

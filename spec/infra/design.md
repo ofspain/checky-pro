@@ -97,8 +97,11 @@
 - L19. **Service changes this spec requires, and no others:** `JWT_REQUIRE_CONFIGURED=true` with keys from SSM
   for auth; a production frontend image (static build served by unprivileged NGINX under `/app`); separate
   liveness and readiness groups and `server.shutdown=graceful` in each service's prod profile if not already set;
-  notification pinned to one copy (FU-INFRA-1). Anything else a task finds is raised as a follow-up, not done
-  under this spec.
+  notification pinned to one copy (FU-INFRA-1); **and (owner, 2026-12-26, from spike S2) auth, crypto and payment
+  build their outbox producer from Spring Boot's Kafka properties, then add their own settings (`acks=all`,
+  idempotence, serializers), so SCRAM-over-TLS reaches the producer from environment variables (S2 AC6: as built
+  it stayed PLAINTEXT, never published, and was OOM-killed against the TLS port).** Anything else a task finds is
+  raised as a follow-up, not done under this spec.
 
 ## 4b. Owner decisions (decided 2026-12-26: "go with your recommendations, eu-west-1, 2 hours")
 
@@ -224,6 +227,7 @@ OutboxBacklogAge > 5m          WatcherLag (crypto) > config       ProviderDisagr
 HeldPaymentsOpen > 0 (ticket, not page)                           BudgetForecast > 80%
 PodOOMKilled                   PostgresNoSynchronousStandby       WALArchiveFailing
 NginxReloadFailed (any data-plane copy logs [emerg])
+CNPGOperatorUnavailable > 2m (failover needs it: S2 run 4)
 ```
 
 The external probe runs outside the cluster on a free third-party uptime checker (Cloudflare Health Checks are not

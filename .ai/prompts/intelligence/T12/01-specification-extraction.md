@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/01-specification-extraction.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 12):**
-> **Polling scheduler.** Backoff schedule and timeout per O6 (owner sign-off required before this
+> **Polling scheduler.** Backoff schedule and timeout per O6 (owner sign-off required before this task is considered done, `package.md` §11 Q4); stops at a terminal outcome and retains every fact already collected (R10). Named test: `shouldStopPollingAtTerminalOutcomeAndRetainCollectedFacts`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R10`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldStopPollingAtTerminalOutcomeAndRetainCollectedFacts`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

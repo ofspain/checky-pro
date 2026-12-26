@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task S1** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task S1):**
-> **Gateway capability proof.** On a throwaway `kind` cluster, at the versions to be pinned: NGINX Gateway
+> **Gateway capability proof.** On a throwaway `kind` cluster, at the versions to be pinned: NGINX Gateway Fabric routes from design §4c, per-route rate limits keyed on `CF-Connecting-IP`, body-size limits, streaming with no buffering for `/notifications/*`. Result recorded in `infra/platform/drills/`. If R26 cannot be met, L9's fallback goes to the owner before T17.
 
 **Spec section:** Spikes (before any task that installs into a cluster)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R26` · locked: `L9` · tests: derive from §8
 
 ## Phases
 

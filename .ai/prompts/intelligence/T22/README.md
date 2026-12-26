@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 22** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 22):**
-> **Scope-boundary test for R19.** A standing test (not a feature) asserting no integrity
+> **Scope-boundary test for R19.** A standing test (not a feature) asserting no integrity finding type beyond `DUPLICATE_SUSPECTED`/`METADATA_STRIPPED` exists in the codebase — guards against a future PR silently adding an editing-detection claim without a new, reviewed spec decision. Named test: `shouldNeverClaimEditingDetectionBeyondTheNamedChecks`.
 
 **Spec section:** Phase 4 — Evidence integrity analysis (R15-R19) — no crypto-service dependency
 

@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/09-review-resolution.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 23):**
-> **Observability.** VictoriaMetrics, vmagent, VictoriaLogs, Vector (node logs, pod logs, API audit log),
+> **Observability.** VictoriaMetrics, vmagent, VictoriaLogs, Vector (node logs, pod logs, API audit log), Grafana with a platform dashboard and one per service, Alertmanager with the design §4c alerts, the external probe (R23, R36). A runbook per alert.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R23`, `R36`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 2** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 2):**
-> **Layout, config and CI gates.** Create `infra/platform/` (design §6), `config/schema.json`, `prod.yaml`,
+> **Layout, config and CI gates.** Create `infra/platform/` (design §6), `config/schema.json`, `prod.yaml`, `rehearsal.yaml`, the config renderer, and `.github/workflows/infra.yml` running every §8 static check on an empty skeleton (R35).
 
 **Spec section:** Foundation
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R35` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 5** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 5):**
-> **S3 WORM client wrapper.** A thin client over S3 with Object Lock compliance mode (L5); no
+> **S3 WORM client wrapper.** A thin client over S3 with Object Lock compliance mode (L5); no delete/overwrite operation exposed at all (R5) — the class has no method that could perform one, not just a guard that rejects it.
 
 **Spec section:** Phase 1 — Evidence upload & storage (R1-R5) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: `L5` · tests: derive from §8
+**Scoped IDs** — requirements: `R5` · locked: `L5` · tests: `shouldNeverDeleteOrOverwriteAStoredEvidenceFile`
 
 ## Phases
 

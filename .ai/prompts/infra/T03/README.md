@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 3** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 3):**
-> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage,
+> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage, arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful shutdown in each prod profile. Tests in each service for the profile values.
 
 **Spec section:** Foundation
 

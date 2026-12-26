@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 18** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 18):**
-> **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the
+> **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the rate-limiting rule (R25), WAF custom rules. Plan output reviewed in the PR.
 
 **Spec section:** Cluster platform (Flux)
 
-**Scoped IDs** — requirements: `R24` · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R24`, `R25` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

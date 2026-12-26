@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/02-task-implementation-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 1):**
-> **Re-measure and record.** Pull current prices from the AWS Price List API for every row of design §4d and
+> **Re-measure and record.** Pull current prices from the AWS Price List API for every row of design §4d and correct the table. Write `docs/adr/` entry "Production on self-managed Kubernetes" (L1). Rewrite `infra/README.md` and `ARCHITECTURE.md` §3.1, §5, §8 to match this spec and point here.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
 - **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped LOCKED decisions:** `L1`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.

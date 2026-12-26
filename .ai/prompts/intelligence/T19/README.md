@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 19** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 19):**
-> **In-house EXIF extraction.** Camera/device model, software tag, GPS if present, capture
+> **In-house EXIF extraction.** Camera/device model, software tag, GPS if present, capture timestamp — in-house library (O5 sign-off), no external call (R15). Named test: `shouldExtractExifMetadataInHouseWithoutExternalCall`.
 
 **Spec section:** Phase 4 — Evidence integrity analysis (R15-R19) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R15` · locked: derive in Phase 1 · tests: `shouldExtractExifMetadataInHouseWithoutExternalCall`
 
 ## Phases
 

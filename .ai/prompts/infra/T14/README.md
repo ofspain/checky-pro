@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 14** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 14):**
-> **kubeadm bootstrap (live, rehearsal).** Init on the first node with the OIDC issuer (L8), Secret encryption
+> **kubeadm bootstrap (live, rehearsal).** Init on the first node with the OIDC issuer (L8), Secret encryption at rest (L13), the audit policy (R23), Pod Security defaults; join the other two as control-plane nodes; remove the control-plane taint; install Cilium (L10) and bootstrap Flux. Idempotent: a second run changes nothing.
 
 **Spec section:** Hosts and Kubernetes (Ansible)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: `L8` · tests: derive from §8
+**Scoped IDs** — requirements: `R23` · locked: `L8`, `L10`, `L13` · tests: derive from §8
 
 ## Phases
 

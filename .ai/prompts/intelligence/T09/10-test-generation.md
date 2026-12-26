@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/10-test-generation.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 9):**
-> **Audit wiring for upload.** Outbox-pattern audit event on every accepted upload (R25, partial —
+> **Audit wiring for upload.** Outbox-pattern audit event on every accepted upload (R25, partial — extended in later phases for polling/findings events).
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

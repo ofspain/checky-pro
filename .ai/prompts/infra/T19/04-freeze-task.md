@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/04-frozen-task-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 19):**
-> **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26,
+> **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26, R27); cloudflared ×2 (R28); the verification-keys route to crypto (design §4c), and the same route in `infra/local/edge/Caddyfile` with `KMS_PUBLIC_KEYS_URL` set to the public URL.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** `R26`
+- **Scoped requirement IDs:** `R26`, `R27`, `R28`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/12-specification-verification.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 7):**
-> **Security stack.** The three KMS keys and their key policies (design §4c "KMS keys", R16); rotation on the
+> **Security stack.** The three KMS keys and their key policies (design §4c "KMS keys", R16); rotation on the symmetric keys; termination protection; `RETAIN`.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

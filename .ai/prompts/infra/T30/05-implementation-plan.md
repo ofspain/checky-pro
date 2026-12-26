@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/05-implementation-plan.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 30):**
-> **Retire the demo.** After 14 days in production, remove `infra/deploy/` and its runbook, keeping the
+> **Retire the demo.** After 14 days in production, remove `infra/deploy/` and its runbook, keeping the Cloudflare zone notes that remain true. Update the memory and the MVP feature document.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

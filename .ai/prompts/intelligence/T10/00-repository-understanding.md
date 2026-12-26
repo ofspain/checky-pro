@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/00-repository-understanding.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 10):**
-> **`TransactionLookupClient` interface + fake.** Wraps crypto-service's
+> **`TransactionLookupClient` interface + fake.** Wraps crypto-service's `GET /internal/v1/transactions/{chain}/{txHash}` exactly as specified in `design.md` §4c; a capturing fake for unit tests now, a real `RestClient`/`WebClient`-backed implementation wired once task 30 ships. Auth-service client registration with `internal.crypto:write` scope (`package.md` §10, O1).
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

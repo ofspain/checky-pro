@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/10-test-generation.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 9):**
-> **Cluster stack.** Three instances per L2; encrypted gp3 root volumes; the node role (L8); the IAM OIDC
+> **Cluster stack.** Three instances per L2; encrypted gp3 root volumes; the node role (L8); the IAM OIDC provider and one role per service bound to `system:serviceaccount:<ns>:<sa>` (R16); outputs written for the Ansible inventory.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R16`
 - **Scoped LOCKED decisions:** `L2`, `L8`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

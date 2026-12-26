@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 28** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 28):**
-> **Full audit coverage.** R25's remaining event types (findings) wired; one named test exercises
+> **Full audit coverage.** R25's remaining event types (findings) wired; one named test exercises all three triggers (upload, poll, finding). Named test: `shouldRecordAuditEventForUploadPollingAndFindings`.
 
 **Spec section:** Phase 6 — Publishing, docs, contract & final hardening
 

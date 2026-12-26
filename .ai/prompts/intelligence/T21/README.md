@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 21** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 21):**
-> **Metadata-stripped finding.** Wholly-absent EXIF where the content type would normally carry
+> **Metadata-stripped finding.** Wholly-absent EXIF where the content type would normally carry it → `METADATA_STRIPPED` finding, explicitly not an edit assertion (R18). Named test: `shouldRecordMetadataStrippedFindingWhenExifWhollyAbsent`.
 
 **Spec section:** Phase 4 — Evidence integrity analysis (R15-R19) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R18` · locked: derive in Phase 1 · tests: `shouldRecordMetadataStrippedFindingWhenExifWhollyAbsent`
 
 ## Phases
 

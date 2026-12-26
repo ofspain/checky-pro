@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 8** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 8):**
-> **Data stack.** Receipt and observation buckets with Object Lock per Q5 (R12); backup, etcd-snapshot,
+> **Data stack.** Receipt and observation buckets with Object Lock per Q5 (R12); backup, etcd-snapshot, SSM-transfer and OIDC-discovery buckets; ECR repositories with `RETAIN` and a lifecycle rule; the SES domain identity with DKIM for the Q6 domain. All `RETAIN` (R11, R13).
 
 **Spec section:** AWS (CDK, Python)
 
-**Scoped IDs** — requirements: `R12` · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R11`, `R12`, `R13` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

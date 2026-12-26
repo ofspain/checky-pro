@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 17** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 17):**
-> **Base layer** (after S1 and S2). Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass;
+> **Base layer** (after S1 and S2). Flux layout with `dependsOn` (L14); EBS CSI driver and the gp3 `Retain` StorageClass; metrics-server; cert-manager; External Secrets Operator with the SSM store; the pod-identity webhook; namespaces with PSA `restricted` and default-deny NetworkPolicies (R18, R19).
 
 **Spec section:** Cluster platform (Flux)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: `L14` · tests: derive from §8
+**Scoped IDs** — requirements: `R18`, `R19` · locked: `L14` · tests: derive from §8
 
 ## Phases
 

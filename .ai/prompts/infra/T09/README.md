@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 9** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 9):**
-> **Cluster stack.** Three instances per L2; encrypted gp3 root volumes; the node role (L8); the IAM OIDC
+> **Cluster stack.** Three instances per L2; encrypted gp3 root volumes; the node role (L8); the IAM OIDC provider and one role per service bound to `system:serviceaccount:<ns>:<sa>` (R16); outputs written for the Ansible inventory.
 
 **Spec section:** AWS (CDK, Python)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: `L2`, `L8` · tests: derive from §8
+**Scoped IDs** — requirements: `R16` · locked: `L2`, `L8` · tests: derive from §8
 
 ## Phases
 

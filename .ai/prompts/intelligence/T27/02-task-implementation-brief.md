@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/02-task-implementation-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 27):**
-> **Outbox-published event.** `intelligence.evidence.correlation_updated` per `design.md` §4c,
+> **Outbox-published event.** `intelligence.evidence.correlation_updated` per `design.md` §4c, `contracts/events/intelligence/correlation-updated.v1.schema.json` (package.md §11 Q3 — confirm before building if not already signed off).
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

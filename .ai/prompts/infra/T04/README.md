@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 4** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 4):**
-> **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR,
+> **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR, sign with cosign keyless, attach an SBOM (R22). It does not commit digests: those are committed from T22 on, once the production config is final (review F28).
 
 **Spec section:** Foundation
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R22` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/04-frozen-task-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 12):**
-> **Baseline role.** OS image per config (Ubuntu 24.04 LTS arm64 recommended), unattended security updates
+> **Baseline role.** OS image per config (Ubuntu 24.04 LTS arm64 recommended), unattended security updates without automatic reboot, chrony with the Amazon Time Sync Service (R34), kernel modules and sysctls for Kubernetes, swap off, containerd with the systemd cgroup driver, log rotation. Molecule.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R34`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

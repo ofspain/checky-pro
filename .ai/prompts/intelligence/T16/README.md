@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 16** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 16):**
-> **Extraction pipeline.** Triggered after an image/PDF evidence item is stored; persists
+> **Extraction pipeline.** Triggered after an image/PDF evidence item is stored; persists `ExtractionResult` with model/vendor identifier, version, and per-field confidence (R11, R12). Named tests: `shouldSubmitImageOrPdfToVisionModelAndPersistExtractionResult`, `shouldRecordModelIdentifierVersionAndConfidencePerField`.
 
 **Spec section:** Phase 3 — AI evidence interpretation (R11-R14) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R11`, `R12` · locked: derive in Phase 1 · tests: `shouldSubmitImageOrPdfToVisionModelAndPersistExtractionResult`, `shouldRecordModelIdentifierVersionAndConfidencePerField`
 
 ## Phases
 

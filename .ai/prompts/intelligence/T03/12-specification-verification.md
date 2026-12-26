@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/12-specification-verification.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 3):**
-> **Flyway baseline migration.** `V1__intelligence_baseline.sql` exactly as specified in
+> **Flyway baseline migration.** `V1__intelligence_baseline.sql` exactly as specified in `design.md` §4c — all 8 tables (`evidence_items`, `collected_facts`, `extraction_results`, `integrity_findings`, `evidence_graphs`, `correlation_findings`, `processed_event_keys`, `outbox`). No application code depends on this yet; this task is schema-only plus a migration test confirming it applies cleanly against a fresh Testcontainers Postgres.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

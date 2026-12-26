@@ -21,7 +21,7 @@ run, with measurements: **L19 cannot hold for Kafka producers** (§2).
 | D10 memory | **Accepted** | explicit sizes and two phases so the peak fits beside the local stack (3.85 GiB used of 7.75 GiB, measured): **phase A** CNPG (3 × 256 MiB) + plugin + cert-manager + MinIO; **phase B** CNPG reduced to 1 instance, Strimzi (3 × 640 MiB, heap 256 MiB), payment (768 MiB). Idle memory recorded per pod |
 | D11 isolation | **Accepted** | AC3 is a render check only; live partition is R47 |
 | D12 sslmode | **Accepted** | `sslmode=require` for the spike; whether `verify-full` works from env alone (pgjdbc reads `sslrootcert` as a **file path**) is recorded |
-| D13 AC6 failure | **Accepted** | AC6 records the exact missing property and classifies it "L19 amendment required"; T17 does not start until the owner decides |
+| D13 AC6 failure | **Accepted** | AC6 records the exact missing property and classifies it "L19 amendment required"; T21 does not start until the owner decides |
 | D14 image | **Accepted** | the local stack's `themistra-local-payment:latest` (arm64, built today from this branch) loaded with `kind load docker-image`; its image ID recorded |
 | D15 wording | **Accepted** | tasks.md says "Strimzi ≥ 0.46"; 1.2.0 is the newest release, KRaft-only, `v1` API only (measured from its release page) |
 

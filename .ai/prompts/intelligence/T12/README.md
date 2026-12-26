@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 12** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 12):**
-> **Polling scheduler.** Backoff schedule and timeout per O6 (owner sign-off required before this
+> **Polling scheduler.** Backoff schedule and timeout per O6 (owner sign-off required before this task is considered done, `package.md` §11 Q4); stops at a terminal outcome and retains every fact already collected (R10). Named test: `shouldStopPollingAtTerminalOutcomeAndRetainCollectedFacts`.
 
 **Spec section:** Phase 2 — Automatic evidence collection (R6-R10) — **blocked on `spec/crypto-service` task 30**
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R10` · locked: derive in Phase 1 · tests: `shouldStopPollingAtTerminalOutcomeAndRetainCollectedFacts`
 
 ## Phases
 

@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 7** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 7):**
-> **Security stack.** The three KMS keys and their key policies (design §4c "KMS keys", R16); rotation on the
+> **Security stack.** The three KMS keys and their key policies (design §4c "KMS keys", R16); rotation on the symmetric keys; termination protection; `RETAIN`.
 
 **Spec section:** AWS (CDK, Python)
 

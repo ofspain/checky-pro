@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/01-specification-extraction.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 30):**
-> **ADR + spec status bump.** Record the registerWatch→new-endpoint correction as an ADR in
+> **ADR + spec status bump.** Record the registerWatch→new-endpoint correction as an ADR in `services/intelligence/docs/architecture/` (mirroring auth-service's `auth-decisions.md` convention); bump this spec's own `package.md` Status to `READY FOR IMPL` once every task above (other than the crypto-service-task-30-blocked parts of Phase 2) is built and verified per `package.md` §9.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

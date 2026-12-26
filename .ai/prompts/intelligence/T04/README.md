@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 4** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 4):**
-> **ArchUnit boundaries.** `api → application → domain` per module; no cross-module entity
+> **ArchUnit boundaries.** `api → application → domain` per module; no cross-module entity imports (L10); the vision-API key read by exactly one class (L12, §4a). Named test: `shouldPreventCrossModuleEntityImports`.
 
 **Spec section:** Phase 0 — Skeleton
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: derive in Phase 1 · locked: `L10`, `L12` · tests: `shouldPreventCrossModuleEntityImports`
 
 ## Phases
 

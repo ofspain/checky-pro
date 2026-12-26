@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/09-review-resolution.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 26):**
-> **Evidence graph read endpoint.** Full graph (items + findings) for a hash the caller has
+> **Evidence graph read endpoint.** Full graph (items + findings) for a hash the caller has evidence/facts for, scoped to their own account (R23, R24). Named test: `shouldReturnFullEvidenceGraphForAccountsOwnTransactionHash`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R23`, `R24`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldReturnFullEvidenceGraphForAccountsOwnTransactionHash`, `shouldScopeEveryReadAndWriteToCallersOwnAccount`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

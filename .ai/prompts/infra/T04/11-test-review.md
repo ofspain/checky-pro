@@ -12,11 +12,11 @@
 | **Produces** | `artifacts/11-test-review.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 4):**
-> **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR,
+> **Images.** `.github/workflows/images.yml`: build arm64 images for the five workloads, push by digest to ECR, sign with cosign keyless, attach an SBOM (R22). It does not commit digests: those are committed from T22 on, once the production config is final (review F28).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R22`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6

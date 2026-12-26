@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/01-specification-extraction.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 28):**
-> **Full audit coverage.** R25's remaining event types (findings) wired; one named test exercises
+> **Full audit coverage.** R25's remaining event types (findings) wired; one named test exercises all three triggers (upload, poll, finding). Named test: `shouldRecordAuditEventForUploadPollingAndFindings`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

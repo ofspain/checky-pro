@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 17** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 17):**
-> **Failure handling.** Vision call failure/timeout → `FAILED` status with reason, no inline
+> **Failure handling.** Vision call failure/timeout → `FAILED` status with reason, no inline retry, evidence item's own file/metadata stays retrievable regardless (R13). Named test: `shouldRecordFailedExtractionStatusWithoutInlineRetryOrBlockingEvidenceAccess`.
 
 **Spec section:** Phase 3 — AI evidence interpretation (R11-R14) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R13` · locked: derive in Phase 1 · tests: `shouldRecordFailedExtractionStatusWithoutInlineRetryOrBlockingEvidenceAccess`
 
 ## Phases
 

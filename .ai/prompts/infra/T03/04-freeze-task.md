@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/04-frozen-task-brief.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 3):**
-> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage,
+> **Service production readiness.** Do exactly L19: auth keys required; frontend `Dockerfile` (multi-stage, arm64, unprivileged NGINX, `/app` base path, the landing page and `/r/*` included); probe groups and graceful shutdown in each prod profile. Tests in each service for the profile values.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 5** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 5):**
-> **CDK app and guards.** `cdk/app.py` reading the config file; tagging aspect (R39); cdk-nag; the `cdk diff`
+> **CDK app and guards.** `cdk/app.py` reading the config file; tagging aspect (R39); cdk-nag; the `cdk diff` replacement guard (§8). Assertion-test harness.
 
 **Spec section:** AWS (CDK, Python)
 

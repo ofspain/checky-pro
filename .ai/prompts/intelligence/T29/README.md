@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 29** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 29):**
-> **Auth/401 sweep.** A single parameterized test enumerating every non-actuator route and
+> **Auth/401 sweep.** A single parameterized test enumerating every non-actuator route and asserting 401 without a JWT (R26). Named test: `shouldReject401ForEveryNonActuatorEndpointWithoutAValidJwt`.
 
 **Spec section:** Phase 6 — Publishing, docs, contract & final hardening
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R26` · locked: derive in Phase 1 · tests: `shouldReject401ForEveryNonActuatorEndpointWithoutAValidJwt`
 
 ## Phases
 

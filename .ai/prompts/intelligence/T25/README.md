@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 25** of the `intelligence-service` 
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 25):**
-> **On-chain-wins response shaping.** Any API response surfacing both values marks the on-chain
+> **On-chain-wins response shaping.** Any API response surfacing both values marks the on-chain fact authoritative (R22, L6). Named test: `shouldMarkOnChainFactAuthoritativeWhenFieldsConflict`.
 
 **Spec section:** Phase 5 — Multi-evidence correlation (R20-R23) — depends on Phases 1-4's own data existing
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R22` · locked: `L6` · tests: `shouldMarkOnChainFactAuthoritativeWhenFieldsConflict`
 
 ## Phases
 

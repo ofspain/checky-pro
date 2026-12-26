@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 16** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 16):**
-> **Lifecycle playbooks.** `upgrade` (one node at a time: drain, upgrade kubeadm/kubelet/OS, reboot, uncordon,
+> **Lifecycle playbooks.** `upgrade` (one node at a time: drain, upgrade kubeadm/kubelet/OS, reboot, uncordon, wait for Ready and for Postgres/Kafka to be healthy), `replace-node` (remove the etcd member, rejoin, wait for data members), `rotate-certs` (R3, R7).
 
 **Spec section:** Hosts and Kubernetes (Ansible)
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R3`, `R7` · locked: derive in Phase 1 · tests: derive from §8
 
 ## Phases
 

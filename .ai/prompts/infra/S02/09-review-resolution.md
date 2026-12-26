@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/09-review-resolution.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task S2):**
-> **Data-layer capability proof.** On `kind`: CloudNativePG at the pinned version with quorum synchronous
+> **Data-layer capability proof.** On `kind`: CloudNativePG at the pinned version with quorum synchronous replication `dataDurability: preferred` and the isolation check; Strimzi ≥ 0.46 KRaft with SCRAM-SHA-512 over TLS and ACLs. Pins written into the config file.
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

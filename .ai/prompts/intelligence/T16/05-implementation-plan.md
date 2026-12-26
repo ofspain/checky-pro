@@ -12,13 +12,13 @@
 | **Produces** | `artifacts/05-implementation-plan.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/intelligence-service/tasks.md`, task 16):**
-> **Extraction pipeline.** Triggered after an image/PDF evidence item is stored; persists
+> **Extraction pipeline.** Triggered after an image/PDF evidence item is stored; persists `ExtractionResult` with model/vendor identifier, version, and per-field confidence (R11, R12). Named tests: `shouldSubmitImageOrPdfToVisionModelAndPersistExtractionResult`, `shouldRecordModelIdentifierVersionAndConfidencePerField`.
 
 **Spec package:** `spec/intelligence-service/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
-- **Scoped requirement IDs:** none cited inline — derive them in Phase 1 from `requirements.md`
+- **Scoped requirement IDs:** `R11`, `R12`
 - **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
-- **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
+- **Named tests (`package.md` §8):** `shouldSubmitImageOrPdfToVisionModelAndPersistExtractionResult`, `shouldRecordModelIdentifierVersionAndConfidencePerField`
 - **Contracts:** `contracts/events/intelligence/correlation-updated.v1.schema.json`
 - **Standing rules:** `spec/intelligence-service/agents.md` is authoritative — never restate or violate it.
 

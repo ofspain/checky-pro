@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task S2** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task S2):**
-> **Data-layer capability proof.** On `kind`: CloudNativePG at the pinned version with quorum synchronous
+> **Data-layer capability proof.** On `kind`: CloudNativePG at the pinned version with quorum synchronous replication `dataDurability: preferred` and the isolation check; Strimzi ≥ 0.46 KRaft with SCRAM-SHA-512 over TLS and ACLs. Pins written into the config file.
 
 **Spec section:** Spikes (before any task that installs into a cluster)
 

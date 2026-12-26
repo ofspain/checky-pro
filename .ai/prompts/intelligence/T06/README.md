@@ -4,11 +4,11 @@ Complete 14-phase prompt workflow for **Task 6** of the `intelligence-service` s
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/intelligence-service/tasks.md` task 6):**
-> **Evidence upload endpoint.** Accept file + transaction hash + chain; validate size/content-type
+> **Evidence upload endpoint.** Accept file + transaction hash + chain; validate size/content-type (R3) before any S3 call; compute SHA-256 digest; persist `EvidenceItem`, upload to S3, ack (R1). Named tests: `shouldStoreEvidenceFileInS3AndPersistEvidenceItemBeforeAck`, `shouldRejectOversizedOrDisallowedContentTypeWithoutStoring`.
 
 **Spec section:** Phase 1 — Evidence upload & storage (R1-R5) — no crypto-service dependency
 
-**Scoped IDs** — requirements: derive in Phase 1 · locked: derive in Phase 1 · tests: derive from §8
+**Scoped IDs** — requirements: `R1`, `R3` · locked: derive in Phase 1 · tests: `shouldStoreEvidenceFileInS3AndPersistEvidenceItemBeforeAck`, `shouldRejectOversizedOrDisallowedContentTypeWithoutStoring`
 
 ## Phases
 
