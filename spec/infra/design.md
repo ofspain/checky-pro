@@ -1,0 +1,261 @@
+# 4. Design — how to build it
+
+## 4a. LOCKED decisions — implement exactly, do NOT deviate
+
+- L1. **Self-managed upstream Kubernetes on EC2, built with kubeadm** (owner, 2026-12-26: "stick with k8s… start
+  off with standard"). Not EKS (its control plane alone is about USD 73 a month, a quarter of the ceiling), not
+  k3s. This amends `ARCHITECTURE.md` §8 ("Compute: EKS", "Kafka: MSK", "Database: RDS Multi-AZ", "Cache:
+  ElastiCache", "Edge: ALB + WAF + CloudFront", "IaC: CDK (TypeScript)", "Environments: three accounts") and
+  `infra/README.md`; T01 rewrites both to point here. Version: the newest Kubernetes minor that has at least one
+  patch release and is supported by every component in L9–L14, pinned in config (R35).
+- L2. **Three nodes, m7g.large (Graviton, 2 vCPU, 8 GiB), one per availability zone** (owner, 2026-12-26). Every
+  node is a control-plane node with stacked etcd and also runs workloads (the control-plane taint is removed).
+  Instances are fixed (not an Auto Scaling group), each with a fixed private address, IMDSv2 only with hop limit 1,
+  termination and stop protection, and EC2 simplified automatic recovery on. Account, region, instance type, AZs
+  and sizes are config, not code.
+- L3. **Targets** (owner, 2026-12-26): single-failure outage ≤ 30 minutes (R1–R5 aim far lower); committed-data
+  loss ≤ 5 minutes (R8); ≤ USD 300 a month all in (R38, §4d).
+- L4. **Layer ownership — one tool per layer, no overlap.**
+  - CDK (Python, `aws-cdk-lib` v2) owns every AWS resource.
+  - Ansible owns the hosts: OS baseline, container runtime, kubeadm init/join/upgrade, etcd snapshots, node
+    replacement. It reaches hosts over SSM (`community.aws.aws_ssm`, as the demo did); there is no SSH.
+  - Flux owns everything inside the cluster after bootstrap. Ansible installs only what Flux needs to start: the
+    CNI (Cilium, then handed to Flux to manage) and Flux itself.
+  - A small Python tool (`infra/platform/cloudflare/`) owns Cloudflare settings through its API, with a plan
+    (diff) and an apply mode. Its token lives in SSM.
+  - Nothing is created in a console. A one-off console action during an incident is written into the
+    runbook and brought back into code the same day.
+- L5. **No inbound internet path to any instance.** Nodes sit in public subnets so they can reach RPC providers,
+  Cloudflare and AWS APIs without a NAT gateway (about USD 35 a month saved), but their security group allows no
+  inbound rule from outside the VPC. The only public entry is the Cloudflare Tunnel, which dials out. The S3
+  gateway endpoint (free) keeps S3 traffic off the internet; interface endpoints (about USD 7 each per AZ) are not
+  used.
+- L6. **Stateful AWS resources live in their own stacks with `RETAIN`** and termination protection: the security
+  stack (KMS keys) and the data stack (S3 buckets, ECR repositories). Destroying the network or cluster stacks
+  deletes no data. EBS volumes created by the CSI driver use a `Retain` reclaim policy.
+- L7. **Data stays in the cluster, on EBS, replicated by the application.** Postgres is CloudNativePG (three
+  instances, one per AZ, asynchronous replication — the 5-minute loss target allows it and synchronous commits
+  across AZs would slow every write); Kafka is Strimzi in KRaft mode (three dual-role nodes, one per AZ). Each
+  member's data is a gp3 EBS volume from the EBS CSI driver, bound to its zone (`WaitForFirstConsumer`), so it
+  survives the replacement of its instance.
+- L8. **Workload identity, not the node role.** Without EKS there is no built-in pod identity, so the cluster is
+  its own OIDC issuer: the API server's service-account issuer is a public S3 URL holding the discovery document
+  and JWKS (a dedicated bucket, public read on those two objects only), registered as an IAM OIDC provider, and
+  the amazon-eks-pod-identity-webhook injects web-identity credentials. Each service gets its own IAM role bound to
+  its service account (R16). The node role holds only what the node itself needs (ECR pull, SSM, EBS CSI volume
+  actions on tagged volumes, the etcd-snapshot prefix) and is unreachable from application pods (R17). The EBS CSI
+  controller and the etcd-snapshot job are the only pods allowed to reach the instance metadata service.
+- L9. **Edge: Cloudflare Tunnel → NGINX Gateway Fabric (Gateway API) → services.** The community ingress-nginx
+  controller is retired (no security fixes since March 2026), so the Ingress-annotation design in
+  `ARCHITECTURE.md` §3.1 is replaced with Gateway API `HTTPRoute`s on NGINX Gateway Fabric, keeping NGINX as the
+  data plane. Two cloudflared copies on different nodes send to the gateway's ClusterIP service. TLS terminates at
+  Cloudflare and inside the tunnel; the hop from cloudflared to the gateway stays in the node-to-node WireGuard
+  mesh (R20). If NGINX Gateway Fabric's rate-limit support does not meet R26 at the pinned version (to be proved in
+  T19), the fallback is Cilium's built-in Gateway API implementation plus a dedicated NGINX for limits; the owner
+  decides at that point.
+- L10. **CNI: Cilium** with kube-proxy replacement, WireGuard node-to-node encryption, NetworkPolicy enforcement
+  and Hubble relay off by default (memory, §4e). Pod Security Admission `restricted` on every application
+  namespace.
+- L11. **Kubernetes API high availability without a load balancer.** Each node runs a static-pod NGINX stream
+  proxy on `127.0.0.1:7443` forwarding to all three API servers; kubelets and in-cluster clients use it. kubeadm's
+  `controlPlaneEndpoint` is that address, and the API server certificates carry every node address and
+  `127.0.0.1`. Operators reach the API through an SSM port-forward to any node.
+- L12. **Postgres backups:** CloudNativePG Barman Cloud plugin (not the deprecated in-tree `barmanObjectStore`),
+  WAL archived continuously to the backup bucket with `archive_timeout` 60 s, a daily base backup, 30-day retention
+  (R8, R9). cert-manager is installed because the plugin needs it.
+- L13. **Secrets:** AWS SSM Parameter Store (standard tier, SecureString under the platform's customer-managed key)
+  through External Secrets Operator. Not Secrets Manager (USD 0.40 per secret per month buys rotation nothing here
+  uses yet). Kubernetes Secrets are encrypted at rest in etcd with a key held only on the control-plane nodes'
+  disks and in SSM (R13).
+- L14. **GitOps: Flux** (lighter than Argo CD, §4e). One `Kustomization` per layer with explicit `dependsOn`
+  (CRDs → operators → data → services). Images by digest; CI opens the commit that changes a digest (R22, R37).
+- L15. **Observability in the cluster:** VictoriaMetrics (single node) with vmagent, VictoriaLogs with Vector,
+  Grafana, Alertmanager; 30-day retention on a gp3 volume. The services already expose `/actuator/prometheus`.
+  Alerts go to the destination from Q7.
+- L16. **Configuration:** one file per environment, `infra/platform/config/<env>.yaml`, validated by a JSON Schema
+  in CI, read by CDK, Ansible (as vars) and a generator that writes Flux `ConfigMap`/values overlays. No value is
+  typed twice (R35). Spring services keep flat `application.properties` and receive values as environment
+  variables (platform rule).
+- L17. **Capacity:** every workload has requests = limits for memory and a measured request (§4e). The cluster is
+  sized to run everything with three nodes and to run every workload's minimum (one copy of each Java service, two
+  Postgres and two Kafka members) on two. A node loss may leave second copies Pending until it returns; that is
+  expected, and R1 checks it.
+- L18. **One environment always on.** Production only. The rehearsal environment is the same code with
+  `config/rehearsal.yaml` (same shape, Spot instances allowed), created for a drill or an upgrade rehearsal and
+  destroyed after (Q3).
+- L19. **Service changes this spec requires, and no others:** `JWT_REQUIRE_CONFIGURED=true` with keys from SSM
+  for auth; a production frontend image (static build served by unprivileged NGINX under `/app`); separate
+  liveness and readiness groups and `server.shutdown=graceful` in each service's prod profile if not already set;
+  notification pinned to one copy (FU-INFRA-1). Anything else a task finds is raised as a follow-up, not done
+  under this spec.
+
+## 4b. OPEN decisions — the owner decides; each has a recommendation
+
+- **Q1. Rehearsal Spot instances.** Recommend Spot for the rehearsal environment only (it lives hours; about 60%
+  cheaper) and on-demand for production.
+- **Q2. Region.** Recommend `eu-west-1`, where the demo ran and the CDK bootstrap already exists. `af-south-1`
+  (Cape Town) is closer to Nigerian users but costs about 20–30% more and has fewer instance types; Cloudflare
+  already serves static assets from Lagos, so only API calls feel the distance.
+- **Q3. Rehearsal environment on demand, not permanent.** Recommend yes (L18): a permanent second environment
+  doubles the bill.
+- **Q4. Full-loss recovery target.** The 30-minute target is met for any single failure. Rebuilding everything
+  from backups (new instances, kubeadm, Flux, Postgres restore) is not a 30-minute job. Recommend a 2-hour target
+  for that scenario, confirmed by R45.
+- **Q5. Object Lock mode and retention.** Compliance mode cannot be shortened or removed by anyone, including the
+  root account. `ARCHITECTURE.md` §5 asks for 7 years for observations. Recommend: compliance mode, 7 years, for
+  both buckets in production; governance mode, 1 day, in the rehearsal environment so it can be destroyed.
+- **Q6. Hostnames and email domain.** Which hosts serve the app, the API and the public verification page (the
+  demo used `checkychain.com.ng`; the local edge splits app and verification across two sites), and which domain
+  sends email (the notification service's default sender is `no-reply@checky.pro`, a different domain, which must
+  be verified in SES with DKIM).
+- **Q7. Where alerts go.** An alert address or a chat webhook (Telegram, Slack). It must not be the account
+  owner's personal email (agents.md). Recommend a dedicated ops address on the product domain plus a chat webhook.
+- **Q8. Savings Plan.** A 1-year Compute Savings Plan with no upfront payment cuts compute from about USD 199 to
+  about USD 145 a month. Recommend buying it after the first production month, once the instance choice has held.
+- **Q9. Mainnet RPC providers.** Production needs three independent RPC providers per chain for crypto's 2-of-3
+  quorum. Their cost is outside this spec's estimate if they are paid plans.
+
+## 4c. VERBATIM artifacts — copy exactly, do not paraphrase
+
+### Routes (from `infra/local/edge/Caddyfile`, measured 2026-12-26)
+
+Application site:
+
+```
+/oauth2/* /login /login/* /logout /connect/* /.well-known/* /userinfo /error /default-ui.css
+/accounts /accounts/* /admin /admin/* /api-keys /api-keys/*        -> auth:8080
+/api/v1/*                                                           -> payment:8083
+/notifications/*   (streaming: no response buffering, no read timeout under 1 h)  -> notification:8082
+/app*                                                               -> frontend (static)
+/  /logo.png  /r/*                                                  -> landing page (static)
+anything else                                                       -> 404
+```
+
+Public verification site:
+
+```
+/api/v1/verifications  /api/v1/verifications/*   -> payment:8083
+/  /logo.png  /r/*                                -> landing page (static)
+anything else                                     -> 404
+```
+
+`/internal/**` and `/actuator/**` are never routed (R27). Open item for T19: crypto serves
+`/.well-known/themistra-verification-keys` (the public keys third parties verify receipts with,
+`ARCHITECTURE.md` §6.4), but the local edge sends every `/.well-known/*` path to auth. Which service answers it
+publicly must be measured and the route written to match.
+
+### Allowed flows (NetworkPolicy; everything else denied)
+
+```
+cloudflared            -> gateway:80
+gateway                -> auth:8080, payment:8083, notification:8082, frontend:8080, landing:8080
+payment                -> crypto:8080, auth:8080 (token, JWKS), postgres, kafka, S3
+crypto                 -> auth:8080 (JWKS), postgres, kafka, KMS, S3, RPC providers:443
+auth                   -> postgres, kafka, KMS
+notification           -> auth:8080 (JWKS), postgres, kafka, SES
+migration jobs         -> postgres
+all services           -> kube-dns
+vmagent                -> every pod's metrics port
+```
+
+AWS API endpoints are reached on 443 through the internet path (S3 through the gateway endpoint); Cilium
+`toFQDNs` rules name them so "internet:443" is never open-ended.
+
+### Paged alerts (initial set; thresholds are config)
+
+```
+NodeNotReady > 2m              EtcdMemberDown / EtcdNoLeader      APIServerDown on any node
+PostgresPrimaryUnavailable     PostgresReplicationLag > 60s       WALArchiveAge > 10m
+BaseBackupAge > 26h            EtcdSnapshotAge > 2h               KafkaUnderReplicatedPartitions > 0 for 5m
+KafkaOfflinePartitions > 0     PodCrashLooping                    DeploymentReplicasUnavailable > 10m
+VolumeUsage > 80%              NodeMemoryAvailable < 10%          ClockOffset > 100ms
+CertificateExpiry < 14d        TunnelConnectorsDown (< 2)         PublicProbeFailing (external, 2 of 3 checks)
+OutboxBacklogAge > 5m          WatcherLag (crypto) > config       ProviderDisagreementRate > config
+HeldPaymentsOpen > 0 (ticket, not page)                           BudgetForecast > 80%
+```
+
+The external probe runs outside the cluster (a free uptime checker, or a Cloudflare health check if available on
+the free plan), so a dead cluster can still page.
+
+### KMS keys
+
+```
+attestation   : ECC_NIST_P256, SIGN_VERIFY       -> kms:Sign for crypto's role only; kms:GetPublicKey for crypto
+mfa-kek       : SYMMETRIC_DEFAULT, ENCRYPT_DECRYPT -> GenerateDataKey/Decrypt for auth's role only
+platform      : SYMMETRIC_DEFAULT                -> EBS, S3 default encryption, SSM SecureString
+```
+
+## 4d. Cost estimate (eu-west-1, on-demand, 730 h/month)
+
+**Partly measured.** The m7g.large rate is from two third-party price aggregators (DoiT, DevZero, 2026-12-26), not
+from AWS; the other rates are the published AWS rates as last known and **must be re-measured from the AWS Price
+List API in T01** before this table is relied on.
+
+| Item | Basis | USD/month |
+|---|---|---|
+| 3 × m7g.large | 0.0910/h × 730 × 3 | 199.3 |
+| EBS gp3 | 3 × (30 GB root + 20 GB Postgres + 20 GB Kafka) + 20 GB metrics/logs = 230 GB × 0.088 | 20.2 |
+| Public IPv4 | 3 × 0.005/h × 730 | 11.0 |
+| Data between AZs | Kafka RF 3, Postgres replication, service calls; ~250 GB × 0.02 | 5.0 |
+| S3 | receipts, observations, backups, etcd snapshots; ~100 GB × 0.023 + requests | 4.0 |
+| KMS | 3 keys × 1.00 + requests | 3.5 |
+| ECR, SES, CloudWatch status alarms, SSM | small | 3.0 |
+| Cloudflare | free plan | 0.0 |
+| **Total** | | **≈ 246** |
+| With a 1-year Compute Savings Plan (Q8) | m7g.large ~0.066/h | **≈ 192** |
+
+Headroom on demand is about USD 54. RPC provider plans (Q9) are not included.
+
+## 4e. Capacity budget (memory, per node 8 GiB)
+
+**Estimated, to be measured in T21 and T27.** The Java figures are the measured local idle numbers plus room for
+load.
+
+| Per node (×3) | MiB |
+|---|---|
+| OS, containerd, kubelet, system reserved | 700 |
+| etcd | 300 |
+| kube-apiserver | 600 |
+| controller-manager + scheduler | 150 |
+| API proxy (L11), Cilium agent, EBS CSI node, Vector, node-exporter | 450 |
+| **Not available to workloads** | **≈ 2200** |
+| Allocatable to pods | ≈ 5800 |
+
+| Cluster-wide pods | Copies × MiB | Total |
+|---|---|---|
+| auth, crypto, payment | 2 × 768 each | 4608 |
+| notification | 1 × 640 | 640 |
+| frontend + landing | 2 × 32 each | 128 |
+| Postgres (CNPG) | 3 × 768 | 2304 |
+| Kafka (Strimzi, dual-role) | 3 × 1280 | 3840 |
+| Operators: Flux, CNPG, Strimzi (+ entity operator), ESO, cert-manager, pod-identity webhook, Cilium operator | — | 1700 |
+| Gateway (2), cloudflared (2) | — | 400 |
+| VictoriaMetrics, VictoriaLogs, Grafana, Alertmanager | — | 1100 |
+| **Total requested** | | **≈ 14700 of 17400** |
+
+On two nodes (11 600 allocatable): one copy of each Java service (2944), two Postgres (1536) and two Kafka (2560)
+members, operators, gateway, cloudflared and monitoring (3200) come to about 10 300, so the minimum fits with
+about 1.3 GiB to spare. This margin is thin. If T27 measures less, the order of cuts is: Java heaps tuned
+explicitly (`-Xmx`, `-XX:MaxMetaspaceSize`, fewer threads); monitoring retention or Grafana moved off-cluster;
+then the instance size (r7g.large, 16 GiB, about USD 35/month more per node, which breaks the ceiling at three
+nodes) is put back to the owner.
+
+## 6. Package & file map
+
+```
+infra/platform/
+  config/            schema.json, prod.yaml, rehearsal.yaml
+  cdk/               app.py, stacks/{network,security,data,cluster,ops}.py, constructs/, tests/
+  ansible/           inventory (generated from stack outputs), roles/{baseline,containerd,kubeadm,etcd_snapshot,
+                     api_proxy}, playbooks/{bootstrap,upgrade,replace-node,rotate-certs,restore-etcd}.yml, molecule/
+  gitops/            clusters/<env>/ (Flux entry), infrastructure/{cilium,ebs-csi,cert-manager,eso,pod-identity,
+                     gateway,cloudflared,cnpg,strimzi,observability}/, apps/{auth,crypto,payment,notification,
+                     frontend,landing}/
+  cloudflare/        cf.py (plan|apply), settings for each environment
+  policy/            conftest rules for §8
+  drills/            recorded drill results
+  runbooks/          one per alert and per playbook
+  tools/             config renderer, cdk-diff replacement guard
+frontend/Dockerfile
+.github/workflows/   infra.yml (static checks), images.yml (build, sign, push, digest commit)
+```
