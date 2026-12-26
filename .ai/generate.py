@@ -230,10 +230,16 @@ def parse_tasks(tasks_md: str) -> list[dict]:
             section = h.group(1).strip()
             continue
         m = re.match(r"^(\d+)\.\s+(.*)$", line)
-        if not m:
+        # Spike tasks (spec/infra): "- **S1. Title.** ..." -> num "S1", folder S01.
+        sm = re.match(r"^-\s+\*\*S(\d+)\.\s+(.*)$", line)
+        if not m and not sm:
             continue
-        num = int(m.group(1))
-        rest = m.group(2).strip()
+        if sm:
+            num = f"S{int(sm.group(1))}"
+            rest = "**" + sm.group(2).strip()
+        else:
+            num = int(m.group(1))
+            rest = m.group(2).strip()
         bold = re.search(r"\*\*(.+?)\*\*", rest)
         title = bold.group(1).rstrip(".").strip() if bold else " ".join(rest.split()[:6])
         tasks.append({
@@ -245,6 +251,31 @@ def parse_tasks(tasks_md: str) -> list[dict]:
             "lids": expand_ids(rest, "L"),
         })
     return tasks
+
+
+def task_folder(task: dict) -> str:
+    n = task["num"]
+    return f"S{int(n[1:]):02d}" if isinstance(n, str) else f"T{n:02d}"
+
+
+def impl_root(svc: dict) -> str:
+    """Where Phase 6/10 output lands: services/<svc>/, except infra (infra/platform/)."""
+    return "infra/platform/" if svc["short"] == "infra" else f"services/{svc['short']}/"
+
+
+# Infra has no JUnit/Testcontainers/mutation harness; its Phase 10 evidence is package.md §8.
+INFRA_TEST_RULE = (
+    "Follow `agents.md` and `package.md` §8 — CDK `pytest` assertion tests and cdk-nag, `ansible-lint` and "
+    "Molecule (a second run reports `changed=0`), `kubeconform`/`kube-linter`/`conftest` policy tests, the "
+    "`kind` reconcile, `nginx -t`; every requirement marked [L] needs a recorded drill or live result under "
+    "`infra/platform/drills/`. Each static test must fail when the property it guards is removed — prove it once "
+    "by removing the property in a scratch worktree."
+)
+JAVA_TEST_RULE = (
+    "Follow `agents.md` testing conventions — unit tests use "
+    "plain JUnit with a fixed `Clock`; integration tests use Testcontainers (Postgres + Kafka); "
+    "contract tests validate against the referenced contracts."
+)
 
 
 def parse_test_map(package_md: str) -> dict[str, list[str]]:
@@ -328,7 +359,7 @@ def fmt_scoped(task: dict, key: str, empty_derive: str, empty_none: str) -> str:
 def header(svc: dict, task: dict, i: int) -> str:
     fn, name, model, art = PHASES[i]
     prev = PHASES[i - 1][3] if i > 0 else "—"
-    tid = f"{task['num']:02d}"
+    tid = task_folder(task)
     d = svc["dir"]
     rids = fmt_scoped(task, "rids",
                       "none cited inline — derive them in Phase 1 from `requirements.md`",
@@ -345,10 +376,10 @@ def header(svc: dict, task: dict, i: int) -> str:
     prevref = consumes_for(i, d)
     return (
         f"<!-- MODEL: {model} — Phase {i} ({name}). {MODEL_NOTE} -->\n\n"
-        f"# {svc['short']} · T{tid} · Phase {i} — {name}\n\n"
+        f"# {svc['short']} · {tid} · Phase {i} — {name}\n\n"
         f"| | |\n|---|---|\n"
         f"| **Service** | `{d}` |\n"
-        f"| **Task** | T{tid} — {task['title']} |\n"
+        f"| **Task** | {tid} — {task['title']} |\n"
         f"| **Spec section** | {task['section'] or '—'} |\n"
         f"| **Model** | {model} |\n"
         f"| **Consumes** | {prevref} |\n"
@@ -368,14 +399,14 @@ def header(svc: dict, task: dict, i: int) -> str:
 
 def guard(svc: dict, task: dict, i: int) -> str:
     art = PHASES[i][3]
-    tid = f"{task['num']:02d}"
+    tid = task_folder(task)
     human = PHASES[i][2] == "Human Approval"
     stop = ("This is a **Human Approval gate** — a person makes the decision. The model only "
             "assembles the material for review; it does not advance the pipeline itself."
             if human else "Do this phase's work, write the one artifact, then STOP and wait.")
     return (
         f"\n---\n\n## Guardrails (apply to every phase)\n"
-        f"- Work ONLY on **T{tid}**. Ignore every other task in the package.\n"
+        f"- Work ONLY on **{tid}**. Ignore every other task in the package.\n"
         f"- No unrelated refactoring. No speculative improvements. No scope beyond this task.\n"
         f"- Obey every LOCKED decision and `agents.md`. If one looks wrong, STOP and log it under "
         f"Open Questions — never deviate silently.\n"
@@ -529,11 +560,15 @@ def body(i: int) -> str:
 
 
 def render_prompt(svc: dict, task: dict, i: int) -> str:
-    return header(svc, task, i) + body(i) + guard(svc, task, i)
+    text = header(svc, task, i) + body(i) + guard(svc, task, i)
+    if svc["short"] == "infra":
+        assert JAVA_TEST_RULE in text or i != 10, "Phase 10 Java test rule moved; update JAVA_TEST_RULE"
+        text = text.replace(JAVA_TEST_RULE, INFRA_TEST_RULE).replace("`services/infra/`", "`infra/platform/`")
+    return text
 
 
 def render_task_readme(svc: dict, task: dict) -> str:
-    tid = f"{task['num']:02d}"
+    tid = task_folder(task)
     d = svc["dir"]
     rows = []
     for i, (fn, name, model, art) in enumerate(PHASES):
@@ -542,7 +577,7 @@ def render_task_readme(svc: dict, task: dict) -> str:
                     f"| `{art}` | after {when} |")
     table = "\n".join(rows)
     return (
-        f"# {svc['short']} · T{tid} — {task['title']}\n\n"
+        f"# {svc['short']} · {tid} — {task['title']}\n\n"
         f"Complete 14-phase prompt workflow for **Task {task['num']}** of the `{d}` spec package.\n"
         f"Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, "
         f"and five phases read one earlier artifact as well - the Consumes column below is authoritative.\n\n"
@@ -557,7 +592,7 @@ def render_task_readme(svc: dict, task: dict) -> str:
         f"- **Purpose:** turn task {task['num']} of `{d}` into merged, spec-verified code with a full audit trail.\n"
         f"- **Inputs:** the `spec/{d}/` package (+ `agents.md`) and, per phase, the artifacts named in its own "
         f"**Consumes** header - its predecessor, plus an earlier one where the phase needs it.\n"
-        f"- **Outputs:** the 14 artifacts under `artifacts/`, plus the implementation + tests in `services/{svc['short']}/`.\n"
+        f"- **Outputs:** the 14 artifacts under `artifacts/`, plus the implementation + tests in `{impl_root(svc)}`.\n"
         f"- **Expected final artifact:** `artifacts/13-pr-preparation.md` (a merge-ready commit package), gated on a "
         f"Phase 12 **PASS**.\n"
         f"- **When to stop:** each phase stops after its single artifact; the human gates (Phases 4 and 9) stop until "
@@ -569,7 +604,7 @@ def render_task_readme(svc: dict, task: dict) -> str:
 
 def render_service_readme(svc: dict) -> str:
     d = svc["dir"]
-    rows = [f"| [T{t['num']:02d}](T{t['num']:02d}/) | {t['title']} | {t['section'] or '—'} |" for t in svc["tasks"]]
+    rows = [f"| [{task_folder(t)}]({task_folder(t)}/) | {t['title']} | {t['section'] or '—'} |" for t in svc["tasks"]]
     table = "\n".join(rows)
     return (
         f"# AI prompt workflows — `{d}`\n\n"
@@ -735,7 +770,7 @@ def main() -> None:
         (svc_root / "README.md").write_text(render_service_readme(s))
         files += 1
         for t in s["tasks"]:
-            tdir = svc_root / f"T{t['num']:02d}"
+            tdir = svc_root / task_folder(t)
             (tdir / "artifacts").mkdir(parents=True, exist_ok=True)
             (tdir / "artifacts" / ".gitkeep").write_text("")
             for i, (fn, _n, _m, _a) in enumerate(PHASES):

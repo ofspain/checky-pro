@@ -97,7 +97,24 @@
   notification pinned to one copy (FU-INFRA-1). Anything else a task finds is raised as a follow-up, not done
   under this spec.
 
-## 4b. OPEN decisions — the owner decides; each has a recommendation
+## 4b. Owner decisions (decided 2026-12-26: "go with your recommendations, eu-west-1, 2 hours")
+
+| Q | Decision | Needed by |
+|---|---|---|
+| Q1 | Spot for the rehearsal environment only; an interrupted timed drill is rerun | T11 |
+| Q2 | `eu-west-1` | T05 |
+| Q3 | Rehearsal environment on demand, destroyed after use | T11 |
+| Q4 | Full-loss recovery target **2 hours** (R6, R45) | T26 |
+| Q5 | Compliance mode, 7 years, receipts and observations, in production; governance mode, 1 day, in rehearsal. **Legal check on receipt personal data before go-live** (T28 does not start without it) | T08 / T28 |
+| Q6 | Hostnames and the email domain: **value still to be given** | T08 (SES), T18 (DNS) |
+| Q7 | A dedicated ops address on the product domain plus a chat webhook: **the address and webhook still to be given**; never the owner's personal email | T10, T23 |
+| Q8 | 1-year Compute Savings Plan, no upfront, bought after the first production month | after T29 |
+| Q9 | Three independent mainnet RPC providers per chain: **names still to be given** | T22 |
+| Q10 | Expected launch peak: **figure still to be given** | T27 |
+
+A task that needs a value still to be given stops at that point and asks; it does not invent one.
+
+The options as they were put to the owner:
 
 - **Q1. Rehearsal Spot instances.** Recommend Spot for the rehearsal environment only (it lives hours; about 60%
   cheaper) and on-demand for production. A Spot interruption during a timed drill aborts that drill, which is rerun.
