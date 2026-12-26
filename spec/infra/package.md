@@ -6,7 +6,7 @@
 | Version | `0.3` |
 | Author (senior/owner) | `<name>` |
 | Implementer | `TBD` |
-| Status | `READY FOR IMPL` (frozen 2026-12-26). v0.1 from the owner's decisions; v0.2 folds in the Kimi design challenge (`artifacts/00-spec-challenge.md`, resolved in `artifacts/00-review-resolution.md`); v0.3 records the owner's answers to Q1–Q10 (design §4b). Four values (Q6, Q7, Q9, Q10) are still to be given; the table names the task that needs each. |
+| Status | `READY FOR IMPL` (frozen 2026-12-26). v0.1 from the owner's decisions; v0.2 folds in the Kimi design challenge (`artifacts/00-spec-challenge.md`, resolved in `artifacts/00-review-resolution.md`); v0.3 records the owner's answers to Q1–Q10 (design §4b). v0.3.1: R26 amended by the owner from spike S1's measurements. Four values (Q6, Q7, Q9, Q10) are still to be given; the table names the task that needs each. |
 | Target repo paths | `infra/platform/` (new), `infra/README.md`, `ARCHITECTURE.md` §8, `.github/workflows/`, `frontend/Dockerfile` (new), small service config changes listed in [`design.md`](design.md) §4a L19 |
 | Standing rules | [`agents.md`](agents.md) in this directory is authoritative for everything under `infra/`. This spec references it and does not restate it. |
 

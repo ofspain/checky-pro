@@ -57,8 +57,11 @@
   `ARCHITECTURE.md` §3.1 is replaced with Gateway API `HTTPRoute`s on NGINX Gateway Fabric, keeping NGINX as the
   data plane. Two cloudflared copies on different nodes send to the gateway's ClusterIP service. TLS terminates at
   Cloudflare and inside the tunnel; the hop from cloudflared to the gateway stays in the node-to-node WireGuard
-  mesh (R20). If NGINX Gateway Fabric's rate-limit support does not meet R26 at the pinned version (proved in spike
-  S1, before anything is installed), the fallback is Cilium's built-in Gateway API implementation plus a dedicated NGINX for limits; the owner
+  mesh (R20). Proved in S1 (2026-12-26, NGF 2.9.2, 82/82): routes, limits, body size and streaming meet R26/R27.
+  Rules S1 measured: one `Exact` route per limited path (a policy on a method-split route is never programmed);
+  a rate-limit key change gets a new policy name (NGINX refuses an in-place key change, keeps the old config, and
+  NGF still reports the policy Programmed — hence the `NginxReloadFailed` alert); never test a body limit equal to
+  NGINX's 1 MiB default. Had NGF's rate-limit support not met R26 at the pinned version, the fallback is Cilium's built-in Gateway API implementation plus a dedicated NGINX for limits; the owner
   decides at that point.
 - L10. **CNI: Cilium** with kube-proxy replacement, WireGuard node-to-node encryption, NetworkPolicy enforcement
   and Hubble relay off by default (memory, §4e). Pod Security Admission `restricted` on every application
@@ -220,6 +223,7 @@ CertificateExpiry < 14d        TunnelConnectorsDown (< 2)         PublicProbeFai
 OutboxBacklogAge > 5m          WatcherLag (crypto) > config       ProviderDisagreementRate > config
 HeldPaymentsOpen > 0 (ticket, not page)                           BudgetForecast > 80%
 PodOOMKilled                   PostgresNoSynchronousStandby       WALArchiveFailing
+NginxReloadFailed (any data-plane copy logs [emerg])
 ```
 
 The external probe runs outside the cluster on a free third-party uptime checker (Cloudflare Health Checks are not

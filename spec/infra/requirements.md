@@ -84,10 +84,16 @@ rehearsal environment, recorded in `infra/platform/drills/`. Design references a
 - R25. The Cloudflare rate-limiting rule SHALL limit `POST /api/v1/verifications` to 10 requests a minute per IP,
   blocking for 1 minute (the rule `infra/deploy/REBUILD.md` step 7 left undone). [S][L]
 - R26. The in-cluster gateway SHALL apply per-route request-rate limits, request-body size limits and timeouts
-  from config (design §4c), keyed on the client address. Only cloudflared pods SHALL be able to reach the
-  gateway (NetworkPolicy); the gateway SHALL take the client address from `CF-Connecting-IP` and SHALL strip any
-  client-supplied `X-Forwarded-For` and `X-Real-IP`. A spoofed header from a test pod SHALL be refused at the
-  network. [S][L]
+  from config (design §4c), keyed on the client address. Only cloudflared pods SHALL be able to reach the gateway
+  (NetworkPolicy). The gateway SHALL take the client address from `X-Forwarded-For`, trusting only the cloudflared
+  pods' addresses and reading it recursively (`NginxProxy.spec.rewriteClientIP`, mode `XForwardedFor`), so any
+  value a client put in front of Cloudflare's entry is ignored and a request from any other peer is keyed on that
+  peer's own address; limits SHALL be keyed on that address (`$binary_remote_addr`, never an empty key) and
+  backends SHALL receive it as `X-Real-IP`. Limits are kept per gateway copy: each configured rate SHALL be the
+  intended rate divided by the number of gateway copies, Cloudflare's rule (R25) remaining the strict edge limit.
+  A spoofed header from a test pod SHALL be refused at the network. (Amended 2026-12-26 by the owner from S1's
+  measurements, `infra/platform/drills/2026-12-26-s1-gateway.md`: the gateway cannot take the address from
+  `CF-Connecting-IP`, and a header key leaves requests without it unlimited.) [S][L]
 - R27. The gateway SHALL route exactly the public paths the local edge routes today (design §4c "Routes"), including
   `/.well-known/themistra-verification-keys` to crypto (design §4c), and SHALL answer 404 for actuator and internal
   (`/internal/**`) paths. The public keys URL embedded in receipts SHALL return the current verification keys. [S][L]
