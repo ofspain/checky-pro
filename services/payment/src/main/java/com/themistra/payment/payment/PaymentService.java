@@ -249,14 +249,27 @@ public class PaymentService {
         Instant now = clock.instant();
         String amountDiscrepancy = classifyDiscrepancy(event.amount(), invoice.amount());
 
-        PaymentState fromState;
-        if (tryFinalizeFrom(payment.getId(), PaymentState.CONFIRMING, event, amountDiscrepancy, now)) {
-            fromState = PaymentState.CONFIRMING;
-        } else if (tryFinalizeFrom(payment.getId(), PaymentState.SEEN, event, amountDiscrepancy, now)) {
-            fromState = PaymentState.SEEN;
-        } else {
-            // Phase 8 Kimi Finding 4: see applyConfirmed's own identical comment.
-            PaymentState currentState = repository.findCurrentState(payment.getId()).orElse(payment.getState());
+        // 2026-12-26 (found live): a chain.tx.confirmed handled at the same moment can commit SEEN -> CONFIRMING after
+        // the CONFIRMING attempt missed and before the SEEN attempt runs, so both miss. That is not a stale event: the
+        // payment is still finalizable, and dropping it left the payment CONFIRMING for good with no receipt. So a
+        // miss is re-read, and tried again while the payment is still SEEN or CONFIRMING - at most three rounds, as
+        // each competing event moves the state once at most.
+        PaymentState fromState = null;
+        PaymentState currentState = payment.getState();
+        for (int round = 0; round < FINALIZE_ROUNDS && fromState == null; round++) {
+            if (tryFinalizeFrom(payment.getId(), PaymentState.CONFIRMING, event, amountDiscrepancy, now)) {
+                fromState = PaymentState.CONFIRMING;
+            } else if (tryFinalizeFrom(payment.getId(), PaymentState.SEEN, event, amountDiscrepancy, now)) {
+                fromState = PaymentState.SEEN;
+            } else {
+                // Phase 8 Kimi Finding 4: see applyConfirmed's own identical comment.
+                currentState = repository.findCurrentState(payment.getId()).orElse(payment.getState());
+                if (currentState != PaymentState.SEEN && currentState != PaymentState.CONFIRMING) {
+                    break;
+                }
+            }
+        }
+        if (fromState == null) {
             verificationRecordService.recordIgnored(payment.getId(), currentState, event.idempotencyKey(),
                     Map.of("reason", "stale-finalized-event"));
             return Optional.empty();
@@ -287,6 +300,8 @@ public class PaymentService {
         }
         return null;
     }
+
+    private static final int FINALIZE_ROUNDS = 3;
 
     private boolean tryFinalizeFrom(Long paymentId, PaymentState expectedCurrentState, ChainTxFinalized event,
                                      String amountDiscrepancy, Instant now) {

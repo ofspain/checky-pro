@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -342,6 +343,43 @@ class PaymentServiceTest {
                 eq(TRIGGER_EVENT_KEY), eq(12), isNull());
         // Phase 11 Gap 7 (Kimi): the SEEN-only finalize path must also publish, not just record.
         verify(outboxPublisher).publish(eq("payment-finalized"), any(String.class), eq("payment.finalized"), any());
+    }
+
+    /** 2026-12-26, found live: crypto emits seen, confirmed and finalized together for a transfer already final when it
+     * first sees it, and the two consumers run at once. The CONFIRMING attempt misses (still SEEN), then confirmed
+     * commits SEEN -> CONFIRMING, then the SEEN attempt misses too. The event was recorded as stale and the payment
+     * stayed CONFIRMING for good, with no receipt. A miss while the payment is still finalizable is tried again. */
+    @Test
+    void aConfirmedCommittedBetweenTheTwoAttemptsDoesNotLoseTheFinalizedEvent() {
+        Payment existing = Payment.createSeen(INVOICE_ID, CHAIN, TX_HASH, PAY_TO_ADDRESS, TOKEN_CONTRACT_ADDRESS, 1, NOW);
+        when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.of(existing));
+        when(repository.markFinalizedIfCurrentState(any(), eq(PaymentState.CONFIRMING), eq(PaymentState.FINALIZED),
+                any(), any(), any(), any(Integer.class), any(Boolean.class), any(), eq(NOW))).thenReturn(0, 1);
+        when(repository.markFinalizedIfCurrentState(any(), eq(PaymentState.SEEN), eq(PaymentState.FINALIZED),
+                any(), any(), any(), any(Integer.class), any(Boolean.class), any(), eq(NOW))).thenReturn(0);
+        when(repository.findCurrentState(any())).thenReturn(Optional.of(PaymentState.CONFIRMING));
+
+        Optional<FinalizationOutcome> outcome = service.applyFinalized(openInvoice(), finalizedEvent());
+
+        assertThat(outcome).as("the event finalizes the payment").isPresent();
+        verify(verificationRecordService).record(any(), eq(PaymentState.CONFIRMING), eq(PaymentState.FINALIZED),
+                eq(TRIGGER_EVENT_KEY), eq(12), isNull());
+        verify(verificationRecordService, never()).recordIgnored(any(), any(), any(), any());
+        verify(outboxPublisher).publish(eq("payment-finalized"), any(String.class), eq("payment.finalized"), any());
+    }
+
+    /** The retry is bounded: a payment that stays finalizable while every attempt misses is not looped on forever. */
+    @Test
+    void aFinalizedEventThatKeepsMissingStopsAfterThreeRounds() {
+        Payment existing = Payment.createSeen(INVOICE_ID, CHAIN, TX_HASH, PAY_TO_ADDRESS, TOKEN_CONTRACT_ADDRESS, 1, NOW);
+        when(repository.findByChainAndTxHash(CHAIN, TX_HASH)).thenReturn(Optional.of(existing));
+        when(repository.markFinalizedIfCurrentState(any(), any(), any(), any(), any(), any(), any(Integer.class),
+                any(Boolean.class), any(), any())).thenReturn(0);
+        when(repository.findCurrentState(any())).thenReturn(Optional.of(PaymentState.SEEN));
+
+        assertThat(service.applyFinalized(openInvoice(), finalizedEvent())).isEmpty();
+        verify(repository, times(3)).markFinalizedIfCurrentState(any(), eq(PaymentState.CONFIRMING), any(), any(),
+                any(), any(), any(Integer.class), any(Boolean.class), any(), any());
     }
 
     /** Phase 11 Gap 6 (Kimi): {@code shouldPersistRealObservedAmountAndAddressesOnFinalize} only
