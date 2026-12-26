@@ -1,0 +1,1 @@
+[2026-12-26 15:04:21,589] WARN [Consumer clientId=consumer-s2-loss-1, groupId=s2-loss] Offset commit failed on partition spike.loss-2 at offset 894: This is not the correct coordinator. (org.apache.kafka.clients.consumer.internals.ConsumerCoordinator)

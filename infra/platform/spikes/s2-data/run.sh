@@ -8,7 +8,8 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
 # shellcheck disable=SC1091
 . "$HERE/versions.env"
-KEEP=${1:-}; CLUSTER=s2-data; CTX=kind-$CLUSTER; NODE=$CLUSTER-control-plane; NODE_MEM=${NODE_MEM:-3600m}
+KEEP=${1:-}; SKIP_PG=${SKIP_PG:-};   # SKIP_PG=1: one Postgres instance, Postgres checks skipped (Kafka + AC6 only)
+ CLUSTER=s2-data; CTX=kind-$CLUSTER; NODE=$CLUSTER-control-plane; NODE_MEM=${NODE_MEM:-3600m}
 OUT=$ROOT/infra/platform/drills/$(date +%F)-s2-data; mkdir -p "$OUT"; : > "$OUT/results.txt"
 KAFKA_IMAGE=quay.io/strimzi/kafka:$STRIMZI_VERSION-kafka-$KAFKA_VERSION
 K() { kubectl --context "$CTX" "$@"; }
@@ -22,11 +23,20 @@ mem() {  # per-container memory inside the node, for the record
   docker exec "$NODE" crictl stats -o json 2>/dev/null | python3 -I -c '
 import json,sys
 d=json.load(sys.stdin)["stats"]
-rows=sorted(((int(s["memory"]["workingSetBytes"]["value"])//1048576, s["attributes"]["labels"].get("io.kubernetes.pod.namespace","?")+"/"+s["attributes"]["labels"].get("io.kubernetes.pod.name","?")+"/"+s["attributes"]["metadata"]["name"]) for s in d), reverse=True)
+rows=sorted(((int(s.get("memory",{}).get("workingSetBytes",{}).get("value",0))//1048576, s["attributes"]["labels"].get("io.kubernetes.pod.namespace","?")+"/"+s["attributes"]["labels"].get("io.kubernetes.pod.name","?")+"/"+s["attributes"]["metadata"]["name"]) for s in d), reverse=True)
 for m,n in rows: print(f"{m:6d} MiB  {n}")
 print(f"{sum(m for m,_ in rows):6d} MiB  total (containers)")' >> "$OUT/memory.txt" || true
   docker stats --no-stream --format '{{.MemUsage}}  node container' "$NODE" >> "$OUT/memory.txt"
 }
+
+# ---- manifests: fetched once, with retries, before anything runs (run 7: a DNS blip mid-run cost the run)
+MAN=${TMPDIR:-/tmp}/s2-manifests; mkdir -p "$MAN"
+fetch() { [ -s "$MAN/$1" ] || curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$MAN/$1" "$2"; }
+fetch cert-manager-$CERT_MANAGER_VERSION.yaml "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml"
+fetch cnpg-$CNPG_VERSION.yaml "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CNPG_VERSION/cnpg-$CNPG_VERSION.yaml"
+fetch barman-$BARMAN_PLUGIN_VERSION.yaml "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/$BARMAN_PLUGIN_VERSION/manifest.yaml"
+fetch strimzi-$STRIMZI_VERSION.yaml "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$STRIMZI_VERSION/strimzi-cluster-operator-$STRIMZI_VERSION.yaml"
+[ "${FETCH_ONLY:-}" = 1 ] && { ls -la "$MAN"; exit 0; }
 
 # ---- images: payment as built (AC6a) and with the producer fix (AC6b), both from HEAD in a throwaway worktree
 if ! docker image inspect payment-s2:asbuilt >/dev/null 2>&1 || ! docker image inspect payment-s2:fix >/dev/null 2>&1; then
@@ -49,14 +59,14 @@ done
 { echo "kind $(kind version | cut -d' ' -f2) node $(K version -o json | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["serverVersion"]["gitVersion"])')"; cat "$HERE/versions.env" | grep -v '^#'; } >> "$OUT/pins.txt"
 
 # ---- phase A: Postgres
-K apply -f "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml" >/dev/null
-K apply --server-side -f "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CNPG_VERSION/cnpg-$CNPG_VERSION.yaml" >/dev/null
+K apply -f "$MAN/cert-manager-$CERT_MANAGER_VERSION.yaml" >/dev/null
+K apply --server-side -f "$MAN/cnpg-$CNPG_VERSION.yaml" >/dev/null
 K -n cert-manager wait --for=condition=Available deploy --all --timeout=300s >/dev/null
 # Failover is the operator's job. Run 4: at the default 100m CPU / 200Mi its probes timed out on a busy node,
 # it was restarted 8 times, and the deleted primary was never replaced. Production sizes it explicitly (T16).
 K -n cnpg-system set resources deploy/cnpg-controller-manager --limits=cpu=1,memory=512Mi --requests=cpu=200m,memory=256Mi >/dev/null
 K -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=300s >/dev/null
-K apply -f "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/$BARMAN_PLUGIN_VERSION/manifest.yaml" >/dev/null
+K apply -f "$MAN/barman-$BARMAN_PLUGIN_VERSION.yaml" >/dev/null
 K -n cnpg-system wait --for=condition=Available deploy/barman-cloud --timeout=300s >/dev/null
 K create ns data --dry-run=client -o yaml | K apply -f - >/dev/null
 for r in payment_owner:pg-payment-owner payment_app:pg-payment-app auth_app:pg-auth-app; do
@@ -69,7 +79,7 @@ K -n data create secret generic s3-creds --from-literal=ACCESS_KEY_ID=test --fro
 sub x "$HERE/s3-client.yaml" | K apply -f - >/dev/null
 K -n data rollout status deploy/s3 --timeout=300s >/dev/null
 K -n data exec deploy/s3 -- awslocal s3 mb s3://backups >/dev/null
-sub x "$HERE/pg.yaml" | K apply -f - >/dev/null
+if [ -n "$SKIP_PG" ]; then sub x "$HERE/pg.yaml" | sed -e "s/instances: 3/instances: 1/" -e "/synchronous: {/d"; else sub x "$HERE/pg.yaml"; fi | K apply -f - >/dev/null
 K -n data wait --for=condition=Ready cluster/pg --timeout=900s >/dev/null
 K -n data wait --for=condition=Ready pod/pgclient --timeout=120s >/dev/null
 for db in payment auth; do K -n data wait --for=jsonpath='{.status.applied}'=true database/$db --timeout=120s >/dev/null; done
@@ -85,6 +95,7 @@ su() { K -n data exec "$(primary)" -c postgres -- psql -qAtX -c "$1" 2>&1; }
 repl() { su "select application_name||':'||sync_state from pg_stat_replication order by 1" | tr '\n' ' '; }
 
 set +e   # from here a failing check is recorded, not fatal
+if [ -z "$SKIP_PG" ]; then
 # AC4 — TLS only; one role per database
 r=$(pq payment payment_app "$PW_APP" disable "select 1" || true)
 echo "$r" | grep -q "no pg_hba.conf entry\|rejects connection" ; check $? "AC4 a plaintext connection is refused" "$(echo "$r" | grep -m1 FATAL | cut -c1-160)"
@@ -157,12 +168,12 @@ EOF
 [ "${r%% *}" = 0 ]; check $? "AC2 primary deleted mid-loop: no acknowledged commit lost" "${r#* }; $OLD -> $NEW"
 say INFO "AC2 write gap (target R1/L3: the service's retry covers it)" "${r#* }"
 
+fi
 # ---- phase B: shrink Postgres, then Kafka. Postgres keeps one instance for the payment image.
-K -n data patch cluster pg --type merge -p '{"spec":{"instances":1}}' > "$OUT/phase-b-shrink.txt" 2>&1
+K -n data patch cluster pg --type merge -p '{"spec":{"instances":1,"postgresql":{"synchronous":null}}}' > "$OUT/phase-b-shrink.txt" 2>&1   # runs 5-6: rejected (sync number must be < instances), so 3 stayed
 K -n data delete deploy/s3 >/dev/null   # archiving will now fail; AC8 is done
 sleep 20; K -n data wait --for=condition=Ready cluster/pg --timeout=600s >/dev/null
-curl -sL "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$STRIMZI_VERSION/strimzi-cluster-operator-$STRIMZI_VERSION.yaml" \
-  | sed 's/namespace: myproject/namespace: data/' | K -n data apply --server-side -f - >/dev/null
+sed 's/namespace: myproject/namespace: data/' "$MAN/strimzi-$STRIMZI_VERSION.yaml" | K -n data apply --server-side -f - >/dev/null
 K -n data wait --for=condition=Available deploy/strimzi-cluster-operator --timeout=300s >/dev/null
 sub x "$HERE/kafka.yaml" | K apply -f - >/dev/null
 K -n data wait --for=condition=Ready kafka/kafka --timeout=900s >/dev/null
@@ -272,8 +283,8 @@ probe() {  # probe <image-label> <aggregate id>
   for i in $(seq 1 20); do pub=$(pq payment payment_owner "$PW_OWNER" require "select coalesce(published_at::text,'') from payments.outbox where aggregate_id='$2'"); [ -n "$pub" ] && break; sleep 2; done
   K -n data logs deploy/payment > "$OUT/ac6-payment-${1#*:}.log" 2>&1 || true
   K -n data logs deploy/payment --previous > "$OUT/ac6-payment-${1#*:}-previous.log" 2>/dev/null || true
-  say INFO "AC6 payment ($1) restarts / last termination" "$(K -n data get pods -l app=payment -o jsonpath='{range .items[*]}{.metadata.name} {.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].lastState.terminated.reason}{"; "}{end}')"
-  say INFO "AC6 payment ($1) OutOfMemoryError lines" "$(cat "$OUT/ac6-payment-${1#*:}"*.log | grep -c OutOfMemoryError)"
+  say INFO "AC6 payment ($1) restarts / last termination" "$(K -n data get pods -l app=payment -o jsonpath='{range .items[*]}{.metadata.name} {.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].lastState.terminated.reason}{"; "}{end}')" >&2
+  say INFO "AC6 payment ($1) OutOfMemoryError lines" "$(cat "$OUT/ac6-payment-${1#*:}"*.log | grep -c OutOfMemoryError)" >&2   # stdout is probe's return value
   echo "$members|$pub"
 }
 r=$(probe payment-s2:asbuilt s2-asbuilt); members=${r%%|*}; pub=${r#*|}

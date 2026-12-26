@@ -16,3 +16,11 @@
 4.861GiB / 6.348GiB  node container
 == AC6 payment running (payment-s2:fix)
 4.722GiB / 6.348GiB  node container
+== phase A, Postgres ready (3 instances)
+2.238GiB / 6.348GiB  node container
+== phase B, Kafka ready (Postgres 1 instance)
+3.939GiB / 6.348GiB  node container
+== AC6 payment running (payment-s2:asbuilt)
+4.655GiB / 6.348GiB  node container
+== AC6 payment running (payment-s2:fix)
+4.669GiB / 6.348GiB  node container

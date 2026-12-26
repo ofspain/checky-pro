@@ -1,21 +1,6 @@
 
-Error: Executing consumer group command failed due to java.nio.file.NoSuchFileException: /tmp/spike-admin.properties
-java.lang.RuntimeException: java.nio.file.NoSuchFileException: /tmp/spike-admin.properties
-	at org.apache.kafka.tools.consumer.group.ConsumerGroupCommand$ConsumerGroupService.<init>(ConsumerGroupCommand.java:193)
-	at org.apache.kafka.tools.consumer.group.ConsumerGroupCommand.run(ConsumerGroupCommand.java:121)
-	at org.apache.kafka.tools.consumer.group.ConsumerGroupCommand.main(ConsumerGroupCommand.java:109)
-Caused by: java.nio.file.NoSuchFileException: /tmp/spike-admin.properties
-	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
-	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
-	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
-	at java.base/sun.nio.fs.UnixFileSystemProvider.newFileChannel(UnixFileSystemProvider.java:213)
-	at java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:244)
-	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
-	at java.base/java.nio.file.Files.newByteChannel(Files.java:399)
-	at java.base/java.nio.file.spi.FileSystemProvider.newInputStream(FileSystemProvider.java:371)
-	at java.base/java.nio.file.Files.newInputStream(Files.java:154)
-	at org.apache.kafka.common.utils.Utils.loadProps(Utils.java:669)
-	at org.apache.kafka.common.utils.Utils.loadProps(Utils.java:656)
-	at org.apache.kafka.tools.consumer.group.ConsumerGroupCommand$ConsumerGroupService.createAdminClient(ConsumerGroupCommand.java:934)
-	at org.apache.kafka.tools.consumer.group.ConsumerGroupCommand$ConsumerGroupService.<init>(ConsumerGroupCommand.java:191)
-	... 2 more
+GROUP           CONSUMER-ID                                                     HOST            CLIENT-ID                  #PARTITIONS     
+payment-service consumer-payment-service-3-8de3b3d9-3dd8-4025-ba6f-20e3e49b3a86 /10.244.0.27    consumer-payment-service-3 3               
+payment-service consumer-payment-service-2-366addf6-3f27-49fd-859b-39779e92186d /10.244.0.27    consumer-payment-service-2 3               
+payment-service consumer-payment-service-1-0e1278fe-4760-4b7b-afd5-08e91d79b6ba /10.244.0.27    consumer-payment-service-1 3               
+payment-service consumer-payment-service-4-9db597da-5fd7-4867-8fb2-2582afe3b8ba /10.244.0.27    consumer-payment-service-4 3               
