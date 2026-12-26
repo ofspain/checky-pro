@@ -493,3 +493,41 @@
   ]
  }
 }
+---
+{
+ "apiVersion": "gateway.networking.k8s.io/v1",
+ "kind": "HTTPRoute",
+ "metadata": {
+  "name": "app-notify-control",
+  "namespace": "edge"
+ },
+ "spec": {
+  "parentRefs": [
+   {
+    "name": "edge",
+    "sectionName": "app"
+   }
+  ],
+  "hostnames": [
+   "app.example.test"
+  ],
+  "rules": [
+   {
+    "matches": [
+     {
+      "path": {
+       "type": "PathPrefix",
+       "value": "/sse-control"
+      }
+     }
+    ],
+    "backendRefs": [
+     {
+      "name": "notification",
+      "port": 8082
+     }
+    ]
+   }
+  ]
+ }
+}

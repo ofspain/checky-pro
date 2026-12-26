@@ -1,202 +1,202 @@
-{"level":"info","ts":"2026-12-26T11:53:03Z","msg":"Starting init container","sourceFilenamesToCopy":["/agent/nginx-agent.conf","/includes/main.conf","/includes/events.conf"],"destinationDirectories":["/etc/nginx-agent","/etc/nginx/main-includes","/etc/nginx/events-includes"],"nginx-plus":false}
-{"level":"info","ts":"2026-12-26T11:53:03Z","msg":"Finished initializing configuration"}
-time=2026-12-26T11:55:01.872Z level=INFO msg="NGINX workers have been reloaded" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.872Z level=INFO msg="Finished reloading NGINX master process" process_id=12 correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.872Z level=INFO msg="Finished monitoring NGINX error logs after reload" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.872Z level=INFO msg="No errors found in NGINX error logs after reload" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.874Z level=INFO msg="Found NGINX stub status API" url=http://config-status/stub_status correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.877Z level=WARN msg="NGINX Plus API is not configured, searching for stub status endpoint" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8
-time=2026-12-26T11:55:01.877Z level=INFO msg="Sending data plane response message" message="Config apply successful" status=COMMAND_STATUS_OK error="" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.877Z level=INFO msg="Sending file overview update due to NGINX configuration updates" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.918Z level=INFO msg="Finished updating file overview" correlation_id=f377b038-b5d2-4164-a50e-0116bdb9c1b8 server_type=command
-time=2026-12-26T11:55:01.929Z level=INFO msg="Received management plane config apply request" server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.RateLimitPolicy_edge_login-b_internal_http.conf.agent.tmp to /etc/nginx/includes/RateLimitPolicy_edge_login-b_internal_http.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.ClientSettingsPolicy_edge_verifications-body-b.conf.agent.tmp to /etc/nginx/includes/ClientSettingsPolicy_edge_verifications-body-b.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/conf.d/.http.conf.agent.tmp to /etc/nginx/conf.d/http.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.RateLimitPolicy_edge_verifications-post-b_internal_http.conf.agent.tmp to /etc/nginx/includes/RateLimitPolicy_edge_verifications-post-b_internal_http.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/ClientSettingsPolicy_edge_verifications-body.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/ProxySettingsPolicy_edge_notifications-stream.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/RateLimitPolicy_edge_login_internal_http.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/RateLimitPolicy_edge_verifications-post_route.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/RateLimitPolicy_edge_verifications-post_internal_http.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.ProxySettingsPolicy_edge_notifications-stream-b.conf.agent.tmp to /etc/nginx/includes/ProxySettingsPolicy_edge_notifications-stream-b.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.RateLimitPolicy_edge_login-b_route.conf.agent.tmp to /etc/nginx/includes/RateLimitPolicy_edge_login-b_route.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Renaming file /etc/nginx/includes/.RateLimitPolicy_edge_verifications-post-b_route.conf.agent.tmp to /etc/nginx/includes/RateLimitPolicy_edge_verifications-post-b_route.conf" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.958Z level=INFO msg="Deleting file" file=/etc/nginx/includes/RateLimitPolicy_edge_login_route.conf correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.962Z level=WARN msg="Currently error log outputs to stderr. Log monitoring is disabled while applying a config; log errors to file to enable error monitoring" error_log=stderr correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.963Z level=INFO msg="Found NGINX stub status API" url=http://config-status/stub_status correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.964Z level=INFO msg="Validating NGINX configuration" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.998Z level=INFO msg="NGINX configuration tested" output="nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful\n" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:01.998Z level=INFO msg="Reloading NGINX master process" pid=12 correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-2026/12/26 11:55:01 [notice] 12#12: signal 1 (SIGHUP) received from 22, reconfiguring
-time=2026-12-26T11:55:02.000Z level=INFO msg="No NGINX error logs found to monitor" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-2026/12/26 11:55:02 [notice] 12#12: reconfiguring
-time=2026-12-26T11:55:02.000Z level=INFO msg="Waiting for NGINX worker processes to be reloaded" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-2026/12/26 11:55:02 [notice] 12#12: using the "epoll" event method
-2026/12/26 11:55:02 [notice] 12#12: start worker processes
-2026/12/26 11:55:02 [notice] 12#12: start worker process 207
-2026/12/26 11:55:02 [notice] 12#12: start worker process 208
-2026/12/26 11:55:02 [notice] 12#12: start worker process 209
-2026/12/26 11:55:02 [notice] 12#12: start worker process 210
-2026/12/26 11:55:02 [notice] 12#12: start worker process 211
-2026/12/26 11:55:02 [notice] 12#12: start worker process 212
-2026/12/26 11:55:02 [notice] 12#12: start worker process 213
-2026/12/26 11:55:02 [notice] 12#12: start worker process 214
-2026/12/26 11:55:02 [notice] 197#197: gracefully shutting down
-2026/12/26 11:55:02 [notice] 201#201: gracefully shutting down
-2026/12/26 11:55:02 [notice] 200#200: gracefully shutting down
-2026/12/26 11:55:02 [notice] 198#198: gracefully shutting down
-2026/12/26 11:55:02 [notice] 199#199: gracefully shutting down
-2026/12/26 11:55:02 [notice] 201#201: exiting
-2026/12/26 11:55:02 [notice] 198#198: exiting
-2026/12/26 11:55:02 [notice] 197#197: exiting
-2026/12/26 11:55:02 [notice] 200#200: exiting
-2026/12/26 11:55:02 [notice] 199#199: exiting
-2026/12/26 11:55:02 [notice] 197#197: exit
-2026/12/26 11:55:02 [notice] 201#201: exit
-2026/12/26 11:55:02 [notice] 199#199: exit
-2026/12/26 11:55:02 [notice] 198#198: exit
-2026/12/26 11:55:02 [notice] 200#200: exit
-2026/12/26 11:55:02 [notice] 203#203: gracefully shutting down
-2026/12/26 11:55:02 [notice] 203#203: exiting
-2026/12/26 11:55:02 [notice] 203#203: exit
-2026/12/26 11:55:02 [notice] 202#202: gracefully shutting down
-2026/12/26 11:55:02 [notice] 202#202: exiting
-2026/12/26 11:55:02 [notice] 204#204: gracefully shutting down
-2026/12/26 11:55:02 [notice] 202#202: exit
-2026/12/26 11:55:02 [notice] 204#204: exiting
-2026/12/26 11:55:02 [notice] 204#204: exit
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 197
-2026/12/26 11:55:02 [notice] 12#12: worker process 197 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 199
-2026/12/26 11:55:02 [notice] 12#12: worker process 199 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 198
-2026/12/26 11:55:02 [notice] 12#12: worker process 198 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 201
-2026/12/26 11:55:02 [notice] 12#12: worker process 201 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: worker process 203 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 204
-2026/12/26 11:55:02 [notice] 12#12: worker process 204 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 202
-2026/12/26 11:55:02 [notice] 12#12: worker process 202 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-2026/12/26 11:55:02 [notice] 12#12: signal 17 (SIGCHLD) received from 200
-2026/12/26 11:55:02 [notice] 12#12: worker process 200 exited with code 0
-2026/12/26 11:55:02 [notice] 12#12: signal 29 (SIGIO) received
-time=2026-12-26T11:55:02.434Z level=INFO msg="NGINX workers have been reloaded" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.435Z level=INFO msg="Finished reloading NGINX master process" process_id=12 correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.436Z level=INFO msg="Finished monitoring NGINX error logs after reload" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.436Z level=INFO msg="No errors found in NGINX error logs after reload" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.441Z level=INFO msg="Found NGINX stub status API" url=http://config-status/stub_status correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.445Z level=INFO msg="Sending data plane response message" message="Config apply successful" status=COMMAND_STATUS_OK error="" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.445Z level=WARN msg="NGINX Plus API is not configured, searching for stub status endpoint" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36
-time=2026-12-26T11:55:02.446Z level=INFO msg="Sending file overview update due to NGINX configuration updates" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.590Z level=INFO msg="Finished updating file overview" correlation_id=a046cf64-1a5a-4d2c-b1d5-7b63faf25c36 server_type=command
-time=2026-12-26T11:55:02.808Z level=WARN msg="Currently error log outputs to stderr. Log monitoring is disabled while applying a config; log errors to file to enable error monitoring" error_log=stderr correlation_id=2f1fb632-0123-11f2-a423-e6569298eec1
-time=2026-12-26T11:55:02.809Z level=INFO msg="Found NGINX stub status API" url=http://config-status/stub_status correlation_id=2f1fb632-0123-11f2-a423-e6569298eec1
-198.51.110.1 - - [26/Dec/2026:11:55:03 +0000] "GET /oauth2/authorize HTTP/1.1" 200 616 "-" "-"
-2026/12/26 11:55:03 [info] 207#207: *70 client 10.244.0.15 closed keepalive connection
-198.51.110.2 - - [26/Dec/2026:11:55:03 +0000] "GET /connect/logout HTTP/1.1" 200 614 "-" "-"
-2026/12/26 11:55:03 [info] 208#208: *72 client 10.244.0.15 closed keepalive connection
-198.51.110.5 - - [26/Dec/2026:11:55:03 +0000] "GET /userinfo HTTP/1.1" 200 608 "-" "-"
-2026/12/26 11:55:03 [info] 209#209: *74 client 10.244.0.15 closed keepalive connection
-198.51.110.7 - - [26/Dec/2026:11:55:04 +0000] "GET /default-ui.css HTTP/1.1" 200 614 "-" "-"
-2026/12/26 11:55:04 [info] 210#210: *76 client 10.244.0.15 closed keepalive connection
-198.51.110.8 - - [26/Dec/2026:11:55:04 +0000] "GET /.well-known/openid-configuration HTTP/1.1" 200 632 "-" "-"
-2026/12/26 11:55:04 [info] 211#211: *78 client 10.244.0.15 closed keepalive connection
-198.51.110.10 - - [26/Dec/2026:11:55:04 +0000] "GET /accounts/me HTTP/1.1" 200 616 "-" "-"
-2026/12/26 11:55:04 [info] 212#212: *80 client 10.244.0.15 closed keepalive connection
-198.51.110.11 - - [26/Dec/2026:11:55:04 +0000] "GET /admin/accounts HTTP/1.1" 200 619 "-" "-"
-2026/12/26 11:55:04 [info] 213#213: *82 client 10.244.0.15 closed keepalive connection
-198.51.110.12 - - [26/Dec/2026:11:55:04 +0000] "GET /api-keys HTTP/1.1" 200 613 "-" "-"
-2026/12/26 11:55:04 [info] 214#214: *84 client 10.244.0.15 closed keepalive connection
-198.51.110.17 - - [26/Dec/2026:11:55:04 +0000] "GET /r/abc HTTP/1.1" 200 614 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *86 client 10.244.0.15 closed keepalive connection
-198.51.110.18 - - [26/Dec/2026:11:55:04 +0000] "GET /.well-known/themistra-verification-keys HTTP/1.1" 200 659 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *88 client 10.244.0.15 closed keepalive connection
-198.51.110.19 - - [26/Dec/2026:11:55:04 +0000] "GET /api/v1/verifications/abc HTTP/1.1" 200 644 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *90 client 10.244.0.15 closed keepalive connection
-198.51.110.22 - - [26/Dec/2026:11:55:04 +0000] "GET /actuator/health HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *92 open() "/etc/nginx/html/actuator/health" failed (2: No such file or directory), client: 198.51.110.22, server: app.example.test, request: "GET /actuator/health HTTP/1.1", host: "app.example.test"
-2026/12/26 11:55:04 [info] 207#207: *92 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:04 [error] 207#207: *93 open() "/etc/nginx/html/internal/v1/attest" failed (2: No such file or directory), client: 198.51.110.24, server: app.example.test, request: "GET /internal/v1/attest HTTP/1.1", host: "app.example.test"
-198.51.110.24 - - [26/Dec/2026:11:55:04 +0000] "GET /internal/v1/attest HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *93 client 10.244.0.15 closed keepalive connection
-198.51.110.25 - - [26/Dec/2026:11:55:04 +0000] "GET /internal/v1/watches HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *94 open() "/etc/nginx/html/internal/v1/watches" failed (2: No such file or directory), client: 198.51.110.25, server: app.example.test, request: "GET /internal/v1/watches HTTP/1.1", host: "app.example.test"
-2026/12/26 11:55:04 [info] 207#207: *94 client 10.244.0.15 closed keepalive connection
-198.51.110.29 - - [26/Dec/2026:11:55:04 +0000] "GET /api/v1/invoices HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *95 open() "/etc/nginx/html/api/v1/invoices" failed (2: No such file or directory), client: 198.51.110.29, server: verify.example.test, request: "GET /api/v1/invoices HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:04 [info] 207#207: *95 client 10.244.0.15 closed keepalive connection
-198.51.110.31 - - [26/Dec/2026:11:55:04 +0000] "GET /actuator/health HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *96 open() "/etc/nginx/html/actuator/health" failed (2: No such file or directory), client: 198.51.110.31, server: verify.example.test, request: "GET /actuator/health HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:04 [info] 207#207: *96 client 10.244.0.15 closed keepalive connection
-198.51.110.32 - - [26/Dec/2026:11:55:04 +0000] "GET /internal/foo HTTP/1.1" 404 146 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *97 open() "/etc/nginx/html/internal/foo" failed (2: No such file or directory), client: 198.51.110.32, server: verify.example.test, request: "GET /internal/foo HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:04 [info] 207#207: *97 client 10.244.0.15 closed keepalive connection
-198.51.110.33 - - [26/Dec/2026:11:55:04 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *98 client 10.244.0.15 closed keepalive connection
-198.51.110.33 - - [26/Dec/2026:11:55:04 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:04 [error] 207#207: *100 limiting requests, excess: 0.999 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.33, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:04 [info] 207#207: *100 client 10.244.0.15 closed keepalive connection
-198.51.110.34 - - [26/Dec/2026:11:55:04 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:04 [info] 207#207: *101 client 10.244.0.15 closed keepalive connection
-198.51.110.33 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:10 [info] 207#207: *103 client 10.244.0.15 closed keepalive connection
-198.51.110.35 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:10 [info] 207#207: *105 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:10 [error] 207#207: *106 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.35, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-198.51.110.35 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:10 [info] 207#207: *106 client 10.244.0.15 closed keepalive connection
-198.51.110.35 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:10 [error] 207#207: *107 limiting requests, excess: 0.998 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.35, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:10 [info] 207#207: *107 client 10.244.0.15 closed keepalive connection
-198.51.110.36 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *108 client 10.244.0.15 closed keepalive connection
-198.51.110.36 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:10 [error] 208#208: *110 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.36, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:10 [info] 208#208: *110 client 10.244.0.15 closed keepalive connection
-198.51.110.36 - - [26/Dec/2026:11:55:10 +0000] "POST /login HTTP/1.1" 200 639 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *111 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:10 [error] 208#208: *113 limiting requests, excess: 0.997 by zone "edge_rl_login-b_rule0", client: 198.51.110.36, server: app.example.test, request: "POST /login HTTP/1.1", host: "app.example.test"
-198.51.110.36 - - [26/Dec/2026:11:55:10 +0000] "POST /login HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *113 client 10.244.0.15 closed keepalive connection
-198.51.110.37 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *114 client 10.244.0.15 closed keepalive connection
-198.51.110.38 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *115 client 10.244.0.15 closed keepalive connection
-198.51.110.39 - - [26/Dec/2026:11:55:10 +0000] "GET /api/v1/verifications/xri HTTP/1.1" 200 644 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *116 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:10 [info] 208#208: *118 client 10.244.0.15 closed keepalive connection
-198.51.110.39 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
-198.51.110.39 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:55:10 [error] 208#208: *119 limiting requests, excess: 0.994 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.39, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-2026/12/26 11:55:10 [info] 208#208: *119 client 10.244.0.15 closed keepalive connection
-203.0.113.9 - - [26/Dec/2026:11:55:10 +0000] "GET /api/v1/verifications/hdr HTTP/1.1" 200 634 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *120 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:10 [error] 208#208: *121 client intended to send too large body: 524288 bytes, client: 198.51.110.41, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-198.51.110.41 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 413 176 "-" "-"
-2026/12/26 11:55:10 [warn] 208#208: *122 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000003, client: 198.51.110.42, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-198.51.110.42 - - [26/Dec/2026:11:55:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 131745 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *122 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:10 [warn] 208#208: *123 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000004, client: 198.51.110.43, server: app.example.test, request: "POST /login HTTP/1.1", host: "app.example.test"
-198.51.110.43 - - [26/Dec/2026:11:55:10 +0000] "POST /login HTTP/1.1" 200 524931 "-" "-"
-2026/12/26 11:55:10 [info] 208#208: *123 client 10.244.0.15 closed keepalive connection
-2026/12/26 11:55:15 [info] 208#208: *124 epoll_wait() reported that client prematurely closed connection, so upstream connection is closed too while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=5&gap=1 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=5&gap=1", host: "app.example.test"
-10.244.0.15 - - [26/Dec/2026:11:55:15 +0000] "GET /notifications/stream?n=5&gap=1 HTTP/1.1" 200 265 "-" "-"
-10.244.0.15 - - [26/Dec/2026:11:55:46 +0000] "GET /notifications/stream?n=25&gap=1 HTTP/1.1" 200 1274 "-" "-"
-2026/12/26 11:55:46 [info] 208#208: *127 epoll_wait() reported that client prematurely closed connection, so upstream connection is closed too while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=25&gap=1 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=25&gap=1", host: "app.example.test"
-10.244.0.15 - - [26/Dec/2026:11:56:01 +0000] "GET /notifications/stream?n=1&gap=0&idle=20 HTTP/1.1" 200 49 "-" "-"
-2026/12/26 11:56:01 [error] 208#208: *131 upstream timed out (110: Operation timed out) while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=1&gap=0&idle=20 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=1&gap=0&idle=20", host: "app.example.test"
-10.244.0.16 - - [26/Dec/2026:11:56:01 +0000] "POST /api/v1/verifications HTTP/1.1" 200 682 "-" "-"
-2026/12/26 11:56:01 [info] 209#209: *136 client 10.244.0.16 closed keepalive connection
-2026/12/26 11:56:01 [error] 209#209: *138 limiting requests, excess: 0.996 by zone "edge_rl_verifications-post-b_rule0", client: 10.244.0.16, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
-10.244.0.16 - - [26/Dec/2026:11:56:01 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
-2026/12/26 11:56:01 [info] 209#209: *138 client 10.244.0.16 closed keepalive connection
-10.244.0.16 - - [26/Dec/2026:11:56:01 +0000] "GET /api/v1/verifications/hdr HTTP/1.1" 200 653 "-" "-"
-2026/12/26 11:56:01 [info] 209#209: *139 client 10.244.0.16 closed keepalive connection
+{"level":"info","ts":"2026-12-26T12:26:04Z","msg":"Starting init container","sourceFilenamesToCopy":["/agent/nginx-agent.conf","/includes/main.conf","/includes/events.conf"],"destinationDirectories":["/etc/nginx-agent","/etc/nginx/main-includes","/etc/nginx/events-includes"],"nginx-plus":false}
+{"level":"info","ts":"2026-12-26T12:26:04Z","msg":"Finished initializing configuration"}
+2026/12/26 12:29:25 [info] 320#320: *121 client 10.244.0.15 closed keepalive connection
+198.51.110.6 - - [26/Dec/2026:12:29:25 +0000] "GET /error HTTP/1.1" 200 605 "-" "-"
+2026/12/26 12:29:25 [info] 322#322: *123 client 10.244.0.15 closed keepalive connection
+198.51.110.7 - - [26/Dec/2026:12:29:25 +0000] "GET /default-ui.css HTTP/1.1" 200 614 "-" "-"
+2026/12/26 12:29:25 [info] 324#324: *125 client 10.244.0.15 closed keepalive connection
+198.51.110.8 - - [26/Dec/2026:12:29:25 +0000] "GET /.well-known/openid-configuration HTTP/1.1" 200 632 "-" "-"
+2026/12/26 12:29:25 [info] 323#323: *127 client 10.244.0.15 closed keepalive connection
+198.51.110.9 - - [26/Dec/2026:12:29:25 +0000] "GET /.well-known/themistra-verification-keys HTTP/1.1" 200 642 "-" "-"
+2026/12/26 12:29:25 [info] 325#325: *129 client 10.244.0.15 closed keepalive connection
+198.51.110.12 - - [26/Dec/2026:12:29:25 +0000] "GET /api-keys HTTP/1.1" 200 613 "-" "-"
+2026/12/26 12:29:25 [info] 326#326: *131 client 10.244.0.15 closed keepalive connection
+198.51.110.16 - - [26/Dec/2026:12:29:25 +0000] "GET /logo.png HTTP/1.1" 200 617 "-" "-"
+2026/12/26 12:29:25 [info] 327#327: *133 client 10.244.0.15 closed keepalive connection
+198.51.110.20 - - [26/Dec/2026:12:29:25 +0000] "GET / HTTP/1.1" 200 621 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *135 client 10.244.0.15 closed keepalive connection
+198.51.110.23 - - [26/Dec/2026:12:29:25 +0000] "GET /actuator/health HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *137 open() "/etc/nginx/html/actuator/health" failed (2: No such file or directory), client: 198.51.110.23, server: app.example.test, request: "GET /actuator/health HTTP/1.1", host: "app.example.test"
+2026/12/26 12:29:25 [info] 321#321: *137 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:25 [error] 321#321: *138 open() "/etc/nginx/html/actuator/prometheus" failed (2: No such file or directory), client: 198.51.110.24, server: app.example.test, request: "GET /actuator/prometheus HTTP/1.1", host: "app.example.test"
+198.51.110.24 - - [26/Dec/2026:12:29:25 +0000] "GET /actuator/prometheus HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *138 client 10.244.0.15 closed keepalive connection
+198.51.110.28 - - [26/Dec/2026:12:29:25 +0000] "GET /nope HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *139 open() "/etc/nginx/html/nope" failed (2: No such file or directory), client: 198.51.110.28, server: app.example.test, request: "GET /nope HTTP/1.1", host: "app.example.test"
+2026/12/26 12:29:25 [info] 321#321: *139 client 10.244.0.15 closed keepalive connection
+198.51.110.29 - - [26/Dec/2026:12:29:25 +0000] "GET /loginx HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *140 open() "/etc/nginx/html/loginx" failed (2: No such file or directory), client: 198.51.110.29, server: app.example.test, request: "GET /loginx HTTP/1.1", host: "app.example.test"
+2026/12/26 12:29:25 [info] 321#321: *140 client 10.244.0.15 closed keepalive connection
+198.51.110.32 - - [26/Dec/2026:12:29:25 +0000] "GET /actuator/health HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *141 open() "/etc/nginx/html/actuator/health" failed (2: No such file or directory), client: 198.51.110.32, server: verify.example.test, request: "GET /actuator/health HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:25 [info] 321#321: *141 client 10.244.0.15 closed keepalive connection
+198.51.110.36 - - [26/Dec/2026:12:29:25 +0000] "GET /login HTTP/1.1" 404 146 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *142 open() "/etc/nginx/html/login" failed (2: No such file or directory), client: 198.51.110.36, server: verify.example.test, request: "GET /login HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:25 [info] 321#321: *142 client 10.244.0.15 closed keepalive connection
+198.51.110.38 - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *143 client 10.244.0.15 closed keepalive connection
+198.51.110.38 - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:25 [error] 321#321: *145 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.38, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:25 [info] 321#321: *145 client 10.244.0.15 closed keepalive connection
+198.51.110.39 - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *146 client 10.244.0.15 closed keepalive connection
+2001:db8::b39a - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 200 675 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *147 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:25 [error] 321#321: *148 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 2001:db8::b39a, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2001:db8::b39a - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *148 client 10.244.0.15 closed keepalive connection
+2001:db8::b39b - - [26/Dec/2026:12:29:25 +0000] "POST /api/v1/verifications HTTP/1.1" 200 675 "-" "-"
+2026/12/26 12:29:25 [info] 321#321: *149 client 10.244.0.15 closed keepalive connection
+198.51.110.38 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 321#321: *151 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 321#321: *153 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 321#321: *154 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 321#321: *154 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 320#320: *155 limiting requests, excess: 0.999 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 320#320: *155 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 320#320: *156 limiting requests, excess: 0.999 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 320#320: *156 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *157 limiting requests, excess: 0.999 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *157 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *158 limiting requests, excess: 0.999 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *158 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *159 limiting requests, excess: 0.998 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *159 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *160 limiting requests, excess: 0.998 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *160 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *161 limiting requests, excess: 0.998 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *161 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *162 limiting requests, excess: 0.998 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *162 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *163 limiting requests, excess: 0.997 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *163 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *164 limiting requests, excess: 0.996 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *164 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 320#320: *165 limiting requests, excess: 0.995 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 320#320: *165 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *166 limiting requests, excess: 0.995 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *166 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 320#320: *167 limiting requests, excess: 0.995 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 320#320: *167 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *168 limiting requests, excess: 0.995 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *168 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *169 limiting requests, excess: 0.993 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *169 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 320#320: *170 limiting requests, excess: 0.993 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 320#320: *170 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *171 limiting requests, excess: 0.992 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *171 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *172 limiting requests, excess: 0.992 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *172 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *173 limiting requests, excess: 0.992 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *173 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *174 limiting requests, excess: 0.991 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *174 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *175 limiting requests, excess: 0.990 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *175 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *176 limiting requests, excess: 0.990 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *176 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *177 limiting requests, excess: 0.989 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *177 client 10.244.0.15 closed keepalive connection
+198.51.110.40 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *178 limiting requests, excess: 0.989 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.40, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *178 client 10.244.0.15 closed keepalive connection
+198.51.110.41 - - [26/Dec/2026:12:29:32 +0000] "GET /api/v1/verifications HTTP/1.1" 200 640 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *179 client 10.244.0.15 closed keepalive connection
+198.51.110.41 - - [26/Dec/2026:12:29:32 +0000] "GET /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *181 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.41, server: verify.example.test, request: "GET /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *181 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [info] 322#322: *182 client 10.244.0.15 closed keepalive connection
+198.51.110.42 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications/ HTTP/1.1" 200 671 "-" "-"
+198.51.110.42 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications/ HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *184 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.42, server: verify.example.test, request: "POST /api/v1/verifications/ HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *184 client 10.244.0.15 closed keepalive connection
+198.51.110.43 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *185 client 10.244.0.15 closed keepalive connection
+198.51.110.43 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications/x HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 322#322: *186 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.43, server: verify.example.test, request: "POST /api/v1/verifications/x HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 322#322: *186 client 10.244.0.15 closed keepalive connection
+198.51.110.44 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *187 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 322#322: *188 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.44, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.44 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 322#322: *188 client 10.244.0.15 closed keepalive connection
+198.51.110.44 - - [26/Dec/2026:12:29:32 +0000] "POST /login HTTP/1.1" 200 639 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *189 client 10.244.0.15 closed keepalive connection
+198.51.110.44 - - [26/Dec/2026:12:29:32 +0000] "POST /login HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 324#324: *191 limiting requests, excess: 0.996 by zone "edge_rl_login-b_rule0", client: 198.51.110.44, server: app.example.test, request: "POST /login HTTP/1.1", host: "app.example.test"
+2026/12/26 12:29:32 [info] 324#324: *191 client 10.244.0.15 closed keepalive connection
+10.244.0.15 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 647 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *192 client 10.244.0.15 closed keepalive connection
+10.244.0.15 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 324#324: *194 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 10.244.0.15, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 324#324: *194 client 10.244.0.15 closed keepalive connection
+10.244.0.15 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [error] 324#324: *195 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 10.244.0.15, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:29:32 [info] 324#324: *195 client 10.244.0.15 closed keepalive connection
+198.51.110.45 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *196 client 10.244.0.15 closed keepalive connection
+198.51.110.46 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *197 client 10.244.0.15 closed keepalive connection
+198.51.110.47 - - [26/Dec/2026:12:29:32 +0000] "GET /api/v1/verifications/xri HTTP/1.1" 200 644 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *198 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [info] 324#324: *200 client 10.244.0.15 closed keepalive connection
+198.51.110.48 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 670 "-" "-"
+2026/12/26 12:29:32 [error] 324#324: *201 limiting requests, excess: 1.000 by zone "edge_rl_verifications-post-b_rule0", client: 198.51.110.48, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.48 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *201 client 10.244.0.15 closed keepalive connection
+203.0.113.9 - - [26/Dec/2026:12:29:32 +0000] "GET /api/v1/hdr HTTP/1.1" 200 608 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *202 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 324#324: *204 client intended to send too large body: 524288 bytes, client: 198.51.110.50, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.50 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 413 176 "-" "-"
+2026/12/26 12:29:32 [warn] 324#324: *205 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000004, client: 198.51.110.51, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+198.51.110.51 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications HTTP/1.1" 200 131745 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *205 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [warn] 324#324: *206 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000005, client: 198.51.110.52, server: app.example.test, request: "POST /login HTTP/1.1", host: "app.example.test"
+198.51.110.52 - - [26/Dec/2026:12:29:32 +0000] "POST /login HTTP/1.1" 200 524931 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *206 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [warn] 324#324: *207 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000006, client: 198.51.110.53, server: app.example.test, request: "POST /app/home HTTP/1.1", host: "app.example.test"
+198.51.110.53 - - [26/Dec/2026:12:29:32 +0000] "POST /app/home HTTP/1.1" 200 524939 "-" "-"
+2026/12/26 12:29:32 [info] 324#324: *207 client 10.244.0.15 closed keepalive connection
+2026/12/26 12:29:32 [error] 324#324: *209 client intended to send too large body: 524288 bytes, client: 198.51.110.54, server: verify.example.test, request: "POST /api/v1/verifications/x HTTP/1.1", host: "verify.example.test"
+198.51.110.54 - - [26/Dec/2026:12:29:32 +0000] "POST /api/v1/verifications/x HTTP/1.1" 413 176 "-" "-"
+2026/12/26 12:29:37 [info] 323#323: *210 epoll_wait() reported that client prematurely closed connection, so upstream connection is closed too while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=5&gap=1 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=5&gap=1", host: "app.example.test"
+10.244.0.15 - - [26/Dec/2026:12:29:37 +0000] "GET /notifications/stream?n=5&gap=1 HTTP/1.1" 200 266 "-" "-"
+10.244.0.15 - - [26/Dec/2026:12:30:22 +0000] "GET /notifications/stream?n=1&gap=0&idle=20 HTTP/1.1" 200 49 "-" "-"
+2026/12/26 12:30:22 [error] 323#323: *215 upstream timed out (110: Operation timed out) while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=1&gap=0&idle=20 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=1&gap=0&idle=20", host: "app.example.test"
+2026/12/26 12:31:07 [info] 323#323: *220 epoll_wait() reported that client prematurely closed connection, so upstream connection is closed too while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /sse-control/stream?n=20&gap=0.1 HTTP/1.1", upstream: "http://10.244.0.12:8082/sse-control/stream?n=20&gap=0.1", host: "app.example.test"
+10.244.0.15 - - [26/Dec/2026:12:31:07 +0000] "GET /sse-control/stream?n=20&gap=0.1 HTTP/1.1" 499 0 "-" "-"
+10.244.0.15 - - [26/Dec/2026:12:31:09 +0000] "GET /notifications/stream?n=20&gap=0.1 HTTP/1.1" 200 1025 "-" "-"
+2026/12/26 12:31:09 [info] 323#323: *225 epoll_wait() reported that client prematurely closed connection, so upstream connection is closed too while reading upstream, client: 10.244.0.15, server: app.example.test, request: "GET /notifications/stream?n=20&gap=0.1 HTTP/1.1", upstream: "http://10.244.0.12:8082/notifications/stream?n=20&gap=0.1", host: "app.example.test"
+10.244.0.16 - - [26/Dec/2026:12:31:10 +0000] "POST /api/v1/verifications HTTP/1.1" 200 682 "-" "-"
+10.244.0.16 - - [26/Dec/2026:12:31:10 +0000] "POST /api/v1/verifications HTTP/1.1" 429 162 "-" "-"
+2026/12/26 12:31:10 [info] 323#323: *227 client 10.244.0.16 closed keepalive connection
+2026/12/26 12:31:10 [error] 323#323: *229 limiting requests, excess: 0.994 by zone "edge_rl_verifications-post-b_rule0", client: 10.244.0.16, server: verify.example.test, request: "POST /api/v1/verifications HTTP/1.1", host: "verify.example.test"
+2026/12/26 12:31:10 [info] 323#323: *229 client 10.244.0.16 closed keepalive connection
+10.244.0.16 - - [26/Dec/2026:12:31:10 +0000] "GET /api/v1/hdr HTTP/1.1" 200 627 "-" "-"
+2026/12/26 12:31:10 [info] 325#325: *230 client 10.244.0.16 closed keepalive connection

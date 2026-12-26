@@ -20,12 +20,21 @@ capture() {
   $K -n edge get ratelimitpolicies,clientsettingspolicies,proxysettingspolicies -o yaml > "$OUT/policy-status-$1.yaml" 2>&1 || true
 }
 wait_programmed() {
+  # Every parent of every HTTPRoute Accepted and every ancestor of every policy Programmed, AND the expected number
+  # of each present (an empty list must not pass). S1 showed Programmed can be wrong after a refused reload; the
+  # [emerg] check at the end covers that case.
+  routes=$(grep -c '"kind": "HTTPRoute"' "$HERE/routes.yaml"); policies=$(grep -c '^kind: .*Policy$' "$1")
   i=0
   while :; do
-    bad=$($K -n edge get httproutes -o jsonpath='{range .items[*]}{.metadata.name}={.status.parents[0].conditions[?(@.type=="Accepted")].status}{"\n"}{end}' | grep -v '=True$' || true)
-    bad="$bad$($K -n edge get ratelimitpolicies,clientsettingspolicies,proxysettingspolicies -o jsonpath='{range .items[*]}{.metadata.name}={.status.ancestors[0].conditions[?(@.type=="Programmed")].status}{"\n"}{end}' | grep -v '=True$' || true)"
-    [ -z "$bad" ] && return 0
-    i=$((i+1)); [ $i -gt 60 ] && { echo "not programmed after 120 s: $bad" >&2; return 1; }
+    r=$($K -n edge get httproutes -o jsonpath='{range .items[*]}{range .status.parents[*]}{.conditions[?(@.type=="Accepted")].status}{"\n"}{end}{end}')
+    p=$($K -n edge get ratelimitpolicies,clientsettingspolicies,proxysettingspolicies -o jsonpath='{range .items[*]}{range .status.ancestors[*]}{.conditions[?(@.type=="Programmed")].status}{"\n"}{end}{end}')
+    rn=$($K -n edge get httproutes -o name | wc -l | tr -d ' '); pn=$($K -n edge get ratelimitpolicies,clientsettingspolicies,proxysettingspolicies -o name | wc -l | tr -d ' ')
+    rt=$(printf '%s\n' "$r" | grep -c '^True$' || true); pt=$(printf '%s\n' "$p" | grep -c '^True$' || true)
+    rb=$(printf '%s\n' "$r" | grep -v '^$' | grep -cv '^True$' || true); pb=$(printf '%s\n' "$p" | grep -v '^$' | grep -cv '^True$' || true)
+    if [ "$rn" -eq "$routes" ] && [ "$pn" -eq "$policies" ] && [ "$rt" -ge "$routes" ] && [ "$pt" -ge "$policies" ] && [ "$rb" -eq 0 ] && [ "$pb" -eq 0 ]; then
+      echo "programmed: $rn routes ($rt accepted parents), $pn policies ($pt programmed ancestors)"; return 0
+    fi
+    i=$((i+1)); [ $i -gt 60 ] && { echo "not programmed after 120 s: routes $rn/$routes ($rt ok, $rb not), policies $pn/$policies ($pt ok, $pb not)" >&2; exit 1; }
     sleep 2
   done
 }
@@ -53,7 +62,7 @@ GW_POD=$($K -n edge get pods -l $SEL -o jsonpath='{.items[0].status.podIP}')
 GW_PODS=$($K -n edge get pods -l $SEL -o jsonpath='{.items[*].status.podIP}')
 CLIENT_IP=$($K -n edge get pod client -o jsonpath='{.status.podIP}')
 echo "gateway service $GW_SVC; one copy $GW_POD; client pod $CLIENT_IP"
-wait_programmed
+wait_programmed "$HERE/policies-a.yaml"
 
 # Routes Accepted and every policy Programmed (S1 showed Programmed can be wrong after a refused reload; the
 # [emerg] check at the end covers that case).
@@ -68,7 +77,7 @@ $K -n nginx-gateway patch nginxproxy ngf-proxy-config --type merge -p \
 # old config running, and NGF still reports the policy Programmed (measured in the first S1 run).
 $K delete -f "$HERE/policies-a.yaml" >/dev/null
 $K apply -f "$HERE/policies-b.yaml" >/dev/null
-wait_programmed
+wait_programmed "$HERE/policies-b.yaml"
 { run client b main; run untrusted b untrusted; } 2>&1 | tee "$OUT/variant-b.txt"
 capture b
 
@@ -86,5 +95,10 @@ docker exec "$CLUSTER-control-plane" crictl ps -o json 2>/dev/null \
 docker exec "$CLUSTER-control-plane" crictl images --digests > "$OUT/image-digests.txt" 2>&1 || true
 kind version > "$OUT/versions.txt"; $K version >> "$OUT/versions.txt" 2>&1; echo "NGF $NGF_VERSION" >> "$OUT/versions.txt"
 # The verdict comes from the saved output: a pipeline would swallow an exit status.
+for p in $($K -n edge get pods -l $SEL -o name); do
+  $K -n edge logs "$p" -c nginx 2>/dev/null | grep '\[error\]' | grep -v -e 'open() "/etc/nginx/html/' -e '/etc/nginx/html/.*is not found' -e 'limiting requests, excess' -e 'client intended to send too large body' -e 'upstream timed out' | sed "s|^|$p |" >> "$OUT/unexpected-errors.txt" || true
+done
+$K -n nginx-gateway logs deploy/ngf-nginx-gateway-fabric 2>/dev/null | grep '"level":"error"' >> "$OUT/unexpected-errors.txt" || true
+echo "INFO unexpected [error] lines (404 file lookups, rate-limit refusals, the 413 and the read-timeout test excluded): $(wc -l < "$OUT/unexpected-errors.txt" | tr -d ' ')"
 if [ -s "$OUT/reload-errors.txt" ] || grep -q '^FAIL' "$OUT"/variant-a.txt "$OUT"/variant-b.txt || ! grep -q 'RESULT \[b/untrusted\]' "$OUT"/variant-b.txt; then exit 1; fi
 exit 0

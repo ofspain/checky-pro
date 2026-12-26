@@ -1,25 +1,29 @@
-{"level":"info","ts":"2026-12-26T11:52:48Z","msg":"Starting the NGINX Gateway Fabric control plane","version":"2.9.2","commit":"6afc0aa2be61783f0e2c5816bb691d1245a121fe","date":"2026-12-07T20:36:18Z","dirty":"false"}
-{"level":"info","ts":"2026-12-26T11:52:48Z","msg":"Starting manager"}
-{"level":"info","ts":"2026-12-26T11:52:48Z","logger":"controller-runtime.metrics","msg":"Starting metrics server"}
-{"level":"info","ts":"2026-12-26T11:52:48Z","msg":"starting server","name":"health probe","addr":"[::]:8081"}
-{"level":"info","ts":"2026-12-26T11:52:48Z","logger":"controller-runtime.metrics","msg":"Serving metrics server","bindAddress":":9113","secure":false}
-{"level":"info","ts":"2026-12-26T11:52:48Z","logger":"agentGRPCServer","msg":"Starting GRPC Server"}
-{"level":"info","ts":"2026-12-26T11:52:48Z","logger":"zoneSizeTicker","msg":"Zone size shrink check started","interval":30}
-{"level":"info","ts":"2026-12-26T11:52:50Z","logger":"telemetryJob","msg":"Starting cronjob"}
-{"level":"info","ts":"2026-12-26T11:52:50Z","logger":"eventLoop.eventHandler","msg":"Reconfigured control plane","batchID":2}
-{"level":"info","ts":"2026-12-26T11:53:00Z","logger":"provisioner","msg":"Creating/Updating nginx resources","namespace":"edge","nginxResourceName":"edge-nginx","resourceNames":["edge-nginx-agent-tls (Secret)","edge-nginx-includes-bootstrap (ConfigMap)","edge-nginx-agent-config (ConfigMap)","edge-nginx (ServiceAccount)","edge-nginx (Service)","edge-nginx (Deployment)"]}
-{"level":"info","ts":"2026-12-26T11:53:50Z","logger":"nginxUpdater.commandService","msg":"Creating connection for nginx pod","podName":"edge-nginx-98b5cc4ff-qbckl","correlationId":"04347940-0123-11f2-a423-e6569298eec1"}
-{"level":"info","ts":"2026-12-26T11:53:51Z","logger":"nginxUpdater.commandService","msg":"Creating connection for nginx pod","podName":"edge-nginx-98b5cc4ff-wcfwh","correlationId":"04ddaa11-0123-11f2-a444-dafe178a4b22"}
-{"level":"info","ts":"2026-12-26T11:53:51Z","logger":"nginxUpdater.commandService","msg":"Successfully connected to nginx agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"36829445-0f36-3925-ac1f-7d212cb51aa2"}
-{"level":"info","ts":"2026-12-26T11:53:51Z","logger":"nginxUpdater.commandService","msg":"Sending initial configuration to agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"36829445-0f36-3925-ac1f-7d212cb51aa2","configVersion":"t+81mVOdDbbaMZKMHJsV93VjyJocVoEk0iN0Ft2B5ts="}
-{"level":"info","ts":"2026-12-26T11:53:52Z","logger":"nginxUpdater.commandService","msg":"Successfully configured nginx for new subscription","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"36829445-0f36-3925-ac1f-7d212cb51aa2"}
-{"level":"info","ts":"2026-12-26T11:53:52Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
-{"level":"info","ts":"2026-12-26T11:53:52Z","logger":"nginxUpdater.commandService","msg":"Successfully connected to nginx agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"6d095de0-56bb-3822-8cff-04ee33d06dd9"}
-{"level":"info","ts":"2026-12-26T11:53:52Z","logger":"nginxUpdater.commandService","msg":"Sending initial configuration to agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"6d095de0-56bb-3822-8cff-04ee33d06dd9","configVersion":"t+81mVOdDbbaMZKMHJsV93VjyJocVoEk0iN0Ft2B5ts="}
-{"level":"info","ts":"2026-12-26T11:53:53Z","logger":"nginxUpdater.commandService","msg":"Successfully configured nginx for new subscription","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"6d095de0-56bb-3822-8cff-04ee33d06dd9"}
-{"level":"info","ts":"2026-12-26T11:53:53Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
-{"level":"info","ts":"2026-12-26T11:55:01Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
-{"level":"info","ts":"2026-12-26T11:55:01Z","logger":"provisioner","msg":"Creating/Updating nginx resources","namespace":"edge","nginxResourceName":"edge-nginx","resourceNames":["edge-nginx-agent-tls (Secret)","edge-nginx-includes-bootstrap (ConfigMap)","edge-nginx-agent-config (ConfigMap)","edge-nginx (ServiceAccount)","edge-nginx (Service)","edge-nginx (Deployment)"]}
-{"level":"info","ts":"2026-12-26T11:55:01Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
-{"level":"info","ts":"2026-12-26T11:55:02Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
-{"level":"info","ts":"2026-12-26T11:55:02Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","msg":"Starting the NGINX Gateway Fabric control plane","version":"2.9.2","commit":"6afc0aa2be61783f0e2c5816bb691d1245a121fe","date":"2026-12-07T20:36:18Z","dirty":"false"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","msg":"Starting manager"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","logger":"controller-runtime.metrics","msg":"Starting metrics server"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","msg":"starting server","name":"health probe","addr":"[::]:8081"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","logger":"controller-runtime.metrics","msg":"Serving metrics server","bindAddress":":9113","secure":false}
+{"level":"info","ts":"2026-12-26T12:25:50Z","logger":"agentGRPCServer","msg":"Starting GRPC Server"}
+{"level":"info","ts":"2026-12-26T12:25:50Z","logger":"zoneSizeTicker","msg":"Zone size shrink check started","interval":30}
+{"level":"info","ts":"2026-12-26T12:25:52Z","logger":"telemetryJob","msg":"Starting cronjob"}
+{"level":"info","ts":"2026-12-26T12:25:52Z","logger":"eventLoop.eventHandler","msg":"Reconfigured control plane","batchID":2}
+{"level":"info","ts":"2026-12-26T12:26:02Z","logger":"provisioner","msg":"Creating/Updating nginx resources","namespace":"edge","nginxResourceName":"edge-nginx","resourceNames":["edge-nginx-agent-tls (Secret)","edge-nginx-includes-bootstrap (ConfigMap)","edge-nginx-agent-config (ConfigMap)","edge-nginx (ServiceAccount)","edge-nginx (Service)","edge-nginx (Deployment)"]}
+{"level":"info","ts":"2026-12-26T12:27:24Z","logger":"nginxUpdater.commandService","msg":"Creating connection for nginx pod","podName":"edge-nginx-848656b6f4-7rq8m","correlationId":"b43634fd-0127-11f2-bc7b-1642b2599be6"}
+{"level":"info","ts":"2026-12-26T12:27:24Z","logger":"nginxUpdater.commandService","msg":"Creating connection for nginx pod","podName":"edge-nginx-848656b6f4-bb2cv","correlationId":"b4a68d69-0127-11f2-9dfa-d6cdefe1e838"}
+{"level":"info","ts":"2026-12-26T12:27:25Z","logger":"nginxUpdater.commandService","msg":"Successfully connected to nginx agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"20d11910-aa57-3705-a01d-0ddb3f925634"}
+{"level":"info","ts":"2026-12-26T12:27:25Z","logger":"nginxUpdater.commandService","msg":"Sending initial configuration to agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"20d11910-aa57-3705-a01d-0ddb3f925634","configVersion":"WKr1HlD/rQTPrjIzj7ATGpsi/V+gmktopPRJZlYLlNM="}
+{"level":"info","ts":"2026-12-26T12:27:25Z","logger":"nginxUpdater.commandService","msg":"Successfully connected to nginx agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"92ced24a-3c03-394b-96e0-4128d47eba54"}
+{"level":"info","ts":"2026-12-26T12:27:26Z","logger":"nginxUpdater.commandService","msg":"Successfully configured nginx for new subscription","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"20d11910-aa57-3705-a01d-0ddb3f925634"}
+{"level":"info","ts":"2026-12-26T12:27:26Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:27:26Z","logger":"nginxUpdater.commandService","msg":"Sending initial configuration to agent","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"92ced24a-3c03-394b-96e0-4128d47eba54","configVersion":"WKr1HlD/rQTPrjIzj7ATGpsi/V+gmktopPRJZlYLlNM="}
+{"level":"info","ts":"2026-12-26T12:27:27Z","logger":"nginxUpdater.commandService","msg":"Successfully configured nginx for new subscription","connectionParentType":"Deployment","connectionParentName":{"name":"edge-nginx","namespace":"edge"},"uuid":"92ced24a-3c03-394b-96e0-4128d47eba54"}
+{"level":"info","ts":"2026-12-26T12:27:27Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"provisioner","msg":"Creating/Updating nginx resources","namespace":"edge","nginxResourceName":"edge-nginx","resourceNames":["edge-nginx-agent-tls (Secret)","edge-nginx-includes-bootstrap (ConfigMap)","edge-nginx-agent-config (ConfigMap)","edge-nginx (ServiceAccount)","edge-nginx (Service)","edge-nginx (Deployment)"]}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"nginxUpdater","msg":"Sent nginx configuration to agent"}
+{"level":"info","ts":"2026-12-26T12:29:22Z","logger":"eventHandler","msg":"NGINX configuration was successfully updated"}
