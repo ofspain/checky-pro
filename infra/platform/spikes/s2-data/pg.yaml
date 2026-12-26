@@ -26,6 +26,7 @@ spec:
     parameters:
       shared_buffers: 32MB
       max_connections: "50"
+      archive_timeout: 60s   # R8; CNPG default is 5min
     synchronous: { method: any, number: 1, dataDurability: preferred }
     pg_hba:
       - hostnossl all all all reject

@@ -133,6 +133,8 @@ for i in $(seq 1 60); do ssn=$(su 'show synchronous_standby_names'); [ "$ssn" !=
 say INFO "AC1 synchronous_standby_names after fencing" "'$ssn' $(( $(date +%s) - fenced )) s after the fence"
 t0=$(date +%s); r=$(pq payment payment_owner "$PW_OWNER" require "set statement_timeout='60s'; insert into spike_writes(id) values (-1) returning id" || true); t1=$(date +%s)
 ! echo "$r" | grep -q "canceling wait for synchronous replication"; check $? "AC1 with no standby the write did not need a cancelled sync wait (dataDurability: preferred)" "$(echo "$r" | tr '\n' ' ' | cut -c1-200) in $((t1-t0)) s"
+took=$(( t1 - fenced ))
+check "$([ $took -le 60 ]; echo $?)" "AC1 the degraded write committed within R4's 60 s of losing both standbys (T12)" "$took s from the fence"
 r=$(pq payment payment_owner "$PW_OWNER" require "select count(*) from spike_writes where id = -1")   # R03
 [ "$r" = 1 ]; check $? "AC1 the degraded write is committed (row present)" "rows with id -1: $r"
 K -n data annotate cluster pg cnpg.io/fencedInstances- >/dev/null
@@ -143,7 +145,9 @@ echo "$now" | grep -q ":quorum"; check $? "AC1 after unfencing, a standby is syn
 pq payment payment_owner "$PW_OWNER" require "insert into spike_writes(id) values (-2)" >/dev/null; su "select pg_switch_wal()" >/dev/null
 for i in $(seq 1 30); do n=$(K -n data exec deploy/s3 -- awslocal s3 ls s3://backups/ --recursive 2>/dev/null | grep -c "/wals/" || true); [ "$n" -gt 0 ] && break; sleep 2; done
 [ "$n" -gt 0 ]; check $? "AC8 WAL reaches the object store through the plugin within 60 s" "$n WAL objects after $((i*2)) s"
-say INFO "AC8 cluster condition ContinuousArchiving" "$(K -n data get cluster pg -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status} {.status.conditions[?(@.type=="ContinuousArchiving")].message}')"
+r=$(K -n data get cluster pg -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}')
+check "$([ "$r" = True ]; echo $?)" "AC8 CNPG reports ContinuousArchiving True (T08)" "$r"
+r=$(su 'show archive_timeout'); check "$([ "$r" = 1min ]; echo $?)" "AC8 archive_timeout is 60 s (R8; CNPG's default is 5 min) (T08)" "$r"
 
 # AC2 — with a quorum standby, the primary pod is deleted during a commit loop
 before=$(repl); echo "$before" | grep -q ":quorum"; check $? "AC2 precondition: a quorum standby before the kill" "$before"
@@ -170,9 +174,16 @@ print(f"{len(lost)} {len(ok)} acknowledged, {err} failed attempts, {len(lost)} l
 EOF
 )
 [ "${r%% *}" = 0 ]; check $? "AC2 primary deleted mid-loop: no acknowledged commit lost" "${r#* }; $OLD -> $NEW"
-say INFO "AC2 write gap (target R1/L3: the service's retry covers it)" "${r#* }"
+g=$(echo "$r" | sed -n 's/.*longest write gap \([0-9.]*\) s.*/\1/p')
+check "$(python3 -I -c "import sys; sys.exit(0 if 0 < float('${g:-999}') <= 60 else 1)"; echo $?)" "AC2 writes fail for at most 60 s (R4) (T03)" "longest gap ${g:-?} s"
 
 fi
+# T10: the operator restarted (not starved): the cluster keeps serving and the operator comes back.
+K -n cnpg-system delete pod -l app.kubernetes.io/name=cloudnative-pg --wait=false >/dev/null
+pq payment payment_owner "$PW_OWNER" require "create table if not exists spike_writes (id bigint primary key, at timestamptz not null default now())" >/dev/null
+r=$(pq payment payment_owner "$PW_OWNER" require "insert into spike_writes(id) values (-3) returning id")
+K -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=180s >/dev/null; rc=$?
+check "$([ "$r" = -3 ] && [ $rc = 0 ]; echo $?)" "T10 a write commits while the CNPG operator restarts, and the operator returns" "write '$r', rollout rc $rc"
 # ---- phase B: shrink Postgres, then Kafka. Postgres keeps one instance for the payment image.
 K -n data patch cluster pg --type merge -p '{"spec":{"instances":1,"postgresql":{"synchronous":null}}}' > "$OUT/phase-b-shrink.txt" 2>&1   # runs 5-6: rejected (sync number must be < instances), so 3 stayed
 r=$(K -n data get cluster pg -o jsonpath='{.spec.instances} sync={.spec.postgresql.synchronous}')
@@ -192,7 +203,7 @@ mem "phase B, Kafka ready (Postgres 1 instance)"
 B=kafka-kafka-bootstrap.data.svc:9093
 KC() { K -n data exec kafkaclient -- "$@"; }
 KCP() { props >/dev/null 2>&1; KC "$@"; }   # properties first: /tmp is lost if the pod restarts
-props() { KC bash -c 'for u in payment auth spike-admin; do printf "security.protocol=SASL_SSL\nsasl.mechanism=SCRAM-SHA-512\nssl.truststore.type=PEM\nssl.truststore.location=/ca/ca.crt\nsasl.jaas.config=%s\nmax.block.ms=15000\nrequest.timeout.ms=10000\ndelivery.timeout.ms=20000\n" "$(cat /u/$u/sasl.jaas.config)" > /tmp/$u.properties; done
+props() { KC bash -c 'for u in payment auth spike-admin noacl; do printf "security.protocol=SASL_SSL\nsasl.mechanism=SCRAM-SHA-512\nssl.truststore.type=PEM\nssl.truststore.location=/ca/ca.crt\nsasl.jaas.config=%s\nmax.block.ms=15000\nrequest.timeout.ms=10000\ndelivery.timeout.ms=20000\n" "$(cat /u/$u/sasl.jaas.config)" > /tmp/$u.properties; done
   sed "s/password=\"[^\"]*\"/password=\"wrong\"/" /tmp/payment.properties > /tmp/bad.properties'; }
 props
 send1() {  # send1 <user> <topic> -> success|error:<exception>
@@ -228,6 +239,11 @@ consume1() {  # consume1 <user> <topic> -> authorization outcome
 }
 r=$(consume1 payment auth.email.requested payment-service); check "$(echo "$r" | grep -q TopicAuthorization; echo $?)" "AC5 payment consuming auth.email.requested is refused (R06)" "$r"
 r=$(consume1 auth payments.invoice.created auth-spike); check "$(echo "$r" | grep -q TopicAuthorization; echo $?)" "AC5 auth consuming payments.invoice.created is refused (R06)" "$r"
+r=$(consume1 payment payments.invoice.created payment-service); check "$(echo "$r" | grep -q TopicAuthorization; echo $?)" "AC5 payment cannot READ its own write-only topic (T05)" "$r"
+r=$(consume1 payment chain.tx.seen payment-other); check "$(echo "$r" | grep -q GroupAuthorization; echo $?)" "AC5 payment is refused a consumer group it does not own (T06)" "$r"
+for t in "noacl payments.invoice.created" "noacl auth.email.requested"; do set -- $t; r=$(send1 "$1" "$2")
+  check "$([ "$r" = error:TopicAuthorizationException ]; echo $?)" "AC5 a valid SCRAM user with no ACLs cannot produce to $2 (T11)" "$r"; done
+r=$(consume1 noacl chain.tx.seen noacl-group); check "$(echo "$r" | grep -q "Authorization"; echo $?)" "AC5 a valid SCRAM user with no ACLs cannot consume (T11)" "$r"
 r=$(consume1 payment chain.tx.seen payment-service); check "$(echo "$r" | grep -q "Processed a total"; echo $?)" "AC5 payment may consume chain.tx.seen as its own group" "$r"
 r=$(KC bash -c 'for p in 9092 9093; do (exec 3<>/dev/tcp/kafka-kafka-bootstrap.data.svc/$p) 2>/dev/null && echo "$p:open" || echo "$p:closed"; done' | tr '\n' ' ')
 check "$([ "$r" = "9092:closed 9093:open " ]; echo $?)" "AC5 no plaintext listener: only the TLS port answers (R14)" "$r"
@@ -243,7 +259,10 @@ props; KC bash -c "sed 's/^delivery.timeout.ms=.*/delivery.timeout.ms=120000/' /
 sleep 25; for t in 1 2 3 4 5; do LEADER=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}'); [ -n "$LEADER" ] && break; sleep 2; done
 [ -n "$LEADER" ]; check $? "AC7 the leader of spike.loss (one partition) is known before the kill (R01)" "leader node '$LEADER'"
 VICTIM=kafka-dual-${LEADER:-unknown}   # node ids follow the pod ordinal
+UID0=$(K -n data get pod "$VICTIM" -o jsonpath='{.metadata.uid}')
 K -n data delete pod "$VICTIM" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c 'import time;print(int(time.time()*1000))')
+for t in $(seq 1 20); do u=$(K -n data get pod "$VICTIM" -o jsonpath='{.metadata.uid}' 2>/dev/null); [ "$u" != "$UID0" ] && break; sleep 0.5; done
+check "$([ "$u" != "$UID0" ]; echo $?)" "AC7 the victim pod is gone or replaced before the leadership poll (T13)" "uid ${UID0:0:8} -> ${u:0:8}"
 # Run 8: read 5 minutes later, the restarted broker had its leadership back (preferred-leader election), so the
 # lookup must be taken right after the kill.
 for t in 1 2 3 4 5 6; do sleep 2; LEADER2=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}'); [ -n "$LEADER2" ] && [ "$LEADER2" != "$LEADER" ] && break; done
@@ -282,7 +301,9 @@ EOF
 )
 acked=$(echo "$r" | awk '{print $2}'); consumed=$(echo "$r" | sed -n 's/.*consumer: \([0-9]*\) consumed.*/\1/p')
 [ "${r%% *}" = 0 ] && [ "${acked:-0}" -ge 2900 ] && [ "${consumed:-0}" -ge 2900 ]; check $? "AC7 broker $VICTIM (leader of partition 0) deleted: no acknowledged message lost" "${r#* }"
-say INFO "AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s)" "${r#* }"
+pg=$(echo "$r" | sed -n 's/.*producer longest gap \([0-9.]*\) s.*/\1/p'); cr=$(echo "$r" | sed -n 's/.*first batch \(-\{0,1\}[0-9.]*\) s after.*/\1/p'); cg=$(echo "$r" | sed -n 's/.*longest gap after it \([0-9.]*\) s.*/\1/p')
+check "$(python3 -I -c "import sys; sys.exit(0 if float('${pg:-999}') <= 10 else 1)"; echo $?)" "AC7 producer stall <= 10 s (R5) (T02)" "${pg:-?} s"
+check "$(python3 -I -c "import sys; r=float('${cr:-999}'); g=float('${cg:-999}'); sys.exit(0 if 0 <= r <= 30 and g <= 30 else 1)"; echo $?)" "AC7 consumer resumes within 30 s (R5) (T02)" "first batch ${cr:-?} s after the kill, longest gap ${cg:-?} s"
 K -n data wait --for=condition=Ready kafka/kafka --timeout=600s >/dev/null || true
 
 # AC6 — the real payment image over SASL_SSL and TLS Postgres, configured by environment variables only
@@ -317,10 +338,13 @@ probe() {  # probe <image-label> <aggregate id>
 }
 r=$(probe payment-s2:asbuilt-$SHA s2-asbuilt); members=${r%%|*}; pub=${r#*|}
 check "$([ "$members" -gt 0 ]; echo $?)" "AC6a payment as built: its consumers join over SASL_SSL from env alone" "$members member lines in group payment-service"
-if [ -n "$pub" ]; then say INFO "AC6a payment as built: the outbox producer PUBLISHED (the code reading in brief §2 was wrong)" "published_at $pub"
-else say INFO "AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*)" \
+# T07: asserted, so a change that silently fixes (or re-breaks) the producer is noticed. PASS means L19 still conflicts.
+check "$([ -z "$pub" ]; echo $?)" "AC6a payment as built: the outbox producer does NOT publish over SASL_SSL (expected; L19 vs R20)" "published_at '${pub}'"
+if [ -z "$pub" ]; then say INFO "AC6a why" \
   "$(grep -m1 -o 'Failed to relay outbox event[^;]*\|Node -1 disconnected\|SaslAuthenticationException\|disconnected[^.]*' "$OUT/ac6-payment-asbuilt-$SHA.log" || echo 'published_at still null after 40 s')"; fi
 r=$(probe payment-s2:fix-$SHA s2-fix); members=${r%%|*}; pub=${r#*|}
+r=$(pq payment payment_app "$PW_APP" require "select count(*) filter (where s.ssl) || '/' || count(*) from pg_stat_activity a join pg_stat_ssl s using (pid) where a.usename = 'payment_app' and a.application_name like 'PostgreSQL JDBC%'")
+check "$(echo "$r" | awk -F/ '{exit !($2 > 0 && $1 == $2)}'; echo $?)" "AC6b the payment pod's own Postgres sessions (DB_URL verify-full) are all TLS (T09)" "TLS sessions / JDBC sessions: $r"
 r=$(grep -h "acks = " "$OUT"/ac6-payment-fix-$SHA*.log | sort -u | tr -d '\t' | tr '\n' ' ')
 check "$([ "$r" = "acks = -1 " ]; echo $?)" "AC6b every payment producer uses acks=all (R05)" "$r"
 check "$([ "$members" -gt 0 ]; echo $?)" "AC6b with the fix, the consumers still join" "$members member lines"

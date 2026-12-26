@@ -13,9 +13,11 @@ spec:
         - { name: payment, mountPath: /u/payment }
         - { name: auth, mountPath: /u/auth }
         - { name: admin, mountPath: /u/spike-admin }
+        - { name: noacl, mountPath: /u/noacl }
         - { name: ca, mountPath: /ca }
   volumes:
     - { name: payment, secret: { secretName: payment } }
     - { name: auth, secret: { secretName: auth } }
     - { name: admin, secret: { secretName: spike-admin } }
+    - { name: noacl, secret: { secretName: noacl } }
     - { name: ca, secret: { secretName: kafka-cluster-ca-cert } }

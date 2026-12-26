@@ -83,3 +83,10 @@ spec:
       - { resource: { type: topic, name: '*', patternType: literal }, operations: [Read, Write, Describe, DescribeConfigs] }
       - { resource: { type: group, name: '*', patternType: literal }, operations: [Read, Describe] }
       - { resource: { type: cluster, name: 'kafka-cluster', patternType: literal }, operations: [Describe, IdempotentWrite] }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata: { name: noacl, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec:
+  authentication: { type: scram-sha-512 }   # a valid credential with no ACLs at all (T11)
+  authorization: { type: simple, acls: [] }
