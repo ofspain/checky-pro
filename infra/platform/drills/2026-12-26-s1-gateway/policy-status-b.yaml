@@ -1,0 +1,179 @@
+apiVersion: v1
+items:
+- apiVersion: gateway.nginx.org/v1alpha1
+  kind: RateLimitPolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"login-b","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$binary_remote_addr","rate":"30r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-login"}]}}
+    creationTimestamp: "2026-12-26T11:55:01Z"
+    generation: 1
+    name: login-b
+    namespace: edge
+    resourceVersion: "1320"
+    uid: de45eabe-131d-4323-9d83-8fd9f2aeebe7
+  spec:
+    rateLimit:
+      local:
+        rules:
+        - burst: 0
+          key: $binary_remote_addr
+          rate: 30r/m
+          zoneSize: 10m
+      rejectCode: 429
+    targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: app-login
+  status:
+    ancestors:
+    - ancestorRef:
+        group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        name: app-login
+        namespace: edge
+      conditions:
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: The Policy is accepted
+        observedGeneration: 1
+        reason: Accepted
+        status: "True"
+        type: Accepted
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: Policy is programmed in the data plane
+        observedGeneration: 1
+        reason: Programmed
+        status: "True"
+        type: Programmed
+      controllerName: gateway.nginx.org/nginx-gateway-controller
+- apiVersion: gateway.nginx.org/v1alpha1
+  kind: RateLimitPolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"verifications-post-b","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$binary_remote_addr","rate":"10r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}]}}
+    creationTimestamp: "2026-12-26T11:55:01Z"
+    generation: 1
+    name: verifications-post-b
+    namespace: edge
+    resourceVersion: "1319"
+    uid: 8d7dd80e-ade3-4431-892f-4bee7a2afcd6
+  spec:
+    rateLimit:
+      local:
+        rules:
+        - burst: 0
+          key: $binary_remote_addr
+          rate: 10r/m
+          zoneSize: 10m
+      rejectCode: 429
+    targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ver-post
+  status:
+    ancestors:
+    - ancestorRef:
+        group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        name: ver-post
+        namespace: edge
+      conditions:
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: The Policy is accepted
+        observedGeneration: 1
+        reason: Accepted
+        status: "True"
+        type: Accepted
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: Policy is programmed in the data plane
+        observedGeneration: 1
+        reason: Programmed
+        status: "True"
+        type: Programmed
+      controllerName: gateway.nginx.org/nginx-gateway-controller
+- apiVersion: gateway.nginx.org/v1alpha1
+  kind: ClientSettingsPolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ClientSettingsPolicy","metadata":{"annotations":{},"name":"verifications-body-b","namespace":"edge"},"spec":{"body":{"maxSize":"256k"},"targetRef":{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}}}
+    creationTimestamp: "2026-12-26T11:55:01Z"
+    generation: 1
+    name: verifications-body-b
+    namespace: edge
+    resourceVersion: "1317"
+    uid: ad41e619-e21a-46c7-902d-8ef2284ca026
+  spec:
+    body:
+      maxSize: 256k
+    targetRef:
+      group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ver-post
+  status:
+    ancestors:
+    - ancestorRef:
+        group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        name: ver-post
+        namespace: edge
+      conditions:
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: The Policy is accepted
+        observedGeneration: 1
+        reason: Accepted
+        status: "True"
+        type: Accepted
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: Policy is programmed in the data plane
+        observedGeneration: 1
+        reason: Programmed
+        status: "True"
+        type: Programmed
+      controllerName: gateway.nginx.org/nginx-gateway-controller
+- apiVersion: gateway.nginx.org/v1alpha1
+  kind: ProxySettingsPolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ProxySettingsPolicy","metadata":{"annotations":{},"name":"notifications-stream-b","namespace":"edge"},"spec":{"buffering":{"disable":true},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-notify"}],"timeout":{"read":"15s"}}}
+    creationTimestamp: "2026-12-26T11:55:01Z"
+    generation: 1
+    name: notifications-stream-b
+    namespace: edge
+    resourceVersion: "1318"
+    uid: f4464ba0-73fd-4423-9659-8d16a776d2fb
+  spec:
+    buffering:
+      disable: true
+    targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: app-notify
+    timeout:
+      read: 15s
+  status:
+    ancestors:
+    - ancestorRef:
+        group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        name: app-notify
+        namespace: edge
+      conditions:
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: The Policy is accepted
+        observedGeneration: 1
+        reason: Accepted
+        status: "True"
+        type: Accepted
+      - lastTransitionTime: "2026-12-26T11:55:01Z"
+        message: Policy is programmed in the data plane
+        observedGeneration: 1
+        reason: Programmed
+        status: "True"
+        type: Programmed
+      controllerName: gateway.nginx.org/nginx-gateway-controller
+kind: List
+metadata:
+  resourceVersion: ""

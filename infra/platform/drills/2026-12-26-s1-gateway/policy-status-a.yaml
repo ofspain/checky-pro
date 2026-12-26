@@ -5,19 +5,19 @@ items:
   metadata:
     annotations:
       kubectl.kubernetes.io/last-applied-configuration: |
-        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"login-b","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$binary_remote_addr","rate":"30r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-login"}]}}
-    creationTimestamp: "2026-12-26T11:41:19Z"
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"login","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$http_cf_connecting_ip","rate":"30r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-login"}]}}
+    creationTimestamp: "2026-12-26T11:53:01Z"
     generation: 1
-    name: login-b
+    name: login
     namespace: edge
-    resourceVersion: "1344"
-    uid: 4d3cbb88-d68d-474b-84e9-b8f37dd29f03
+    resourceVersion: "934"
+    uid: f078e125-1cad-456e-9f14-ec5a01fabf75
   spec:
     rateLimit:
       local:
         rules:
         - burst: 0
-          key: $binary_remote_addr
+          key: $http_cf_connecting_ip
           rate: 30r/m
           zoneSize: 10m
       rejectCode: 429
@@ -33,13 +33,13 @@ items:
         name: app-login
         namespace: edge
       conditions:
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: The Policy is accepted
         observedGeneration: 1
         reason: Accepted
         status: "True"
         type: Accepted
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: Policy is programmed in the data plane
         observedGeneration: 1
         reason: Programmed
@@ -51,19 +51,19 @@ items:
   metadata:
     annotations:
       kubectl.kubernetes.io/last-applied-configuration: |
-        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"verifications-post-b","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$binary_remote_addr","rate":"10r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}]}}
-    creationTimestamp: "2026-12-26T11:41:19Z"
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"RateLimitPolicy","metadata":{"annotations":{},"name":"verifications-post","namespace":"edge"},"spec":{"rateLimit":{"local":{"rules":[{"burst":0,"key":"$http_cf_connecting_ip","rate":"10r/m","zoneSize":"10m"}]},"rejectCode":429},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}]}}
+    creationTimestamp: "2026-12-26T11:53:01Z"
     generation: 1
-    name: verifications-post-b
+    name: verifications-post
     namespace: edge
-    resourceVersion: "1347"
-    uid: ceb7824d-0a17-4b74-8c15-92376dd73b5f
+    resourceVersion: "930"
+    uid: 9cf223cd-79a9-4932-8c6e-8e394cb8c676
   spec:
     rateLimit:
       local:
         rules:
         - burst: 0
-          key: $binary_remote_addr
+          key: $http_cf_connecting_ip
           rate: 10r/m
           zoneSize: 10m
       rejectCode: 429
@@ -79,13 +79,13 @@ items:
         name: ver-post
         namespace: edge
       conditions:
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: The Policy is accepted
         observedGeneration: 1
         reason: Accepted
         status: "True"
         type: Accepted
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: Policy is programmed in the data plane
         observedGeneration: 1
         reason: Programmed
@@ -97,13 +97,13 @@ items:
   metadata:
     annotations:
       kubectl.kubernetes.io/last-applied-configuration: |
-        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ClientSettingsPolicy","metadata":{"annotations":{},"name":"verifications-body-b","namespace":"edge"},"spec":{"body":{"maxSize":"256k"},"targetRef":{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}}}
-    creationTimestamp: "2026-12-26T11:41:19Z"
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ClientSettingsPolicy","metadata":{"annotations":{},"name":"verifications-body","namespace":"edge"},"spec":{"body":{"maxSize":"256k"},"targetRef":{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"ver-post"}}}
+    creationTimestamp: "2026-12-26T11:53:01Z"
     generation: 1
-    name: verifications-body-b
+    name: verifications-body
     namespace: edge
-    resourceVersion: "1345"
-    uid: b6ff2486-40a6-48f2-a5fe-9a975ac98e96
+    resourceVersion: "939"
+    uid: 11928c72-4203-48e1-ad18-8fcedaca59e3
   spec:
     body:
       maxSize: 256k
@@ -119,13 +119,13 @@ items:
         name: ver-post
         namespace: edge
       conditions:
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: The Policy is accepted
         observedGeneration: 1
         reason: Accepted
         status: "True"
         type: Accepted
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: Policy is programmed in the data plane
         observedGeneration: 1
         reason: Programmed
@@ -137,13 +137,13 @@ items:
   metadata:
     annotations:
       kubectl.kubernetes.io/last-applied-configuration: |
-        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ProxySettingsPolicy","metadata":{"annotations":{},"name":"notifications-stream-b","namespace":"edge"},"spec":{"buffering":{"disable":true},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-notify"}],"timeout":{"read":"15s"}}}
-    creationTimestamp: "2026-12-26T11:41:20Z"
+        {"apiVersion":"gateway.nginx.org/v1alpha1","kind":"ProxySettingsPolicy","metadata":{"annotations":{},"name":"notifications-stream","namespace":"edge"},"spec":{"buffering":{"disable":true},"targetRefs":[{"group":"gateway.networking.k8s.io","kind":"HTTPRoute","name":"app-notify"}],"timeout":{"read":"15s"}}}
+    creationTimestamp: "2026-12-26T11:53:01Z"
     generation: 1
-    name: notifications-stream-b
+    name: notifications-stream
     namespace: edge
-    resourceVersion: "1346"
-    uid: f30e3fe6-98c1-4c93-96a5-c81387d2d906
+    resourceVersion: "944"
+    uid: 8668599b-738b-4113-b1db-757462ab6485
   spec:
     buffering:
       disable: true
@@ -161,13 +161,13 @@ items:
         name: app-notify
         namespace: edge
       conditions:
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: The Policy is accepted
         observedGeneration: 1
         reason: Accepted
         status: "True"
         type: Accepted
-      - lastTransitionTime: "2026-12-26T11:41:20Z"
+      - lastTransitionTime: "2026-12-26T11:53:01Z"
         message: Policy is programmed in the data plane
         observedGeneration: 1
         reason: Programmed

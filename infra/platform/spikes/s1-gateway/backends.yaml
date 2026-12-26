@@ -44,7 +44,8 @@ spec:
     spec:
       containers:
         - name: echo
-          image: mendhak/http-https-echo:39
+          image: mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
           env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
           resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
 ---
@@ -64,7 +65,8 @@ spec:
     spec:
       containers:
         - name: echo
-          image: mendhak/http-https-echo:39
+          image: mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
           env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
           resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
 ---
@@ -84,7 +86,8 @@ spec:
     spec:
       containers:
         - name: echo
-          image: mendhak/http-https-echo:39
+          image: mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
           env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
           resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
 ---
@@ -104,7 +107,8 @@ spec:
     spec:
       containers:
         - name: echo
-          image: mendhak/http-https-echo:39
+          image: mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
           env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
           resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
 ---
@@ -124,7 +128,8 @@ spec:
     spec:
       containers:
         - name: echo
-          image: mendhak/http-https-echo:39
+          image: mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
           env: [{ name: HTTP_PORT, value: "8080" }, { name: HTTPS_PORT, value: "8443" }]
           resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 96Mi } }
 ---
@@ -144,7 +149,8 @@ spec:
     spec:
       containers:
         - name: sse
-          image: python:3.13-alpine
+          image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+          readinessProbe: { tcpSocket: { port: 8082 }, periodSeconds: 2 }
           command: ["python", "-u", "/sse/sse.py"]
           volumeMounts: [{ name: sse, mountPath: /sse }]
           resources: { requests: { memory: 32Mi, cpu: 10m }, limits: { memory: 64Mi } }

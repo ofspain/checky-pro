@@ -39,7 +39,9 @@ INFO [a/main] AC2d requests with NO CF-Connecting-IP (empty key) — statuses [2
 PASS [a/main] AC3a a client-supplied X-Forwarded-For does not choose the bucket — statuses [200, 429]
 INFO [a/main] AC3 forwarding headers as the backend received them — {"x-forwarded-for": "203.0.113.9, 10.244.0.15", "x-real-ip": "10.244.0.15", "cf-connecting-ip": "198.51.100.38"}
 PASS [a/main] AC4 body limit 256 KiB (policy, not the 1 MiB default) — 512 KiB -> 413, 128 KiB -> 200
-PASS [a/main] AC5 five events 1 s apart, each within 300 ms (no buffering) — delays [0.001, 0.002, 0.002, 0.002, 0.002]
+PASS [a/main] AC4 the body limit is scoped to its route (512 KiB to /login accepted) — status 200
+PASS [a/main] AC5 copy 10.244.0.13: five events arrive 1 s apart (±300 ms, client clock; buffering would bunch them) — inter-arrival [1.003, 1.002, 1.002, 1.001]
+PASS [a/main] AC5 copy 10.244.0.14: five events arrive 1 s apart (±300 ms, client clock; buffering would bunch them) — inter-arrival [1.001, 1.002, 1.002, 1.003]
 PASS [a/main] AC5 a stream with traffic stays open past 25 s — 25 events, 25.1 s
 PASS [a/main] AC5 a stream idle beyond the 15 s read timeout is closed — ended=False, closed after 15.0 s
 RESULT [a/main] ALL PASS

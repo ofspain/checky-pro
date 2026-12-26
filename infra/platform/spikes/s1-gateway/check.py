@@ -8,6 +8,7 @@ import http.client, json, os, sys, time
 
 VARIANT, ROLE = sys.argv[1], sys.argv[2]
 SVC, POD = os.environ["GW_SVC"], os.environ["GW_POD"]
+PODS = os.environ.get("GW_PODS", POD).split()
 APP, VER = "app.example.test", "verify.example.test"
 failed = []
 
@@ -129,6 +130,21 @@ def ac3_spoofing():
         else:
             say(s == [200, 429], "AC3b untrusted peer: keyed on the peer whatever its X-Forwarded-For says",
                 f"statuses {s}")
+    if VARIANT == "b" and ROLE == "main":
+        z = ip()
+        h = {"Host": VER, "X-Forwarded-For": z, "X-Real-IP": "203.0.113.77"}
+        c = http.client.HTTPConnection(POD, 80, timeout=30)
+        c.request("GET", "/api/v1/verifications/xri", headers=h)
+        r = c.getresponse(); d = json.loads(r.read()); c.close()
+        seen = (d.get("headers") or {}).get("x-real-ip")
+        say(seen == z, "AC3b a client-sent X-Real-IP is replaced by the rewritten client address", f"backend saw {seen!r}")
+        sts = []
+        for spoof in ("203.0.113.78", "203.0.113.79"):
+            c = http.client.HTTPConnection(POD, 80, timeout=30)
+            c.request("POST", "/api/v1/verifications", body=b"{}",
+                      headers={"Host": VER, "X-Forwarded-For": z, "X-Real-IP": spoof})
+            r = c.getresponse(); r.read(); c.close(); sts.append(r.status)
+        say(sts == [200, 429], "AC3b a client-sent X-Real-IP does not choose the bucket", f"statuses {sts}")
     st, data, _ = req(VER, "GET", "/api/v1/verifications/hdr", client_ip=ip(), xff="203.0.113.9", target=POD)
     hdrs = {k: v for k, v in ((data or {}).get("headers") or {}).items()
             if k in ("x-forwarded-for", "x-real-ip", "cf-connecting-ip")}
@@ -141,12 +157,15 @@ def ac4_body():
     small = post_ver(ip(), POD, body=b"x" * (128 * 1024))
     say(big == 413 and small == 200, "AC4 body limit 256 KiB (policy, not the 1 MiB default)",
         f"512 KiB -> {big}, 128 KiB -> {small}")
+    other = req(APP, "POST", "/login", client_ip=ip(), body=b"x" * (512 * 1024), target=POD)[0]
+    say(other == 200, "AC4 the body limit is scoped to its route (512 KiB to /login accepted)", f"status {other}")
 
 
-def stream(path, deadline):
-    """Read an SSE stream; return (list of (event, delay), ended, seconds open)."""
-    c = http.client.HTTPConnection(SVC, 80, timeout=deadline)
-    t0 = time.time()
+def stream(path, deadline, target=None):
+    """Read an SSE stream; return (list of (event, client receive time), ended, seconds open). Times are the
+    client's own monotonic clock, so no clock is compared across pods."""
+    c = http.client.HTTPConnection(target or SVC, 80, timeout=deadline)
+    t0 = time.monotonic()
     c.request("GET", path, headers={"Host": APP, "CF-Connecting-IP": ip()} if VARIANT == "a"
               else {"Host": APP})
     r = c.getresponse()
@@ -162,17 +181,19 @@ def stream(path, deadline):
                 break
             if line.startswith("data: "):
                 ev = json.loads(line[6:])
-                events.append((ev["i"], time.time() - ev["sent"]))
+                events.append((ev["i"], time.monotonic()))
     except (TimeoutError, OSError):
         pass
-    return events, ended, time.time() - t0
+    return events, ended, time.monotonic() - t0
 
 
 def ac5_stream():
-    ev, ended, _ = stream("/notifications/stream?n=5&gap=1", 30)
-    late = [round(d, 3) for _, d in ev if d > 0.3]
-    say(len(ev) == 5 and ended and not late, "AC5 five events 1 s apart, each within 300 ms (no buffering)",
-        f"delays {[round(d, 3) for _, d in ev]}")
+    for pod in PODS:
+        ev, ended, _ = stream("/notifications/stream?n=5&gap=1", 30, target=pod)
+        gaps = [round(b[1] - a[1], 3) for a, b in zip(ev, ev[1:])]
+        say(len(ev) == 5 and ended and all(abs(g - 1) < 0.3 for g in gaps),
+            f"AC5 copy {pod}: five events arrive 1 s apart (±300 ms, client clock; buffering would bunch them)",
+            f"inter-arrival {gaps}")
     ev, ended, secs = stream("/notifications/stream?n=25&gap=1", 60)
     say(len(ev) == 25 and ended, "AC5 a stream with traffic stays open past 25 s", f"{len(ev)} events, {secs:.1f} s")
     ev, ended, secs = stream("/notifications/stream?n=1&gap=0&idle=20", 60)

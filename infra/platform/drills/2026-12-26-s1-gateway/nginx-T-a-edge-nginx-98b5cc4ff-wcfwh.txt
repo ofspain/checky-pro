@@ -1,0 +1,1196 @@
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+# configuration file /etc/nginx/nginx.conf:
+load_module modules/ngx_http_js_module.so;
+include /etc/nginx/main-includes/*.conf;
+
+pid /var/run/nginx/nginx.pid;
+
+events {
+  include /etc/nginx/events-includes/*.conf;
+}
+
+http {
+  include /etc/nginx/mime.types;
+  js_import modules/njs/httpmatches.js;
+
+  default_type application/octet-stream;
+
+  proxy_headers_hash_bucket_size 512;
+  proxy_headers_hash_max_size 1024;
+  server_names_hash_bucket_size 512;
+  server_names_hash_max_size 1024;
+  variables_hash_bucket_size 1024;
+  variables_hash_max_size 1024;
+  map_hash_bucket_size 512;
+  map_hash_max_size 2048;
+
+  sendfile on;
+  tcp_nopush on;
+
+  include /etc/nginx/conf.d/*.conf;
+
+  server {
+    listen unix:/var/run/nginx/nginx-status.sock;
+    access_log off;
+
+    location /stub_status {
+        stub_status;
+    }
+  }
+}
+
+stream {
+  variables_hash_bucket_size 512;
+  variables_hash_max_size 1024;
+
+  map_hash_max_size 2048;
+  map_hash_bucket_size 256;
+
+  log_format stream-main '$remote_addr [$time_local] '
+                         '$protocol $status $bytes_sent $bytes_received '
+                         '$session_time "$ssl_preread_server_name"';
+  access_log /dev/stdout stream-main;
+  include /etc/nginx/stream-conf.d/*.conf;
+}
+
+# configuration file /etc/nginx/main-includes/main.conf:
+
+error_log stderr info;
+
+worker_processes auto;
+
+# configuration file /etc/nginx/events-includes/events.conf:
+
+worker_connections 1024;
+
+# configuration file /etc/nginx/mime.types:
+
+types {
+    text/html                                        html htm shtml;
+    text/css                                         css;
+    text/xml                                         xml;
+    image/gif                                        gif;
+    image/jpeg                                       jpeg jpg;
+    application/javascript                           js;
+    application/atom+xml                             atom;
+    application/rss+xml                              rss;
+
+    text/mathml                                      mml;
+    text/plain                                       txt;
+    text/vnd.sun.j2me.app-descriptor                 jad;
+    text/vnd.wap.wml                                 wml;
+    text/x-component                                 htc;
+
+    image/avif                                       avif;
+    image/png                                        png;
+    image/svg+xml                                    svg svgz;
+    image/tiff                                       tif tiff;
+    image/vnd.wap.wbmp                               wbmp;
+    image/webp                                       webp;
+    image/x-icon                                     ico;
+    image/x-jng                                      jng;
+    image/x-ms-bmp                                   bmp;
+
+    font/woff                                        woff;
+    font/woff2                                       woff2;
+
+    application/java-archive                         jar war ear;
+    application/json                                 json;
+    application/mac-binhex40                         hqx;
+    application/msword                               doc;
+    application/pdf                                  pdf;
+    application/postscript                           ps eps ai;
+    application/rtf                                  rtf;
+    application/vnd.apple.mpegurl                    m3u8;
+    application/vnd.google-earth.kml+xml             kml;
+    application/vnd.google-earth.kmz                 kmz;
+    application/vnd.ms-excel                         xls;
+    application/vnd.ms-fontobject                    eot;
+    application/vnd.ms-powerpoint                    ppt;
+    application/vnd.oasis.opendocument.graphics      odg;
+    application/vnd.oasis.opendocument.presentation  odp;
+    application/vnd.oasis.opendocument.spreadsheet   ods;
+    application/vnd.oasis.opendocument.text          odt;
+    application/vnd.openxmlformats-officedocument.presentationml.presentation
+                                                     pptx;
+    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                                     xlsx;
+    application/vnd.openxmlformats-officedocument.wordprocessingml.document
+                                                     docx;
+    application/vnd.wap.wmlc                         wmlc;
+    application/wasm                                 wasm;
+    application/x-7z-compressed                      7z;
+    application/x-cocoa                              cco;
+    application/x-java-archive-diff                  jardiff;
+    application/x-java-jnlp-file                     jnlp;
+    application/x-makeself                           run;
+    application/x-perl                               pl pm;
+    application/x-pilot                              prc pdb;
+    application/x-rar-compressed                     rar;
+    application/x-redhat-package-manager             rpm;
+    application/x-sea                                sea;
+    application/x-shockwave-flash                    swf;
+    application/x-stuffit                            sit;
+    application/x-tcl                                tcl tk;
+    application/x-x509-ca-cert                       der pem crt;
+    application/x-xpinstall                          xpi;
+    application/xhtml+xml                            xhtml;
+    application/xspf+xml                             xspf;
+    application/zip                                  zip;
+
+    application/octet-stream                         bin exe dll;
+    application/octet-stream                         deb;
+    application/octet-stream                         dmg;
+    application/octet-stream                         iso img;
+    application/octet-stream                         msi msp msm;
+
+    audio/midi                                       mid midi kar;
+    audio/mpeg                                       mp3;
+    audio/ogg                                        ogg;
+    audio/x-m4a                                      m4a;
+    audio/x-realaudio                                ra;
+
+    video/3gpp                                       3gpp 3gp;
+    video/mp2t                                       ts;
+    video/mp4                                        mp4;
+    video/mpeg                                       mpeg mpg;
+    video/quicktime                                  mov;
+    video/webm                                       webm;
+    video/x-flv                                      flv;
+    video/x-m4v                                      m4v;
+    video/x-mng                                      mng;
+    video/x-ms-asf                                   asx asf;
+    video/x-ms-wmv                                   wmv;
+    video/x-msvideo                                  avi;
+}
+
+# configuration file /etc/nginx/conf.d/http.conf:
+http2 on;
+# Set $gw_api_compliant_host variable to the value of $http_host unless $http_host is empty, then set it to the value
+# of $host. We prefer $http_host because it contains the original value of the host header, which is required by the
+# Gateway API. However, in an HTTP/1.0 request, it's possible that $http_host can be empty. In this case, we will use
+# the value of $host. See http://nginx.org/en/docs/http/ngx_http_core_module.html#var_host.
+map $http_host $gw_api_compliant_host {
+    '' $host;
+    default $http_host;
+}
+
+# Understanding the Connection header behavior:
+# For normal HTTP proxying with keepAlive disabled, we set Connection header to close. This tells the upstream to close the connection after the response.
+# When upgrading the connection to WebSocket, we set Connection header to upgrade to inform the upstream to switch protocols.
+# For normal HTTP proxying with keepAlive enabled, we leave the Connection header empty. This allows NGINX to manage persistent connections with the upstream.
+
+# Set $connection_header variable to upgrade when the $http_upgrade header is set, otherwise, set it to close. This
+# allows support for websocket connections. See https://nginx.org/en/docs/http/websocket.html.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+}
+
+# Set $connection_keepalive variable to upgrade when the $http_upgrade header is set, otherwise, set it to empty for when
+# keepAlive is enabled.
+map $http_upgrade $connection_keepalive {
+    default upgrade;
+    '' '';
+}
+
+## Returns just the path from the original request URI.
+map $request_uri $request_uri_path {
+  "~^(?P<path>[^?]*)(\?.*)?$"  $path;
+}
+
+# NGINX health check server block.
+server {
+    listen 8081;
+
+    location = /readyz {
+        access_log off;
+        return 200;
+    }
+}
+
+include /etc/nginx/includes/RateLimitPolicy_edge_login_internal_http.conf;
+include /etc/nginx/includes/RateLimitPolicy_edge_verifications-post_internal_http.conf;
+server_tokens off;
+
+js_preload_object matches from /etc/nginx/conf.d/matches.json;
+server {
+    listen 80 default_server;
+    default_type text/html;
+    return 404;
+}
+
+server {
+    listen 80;
+
+    server_name app.example.test;
+
+        
+    location = /.well-known/themistra-verification-keys {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_crypto_8080;
+            
+            
+            
+    }
+    location = /default-ui.css {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /notifications/ {
+        
+
+        
+        include /etc/nginx/includes/ProxySettingsPolicy_edge_notifications-stream.conf;
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_notification_8082;
+            
+            
+            
+    }
+    location = /notifications {
+        
+
+        
+        include /etc/nginx/includes/ProxySettingsPolicy_edge_notifications-stream.conf;
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_notification_8082;
+            
+            
+            
+    }
+    location /.well-known/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /.well-known {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /accounts/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /accounts {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /api-keys/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /api-keys {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /logo.png {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location = /userinfo {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /connect/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /connect {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /api/v1/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_payment_8083;
+            
+            
+            
+    }
+    location = /api/v1 {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_payment_8083;
+            
+            
+            
+    }
+    location = /logout {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /oauth2/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /oauth2 {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /admin/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /admin {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /error {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /login/ {
+        
+
+        
+        include /etc/nginx/includes/RateLimitPolicy_edge_login_route.conf;
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location = /login {
+        
+
+        
+        include /etc/nginx/includes/RateLimitPolicy_edge_login_route.conf;
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_auth_8080;
+            
+            
+            
+    }
+    location /app/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_frontend_8080;
+            
+            
+            
+    }
+    location = /app {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_frontend_8080;
+            
+            
+            
+    }
+    location /r/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location = /r {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location = / {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+}
+
+server {
+    listen 80;
+
+    server_name verify.example.test;
+
+        
+    location = /.well-known/themistra-verification-keys {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_crypto_8080;
+            
+            
+            
+    }
+    location /api/v1/verifications/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_payment_8083;
+            
+            
+            
+    }
+    location = /api/v1/verifications {
+        
+
+        
+        include /etc/nginx/includes/ClientSettingsPolicy_edge_verifications-body.conf;
+        include /etc/nginx/includes/RateLimitPolicy_edge_verifications-post_route.conf;
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_payment_8083;
+            
+            
+            
+    }
+    location = /logo.png {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location /r/ {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location = /r {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+    location = / {
+        
+
+        
+
+        
+
+        
+            
+        proxy_set_header Host "$gw_api_compliant_host";
+        proxy_set_header X-Forwarded-For "$proxy_add_x_forwarded_for";
+        proxy_set_header X-Real-IP "$remote_addr";
+        proxy_set_header X-Forwarded-Proto "$scheme";
+        proxy_set_header X-Forwarded-Host "$host";
+        proxy_set_header X-Forwarded-Port "$server_port";
+        proxy_set_header Upgrade "$http_upgrade";
+        proxy_set_header Connection "$connection_keepalive";
+        proxy_pass http://edge_landing_8080;
+            
+            
+            
+    }
+}
+
+server {
+    listen unix:/var/run/nginx/nginx-503-server.sock;
+    access_log off;
+
+    return 503;
+}
+
+server {
+    listen unix:/var/run/nginx/nginx-500-server.sock;
+    access_log off;
+
+    return 500;
+}
+
+
+
+
+upstream edge_auth_8080 {
+    random two least_conn;
+    zone edge_auth_8080 512k;
+    
+        
+    server 10.244.0.7:8080;
+    
+    
+    
+    
+}
+
+upstream edge_crypto_8080 {
+    random two least_conn;
+    zone edge_crypto_8080 512k;
+    
+        
+    server 10.244.0.8:8080;
+    
+    
+    
+    
+}
+
+upstream edge_frontend_8080 {
+    random two least_conn;
+    zone edge_frontend_8080 512k;
+    
+        
+    server 10.244.0.10:8080;
+    
+    
+    
+    
+}
+
+upstream edge_landing_8080 {
+    random two least_conn;
+    zone edge_landing_8080 512k;
+    
+        
+    server 10.244.0.11:8080;
+    
+    
+    
+    
+}
+
+upstream edge_notification_8082 {
+    random two least_conn;
+    zone edge_notification_8082 512k;
+    
+        
+    server 10.244.0.12:8082;
+    
+    
+    
+    
+}
+
+upstream edge_payment_8083 {
+    random two least_conn;
+    zone edge_payment_8083 512k;
+    
+        
+    server 10.244.0.9:8080;
+    
+    
+    
+    
+}
+
+upstream invalid-backend-ref {
+    
+    
+        
+    server unix:/var/run/nginx/nginx-500-server.sock;
+    
+    
+    
+    
+}
+
+
+
+
+map $host $dynamic_cert_prefix {
+	
+	default "";
+	
+}
+
+# configuration file /etc/nginx/includes/RateLimitPolicy_edge_login_internal_http.conf:
+
+
+limit_req_zone $http_cf_connecting_ip zone=edge_rl_login_rule0:10m rate=30r/m;
+
+
+# configuration file /etc/nginx/includes/RateLimitPolicy_edge_verifications-post_internal_http.conf:
+
+
+limit_req_zone $http_cf_connecting_ip zone=edge_rl_verifications-post_rule0:10m rate=10r/m;
+
+
+# configuration file /etc/nginx/includes/ProxySettingsPolicy_edge_notifications-stream.conf:
+
+proxy_buffering off;
+proxy_read_timeout 15s;
+
+# configuration file /etc/nginx/includes/RateLimitPolicy_edge_login_route.conf:
+
+
+limit_req zone=edge_rl_login_rule0;
+
+limit_req_status 429;
+
+# configuration file /etc/nginx/includes/ClientSettingsPolicy_edge_verifications-body.conf:
+
+client_max_body_size 256k;
+
+# configuration file /etc/nginx/includes/RateLimitPolicy_edge_verifications-post_route.conf:
+
+
+limit_req zone=edge_rl_verifications-post_rule0;
+
+limit_req_status 429;
+
+# configuration file /etc/nginx/stream-conf.d/stream.conf:
+
+
+map $server_addr $dynamic_cert_prefix {
+    default "";
+}
+
+server {
+    listen unix:/var/run/nginx/connection-closed-server.sock;
+    return "";
+}
+
+
+
+

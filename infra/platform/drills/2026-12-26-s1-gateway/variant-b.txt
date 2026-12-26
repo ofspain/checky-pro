@@ -32,12 +32,16 @@ PASS [b/main] AC1 unrouted verify.example.test/actuator/health -> 404 — status
 PASS [b/main] AC1 unrouted verify.example.test/internal/foo -> 404 — status 404, answered by ''
 PASS [b/main] AC2 two clients, one copy: separate buckets — statuses [200, 429, 200]
 PASS [b/main] AC2 refill after 6 s (10r/m, burst 0) — status 200
-INFO [b/main] AC2b ten fast requests through the Service, one client — 2 accepted, statuses [200, 429, 200, 429, 429, 429, 429, 429, 429, 429] -> per copy
+INFO [b/main] AC2b ten fast requests through the Service, one client — 2 accepted, statuses [200, 200, 429, 429, 429, 429, 429, 429, 429, 429] -> per copy
 PASS [b/main] AC2c /login has its own bucket and its own rate — login statuses [200, 429]
 PASS [b/main] AC3b trusted peer: the X-Forwarded-For value is the client — statuses [200, 200]
+PASS [b/main] AC3b a client-sent X-Real-IP is replaced by the rewritten client address — backend saw '198.51.110.39'
+PASS [b/main] AC3b a client-sent X-Real-IP does not choose the bucket — statuses [200, 429]
 INFO [b/main] AC3 forwarding headers as the backend received them — {"x-forwarded-for": "203.0.113.9, 203.0.113.9", "x-real-ip": "203.0.113.9"}
 PASS [b/main] AC4 body limit 256 KiB (policy, not the 1 MiB default) — 512 KiB -> 413, 128 KiB -> 200
-PASS [b/main] AC5 five events 1 s apart, each within 300 ms (no buffering) — delays [0.001, 0.002, 0.001, 0.003, 0.002]
+PASS [b/main] AC4 the body limit is scoped to its route (512 KiB to /login accepted) — status 200
+PASS [b/main] AC5 copy 10.244.0.13: five events arrive 1 s apart (±300 ms, client clock; buffering would bunch them) — inter-arrival [1.003, 1.001, 1.002, 1.001]
+PASS [b/main] AC5 copy 10.244.0.14: five events arrive 1 s apart (±300 ms, client clock; buffering would bunch them) — inter-arrival [1.001, 1.002, 1.0, 1.018]
 PASS [b/main] AC5 a stream with traffic stays open past 25 s — 25 events, 25.1 s
 PASS [b/main] AC5 a stream idle beyond the 15 s read timeout is closed — ended=False, closed after 15.0 s
 RESULT [b/main] ALL PASS

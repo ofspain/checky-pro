@@ -1,9 +1,8 @@
 IMAGE                                           TAG                  DIGEST              IMAGE ID            SIZE
 docker.io/kindest/kindnetd                      v20260820-69b56db7   <none>              8e13ccc0aaa68       35.7MB
-docker.io/kindest/local-path-helper             v20260131-7181c60a   <none>              8f375e9f93513       2.74MB
 docker.io/kindest/local-path-provisioner        v20260820-69b56db7   <none>              0771a8a05619f       14.2MB
-docker.io/library/python                        3.13-alpine          2dafa4c959263       253cbbfcd5e8b       17.4MB
-docker.io/mendhak/http-https-echo               39                   59e97f8417530       eda3206f9963c       60.4MB
+docker.io/library/python                        <none>               2dafa4c959263       253cbbfcd5e8b       17.4MB
+docker.io/kindest/local-path-helper             v20260131-7181c60a   <none>              8f375e9f93513       2.74MB
 ghcr.io/nginx/nginx-gateway-fabric/nginx        2.9.2                e9b59a26f1aab       d2e71b354a72d       56.9MB
 ghcr.io/nginx/nginx-gateway-fabric              2.9.2                f877c4b0d6316       293f026f8b17e       17.9MB
 registry.k8s.io/coredns/coredns                 v1.14.6              <none>              fbccbf70a429f       21.2MB
@@ -17,3 +16,4 @@ registry.k8s.io/kube-proxy                      v1.37.0              d5e740cce95
 registry.k8s.io/kube-scheduler-arm64            v1.37.0              2aa78b45454b3       384eabc4fe526       59.1MB
 registry.k8s.io/kube-scheduler                  v1.37.0              2aa78b45454b3       384eabc4fe526       59.1MB
 registry.k8s.io/pause                           3.10                 <none>              afb61768ce381       268kB
+docker.io/mendhak/http-https-echo               <none>               59e97f8417530       eda3206f9963c       60.4MB
