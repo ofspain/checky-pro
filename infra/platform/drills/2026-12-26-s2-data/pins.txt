@@ -1,0 +1,13 @@
+HEAD ab4c0827
+payment-s2:asbuilt sha256:f39775deacfc63ec1dca94ea8c83f49c2b4062597c7e9704603913a168b3b04c
+payment-s2:fix sha256:01199bf772f02b27f96e088c140d054cf30f547a73590148dc9dd99520d1a25d
+kind v0.33.0 node v1.37.0
+CNPG_VERSION=1.31.0
+BARMAN_PLUGIN_VERSION=v0.16.0
+CERT_MANAGER_VERSION=v1.22.0
+STRIMZI_VERSION=1.4.0
+KAFKA_VERSION=4.3.2
+PG_IMAGE=ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+S3_IMAGE=localstack/localstack:3.8
+FLYWAY_IMAGE=flyway/flyway:11.7.2-alpine
+PAYMENT_IMAGE=themistra-local-payment:latest

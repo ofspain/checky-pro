@@ -1,0 +1,85 @@
+# Every topic payment produces or consumes, one auth topic, and the loss-test topic; three SCRAM users.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: payments-invoice-created, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: payments.invoice.created, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: payments-payment-seen, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: payments.payment.seen, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: payments-payment-finalized, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: payments.payment.finalized, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: payments-receipt-issued, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: payments.receipt.issued, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: chain-tx-seen, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: chain.tx.seen, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: chain-tx-confirmed, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: chain.tx.confirmed, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: chain-tx-finalized, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: chain.tx.finalized, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: chain-tx-reorged, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: chain.tx.reorged, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: auth-email-requested, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: auth.email.requested, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata: { name: spike-loss, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec: { topicName: spike.loss, partitions: 3, replicas: 3, config: { min.insync.replicas: 2 } }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata: { name: payment, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - { resource: { type: topic, name: 'payments.', patternType: prefix }, operations: [Write, Describe] }
+      - { resource: { type: topic, name: 'chain.', patternType: prefix }, operations: [Read, Describe] }
+      - { resource: { type: group, name: 'payment-service', patternType: literal }, operations: [Read] }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata: { name: auth, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - { resource: { type: topic, name: 'auth.', patternType: prefix }, operations: [Write, Describe, Read] }
+      - { resource: { type: group, name: 'auth-spike', patternType: literal }, operations: [Read] }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata: { name: spike-admin, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec:
+  authentication: { type: scram-sha-512 }
+  authorization:
+    type: simple
+    acls:
+      - { resource: { type: topic, name: '*', patternType: literal }, operations: [Read, Write, Describe] }
+      - { resource: { type: group, name: '*', patternType: literal }, operations: [Read, Describe] }
+      - { resource: { type: cluster, name: 'kafka-cluster', patternType: literal }, operations: [Describe, IdempotentWrite] }

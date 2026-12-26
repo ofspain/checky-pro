@@ -1,0 +1,56 @@
+# Postgres for S2. Passwords: run.sh creates the basic-auth Secrets with random values; none are in this file.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: { name: s3-store, namespace: data }
+spec:
+  configuration:
+    destinationPath: s3://backups/
+    endpointURL: http://s3.data.svc:4566
+    s3Credentials:
+      accessKeyId: { name: s3-creds, key: ACCESS_KEY_ID }
+      secretAccessKey: { name: s3-creds, key: ACCESS_SECRET_KEY }
+    wal: { compression: gzip }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: pg, namespace: data }
+spec:
+  instances: 3
+  imageName: PG_IMAGE
+  enableSuperuserAccess: false
+  storage: { size: 1Gi }
+  resources:
+    requests: { memory: 192Mi, cpu: 100m }
+    limits: { memory: 256Mi }
+  postgresql:
+    parameters:
+      shared_buffers: 32MB
+      max_connections: "50"
+    synchronous: { method: any, number: 1, dataDurability: preferred }
+    pg_hba:
+      - hostnossl all all all reject
+      - hostssl payment payment_app,payment_owner all scram-sha-256
+      - hostssl auth auth_app all scram-sha-256
+      - hostssl all payment_app,payment_owner,auth_app all reject
+  probes:
+    liveness:
+      isolationCheck: { enabled: true }
+  managed:
+    roles:
+      - { name: payment_owner, login: true, passwordSecret: { name: pg-payment-owner } }
+      - { name: payment_app, login: true, passwordSecret: { name: pg-payment-app } }
+      - { name: auth_app, login: true, passwordSecret: { name: pg-auth-app } }
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters: { barmanObjectName: s3-store }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: { name: payment, namespace: data }
+spec: { name: payment, owner: payment_owner, cluster: { name: pg } }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: { name: auth, namespace: data }
+spec: { name: auth, owner: auth_app, cluster: { name: pg } }

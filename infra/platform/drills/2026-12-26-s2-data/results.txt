@@ -1,0 +1,20 @@
+PASS AC4 a plaintext connection is refused — command terminated with exit code 2
+FAIL AC4 payment_app reaches payment over TLS 1.3 — psql: error: connection to server at "pg-rw.data.svc" (10.96.48.241), port 5432 failed: FATAL:  permission denied for database "payment"
+DETAIL:  User does not have CONNECT privilege.
+command terminated with exit code 2
+PASS AC4 auth_app reaches auth over TLS — auth
+PASS AC4 payment_app is refused on auth — command terminated with exit code 2
+PASS AC4 auth_app is refused on payment — command terminated with exit code 2
+INFO AC4 verify-full needs a root certificate FILE (pgjdbc and libpq both read sslrootcert as a path) — command terminated with exit code 2
+PASS AC3 the primary isolation check is enabled (render only; live test is R47) — isolationCheck.enabled=true
+INFO AC3 synchronous_standby_names — ANY 1 ("pg-2","pg-3")
+PASS AC1 normally a standby is synchronous (quorum) — pg_stat_replication: pg-2:quorum pg-3:quorum 
+PASS AC1 with both standbys fenced, no standby is connected — pg_stat_replication: '' after 2 s
+INFO AC1 synchronous_standby_names while degraded — 'ANY 1 ("pg-2","pg-3")'
+PASS AC1 a write still commits with no synchronous standby (dataDurability: preferred) — result '-1' in 23 s
+PASS AC1 after unfencing, a standby is synchronous again — pg-2:quorum pg-3:quorum  after 21 s
+PASS AC8 WAL reaches the object store through the plugin within 60 s — 8 WAL objects after 2 s
+INFO AC8 cluster condition ContinuousArchiving — True Continuous archiving is working
+PASS AC2 precondition: a quorum standby before the kill — pg-2:quorum pg-3:quorum 
+FAIL AC2 primary deleted mid-loop: no acknowledged commit lost — ; pg-1 -> pg-1
+INFO AC2 write gap (target R1/L3: the service's retry covers it) — 

@@ -1,0 +1,32 @@
+# Kafka for S2: KRaft, three dual-role nodes, SCRAM-SHA-512 over TLS, simple authorization.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata: { name: dual, namespace: data, labels: { strimzi.io/cluster: kafka } }
+spec:
+  replicas: 3
+  roles: [controller, broker]
+  storage: { type: persistent-claim, size: 1Gi, deleteClaim: true }
+  jvmOptions: { "-Xms": 256m, "-Xmx": 256m }
+  resources:
+    requests: { memory: 512Mi, cpu: 100m }
+    limits: { memory: 640Mi }
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata: { name: kafka, namespace: data }
+spec:
+  kafka:
+    version: KAFKA_VERSION
+    listeners:
+      - { name: tls, port: 9093, type: internal, tls: true, authentication: { type: scram-sha-512 } }
+    authorization: { type: simple }
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator: { resources: { limits: { memory: 320Mi } } }
+    userOperator: { resources: { limits: { memory: 320Mi } } }

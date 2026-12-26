@@ -1,0 +1,32 @@
+# The S3 stand-in for the Barman Cloud plugin, and a psql client pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: s3, namespace: data }
+spec:
+  selector: { matchLabels: { app: s3 } }
+  template:
+    metadata: { labels: { app: s3 } }
+    spec:
+      containers:
+        - name: s3
+          image: S3_IMAGE
+          env: [{ name: SERVICES, value: s3 }]
+          ports: [{ containerPort: 4566 }]
+          readinessProbe: { httpGet: { path: /_localstack/health, port: 4566 }, periodSeconds: 3 }
+          resources: { limits: { memory: 768Mi } }   # 384Mi was OOM-killed at startup (measured)
+---
+apiVersion: v1
+kind: Service
+metadata: { name: s3, namespace: data }
+spec: { selector: { app: s3 }, ports: [{ port: 4566 }] }
+---
+# The client: the same Postgres image (psql, GNU date) running nothing but a shell.
+apiVersion: v1
+kind: Pod
+metadata: { name: pgclient, namespace: data }
+spec:
+  containers:
+    - name: c
+      image: PG_IMAGE
+      command: [sleep, infinity]
+      resources: { limits: { memory: 64Mi } }

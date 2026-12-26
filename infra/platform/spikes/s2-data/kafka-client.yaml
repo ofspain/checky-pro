@@ -1,0 +1,21 @@
+# Kafka CLI tools with the three users' credentials and the cluster CA mounted (files inside this pod only).
+apiVersion: v1
+kind: Pod
+metadata: { name: kafkaclient, namespace: data }
+spec:
+  containers:
+    - name: c
+      image: KAFKA_IMAGE
+      command: [sleep, infinity]
+      env: [{ name: KAFKA_HEAP_OPTS, value: "-Xmx128m" }]
+      resources: { limits: { memory: 320Mi } }
+      volumeMounts:
+        - { name: payment, mountPath: /u/payment }
+        - { name: auth, mountPath: /u/auth }
+        - { name: admin, mountPath: /u/spike-admin }
+        - { name: ca, mountPath: /ca }
+  volumes:
+    - { name: payment, secret: { secretName: payment } }
+    - { name: auth, secret: { secretName: auth } }
+    - { name: admin, secret: { secretName: spike-admin } }
+    - { name: ca, secret: { secretName: kafka-cluster-ca-cert } }

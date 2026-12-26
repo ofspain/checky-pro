@@ -1,0 +1,49 @@
+# The real payment image against the spike's Postgres and Kafka. Every setting is an environment variable (L19);
+# secrets arrive through secretKeyRef, so they are still environment variables.
+apiVersion: batch/v1
+kind: Job
+metadata: { name: migrate-payment, namespace: data }
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: flyway
+          image: FLYWAY_IMAGE
+          args: ["-url=jdbc:postgresql://pg-rw.data.svc:5432/payment?sslmode=require", "-user=payment_owner",
+                 "-schemas=payments", "-locations=filesystem:/flyway/sql", "migrate"]
+          env:
+            - { name: FLYWAY_PASSWORD, valueFrom: { secretKeyRef: { name: pg-payment-owner, key: password } } }
+          volumeMounts: [{ name: sql, mountPath: /flyway/sql }]
+          resources: { limits: { memory: 384Mi } }
+      volumes: [{ name: sql, configMap: { name: payment-migrations } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payment, namespace: data }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: payment } }
+  template:
+    metadata: { labels: { app: payment } }
+    spec:
+      containers:
+        - name: payment
+          image: PAYMENT_IMAGE
+          imagePullPolicy: Never
+          env:
+            - { name: DB_URL, value: "jdbc:postgresql://pg-rw.data.svc:5432/payment?sslmode=require" }
+            - { name: DB_USERNAME, value: payment_app }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: pg-payment-app, key: password } } }
+            - { name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-kafka-bootstrap.data.svc:9093" }
+            - { name: SPRING_KAFKA_SECURITY_PROTOCOL, value: SASL_SSL }
+            - { name: SPRING_KAFKA_PROPERTIES_SASL_MECHANISM, value: SCRAM-SHA-512 }
+            - { name: SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG, valueFrom: { secretKeyRef: { name: payment, key: sasl.jaas.config } } }
+            - { name: SPRING_KAFKA_SSL_TRUST_STORE_TYPE, value: PEM }
+            - { name: SPRING_KAFKA_SSL_TRUST_STORE_CERTIFICATES, valueFrom: { secretKeyRef: { name: kafka-cluster-ca-cert, key: ca.crt } } }
+            - { name: OUTBOX_RELAY_INTERVAL_MS, value: "1000" }
+            - { name: AWS_REGION, value: us-east-1 }
+          resources:
+            requests: { memory: 640Mi, cpu: 200m }
+            limits: { memory: 768Mi }

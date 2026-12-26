@@ -1,0 +1,6 @@
+# S2 data-layer spike: one kind node. Kubernetes version is whatever this kind release ships (recorded by run.sh).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: s2-data
+nodes:
+  - role: control-plane

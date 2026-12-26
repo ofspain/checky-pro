@@ -1,0 +1,283 @@
+#!/usr/bin/env bash
+# S2 data-layer spike: CloudNativePG + Barman Cloud plugin, Strimzi KRaft, and the real payment image, in one kind
+# node. Usage: run.sh [--keep]. Writes infra/platform/drills/<date>-s2-data/. Exit 0 only if no check FAILs.
+#
+# Safety: the kind node's memory is capped (NODE_MEM) so an out-of-memory inside the spike cannot reach the
+# local stack's containers. Passwords are random per run and live only in the cluster's Secrets.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
+# shellcheck disable=SC1091
+. "$HERE/versions.env"
+KEEP=${1:-}; CLUSTER=s2-data; CTX=kind-$CLUSTER; NODE=$CLUSTER-control-plane; NODE_MEM=${NODE_MEM:-3600m}
+OUT=$ROOT/infra/platform/drills/$(date +%F)-s2-data; mkdir -p "$OUT"; : > "$OUT/results.txt"
+KAFKA_IMAGE=quay.io/strimzi/kafka:$STRIMZI_VERSION-kafka-$KAFKA_VERSION
+K() { kubectl --context "$CTX" "$@"; }
+say() { echo "$1 $2 — $3" | tee -a "$OUT/results.txt"; }   # say PASS|FAIL|INFO "<check>" "<evidence>"
+check() { if [ "$1" = 0 ]; then say PASS "$2" "$3"; else say FAIL "$2" "$3"; fi; }
+cleanup() { [ "$KEEP" = --keep ] || kind delete cluster --name "$CLUSTER" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+sub() { sed -e "s|PG_IMAGE|$PG_IMAGE|g; s|S3_IMAGE|$S3_IMAGE|g; s|FLYWAY_IMAGE|$FLYWAY_IMAGE|g; s|KAFKA_VERSION|$KAFKA_VERSION|g; s|KAFKA_IMAGE|$KAFKA_IMAGE|g; s|PAYMENT_IMAGE|$1|g" "$2"; }
+mem() {  # per-container memory inside the node, for the record
+  echo "== $1" >> "$OUT/memory.txt"
+  docker exec "$NODE" crictl stats -o json 2>/dev/null | python3 -I -c '
+import json,sys
+d=json.load(sys.stdin)["stats"]
+rows=sorted(((int(s["memory"]["workingSetBytes"]["value"])//1048576, s["attributes"]["labels"].get("io.kubernetes.pod.namespace","?")+"/"+s["attributes"]["labels"].get("io.kubernetes.pod.name","?")+"/"+s["attributes"]["metadata"]["name"]) for s in d), reverse=True)
+for m,n in rows: print(f"{m:6d} MiB  {n}")
+print(f"{sum(m for m,_ in rows):6d} MiB  total (containers)")' >> "$OUT/memory.txt" || true
+  docker stats --no-stream --format '{{.MemUsage}}  node container' "$NODE" >> "$OUT/memory.txt"
+}
+
+# ---- images: payment as built (AC6a) and with the producer fix (AC6b), both from HEAD in a throwaway worktree
+if ! docker image inspect payment-s2:asbuilt >/dev/null 2>&1 || ! docker image inspect payment-s2:fix >/dev/null 2>&1; then
+  WT=$(mktemp -d)/wt; git -C "$ROOT" worktree add -q --detach "$WT" HEAD
+  docker build -q -f "$WT/services/payment/Dockerfile" -t payment-s2:asbuilt "$WT" >/dev/null
+  python3 -I "$HERE/apply-producer-fix.py" "$WT"
+  docker build -q -f "$WT/services/payment/Dockerfile" -t payment-s2:fix "$WT" >/dev/null
+  git -C "$ROOT" worktree remove --force "$WT"
+fi
+{ echo "HEAD $(git -C "$ROOT" rev-parse --short HEAD)"; for i in payment-s2:asbuilt payment-s2:fix; do echo "$i $(docker image inspect -f '{{.Id}}' $i)"; done; } > "$OUT/pins.txt"
+
+# ---- cluster
+kind get clusters 2>/dev/null | grep -qx "$CLUSTER" || kind create cluster --config "$HERE/kind.yaml" --wait 120s
+docker update --memory "$NODE_MEM" --memory-swap "$NODE_MEM" "$NODE" >/dev/null
+# Public images are pulled by the node: `kind load` of a multi-platform image fails here ("content digest not
+# found", Docker's store holds only the arm64 layers). The two local single-platform builds load fine (~2 min each).
+for i in payment-s2:asbuilt payment-s2:fix; do
+  docker exec "$NODE" crictl images | grep -q "payment-s2 *${i#*:} " || kind load docker-image --name "$CLUSTER" "$i" >/dev/null
+done
+{ echo "kind $(kind version | cut -d' ' -f2) node $(K version -o json | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["serverVersion"]["gitVersion"])')"; cat "$HERE/versions.env" | grep -v '^#'; } >> "$OUT/pins.txt"
+
+# ---- phase A: Postgres
+K apply -f "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml" >/dev/null
+K apply --server-side -f "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CNPG_VERSION/cnpg-$CNPG_VERSION.yaml" >/dev/null
+K -n cert-manager wait --for=condition=Available deploy --all --timeout=300s >/dev/null
+# Failover is the operator's job. Run 4: at the default 100m CPU / 200Mi its probes timed out on a busy node,
+# it was restarted 8 times, and the deleted primary was never replaced. Production sizes it explicitly (T16).
+K -n cnpg-system set resources deploy/cnpg-controller-manager --limits=cpu=1,memory=512Mi --requests=cpu=200m,memory=256Mi >/dev/null
+K -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=300s >/dev/null
+K apply -f "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/$BARMAN_PLUGIN_VERSION/manifest.yaml" >/dev/null
+K -n cnpg-system wait --for=condition=Available deploy/barman-cloud --timeout=300s >/dev/null
+K create ns data --dry-run=client -o yaml | K apply -f - >/dev/null
+for r in payment_owner:pg-payment-owner payment_app:pg-payment-app auth_app:pg-auth-app; do
+  K -n data create secret generic "${r#*:}" --type=kubernetes.io/basic-auth --from-literal=username="${r%%:*}" \
+    --from-literal=password="$(openssl rand -hex 16)" --dry-run=client -o yaml | K apply -f - >/dev/null
+done
+# LocalStack accepts any key pair; these are not credentials.
+K -n data create secret generic s3-creds --from-literal=ACCESS_KEY_ID=test --from-literal=ACCESS_SECRET_KEY=test \
+  --dry-run=client -o yaml | K apply -f - >/dev/null
+sub x "$HERE/s3-client.yaml" | K apply -f - >/dev/null
+K -n data rollout status deploy/s3 --timeout=300s >/dev/null
+K -n data exec deploy/s3 -- awslocal s3 mb s3://backups >/dev/null
+sub x "$HERE/pg.yaml" | K apply -f - >/dev/null
+K -n data wait --for=condition=Ready cluster/pg --timeout=900s >/dev/null
+K -n data wait --for=condition=Ready pod/pgclient --timeout=120s >/dev/null
+for db in payment auth; do K -n data wait --for=jsonpath='{.status.applied}'=true database/$db --timeout=120s >/dev/null; done
+mem "phase A, Postgres ready (3 instances)"
+pw() { K -n data get secret "$1" -o jsonpath='{.data.password}' | base64 -d; }
+PW_OWNER=$(pw pg-payment-owner); PW_APP=$(pw pg-payment-app); PW_AUTH=$(pw pg-auth-app)
+pq() {  # pq <db> <user> <password> <sslmode> <sql>
+  K -n data exec pgclient -- env PGPASSWORD="$3" PGCONNECT_TIMEOUT=5 \
+    psql "host=pg-rw.data.svc dbname=$1 user=$2 sslmode=$4" -qAtX -v ON_ERROR_STOP=1 -c "$5" 2>&1
+}
+primary() { K -n data get cluster pg -o jsonpath='{.status.currentPrimary}'; }
+su() { K -n data exec "$(primary)" -c postgres -- psql -qAtX -c "$1" 2>&1; }
+repl() { su "select application_name||':'||sync_state from pg_stat_replication order by 1" | tr '\n' ' '; }
+
+set +e   # from here a failing check is recorded, not fatal
+# AC4 — TLS only; one role per database
+r=$(pq payment payment_app "$PW_APP" disable "select 1" || true)
+echo "$r" | grep -q "no pg_hba.conf entry\|rejects connection" ; check $? "AC4 a plaintext connection is refused" "$(echo "$r" | grep -m1 FATAL | cut -c1-160)"
+r=$(pq payment payment_app "$PW_APP" require "select 1" || true)
+echo "$r" | grep -q 'permission denied for database "payment"'; check $? "AC4 before its migration grants CONNECT, payment_app cannot connect (a Database CR grants PUBLIC nothing)" "$(echo "$r" | grep FATAL | cut -c1-140)"
+r=$(pq auth auth_app "$PW_AUTH" require "select current_database()" || true)
+[ "$r" = auth ]; check $? "AC4 auth_app reaches auth over TLS" "$r"
+r=$(pq auth payment_app "$PW_APP" require "select 1" || true)
+echo "$r" | grep -q "rejects connection\|no pg_hba"; check $? "AC4 payment_app is refused on auth" "$(echo "$r" | grep -m1 FATAL | cut -c1-160)"
+r=$(pq payment auth_app "$PW_AUTH" require "select 1" || true)
+echo "$r" | grep -q "rejects connection\|no pg_hba"; check $? "AC4 auth_app is refused on payment" "$(echo "$r" | grep -m1 FATAL | cut -c1-160)"
+r=$(K -n data exec pgclient -- env PGPASSWORD="$PW_APP" psql "host=pg-rw.data.svc dbname=payment user=payment_app sslmode=verify-full sslrootcert=/nonexistent" -Atc "select 1" 2>&1 || true)
+say INFO "AC4 verify-full needs a root certificate FILE (pgjdbc and libpq both read sslrootcert as a path)" "$(echo "$r" | tail -1 | cut -c1-120)"
+
+# AC3 — isolation check rendered on (static; the live partition test is R47 in T23)
+r=$(K -n data get cluster pg -o jsonpath='{.spec.probes.liveness.isolationCheck.enabled}')
+[ "$r" = true ]; check $? "AC3 the primary isolation check is enabled (render only; live test is R47)" "isolationCheck.enabled=$r"
+say INFO "AC3 synchronous_standby_names" "$(su 'show synchronous_standby_names')"
+
+# AC1 — quorum sync normally; both standbys stopped -> writes still succeed, no sync standby
+pq payment payment_owner "$PW_OWNER" require "create table if not exists spike_writes (id bigint primary key, at timestamptz not null default now())" >/dev/null
+before=$(repl)
+echo "$before" | grep -q ":quorum"; check $? "AC1 normally a standby is synchronous (quorum)" "pg_stat_replication: $before"
+P=$(primary); STANDBYS=$(K -n data get pods -l cnpg.io/cluster=pg,cnpg.io/instanceRole=replica -o jsonpath='{.items[*].metadata.name}')
+K -n data annotate cluster pg cnpg.io/fencedInstances="[\"${STANDBYS// /\",\"}\"]" --overwrite >/dev/null
+for i in $(seq 1 30); do now=$(repl); [ -z "${now// /}" ] && break; sleep 2; done
+[ -z "${now// /}" ]; check $? "AC1 with both standbys fenced, no standby is connected" "pg_stat_replication: '${now}' after $((i*2)) s"
+say INFO "AC1 synchronous_standby_names while degraded" "'$(su 'show synchronous_standby_names')'"
+# Run 4 (2026-12-26): the first such write returned only when a 15 s statement_timeout cancelled the sync wait,
+# with synchronous_standby_names still naming both fenced standbys. So: how long until the operator drops them,
+# and does a write then commit without waiting? A cancelled wait (the WARNING) fails the check.
+fenced=$(date +%s)
+ssn0=$(su 'show synchronous_standby_names')
+for i in $(seq 1 60); do ssn=$(su 'show synchronous_standby_names'); [ "$ssn" != "$ssn0" ] && break; sleep 2; done
+say INFO "AC1 synchronous_standby_names after fencing" "'$ssn' $(( $(date +%s) - fenced )) s after the fence"
+t0=$(date +%s); r=$(pq payment payment_owner "$PW_OWNER" require "set statement_timeout='60s'; insert into spike_writes(id) values (-1) returning id" || true); t1=$(date +%s)
+[ "$(echo "$r" | tail -1)" = -1 ] && ! echo "$r" | grep -q "canceling wait for synchronous replication"; check $? "AC1 with no standby a write commits without waiting (dataDurability: preferred)" "$(echo "$r" | tr '\n' ' ' | cut -c1-200) in $((t1-t0)) s"
+K -n data annotate cluster pg cnpg.io/fencedInstances- >/dev/null
+for i in $(seq 1 60); do now=$(repl); echo "$now" | grep -q ":quorum" && break; sleep 3; done
+echo "$now" | grep -q ":quorum"; check $? "AC1 after unfencing, a standby is synchronous again" "$now after $((i*3)) s"
+
+# AC8 — WAL archived through the Barman Cloud plugin
+pq payment payment_owner "$PW_OWNER" require "insert into spike_writes(id) values (-2)" >/dev/null; su "select pg_switch_wal()" >/dev/null
+for i in $(seq 1 30); do n=$(K -n data exec deploy/s3 -- awslocal s3 ls s3://backups/ --recursive 2>/dev/null | grep -c "/wals/" || true); [ "$n" -gt 0 ] && break; sleep 2; done
+[ "$n" -gt 0 ]; check $? "AC8 WAL reaches the object store through the plugin within 60 s" "$n WAL objects after $((i*2)) s"
+say INFO "AC8 cluster condition ContinuousArchiving" "$(K -n data get cluster pg -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status} {.status.conditions[?(@.type=="ContinuousArchiving")].message}')"
+
+# AC2 — with a quorum standby, the primary pod is deleted during a commit loop
+before=$(repl); echo "$before" | grep -q ":quorum"; check $? "AC2 precondition: a quorum standby before the kill" "$before"
+W='end=$(( $(date +%s) + 75 )); i=0; while [ $(date +%s) -lt $end ]; do i=$((i+1));
+  if psql "host=pg-rw.data.svc dbname=payment user=payment_owner sslmode=require connect_timeout=2" -qAtX -c "insert into spike_writes(id) values ($i)" >/dev/null 2>&1;
+  then echo "ok $i $(date +%s.%N)"; else echo "err $i $(date +%s.%N)"; fi; done'
+K -n data exec pgclient -- env PGPASSWORD="$PW_OWNER" sh -c "$W" > "$OUT/ac2-writer.txt" &
+WRITER=$!
+sleep 20; OLD=$(primary); K -n data delete pod "$OLD" --grace-period=0 --force >/dev/null 2>&1; killed=$(date +%s.%N)
+wait $WRITER || true
+for i in $(seq 1 60); do NEW=$(primary); [ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && break; sleep 2; done
+K -n data wait --for=condition=Ready cluster/pg --timeout=600s >/dev/null || true
+pq payment payment_owner "$PW_OWNER" require "select id from spike_writes where id > 0 order by id" > "$OUT/ac2-present.txt"
+r=$(python3 -I - "$OUT/ac2-writer.txt" "$OUT/ac2-present.txt" "$killed" <<'EOF'
+import sys
+rows=[l.split() for l in open(sys.argv[1]) if l.strip()]
+ok=[(int(i),float(t)) for s,i,t in rows if s=="ok"]; err=sum(1 for r in rows if r[0]=="err")
+present={int(l) for l in open(sys.argv[2]) if l.strip().isdigit()}
+lost=[i for i,_ in ok if i not in present]
+ts=[t for _,t in ok]; gaps=[(b-a,a) for a,b in zip(ts,ts[1:])]; g,at=max(gaps)
+print(f"{len(lost)} {len(ok)} acknowledged, {err} failed attempts, {len(lost)} lost {lost[:5]}, longest write gap {g:.1f} s starting {at-float(sys.argv[3]):+.1f} s from the kill")
+EOF
+)
+[ "${r%% *}" = 0 ]; check $? "AC2 primary deleted mid-loop: no acknowledged commit lost" "${r#* }; $OLD -> $NEW"
+say INFO "AC2 write gap (target R1/L3: the service's retry covers it)" "${r#* }"
+
+# ---- phase B: shrink Postgres, then Kafka. Postgres keeps one instance for the payment image.
+K -n data patch cluster pg --type merge -p '{"spec":{"instances":1}}' >/dev/null
+K -n data delete deploy/s3 >/dev/null   # archiving will now fail; AC8 is done
+sleep 20; K -n data wait --for=condition=Ready cluster/pg --timeout=600s >/dev/null
+curl -sL "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$STRIMZI_VERSION/strimzi-cluster-operator-$STRIMZI_VERSION.yaml" \
+  | sed 's/namespace: myproject/namespace: data/' | K -n data apply --server-side -f - >/dev/null
+K -n data wait --for=condition=Available deploy/strimzi-cluster-operator --timeout=300s >/dev/null
+sub x "$HERE/kafka.yaml" | K apply -f - >/dev/null
+K -n data wait --for=condition=Ready kafka/kafka --timeout=900s >/dev/null
+K apply -f "$HERE/topics-users.yaml" >/dev/null
+K -n data wait --for=condition=Ready kafkatopic --all --timeout=300s >/dev/null
+K -n data wait --for=condition=Ready kafkauser --all --timeout=300s >/dev/null
+sub x "$HERE/kafka-client.yaml" | K apply -f - >/dev/null
+K -n data wait --for=condition=Ready pod/kafkaclient --timeout=300s >/dev/null
+mem "phase B, Kafka ready (Postgres 1 instance)"
+B=kafka-kafka-bootstrap.data.svc:9093
+KC() { K -n data exec kafkaclient -- "$@"; }
+KC bash -c 'for u in payment auth spike-admin; do printf "security.protocol=SASL_SSL\nsasl.mechanism=SCRAM-SHA-512\nssl.truststore.type=PEM\nssl.truststore.location=/ca/ca.crt\nsasl.jaas.config=%s\nmax.block.ms=15000\nrequest.timeout.ms=10000\ndelivery.timeout.ms=20000\n" "$(cat /u/$u/sasl.jaas.config)" > /tmp/$u.properties; done
+  sed "s/password=\"[^\"]*\"/password=\"wrong\"/" /tmp/payment.properties > /tmp/bad.properties'
+send1() {  # send1 <user> <topic> -> success|error:<exception>
+  KC /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic "$2" --max-messages 1 --acks -1 \
+    --producer.config "/tmp/$1.properties" 2>&1 | python3 -I -c '
+import json,sys
+for l in sys.stdin:
+    try: e=json.loads(l)
+    except ValueError: continue
+    if e.get("name")=="producer_send_success": print("success"); break
+    if e.get("name")=="producer_send_error": print("error:"+e.get("exception","?").split(".")[-1]); break
+else: print("no-result")'
+}
+
+# AC5 — KRaft, three dual-role nodes, RF 3 / min ISR 2, SCRAM over TLS, ACLs both ways
+r=$(K -n data get kafka kafka -o jsonpath='{.status.kafkaMetadataState} {.status.kafkaVersion} listeners={.status.listeners[*].name}')
+echo "$r" | grep -q "^KRaft $KAFKA_VERSION listeners=tls$"; check $? "AC5 KRaft, Kafka $KAFKA_VERSION, TLS listener only" "$r"
+r=$(K -n data get kafkanodepool dual -o jsonpath='{.status.replicas} {.status.roles}')
+check "$([ "$r" = '3 ["controller","broker"]' ]; echo $?)" "AC5 three dual-role nodes" "$r"
+r=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | head -1)
+echo "$r" | grep -q "ReplicationFactor: 3" && echo "$r" | grep -q "min.insync.replicas=2"; check $? "AC5 topic RF 3, min ISR 2" "$(echo "$r" | tr '\t' ' ' | cut -c1-160)"
+for t in "payment payments.invoice.created success" "payment auth.email.requested error:TopicAuthorizationException" \
+         "auth auth.email.requested success" "auth payments.invoice.created error:TopicAuthorizationException" \
+         "bad payments.invoice.created error:SaslAuthenticationException"; do
+  set -- $t; r=$(send1 "$1" "$2")
+  check "$([ "$r" = "$3" ]; echo $?)" "AC5 user $1 producing to $2 -> $3" "$r"
+done
+
+# AC7 — a broker deleted under a produce + consume loop
+KC bash -c "/opt/kafka/bin/kafka-verifiable-consumer.sh --bootstrap-server $B --topic spike.loss --group-id s2-loss \
+  --consumer.config /tmp/spike-admin.properties --reset-policy earliest --max-messages 3000" > "$OUT/ac7-consumer.jsonl" 2>/dev/null &
+CONS=$!
+sleep 5
+KC bash -c "sed 's/^delivery.timeout.ms=.*/delivery.timeout.ms=120000/' /tmp/spike-admin.properties > /tmp/loss.properties
+  /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic spike.loss --max-messages 3000 --throughput 50 \
+  --acks -1 --producer.config /tmp/loss.properties" > "$OUT/ac7-producer.jsonl" 2>/dev/null &
+PROD=$!
+sleep 20; LEADER=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
+VICTIM=kafka-dual-${LEADER:-0}   # node ids follow the pod ordinal
+K -n data delete pod "$VICTIM" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c 'import time;print(int(time.time()*1000))')
+wait $PROD || true
+sleep 30; kill $CONS 2>/dev/null || true
+KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic spike.loss --from-beginning --timeout-ms 20000 \
+  --consumer.config /tmp/spike-admin.properties --group s2-reread 2>/dev/null > "$OUT/ac7-topic.txt" || true
+r=$(python3 -I - "$OUT/ac7-producer.jsonl" "$OUT/ac7-consumer.jsonl" "$OUT/ac7-topic.txt" "$killed" <<'EOF'
+import json,sys
+def ev(p):
+    for l in open(p):
+        try: yield json.loads(l)
+        except ValueError: pass
+pe=list(ev(sys.argv[1])); kill=int(sys.argv[4])
+acked=[e for e in pe if e.get("name")=="producer_send_success"]; errs=[e for e in pe if e.get("name")=="producer_send_error"]
+vals=set(e["value"] for e in acked)
+topic=[l.strip() for l in open(sys.argv[3]) if l.strip()]
+lost=sorted(vals-set(topic), key=int); dup=len(topic)-len(set(topic))
+ts=sorted(e["timestamp"] for e in acked if "timestamp" in e)
+stall=max(((b-a),a) for a,b in zip(ts,ts[1:])) if len(ts)>1 else (0,0)
+ce=[e for e in ev(sys.argv[2]) if e.get("name")=="records_consumed"]
+cts=sorted(e["timestamp"] for e in ce if "timestamp" in e and e["timestamp"]>=kill)
+consumed=sum(e.get("count",0) for e in ce)
+resume=(cts[0]-kill)/1000 if cts else -1
+cg=max(((b-a)/1000) for a,b in zip(cts,cts[1:])) if len(cts)>1 else 0
+print(f"{len(lost)} {len(acked)} acknowledged, {len(errs)} send errors, {len(lost)} lost {lost[:5]}, {dup} duplicates in the topic; "
+      f"producer longest gap {stall[0]/1000:.1f} s at {(stall[1]-kill)/1000:+.1f} s from the kill; "
+      f"consumer: {consumed} consumed, first batch {resume:.1f} s after the kill, longest gap after it {cg:.1f} s")
+EOF
+)
+[ "${r%% *}" = 0 ]; check $? "AC7 broker $VICTIM (leader of partition 0) deleted: no acknowledged message lost" "${r#* }"
+say INFO "AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s)" "${r#* }"
+K -n data wait --for=condition=Ready kafka/kafka --timeout=600s >/dev/null || true
+
+# AC6 — the real payment image over SASL_SSL and TLS Postgres, configured by environment variables only
+K -n data create configmap payment-migrations --from-file="$ROOT/services/payment/src/main/resources/db/migration" \
+  --dry-run=client -o yaml | K apply -f - >/dev/null
+sub x "$HERE/payment.yaml" | awk '/^kind: Job/{p=1} /^---/{if(p) exit} p' | (echo "apiVersion: batch/v1"; cat) | K apply -f - >/dev/null
+K -n data wait --for=condition=Complete job/migrate-payment --timeout=300s >/dev/null
+check $? "AC6 Flyway migrates payment over TLS as the database owner" "$(K -n data logs job/migrate-payment | grep -i 'successfully applied\|up to date' | tail -1)"
+r=$(pq payment payment_app "$PW_APP" require "select ssl::text||' '||version from pg_stat_ssl where pid=pg_backend_pid()" || true)
+echo "$r" | grep -q "^true TLSv1.3"; check $? "AC4 after migration, payment_app reaches payment over TLS 1.3" "$r"
+probe() {  # probe <image-label> <aggregate id>
+  sub "$1" "$HERE/payment.yaml" | awk 'f; /^---/{f=1}' | K apply -f - >/dev/null
+  K -n data rollout status deploy/payment --timeout=300s >/dev/null || true
+  for i in $(seq 1 60); do K -n data logs deploy/payment 2>/dev/null | grep -q "Started .* in " && break; sleep 3; done
+  mem "AC6 payment running ($1)"
+  members=$(KC /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties \
+    --describe --group payment-service --members 2>/dev/null | awk '$1=="payment-service" && $2 ~ /^consumer-/' | wc -l | tr -d ' ')
+  pq payment payment_owner "$PW_OWNER" require "insert into payments.outbox(aggregate_type,aggregate_id,event_type,payload) values ('invoice','$2','invoice.created','{\"probe\":\"$2\"}')" >/dev/null
+  for i in $(seq 1 20); do pub=$(pq payment payment_owner "$PW_OWNER" require "select coalesce(published_at::text,'') from payments.outbox where aggregate_id='$2'"); [ -n "$pub" ] && break; sleep 2; done
+  K -n data logs deploy/payment > "$OUT/ac6-payment-$1.log" 2>&1 || true
+  echo "$members|$pub"
+}
+r=$(probe payment-s2:asbuilt s2-asbuilt); members=${r%%|*}; pub=${r#*|}
+check "$([ "$members" -gt 0 ]; echo $?)" "AC6a payment as built: its consumers join over SASL_SSL from env alone" "$members member lines in group payment-service"
+if [ -n "$pub" ]; then say INFO "AC6a payment as built: the outbox producer PUBLISHED (the code reading in brief §2 was wrong)" "published_at $pub"
+else say INFO "AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*)" \
+  "$(grep -m1 -o 'Failed to relay outbox event[^;]*\|Node -1 disconnected\|SaslAuthenticationException\|disconnected[^.]*' "$OUT/ac6-payment-payment-s2:asbuilt.log" || echo 'published_at still null after 40 s')"; fi
+r=$(probe payment-s2:fix s2-fix); members=${r%%|*}; pub=${r#*|}
+check "$([ -n "$pub" ]; echo $?)" "AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL" "published_at '$pub'"
+r=$(KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic payments.invoice.created --from-beginning --timeout-ms 15000 \
+  --consumer.config /tmp/spike-admin.properties --group s2-ac6 --property print.key=true 2>/dev/null | grep -c "^s2-fix" || true)
+check "$([ "$r" -ge 1 ]; echo $?)" "AC6b the event is on payments.invoice.created" "$r record(s) keyed s2-fix"
+
+# ---- record
+K get pods -A -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.image}{" "}{.imageID}{"\n"}{end}{end}' | sort -u >> "$OUT/pins.txt"
+fails=$(grep -c '^FAIL' "$OUT/results.txt" || true); passes=$(grep -c '^PASS' "$OUT/results.txt" || true)
+echo "RESULT $passes PASS, $fails FAIL" | tee -a "$OUT/results.txt"
+[ "$fails" = 0 ]
