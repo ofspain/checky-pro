@@ -1,36 +1,37 @@
-PASS AC4 a plaintext connection is refused — psql: error: connection to server at "pg-rw.data.svc" (10.96.92.198), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "pay
-PASS AC4 before its migration grants CONNECT, payment_app cannot connect (a Database CR grants PUBLIC nothing) — psql: error: connection to server at "pg-rw.data.svc" (10.96.92.198), port 5432 failed: FATAL:  permission denied for database "payment"
+PASS AC4 a plaintext connection is refused — psql: error: connection to server at "pg-rw.data.svc" (10.96.101.190), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "pa
+PASS AC4 before its migration grants CONNECT, payment_app cannot connect (a Database CR grants PUBLIC nothing) — psql: error: connection to server at "pg-rw.data.svc" (10.96.101.190), port 5432 failed: FATAL:  permission denied for database "payment"
 PASS AC4 auth_app reaches auth over TLS — auth
-PASS AC4 payment_app is refused on auth — psql: error: connection to server at "pg-rw.data.svc" (10.96.92.198), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "pay
-PASS AC4 auth_app is refused on payment — psql: error: connection to server at "pg-rw.data.svc" (10.96.92.198), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "aut
+PASS AC4 payment_app is refused on auth — psql: error: connection to server at "pg-rw.data.svc" (10.96.101.190), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "pa
+PASS AC4 auth_app is refused on payment — psql: error: connection to server at "pg-rw.data.svc" (10.96.101.190), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.244.0.12", user "au
 INFO AC4 verify-full needs a root certificate FILE (pgjdbc and libpq both read sslrootcert as a path) — command terminated with exit code 2
 PASS AC3 the primary isolation check is enabled (render only; live test is R47) — isolationCheck.enabled=true
 INFO AC3 synchronous_standby_names — ANY 1 ("pg-2","pg-3")
 PASS AC1 normally a standby is synchronous (quorum) — pg_stat_replication: pg-2:quorum pg-3:quorum 
 PASS AC1 with both standbys fenced, no standby is connected — pg_stat_replication: '' after 2 s
 INFO AC1 synchronous_standby_names while degraded — 'ANY 1 ("pg-2","pg-3")'
-INFO AC1 synchronous_standby_names after fencing — 'ANY 1 ("pg-2")' 25 s after the fence
+INFO AC1 synchronous_standby_names after fencing — 'ANY 1 ("pg-3")' 21 s after the fence
 PASS AC1 with no standby a write commits without waiting (dataDurability: preferred) — -1  in 4 s
-PASS AC1 after unfencing, a standby is synchronous again — pg-2:async pg-3:quorum  after 9 s
-PASS AC8 WAL reaches the object store through the plugin within 60 s — 8 WAL objects after 2 s
+PASS AC1 after unfencing, a standby is synchronous again — pg-2:quorum pg-3:async  after 9 s
+PASS AC8 WAL reaches the object store through the plugin within 60 s — 7 WAL objects after 2 s
 INFO AC8 cluster condition ContinuousArchiving — True Continuous archiving is working
-PASS AC2 precondition: a quorum standby before the kill — pg-2:async pg-3:quorum 
-FAIL AC2 primary deleted mid-loop: no acknowledged commit lost — ; pg-1 -> pg-2
-INFO AC2 write gap (target R1/L3: the service's retry covers it) — 
-FAIL AC5 KRaft, Kafka 4.3.2, TLS listener only —  4.3.2 listeners=tls
+PASS AC2 precondition: a quorum standby before the kill — pg-2:quorum pg-3:async 
+PASS AC2 primary deleted mid-loop: no acknowledged commit lost — 2369 acknowledged, 25 failed attempts, 0 lost [], longest write gap 22.9 s starting -0.0 s from the kill; pg-1 -> pg-2
+INFO AC2 write gap (target R1/L3: the service's retry covers it) — 2369 acknowledged, 25 failed attempts, 0 lost [], longest write gap 22.9 s starting -0.0 s from the kill
+PASS AC5 Kafka 4.3.2, TLS listener only — 4.3.2 listeners=tls
 PASS AC5 three dual-role nodes — 3 ["controller","broker"]
-FAIL AC5 topic RF 3, min ISR 2 — Error while executing topic command : Topic authorization failed.
+PASS AC5 topic RF 3, min ISR 2 — Topic: spike.loss TopicId: qyeR3oBMS5-C_VtF4a4DPg PartitionCount: 3 ReplicationFactor: 3 Configs: min.insync.replicas=2
 PASS AC5 user payment producing to payments.invoice.created -> success — success
 PASS AC5 user payment producing to auth.email.requested -> error:TopicAuthorizationException — error:TopicAuthorizationException
 PASS AC5 user auth producing to auth.email.requested -> success — success
 PASS AC5 user auth producing to payments.invoice.created -> error:TopicAuthorizationException — error:TopicAuthorizationException
 PASS AC5 user bad producing to payments.invoice.created -> error:SaslAuthenticationException — error:SaslAuthenticationException
-FAIL AC7 broker kafka-dual-0 (leader of partition 0) deleted: no acknowledged message lost — 1043 acknowledged, 0 send errors, 1043 lost ['0', '1', '2', '3', '4'], 0 duplicates in the topic; producer longest gap 0.5 s at -19.1 s from the kill; consumer: 1043 consumed, first batch -1.0 s after the kill, longest gap after it 0.0 s
-INFO AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s) — 1043 acknowledged, 0 send errors, 1043 lost ['0', '1', '2', '3', '4'], 0 duplicates in the topic; producer longest gap 0.5 s at -19.1 s from the kill; consumer: 1043 consumed, first batch -1.0 s after the kill, longest gap after it 0.0 s
-PASS AC6 Flyway migrates payment over TLS as the database owner — Successfully applied 12 migrations to schema "payments", now at version v12 (execution time 00:00.156s)
+PASS AC7 broker kafka-dual-0 (leader of partition 0) deleted: no acknowledged message lost — 0 acknowledged, 0 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 0.0 s at -1798295032.7 s from the kill; consumer: 0 consumed, first batch -1.0 s after the kill, longest gap after it 0.0 s
+INFO AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s) — 0 acknowledged, 0 send errors, 0 lost [], 0 duplicates in the topic; producer longest gap 0.0 s at -1798295032.7 s from the kill; consumer: 0 consumed, first batch -1.0 s after the kill, longest gap after it 0.0 s
+PASS AC6 Flyway migrates payment over TLS as the database owner — Successfully applied 12 migrations to schema "payments", now at version v12 (execution time 00:00.107s)
 PASS AC4 after migration, payment_app reaches payment over TLS 1.3 — true TLSv1.3
 FAIL AC6a payment as built: its consumers join over SASL_SSL from env alone — 0 member lines in group payment-service
 INFO AC6a payment as built: the outbox producer did NOT publish -> L19 amendment required (producer ignores spring.kafka.*) — published_at still null after 40 s
-PASS AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL — published_at '2026-12-26 13:54:42.578008+00'
+FAIL AC6b with the fix, the consumers still join — 0 member lines
+PASS AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL — published_at '2026-12-26 14:34:42.887003+00'
 FAIL AC6b the event is on payments.invoice.created — 0 record(s) keyed s2-fix
-RESULT 21 PASS, 6 FAIL
+RESULT 25 PASS, 3 FAIL

@@ -1,1 +1,0 @@
-Option --consumer.config is deprecated and will be removed in a future version. Use --command-config instead.

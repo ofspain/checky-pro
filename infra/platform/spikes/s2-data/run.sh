@@ -158,7 +158,7 @@ EOF
 say INFO "AC2 write gap (target R1/L3: the service's retry covers it)" "${r#* }"
 
 # ---- phase B: shrink Postgres, then Kafka. Postgres keeps one instance for the payment image.
-K -n data patch cluster pg --type merge -p '{"spec":{"instances":1}}' >/dev/null
+K -n data patch cluster pg --type merge -p '{"spec":{"instances":1}}' > "$OUT/phase-b-shrink.txt" 2>&1
 K -n data delete deploy/s3 >/dev/null   # archiving will now fail; AC8 is done
 sleep 20; K -n data wait --for=condition=Ready cluster/pg --timeout=600s >/dev/null
 curl -sL "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$STRIMZI_VERSION/strimzi-cluster-operator-$STRIMZI_VERSION.yaml" \
@@ -174,10 +174,12 @@ K -n data wait --for=condition=Ready pod/kafkaclient --timeout=300s >/dev/null
 mem "phase B, Kafka ready (Postgres 1 instance)"
 B=kafka-kafka-bootstrap.data.svc:9093
 KC() { K -n data exec kafkaclient -- "$@"; }
-KC bash -c 'for u in payment auth spike-admin; do printf "security.protocol=SASL_SSL\nsasl.mechanism=SCRAM-SHA-512\nssl.truststore.type=PEM\nssl.truststore.location=/ca/ca.crt\nsasl.jaas.config=%s\nmax.block.ms=15000\nrequest.timeout.ms=10000\ndelivery.timeout.ms=20000\n" "$(cat /u/$u/sasl.jaas.config)" > /tmp/$u.properties; done
-  sed "s/password=\"[^\"]*\"/password=\"wrong\"/" /tmp/payment.properties > /tmp/bad.properties'
+KCP() { props >/dev/null 2>&1; KC "$@"; }   # properties first: /tmp is lost if the pod restarts
+props() { KC bash -c 'for u in payment auth spike-admin; do printf "security.protocol=SASL_SSL\nsasl.mechanism=SCRAM-SHA-512\nssl.truststore.type=PEM\nssl.truststore.location=/ca/ca.crt\nsasl.jaas.config=%s\nmax.block.ms=15000\nrequest.timeout.ms=10000\ndelivery.timeout.ms=20000\n" "$(cat /u/$u/sasl.jaas.config)" > /tmp/$u.properties; done
+  sed "s/password=\"[^\"]*\"/password=\"wrong\"/" /tmp/payment.properties > /tmp/bad.properties'; }
+props
 send1() {  # send1 <user> <topic> -> success|error:<exception>
-  KC /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic "$2" --max-messages 1 --acks -1 \
+  KCP /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic "$2" --max-messages 1 --acks -1 \
     --command-config "/tmp/$1.properties" 2>&1 | python3 -I -c '
 import json,sys
 for l in sys.stdin:
@@ -194,7 +196,7 @@ r=$(K -n data get kafka kafka -o jsonpath='{.status.kafkaVersion} listeners={.st
 [ "$r" = "$KAFKA_VERSION listeners=tls" ]; check $? "AC5 Kafka $KAFKA_VERSION, TLS listener only" "$r"
 r=$(K -n data get kafkanodepool dual -o jsonpath='{.status.replicas} {.status.roles}')
 check "$([ "$r" = '3 ["controller","broker"]' ]; echo $?)" "AC5 three dual-role nodes" "$r"
-r=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | head -1)
+r=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | head -1)
 echo "$r" | grep -q "ReplicationFactor: 3" && echo "$r" | grep -q "min.insync.replicas=2"; check $? "AC5 topic RF 3, min ISR 2" "$(echo "$r" | tr '\t' ' ' | cut -c1-160)"
 for t in "payment payments.invoice.created success" "payment auth.email.requested error:TopicAuthorizationException" \
          "auth auth.email.requested success" "auth payments.invoice.created error:TopicAuthorizationException" \
@@ -205,20 +207,21 @@ done
 
 # AC7 — a broker deleted under a produce + consume loop
 # Both loops run inside the pod (nohup, files in /tmp): in run 5 the kubectl exec streams dropped at the kill.
-KC bash -c "sed 's/^delivery.timeout.ms=.*/delivery.timeout.ms=120000/' /tmp/spike-admin.properties > /tmp/loss.properties
+props; KC bash -c "sed 's/^delivery.timeout.ms=.*/delivery.timeout.ms=120000/' /tmp/spike-admin.properties > /tmp/loss.properties
   nohup /opt/kafka/bin/kafka-verifiable-consumer.sh --bootstrap-server $B --topic spike.loss --group-id s2-loss \
     --command-config /tmp/spike-admin.properties --reset-policy earliest --max-messages 3000 > /tmp/cons.jsonl 2>/tmp/cons.err &
   sleep 5
   nohup /opt/kafka/bin/kafka-verifiable-producer.sh --bootstrap-server $B --topic spike.loss --max-messages 3000 --throughput 50 \
     --acks -1 --command-config /tmp/loss.properties > /tmp/prod.jsonl 2>/tmp/prod.err &"
-sleep 25; LEADER=$(KC /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
+sleep 25; LEADER=$(KCP /opt/kafka/bin/kafka-topics.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties --describe --topic spike.loss 2>/dev/null | awk '/Partition: 0/{for(i=1;i<=NF;i++) if($i=="Leader:") print $(i+1)}')
 VICTIM=kafka-dual-${LEADER:-0}   # node ids follow the pod ordinal
 K -n data delete pod "$VICTIM" --grace-period=0 --force >/dev/null 2>&1; killed=$(python3 -I -c 'import time;print(int(time.time()*1000))')
 for i in $(seq 1 60); do KC bash -c 'case "$(< /tmp/prod.jsonl)" in *shutdown_complete*) exit 0;; esac; exit 1' 2>/dev/null && break; sleep 5; done
 sleep 30
 for f in prod.jsonl prod.err cons.jsonl cons.err; do KC cat /tmp/$f > "$OUT/ac7-$f" 2>/dev/null; done
+say INFO "AC7 client pod restarts (run 6: lost /tmp at the kill)" "$(K -n data get pod kafkaclient -o jsonpath='{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].lastState.terminated.reason}')"
 cp "$OUT/ac7-prod.jsonl" "$OUT/ac7-producer.jsonl"; cp "$OUT/ac7-cons.jsonl" "$OUT/ac7-consumer.jsonl"
-KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic spike.loss --from-beginning --timeout-ms 20000 \
+KCP /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic spike.loss --from-beginning --timeout-ms 20000 \
   --command-config /tmp/spike-admin.properties --group s2-reread 2>"$OUT/ac7-topic.err" > "$OUT/ac7-topic.txt" || true
 r=$(python3 -I - "$OUT/ac7-producer.jsonl" "$OUT/ac7-consumer.jsonl" "$OUT/ac7-topic.txt" "$killed" <<'EOF'
 import json,sys
@@ -243,7 +246,8 @@ print(f"{len(lost)} {len(acked)} acknowledged, {len(errs)} send errors, {len(los
       f"consumer: {consumed} consumed, first batch {resume:.1f} s after the kill, longest gap after it {cg:.1f} s")
 EOF
 )
-[ "${r%% *}" = 0 ]; check $? "AC7 broker $VICTIM (leader of partition 0) deleted: no acknowledged message lost" "${r#* }"
+acked=$(echo "$r" | awk '{print $2}'); consumed=$(echo "$r" | sed -n 's/.*consumer: \([0-9]*\) consumed.*/\1/p')
+[ "${r%% *}" = 0 ] && [ "${acked:-0}" -ge 2900 ] && [ "${consumed:-0}" -ge 2900 ]; check $? "AC7 broker $VICTIM (leader of partition 0) deleted: no acknowledged message lost" "${r#* }"
 say INFO "AC7 stall and resume (R5 targets: producer <= 10 s, consumer <= 30 s)" "${r#* }"
 K -n data wait --for=condition=Ready kafka/kafka --timeout=600s >/dev/null || true
 
@@ -261,12 +265,15 @@ probe() {  # probe <image-label> <aggregate id>
   for i in $(seq 1 100); do K -n data logs deploy/payment 2>/dev/null | grep -q "Started PaymentServiceApplication in " && break; sleep 3; done
   sleep 20   # let the listeners join
   mem "AC6 payment running ($1)"
-  KC /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties \
+  KCP /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server $B --command-config /tmp/spike-admin.properties \
     --describe --group payment-service --members > "$OUT/ac6-members-$1.txt" 2>&1
   members=$(grep -c "consumer-payment-service" "$OUT/ac6-members-$1.txt" || true)
   pq payment payment_owner "$PW_OWNER" require "insert into payments.outbox(aggregate_type,aggregate_id,event_type,payload) values ('invoice','$2','invoice.created','{\"probe\":\"$2\"}')" >/dev/null
   for i in $(seq 1 20); do pub=$(pq payment payment_owner "$PW_OWNER" require "select coalesce(published_at::text,'') from payments.outbox where aggregate_id='$2'"); [ -n "$pub" ] && break; sleep 2; done
   K -n data logs deploy/payment > "$OUT/ac6-payment-${1#*:}.log" 2>&1 || true
+  K -n data logs deploy/payment --previous > "$OUT/ac6-payment-${1#*:}-previous.log" 2>/dev/null || true
+  say INFO "AC6 payment ($1) restarts / last termination" "$(K -n data get pods -l app=payment -o jsonpath='{range .items[*]}{.metadata.name} {.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].lastState.terminated.reason}{"; "}{end}')"
+  say INFO "AC6 payment ($1) OutOfMemoryError lines" "$(cat "$OUT/ac6-payment-${1#*:}"*.log | grep -c OutOfMemoryError)"
   echo "$members|$pub"
 }
 r=$(probe payment-s2:asbuilt s2-asbuilt); members=${r%%|*}; pub=${r#*|}
@@ -277,7 +284,7 @@ else say INFO "AC6a payment as built: the outbox producer did NOT publish -> L19
 r=$(probe payment-s2:fix s2-fix); members=${r%%|*}; pub=${r#*|}
 check "$([ "$members" -gt 0 ]; echo $?)" "AC6b with the fix, the consumers still join" "$members member lines"
 check "$([ -n "$pub" ]; echo $?)" "AC6b with the producer started from Spring's properties, the outbox publishes over SASL_SSL" "published_at '$pub'"
-r=$(KC /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic payments.invoice.created --from-beginning --timeout-ms 15000 \
+r=$(KCP /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server $B --topic payments.invoice.created --from-beginning --timeout-ms 15000 \
   --command-config /tmp/spike-admin.properties --group s2-ac6 --property print.key=true 2>"$OUT/ac6-topic.err" | grep -c "^s2-fix" || true)
 check "$([ "$r" -ge 1 ]; echo $?)" "AC6b the event is on payments.invoice.created" "$r record(s) keyed s2-fix"
 

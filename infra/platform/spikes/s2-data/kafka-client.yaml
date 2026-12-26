@@ -8,7 +8,7 @@ spec:
       image: KAFKA_IMAGE
       command: [sleep, infinity]
       env: [{ name: KAFKA_HEAP_OPTS, value: "-Xmx128m" }]
-      resources: { limits: { memory: 320Mi } }
+      resources: { limits: { memory: 1Gi } }   # two tool JVMs; 320Mi lost the pod at the AC7 kill (run 6)
       volumeMounts:
         - { name: payment, mountPath: /u/payment }
         - { name: auth, mountPath: /u/auth }
