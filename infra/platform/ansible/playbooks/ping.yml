@@ -1,0 +1,9 @@
+---
+# T02 stub so ansible-lint and the syntax check have a playbook to read. T12-T16 add the real playbooks
+# (bootstrap, upgrade, replace-node, rotate-certs, restore-etcd); this one stays as a reachability check over SSM.
+- name: Check every node answers
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Ping
+      ansible.builtin.ping:

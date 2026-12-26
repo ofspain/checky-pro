@@ -1,0 +1,20 @@
+---
+# T02 stub scenario: proves Molecule's wiring (converge, idempotence) runs in CI. Each role adds its own scenario
+# under roles/<role>/molecule/ when it is written (T12-T16); CI runs every scenario it finds.
+driver:
+  name: default
+  options:
+    managed: false
+platforms:
+  - name: localhost
+provisioner:
+  name: ansible
+  inventory:
+    hosts:
+      all:
+        hosts:
+          localhost:
+            ansible_connection: local
+            ansible_python_interpreter: "{{ ansible_playbook_python }}"
+scenario:
+  test_sequence: [syntax, converge, idempotence, verify]

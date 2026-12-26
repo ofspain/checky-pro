@@ -1,0 +1,17 @@
+# Must be DENIED by conftest and flagged by kube-linter: no limits, no probes, runAsNonRoot false. A test fixture.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-bad
+  namespace: fixture
+spec:
+  selector:
+    matchLabels: {app: fixture-bad}
+  template:
+    metadata:
+      labels: {app: fixture-bad}
+    spec:
+      containers:
+        - name: app
+          image: registry.invalid/fixture:latest
+          securityContext: {runAsNonRoot: false}

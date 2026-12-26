@@ -1,0 +1,174 @@
+# Static checks for the production platform (spec/infra package.md §8; T02). Every check also runs once on a
+# fixture that must fail, for the expected reason (tools/expect_fail.sh), so a check that can no longer fail is
+# caught. No job needs AWS or Cloudflare credentials. Tool pins: infra/platform/tools/ci-versions.env; actions are
+# pinned to full commit SHAs (checked by the config job).
+name: infra
+
+on:
+  pull_request:
+    paths: ["infra/platform/**", ".github/workflows/infra.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/platform/**", ".github/workflows/infra.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: infra/platform
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: Schema, cross-field rules, and rendered files match the config
+        run: python3 tools/render.py --check
+      - name: No config value typed again in a source file
+        run: python3 tools/check_literals.py
+      - name: Actions pinned to commit SHAs, images to digests
+        run: python3 tools/check_workflow_pins.py ../../.github/workflows/infra.yml
+      - name: (must fail) unpinned workflow fixture
+        run: |
+          tools/expect_fail.sh 'not pinned to a 40-character commit SHA' python3 tools/check_workflow_pins.py tools/tests/fixtures/workflows/unpinned.yml
+      - name: Tool tests (renderer, checkers, replacement guard, T01 cost model)
+        run: python3 -m pytest -q -p no:cacheprovider tools/tests
+
+  cdk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r cdk/requirements.txt
+      - name: Assertion tests and cdk-nag (including a stack cdk-nag must reject)
+        working-directory: infra/platform/cdk
+        run: python3 -m pytest -q -p no:cacheprovider tests
+      - name: cdk synth, every environment (cdk-nag fails synth on any finding)
+        working-directory: infra/platform/cdk
+        run: |
+          for env in prod rehearsal; do npx -y "aws-cdk@${CDK_CLI_VERSION}" synth -q -c env="$env" -o "$RUNNER_TEMP/cdk.out.$env"; done
+
+  ansible:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: ansible-lint, production profile
+        working-directory: infra/platform/ansible
+        run: ansible-lint --profile production
+      - name: (must fail) lint fixture
+        run: |
+          tools/expect_fail.sh 'no-changed-when|fqcn|name\[' ansible-lint --profile production tools/tests/fixtures/ansible/bad-playbook.yml
+      - name: Molecule, every scenario (a second converge must report no change)
+        working-directory: infra/platform/ansible
+        run: |
+          scenarios=$(find . -path '*/molecule/*/molecule.yml' -not -path './generated/*' | sort)
+          echo "$scenarios"
+          for m in $scenarios; do
+            dir=$(dirname "$(dirname "$(dirname "$m")")"); name=$(basename "$(dirname "$m")")
+            (cd "$dir" && molecule test -s "$name")
+          done
+      - name: (must fail) non-idempotent fixture fails at the idempotence step
+        working-directory: infra/platform/tools/tests/fixtures/ansible
+        run: |
+          ../../../expect_fail.sh 'idempotence: Executed: Failed' molecule test -s not-idempotent
+
+  kubernetes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: Manifests to check (gitops tree and the passing fixture)
+        run: |
+          k8s=$(python3 tools/render.py --get prod versions.kubernetes)
+          echo "K8S_MINOR_ZERO=${k8s%.*}.0" >> "$GITHUB_ENV"
+          { find gitops -name '*.yaml' | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
+          cat /tmp/manifests
+      - name: kubeconform, strict
+        run: |
+          mapfile -t files < /tmp/manifests
+          docker run --rm -v "$PWD:/w" -w /w "$KUBECONFORM_IMAGE" -strict -summary -kubernetes-version "$K8S_MINOR_ZERO" "${files[@]}"
+      - name: (must fail) kubeconform fixture
+        run: |
+          tools/expect_fail.sh 'additional properties .notAField. not allowed' docker run --rm -v "$PWD:/w" -w /w "$KUBECONFORM_IMAGE" -strict -kubernetes-version "$K8S_MINOR_ZERO" tools/tests/fixtures/k8s/invalid-schema.yaml
+      - name: kube-linter
+        run: |
+          mapfile -t files < /tmp/manifests
+          docker run --rm -v "$PWD:/w" -w /w "$KUBE_LINTER_IMAGE" lint "${files[@]}"
+      - name: (must fail) kube-linter fixture
+        run: |
+          tools/expect_fail.sh 'unset-memory-requirements' docker run --rm -v "$PWD:/w" -w /w "$KUBE_LINTER_IMAGE" lint policy/tests/fixtures/bad-deployment.yaml
+      - name: conftest, policy unit tests and manifests
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w "$CONFTEST_IMAGE" verify --policy policy
+          mapfile -t files < /tmp/manifests
+          docker run --rm -v "$PWD:/w" -w /w "$CONFTEST_IMAGE" test --policy policy "${files[@]}"
+      - name: (must fail) conftest fixture
+        run: |
+          tools/expect_fail.sh 'has no memory limit' docker run --rm -v "$PWD:/w" -w /w "$CONFTEST_IMAGE" test --policy policy policy/tests/fixtures/bad-deployment.yaml
+
+  kind:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: Install kind (checksum verified)
+        run: |
+          curl -fsSLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_LINUX_AMD64_SHA256}  /tmp/kind" | sha256sum -c -
+          sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+      - name: Cluster at the configured Kubernetes minor
+        run: |
+          node="$(python3 tools/render.py --get prod versions.kind_node.image)@$(python3 tools/render.py --get prod versions.kind_node.digest)"
+          kind create cluster --name infra-ci --image "$node" --wait 120s
+      - name: Generated values apply (server-side dry run, with the node's own pinned kubectl)
+        run: |
+          kc() { docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
+          kc create namespace flux-system
+          for f in gitops/clusters/*/generated/*.yaml; do kc apply --dry-run=server -f - < "$f"; done
+          # T17 adds the Flux tree here: kustomize build, then kc apply --dry-run=server -f -
+      - name: (must fail) the API server rejects the invalid fixture
+        run: |
+          tools/expect_fail.sh 'replicas|cannot unmarshal|Invalid value' sh -c 'docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf apply --dry-run=server -f - < tools/tests/fixtures/k8s/invalid-schema.yaml'
+
+  nginx:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - name: nginx -t (fixtures until T13 renders the API proxy config)
+        run: |
+          docker run --rm --entrypoint nginx -v "$PWD/tools/tests/fixtures/nginx/good-stream.conf:/t/nginx.conf:ro" "$NGINX_IMAGE" -t -c /t/nginx.conf
+      - name: (must fail) nginx fixture
+        run: |
+          tools/expect_fail.sh 'directive invalid value' docker run --rm --entrypoint nginx -v "$PWD/tools/tests/fixtures/nginx/bad-stream.conf:/t/nginx.conf:ro" "$NGINX_IMAGE" -t -c /t/nginx.conf
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - name: No secret, key, token or email address in infra/platform
+        run: docker run --rm -v "$PWD:/scan:ro" "$GITLEAKS_IMAGE" dir /scan --config /scan/tools/gitleaks.toml --no-banner --redact
+      - name: (must fail) a canary generated now is caught by every rule it carries
+        run: |
+          python3 tools/make_secret_canary.py /tmp/canary
+          tools/expect_fail.sh 'leaks found: 3' docker run --rm -v /tmp/canary:/scan:ro -v "$PWD/tools/gitleaks.toml:/cfg.toml:ro" "$GITLEAKS_IMAGE" dir /scan --config /cfg.toml --no-banner --redact

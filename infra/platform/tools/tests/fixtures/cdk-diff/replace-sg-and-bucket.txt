@@ -1,0 +1,26 @@
+AI agent detected
+Stack probe
+Resources
+[~] AWS::EC2::SecurityGroup probe/NodeSg NodeSg replace
+ └─ [~] GroupDescription (requires replacement)
+     ├─ [-] nodes
+     └─ [+] nodes v2
+[~] AWS::S3::Bucket probe/Receipts Receipts replace
+ └─ [~] BucketName (requires replacement)
+     ├─ [-] receipts-a
+     └─ [+] receipts-b
+[~] AWS::S3::Bucket probe/Logs Logs
+ └─ [~] Tags
+     └─ @@ -1,6 +1,6 @@
+        [ ] [
+        [ ]   {
+        [ ]     "Key": "k",
+        [-]     "Value": "a"
+        [+]     "Value": "b"
+        [ ]   }
+        [ ] ]
+
+
+
+✨  Number of stacks with differences: 1
+

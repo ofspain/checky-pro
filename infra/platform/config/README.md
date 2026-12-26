@@ -1,0 +1,49 @@
+# Configuration
+
+One file per environment, `prod.yaml` and `rehearsal.yaml`, validated by `schema.json` (spec/infra R35, L16).
+Every configurable value of the platform lives here once; CDK, Ansible and Flux read rendered copies.
+
+## Changing a value
+
+1. Edit `<env>.yaml`, keeping the comment that names the value's source (a spec clause, a drill record, the owner).
+2. Run `python3 infra/platform/tools/render.py`.
+3. Commit the config and the generated files together. CI's `render --check` fails if they disagree.
+
+Never edit a file under a `generated/` directory; it is overwritten.
+
+## Rendered targets
+
+| Target | File | Shape |
+|---|---|---|
+| CDK | `cdk/generated/context.<env>.json` | nested, as in the config |
+| Ansible | `ansible/generated/<env>/group_vars/all.yml` | flat: `<section>_<key>_<subkey>` |
+| Flux | `gitops/clusters/<env>/generated/platform-values.yaml` | ConfigMap `flux-system/platform-values`, same flat names, values as strings (for `postBuild.substituteFrom`) |
+| Checker | `tools/generated/config-literals.<env>.json` | the version and digest strings `check_literals.py` refuses in hand-written sources |
+
+Which config paths each target emits is `TARGETS` in `tools/render.py`. Derived values are computed there, never
+typed: each gateway limit's per-copy rate is the intended rate divided by `edge.gateway_copies` (R26).
+
+## Adding a key (schema change)
+
+The schema is closed at every level (`additionalProperties: false`), so a typo or an unknown key fails.
+1. Add the key to `schema.json` with its type and bounds (spec floors are schema minimums, e.g. R9's 30 days).
+2. Add the value to every `<env>.yaml`.
+3. If a layer reads it, add its path to `TARGETS` in `tools/render.py`; a test checks every target path is declared.
+
+## Owner values not yet given
+
+The keys under `owner` are `null` until the owner gives them (spec/infra design §4b: Q6, Q7, Q9, Q10). Each one
+names the tasks that need it (`x-required-by`). When a task adds an owner key to a target, that target refuses to
+render while the value is null, so the build fails loudly rather than shipping a placeholder.
+
+## Secrets
+
+No field holds a secret. A secret is stored in SSM Parameter Store, and config holds only the parameter's name, in
+a key ending `_ssm_parameter` (pattern `^/[a-z0-9/_-]+$`). CI's secret scan (gitleaks, `tools/gitleaks.toml`) also
+refuses keys, tokens, private keys and email addresses anywhere under `infra/platform/`.
+
+## Environments
+
+`rehearsal.yaml` has production's shape. It differs where L18 allows: its name, its tags, and Spot instances
+(`nodes.spot_allowed`, which the schema forbids for `prod`). During an upgrade rehearsal its versions may lead
+production's.

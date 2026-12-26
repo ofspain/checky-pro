@@ -1,0 +1,49 @@
+# Passes every check CI runs on manifests (kubeconform strict, kube-linter, conftest). A test fixture, not a workload.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-good
+  namespace: fixture
+  labels: {app.kubernetes.io/name: fixture-good}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app.kubernetes.io/name: fixture-good}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: fixture-good}
+    spec:
+      serviceAccountName: fixture-good
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: {app.kubernetes.io/name: fixture-good}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: registry.invalid/fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          ports: [{containerPort: 8080, name: http}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 64Mi}
+          readinessProbe: {httpGet: {path: /ready, port: http}}
+          livenessProbe: {httpGet: {path: /live, port: http}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fixture-good
+  namespace: fixture
+automountServiceAccountToken: false

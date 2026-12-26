@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Fail when a `cdk diff` would replace a stateful or network resource (spec/infra package.md §8).
+
+    cdk diff --template cdk/deployed/<stack>.template.json <stack> 2>&1 | python3 replacement_guard.py --message "$MSG"
+
+`cdk diff --template` compares against a committed copy of the last deployed template, so CI needs no AWS
+credentials (T05 commits the copies at each deploy). A replacement is allowed only when the commit message carries
+`Allow-Replace: <logical id>` for that resource.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+
+GUARDED = {
+    "AWS::EC2::Instance", "AWS::EC2::Volume", "AWS::EC2::SecurityGroup", "AWS::EC2::VPC", "AWS::EC2::Subnet",
+    "AWS::EC2::RouteTable", "AWS::EC2::InternetGateway", "AWS::EC2::VPCEndpoint", "AWS::S3::Bucket",
+    "AWS::KMS::Key", "AWS::KMS::Alias", "AWS::ECR::Repository", "AWS::IAM::OIDCProvider", "AWS::SES::EmailIdentity",
+}
+# cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
+# " └─ [~] GroupDescription (requires replacement)". Both forms are caught.
+RESOURCE = re.compile(r"^\[[~+-]\]\s+(AWS::\w+::\w+)\s+(\S+)\s+(\S+)(.*)$")
+REPLACING = re.compile(r"\b(replace|requires replacement|may be replaced)\b")
+
+
+def replacements(diff: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    current = None
+    for raw in diff.splitlines():
+        line = raw.strip()
+        m = RESOURCE.match(line)
+        if m:
+            current = (m.group(1), m.group(3))
+            if REPLACING.search(m.group(4)):
+                found.append(current)
+            continue
+        if current and REPLACING.search(line) and current not in found:
+            found.append(current)
+        if not line:
+            current = None
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--message", default="", help="the commit message (for Allow-Replace lines)")
+    a = ap.parse_args(argv)
+    allowed = set(re.findall(r"^Allow-Replace:\s*(\S+)\s*$", a.message, flags=re.M))
+    blocked = [(t, lid) for t, lid in replacements(sys.stdin.read()) if t in GUARDED and lid not in allowed]
+    for t, lid in blocked:
+        print(f"replacement_guard: {t} {lid} would be replaced; add 'Allow-Replace: {lid}' to the commit message "
+              f"only after reading what it destroys", file=sys.stderr)
+    print(f"replacement_guard: {len(blocked)} blocked replacement(s)")
+    return 1 if blocked else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

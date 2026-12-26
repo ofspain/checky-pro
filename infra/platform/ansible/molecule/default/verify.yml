@@ -1,0 +1,12 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the marker
+      ansible.builtin.stat:
+        path: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/marker"
+      register: marker
+    - name: The marker exists
+      ansible.builtin.assert:
+        that: marker.stat.exists

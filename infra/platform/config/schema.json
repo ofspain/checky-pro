@@ -1,0 +1,625 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://themistra.invalid/infra/platform/config.schema.json",
+  "title": "Platform configuration, one file per environment (spec/infra R35, L16)",
+  "description": "Closed at every level: a new key is a schema change (config/README.md). No field holds a secret: secrets are SSM parameter names (*_ssm_parameter).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aws",
+    "budget",
+    "data",
+    "edge",
+    "environment",
+    "kubernetes",
+    "nodes",
+    "observability",
+    "owner",
+    "tags",
+    "versions"
+  ],
+  "properties": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "prod",
+            "rehearsal"
+          ]
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "environment",
+        "project"
+      ],
+      "properties": {
+        "project": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,30}$"
+        },
+        "environment": {
+          "enum": [
+            "prod",
+            "rehearsal"
+          ]
+        }
+      }
+    },
+    "aws": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "availability_zones",
+        "region"
+      ],
+      "properties": {
+        "region": {
+          "type": "string",
+          "pattern": "^[a-z]{2}-[a-z]+-[0-9]$"
+        },
+        "availability_zones": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2}-[a-z]+-[0-9][a-z]$"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "instance_type",
+        "root_volume_gb",
+        "spot_allowed"
+      ],
+      "properties": {
+        "count": {
+          "const": 3,
+          "description": "L2: three nodes, one per AZ"
+        },
+        "instance_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+$"
+        },
+        "spot_allowed": {
+          "type": "boolean"
+        },
+        "root_volume_gb": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 1000
+        }
+      }
+    },
+    "kubernetes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_monitor_grace_period_s",
+        "not_ready_toleration_s"
+      ],
+      "properties": {
+        "node_monitor_grace_period_s": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300
+        },
+        "not_ready_toleration_s": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloudflare",
+        "cloudflared_copies",
+        "gateway_copies",
+        "gateway_limits"
+      ],
+      "properties": {
+        "gateway_copies": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10
+        },
+        "cloudflared_copies": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10
+        },
+        "gateway_limits": {
+          "type": "object",
+          "description": "R26: route name -> intended rate across all copies; the renderer divides by gateway_copies",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "burst",
+              "method",
+              "path",
+              "requests_per_minute"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "method": {
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE"
+                ]
+              },
+              "requests_per_minute": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "burst": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              }
+            }
+          }
+        },
+        "cloudflare": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verifications_rule"
+          ],
+          "properties": {
+            "verifications_rule": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "block_seconds",
+                "requests_per_minute"
+              ],
+              "properties": {
+                "requests_per_minute": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                },
+                "block_seconds": {
+                  "type": "integer",
+                  "minimum": 10,
+                  "maximum": 86400
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "etcd_snapshots",
+        "kafka",
+        "postgres"
+      ],
+      "properties": {
+        "postgres": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "archive_timeout_s",
+            "base_backup_retention_days",
+            "instances",
+            "memory_mib",
+            "operator_cpu",
+            "operator_memory_mib",
+            "volume_gb"
+          ],
+          "properties": {
+            "instances": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 9
+            },
+            "volume_gb": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16000
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 65536
+            },
+            "archive_timeout_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "description": "R8: WAL reaches S3 within 5 min"
+            },
+            "base_backup_retention_days": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 3650,
+              "description": "R9: at least 30"
+            },
+            "operator_cpu": {
+              "type": "string",
+              "pattern": "^[0-9]+(m|\\.[0-9]+)?$"
+            },
+            "operator_memory_mib": {
+              "type": "integer",
+              "minimum": 128,
+              "maximum": 8192
+            }
+          }
+        },
+        "kafka": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "memory_mib",
+            "nodes",
+            "volume_gb"
+          ],
+          "properties": {
+            "nodes": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 9
+            },
+            "volume_gb": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16000
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 512,
+              "maximum": 65536
+            }
+          }
+        },
+        "etcd_snapshots": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interval_minutes",
+            "retention_days"
+          ],
+          "properties": {
+            "interval_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "description": "R10: at least hourly"
+            },
+            "retention_days": {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 365,
+              "description": "R10: kept 7 days"
+            }
+          }
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retention_days",
+        "volume_gb"
+      ],
+      "properties": {
+        "retention_days": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 365,
+          "description": "R36: 30 days"
+        },
+        "volume_gb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16000
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alert_percentages",
+        "monthly_usd"
+      ],
+      "properties": {
+        "monthly_usd": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "alert_percentages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "barman_cloud_plugin",
+        "cert_manager",
+        "cnpg",
+        "kafka",
+        "kafka_image_digest",
+        "kind_node",
+        "kubernetes",
+        "ngf",
+        "ngf_controller_digest",
+        "ngf_dataplane_digest",
+        "postgres_image",
+        "postgres_image_digest",
+        "strimzi"
+      ],
+      "properties": {
+        "kubernetes": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "kind_node": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^kindest/node:v[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "ngf": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "ngf_controller_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "ngf_dataplane_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "cnpg": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "barman_cloud_plugin": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "cert_manager": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "strimzi": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "kafka": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "kafka_image_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "postgres_image": {
+          "type": "string",
+          "pattern": "^[a-z0-9./-]+:[A-Za-z0-9._-]+$"
+        },
+        "postgres_image_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alert_email",
+        "alert_webhook_ssm_parameter",
+        "app_hostname",
+        "email_domain",
+        "launch_peak_rps",
+        "rpc_providers",
+        "verification_hostname"
+      ],
+      "properties": {
+        "app_hostname": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q6: the application host",
+          "x-required-by": [
+            "T18",
+            "T19"
+          ]
+        },
+        "verification_hostname": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q6: the public verification host",
+          "x-required-by": [
+            "T18",
+            "T19",
+            "T22"
+          ]
+        },
+        "email_domain": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q6: SES domain identity",
+          "x-required-by": [
+            "T08"
+          ]
+        },
+        "alert_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q7: a dedicated ops address on the product domain, never a personal one",
+          "x-required-by": [
+            "T10",
+            "T23"
+          ],
+          "format": "email"
+        },
+        "alert_webhook_ssm_parameter": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q7: SSM parameter NAME holding the chat webhook URL",
+          "x-required-by": [
+            "T10",
+            "T23"
+          ],
+          "pattern": "^/[a-z0-9/_-]+$"
+        },
+        "rpc_providers": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Q9: provider names per chain",
+          "x-required-by": [
+            "T22"
+          ],
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "minItems": 3,
+            "uniqueItems": true
+          }
+        },
+        "launch_peak_rps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Q10: expected launch peak",
+          "x-required-by": [
+            "T27"
+          ],
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "environment": {
+            "properties": {
+              "name": {
+                "const": "prod"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "nodes": {
+            "properties": {
+              "spot_allowed": {
+                "const": false
+              }
+            }
+          },
+          "tags": {
+            "properties": {
+              "environment": {
+                "const": "prod"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "environment": {
+            "properties": {
+              "name": {
+                "const": "rehearsal"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tags": {
+            "properties": {
+              "environment": {
+                "const": "rehearsal"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

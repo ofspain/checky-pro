@@ -1,0 +1,13 @@
+# Negative fixture for check_workflow_pins.py: a tag, a short SHA, an unpinned image and a literal docker run.
+name: fixture
+on: push
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    container:
+      image: python:3.13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@6d4fd22
+      - uses: docker://alpine:3
+      - run: docker run --rm alpine:3 true

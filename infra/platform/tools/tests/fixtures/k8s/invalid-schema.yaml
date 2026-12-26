@@ -1,0 +1,17 @@
+# Must FAIL kubeconform -strict (unknown field) and a server-side dry run (replicas is not an integer).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-invalid
+spec:
+  replicas: two
+  notAField: true
+  selector:
+    matchLabels: {app: fixture-invalid}
+  template:
+    metadata:
+      labels: {app: fixture-invalid}
+    spec:
+      containers:
+        - name: app
+          image: registry.invalid/fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000

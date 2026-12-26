@@ -1,0 +1,5 @@
+# Python tools for infra CI, pinned (2026-12-26, PyPI). The CDK app's own pins are in ../cdk/requirements.txt.
+-r ../cdk/requirements.txt
+ansible-core==2.22.1
+ansible-lint==26.11.1
+molecule==26.12.0

@@ -1,0 +1,85 @@
+# The rehearsal environment: production's shape and code, built for a drill or an upgrade rehearsal, then destroyed
+# (L18). Versions may lead production here during an upgrade rehearsal. Same rules as prod.yaml (config/README.md).
+# Sources named per value: OWNER = spec/infra design §4b; L<n>/R<n> = spec/infra; S1 = drills/2026-12-26-s1-gateway.md;
+# S2 = drills/2026-12-26-s2-data.md and spikes/s2-data/versions.env; T02 = measured for this file on 2026-12-26.
+
+environment:
+  name: rehearsal
+
+tags:                                   # R39; owner-stack is set per stack by the CDK tagging aspect (T05)
+  project: themistra
+  environment: rehearsal
+
+aws:
+  region: eu-west-1                     # OWNER 2026-12-26
+  availability_zones: [eu-west-1a, eu-west-1b, eu-west-1c]   # L2: one node per AZ
+
+nodes:
+  count: 3                              # L2, OWNER
+  instance_type: m7g.large              # L2, OWNER
+  spot_allowed: true                    # L18: the rehearsal environment may use Spot
+  root_volume_gb: 30                    # design §4d
+
+kubernetes:
+  node_monitor_grace_period_s: 20       # L2
+  not_ready_toleration_s: 30            # L2
+
+edge:
+  gateway_copies: 2                     # S1 AC2b; R26 divides each intended rate by this
+  cloudflared_copies: 2                 # R28, L9
+  gateway_limits: {}                    # R26: per-route intended rates; T19 fills (spec gives none yet, OQ-T02-3)
+  cloudflare:
+    verifications_rule:                 # R25: POST /api/v1/verifications
+      requests_per_minute: 10
+      block_seconds: 60
+
+data:
+  postgres:
+    instances: 3                        # L7
+    volume_gb: 20                       # design §4d
+    memory_mib: 768                     # design §4e
+    archive_timeout_s: 60               # L12, S2 (CNPG's default is 5 min)
+    base_backup_retention_days: 30      # R9, L12
+    operator_cpu: "1"                   # S2: the operator's fixed CPU and memory (T20)
+    operator_memory_mib: 512            # S2
+  kafka:
+    nodes: 3                            # L7
+    volume_gb: 20                       # design §4d
+    memory_mib: 1280                    # design §4e
+  etcd_snapshots:
+    interval_minutes: 60                # R10
+    retention_days: 7                   # R10
+
+observability:
+  retention_days: 30                    # R36, L15
+  volume_gb: 20                         # design §4d
+
+budget:
+  monthly_usd: 300                      # R38, OWNER
+  alert_percentages: [80, 100]          # R38
+
+versions:
+  kubernetes: 1.37.4                    # L1: newest patch of the newest minor with a patch release (T02: 1.38.0 has none); component support checked in T14/T17
+  kind_node:                            # CI cluster: kind v0.33.0 ships only v1.37.0 for this minor (T02); must match the minor above
+    image: kindest/node:v1.37.0
+    digest: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  ngf: 2.9.2                            # S1
+  ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d   # S1
+  ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389    # S1
+  cnpg: 1.31.0                          # S2
+  barman_cloud_plugin: v0.16.0          # S2
+  cert_manager: v1.22.0                 # S2
+  strimzi: 1.4.0                        # S2
+  kafka: 4.3.2                          # S2
+  kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3      # S2
+  postgres_image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie   # S2
+  postgres_image_digest: sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0   # S2
+
+owner:                                  # values still to be given (design §4b); null until then, never guessed (OQ-T02-1)
+  app_hostname: null                    # Q6
+  verification_hostname: null           # Q6
+  email_domain: null                    # Q6
+  alert_email: null                     # Q7: a dedicated ops address, never a personal one
+  alert_webhook_ssm_parameter: null     # Q7: the webhook URL is a secret, so only its SSM parameter name lives here
+  rpc_providers: null                   # Q9: three provider names per chain
+  launch_peak_rps: null                 # Q10

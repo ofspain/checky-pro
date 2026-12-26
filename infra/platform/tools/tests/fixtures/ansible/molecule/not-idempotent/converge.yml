@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Always reports a change
+      ansible.builtin.command: "true"
+      changed_when: true

@@ -1,0 +1,16 @@
+# Secret scan for infra/platform (agents.md: no secret, key, token, password or personal email address).
+title = "infra/platform secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "email-address"
+description = "An email address. A personal address never belongs here; an ops address comes from config (Q7)"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
+keywords = ["@"]
+
+[[allowlists]]
+description = "Container image digests are public content addresses, not secrets"
+regexTarget = "match"
+regexes = ['''sha256:[0-9a-f]{64}''']

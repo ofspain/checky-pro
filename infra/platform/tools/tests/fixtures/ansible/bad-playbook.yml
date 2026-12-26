@@ -1,0 +1,6 @@
+---
+# Must FAIL ansible-lint (production profile): short module names, a command with no changed_when, no task names.
+- hosts: all
+  tasks:
+    - shell: echo hello
+    - command: /bin/true
