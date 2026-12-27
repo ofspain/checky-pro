@@ -24,7 +24,11 @@ UNGUARDED: dict[str, str] = {}
 # cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
 # " └─ [~] GroupDescription (requires replacement)". Both forms are caught.
 RESOURCE = re.compile(r"^\[[~+-]\]\s+(AWS::\w+::\w+)\s+(\S+)\s+(\S+)(.*)$")
-REPLACING = re.compile(r"\b(replace|requires replacement|may be replaced)\b")
+# The CLI's own markers (read from aws-cdk 2.1152.0's source): a resource line ends "replace" or "may be
+# replaced"; a property line carries " (requires replacement)" or " (may cause replacement)". A value line that
+# merely contains the word is not one of them (Kimi T5-IR04).
+RESOURCE_REPLACING = re.compile(r"\s(replace|may be replaced)\s*$")
+PROPERTY_REPLACING = re.compile(r"\((requires replacement|may cause replacement)\)")
 
 
 def replacements(diff: str) -> list[tuple[str, str]]:
@@ -35,10 +39,10 @@ def replacements(diff: str) -> list[tuple[str, str]]:
         m = RESOURCE.match(line)
         if m:
             current = (m.group(1), m.group(3))
-            if REPLACING.search(m.group(4)):
+            if RESOURCE_REPLACING.search(m.group(4)):
                 found.append(current)
             continue
-        if current and REPLACING.search(line) and current not in found:
+        if current and PROPERTY_REPLACING.search(line) and current not in found:
             found.append(current)
         if not line:
             current = None

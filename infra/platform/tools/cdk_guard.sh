@@ -33,15 +33,18 @@ for stack in $stacks; do
     echo "cdk_guard: $stack: not deployed, nothing to replace"
     continue
   fi
-  diff=$("${cdk[@]}" diff --app "$assembly" --template "$copy" "$stack" 2>&1)
+  # --no-color, and colour codes stripped anyway: FORCE_COLOR in the environment beats --no-color (measured,
+  # CLI 2.1152.0), and a coloured line matches neither check below (Kimi T5-IR01).
+  diff=$("${cdk[@]}" diff --no-color --app "$assembly" --template "$copy" "$stack" 2>&1 | sed $'s/\x1b\\[[0-9;]*m//g')
+  echo "::group::cdk diff $stack"
+  printf '%s\n' "$diff"
+  echo "::endgroup::"
   # A diff that is not about this stack (a CLI error, a wrong name) would show no replacement and pass.
-  if ! grep -qx "Stack $stack" <<< "$diff"; then
-    printf '%s\n' "$diff" >&2
+  if ! grep -qFx "Stack $stack" <<< "$diff"; then
     echo "cdk_guard: $stack: cdk diff printed no 'Stack $stack' section; refusing to judge it" >&2
     exit 2
   fi
   if ! printf '%s\n' "$diff" | python3 -I "$here/replacement_guard.py" --message "$messages"; then
-    printf '%s\n' "$diff" >&2
     blocked=1
   fi
 done

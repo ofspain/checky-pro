@@ -72,7 +72,8 @@ def acknowledge_if_empty(stack: cdk.Stack) -> bool:
 
 
 def illegal_dependencies(app: cdk.App) -> list[str]:
-    """Each stack may depend only on the stacks ORDER allows it (T5 D01)."""
+    """Each stack may depend only on the stacks ORDER allows it (T5 D01). Dependencies a cross-stack reference
+    creates exist only after synthesis, so synth_checked() calls this before and after it."""
     allowed = {cls.NAME: set(deps) for cls, deps in ORDER}
     out = []
     for stack in app.node.children:
@@ -109,6 +110,10 @@ def synth_checked(app: cdk.App) -> cdk.cx_api.CloudAssembly:
     if order:
         raise SynthFailed("\n".join(order))
     asm = app.synth()
+    # A reference between stacks becomes a dependency only during synthesis (Kimi T5-IR02), so check again.
+    order = illegal_dependencies(app)
+    if order:
+        raise SynthFailed("\n".join(order))
     errors = [f"{m.id}: {m.entry.data}" for s in asm.stacks for m in s.messages if m.level == cdk.cx_api.SynthesisMessageLevel.ERROR]
     if errors:
         raise SynthFailed("\n".join(errors))

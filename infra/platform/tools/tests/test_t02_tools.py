@@ -332,9 +332,23 @@ class ReplacementGuardTest(unittest.TestCase):
         self.assertEqual(self.run_guard("fix\n\nAllow-Replace: NodeSg\nAllow-Replace: Receipts\n")[0], 0)
 
     def test_a_replacement_named_only_on_the_property_line_is_caught(self):
-        # Synthetic (not CLI output): a header without the word, so the property-line rule is measured on its own.
-        diff = "[~] AWS::KMS::Key probe/K Key\n └─ [~] KeySpec (may be replaced)\n"
+        # Synthetic: a header without the marker, so the property-line rule is measured on its own. The two
+        # markers are the CLI's own (aws-cdk 2.1152.0 source; T5 corrected an earlier "(may be replaced)" here,
+        # which the CLI prints only on resource lines).
+        for marker in ("(requires replacement)", "(may cause replacement)"):
+            with self.subTest(marker=marker):
+                diff = f"[~] AWS::KMS::Key probe/K Key\n └─ [~] KeySpec {marker}\n"
+                self.assertEqual(replacement_guard.replacements(diff), [("AWS::KMS::Key", "Key")])
+
+    def test_a_header_ending_may_be_replaced_is_caught(self):
+        diff = "[~] AWS::KMS::Key probe/K Key may be replaced\n └─ [~] KeySpec\n"
         self.assertEqual(replacement_guard.replacements(diff), [("AWS::KMS::Key", "Key")])
+
+    def test_a_value_that_merely_says_replace_is_not_a_replacement(self):
+        # Kimi T5-IR04: a description or tag changed to text containing the words.
+        diff = ("[~] AWS::EC2::SecurityGroup probe/Sg Sg\n └─ [~] Tags\n     ├─ [-] keep\n"
+                "     └─ [+] replace me; requires replacement; may be replaced\n")
+        self.assertEqual(replacement_guard.replacements(diff), [])
 
     def test_an_unguarded_type_is_not_blocked(self):
         diff = "[~] AWS::SNS::Topic probe/T Topic replace\n └─ [~] TopicName (requires replacement)\n"

@@ -10,6 +10,7 @@ set -euo pipefail
 base=${1:-}
 head=$2
 if [ -z "$base" ] || [ -z "${base//0/}" ]; then
+  echo "change_messages: no base commit (a new branch): reading $head's message only" >&2
   git log -1 --format=%B "$head"
 else
   git log --format=%B "$base..$head"

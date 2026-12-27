@@ -15,11 +15,13 @@ class PlatformStack(cdk.Stack):
     TERMINATION_PROTECTION = False
 
     def __init__(self, scope: Construct, env_name: str, *, ctx: dict, deps: dict[str, "PlatformStack"]) -> None:
-        super().__init__(scope, f"themistra-{env_name}-{self.NAME}",
-                         env=cdk.Environment(region=ctx["aws"]["region"]),
-                         termination_protection=self.TERMINATION_PROTECTION)
+        name = f"themistra-{env_name}-{self.NAME}"
+        tags = {**ctx["tags"], "owner-stack": name}
+        # With @aws-cdk/core:explicitStackTags (cdk.json), Tags.of tags the resources and `tags=` tags the stack
+        # itself; CloudFormation passes stack tags on to what it creates. Both are set (R39).
+        super().__init__(scope, name, env=cdk.Environment(region=ctx["aws"]["region"]),
+                         termination_protection=self.TERMINATION_PROTECTION, tags=tags)
         self.ctx = ctx
         self.deps = deps
-        for key, value in ctx["tags"].items():
+        for key, value in tags.items():
             cdk.Tags.of(self).add(key, value)
-        cdk.Tags.of(self).add("owner-stack", self.stack_name)

@@ -48,6 +48,7 @@ class GuardDriverTest(unittest.TestCase):
     def test_the_committed_baseline_is_the_fixture_unchanged(self):
         code, out = self.guard(self.same)
         self.assertEqual(code, 0, out)
+        self.assertIn("There were no differences", out)  # a drifted baseline fails here (Kimi T5-IR05)
         self.assertIn("0 blocked replacement(s)", out)
 
     def test_a_replaced_security_group_is_blocked(self):
@@ -73,6 +74,12 @@ class GuardDriverTest(unittest.TestCase):
         code, out = self.guard(self.changed, CDK="echo")
         self.assertEqual(code, 2, out)
         self.assertIn(f"cdk diff printed no 'Stack {STACK}' section", out)
+
+    def test_colour_forced_by_the_environment_does_not_hide_a_replacement(self):
+        # Kimi T5-IR01: the driver asks for --no-color, which wins over FORCE_COLOR (measured below).
+        code, out = self.guard(self.changed, FORCE_COLOR="1")
+        self.assertEqual(code, 1, out)
+        self.assertIn("NodeSg would be replaced", out)
 
     def test_a_failing_cdk_command_fails_the_guard(self):
         code, out = self.guard(self.changed, CDK="false")
@@ -106,7 +113,10 @@ class ChangeMessagesTest(unittest.TestCase):
     def test_a_new_branch_gives_the_head_commit_only(self):
         for base in ("", "0" * 40):
             with self.subTest(base=base):
-                self.assertEqual(self.messages(base, self.shas[2]).strip(), "third")
+                r = subprocess.run([os.path.join(TOOLS, "change_messages.sh"), base, self.shas[2]], cwd=self.repo,
+                                   capture_output=True, text=True, check=True)
+                self.assertEqual(r.stdout.strip(), "third")
+                self.assertIn("a new branch", r.stderr)
 
 
 if __name__ == "__main__":
