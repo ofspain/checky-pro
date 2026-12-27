@@ -84,6 +84,17 @@ class KafkaProducerConfigTest {
         });
     }
 
+    /** The map starts from Boot's producer properties: a producer-specific broker list wins over the shared one,
+     * which a map built from {@code spring.kafka.bootstrap-servers} alone would miss. */
+    @Test
+    void theProducerSpecificBootstrapServersAreHonoured() {
+        contextRunner.withPropertyValues("spring.kafka.producer.bootstrap-servers=producer-only:19093").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(producerProps(context).get(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG))
+                    .isEqualTo(java.util.List.of("producer-only:19093"));
+        });
+    }
+
     @Test
     void exactlyOneStringStringKafkaTemplateBeanExists() {
         contextRunner.run(context -> {

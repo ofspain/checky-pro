@@ -67,11 +67,26 @@ class DockerfileTest(unittest.TestCase):
 
     def test_pnpm_is_checked_against_the_lockfile_hash(self):
         import base64
+        import yaml
         with open(os.path.join(REPO, "pnpm-lock.yaml"), encoding="utf-8") as f:
-            m = re.search(r"\n  pnpm@12\.14\.0:\n    resolution: \{integrity: sha512-([A-Za-z0-9+/=]+)\}", f.read())
-        self.assertIsNotNone(m)
-        self.assertIn(f'echo "{base64.b64decode(m.group(1)).hex()}  /tmp/pnpm.tgz" | sha512sum -c -', self.text)
+            # pnpm 12 writes two documents; the first records the package manager itself.
+            found = [d["packages"]["pnpm@12.14.0"]["resolution"]["integrity"] for d in yaml.safe_load_all(f)
+                     if "resolution" in ((d or {}).get("packages") or {}).get("pnpm@12.14.0", {})]
+        self.assertEqual(len(found), 1)
+        integrity = found[0]
+        self.assertTrue(integrity.startswith("sha512-"))
+        self.assertIn(f'echo "{base64.b64decode(integrity[7:]).hex()}  /tmp/pnpm.tgz" | sha512sum -c -', self.text)
         self.assertIn("pnpm-12.14.0.tgz", self.text)
+
+    def test_both_site_configs_and_the_landing_page_are_copied_in(self):
+        body = strip_comments(self.text)
+        self.assertIn("COPY frontend/nginx/frontend.conf frontend/nginx/landing.conf /etc/nginx/", body)
+        self.assertIn("COPY infra/local/landing/index.html infra/local/landing/logo.png /usr/share/nginx/landing/", body)
+
+    def test_labels_name_both_sites(self):
+        body = strip_comments(self.text)
+        self.assertIn('org.opencontainers.image.title="themistra-frontend"', body)
+        self.assertRegex(body, r'org\.opencontainers\.image\.description="[^"]*/app[^"]*landing\.conf[^"]*"')
 
     def test_no_build_argument_carries_a_value(self):
         self.assertNotRegex(strip_comments(self.text), r"(?m)^\s*(ARG|ENV)\b")
@@ -116,6 +131,11 @@ class ImageRuntimeTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        with open(DOCKERFILE, encoding="utf-8") as f:
+            probe = subprocess.run(["docker", "run", "--rm", "--platform", "linux/arm64", "--entrypoint", "true",
+                                    runtime_image(f.read())], capture_output=True)
+        if probe.returncode != 0:
+            raise unittest.SkipTest("this host cannot run linux/arm64 containers (needs arm64 or QEMU/binfmt)")
         subprocess.run(["docker", "buildx", "build", "--platform", "linux/arm64", "--load", "-f", DOCKERFILE,
                         "-t", TAG, REPO], check=True, capture_output=True)
         cls.ports = {}

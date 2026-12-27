@@ -87,14 +87,19 @@ class ProdProfileTest {
     }
 
     @Test
-    void aKafkaSecretSetButBlankFailsStartup() {
-        var kafka = Binder.get(prod(Map.of("KAFKA_SASL_JAAS_CONFIG", "test-jaas-config", "KAFKA_CA_PEM", "")))
-                .bind("spring.kafka", KafkaProperties.class).get();
-        assertThatThrownBy(() -> new com.themistra.payment.events.KafkaProducerConfig().outboxProducerFactory(kafka,
-                new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(
-                        org.springframework.boot.ssl.SslBundles.class)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("ssl.truststore.certificates is blank");
+    void eachKafkaSecretSetButBlankFailsStartupByItsKey() {
+        for (var blank : Map.of("KAFKA_SASL_JAAS_CONFIG", "sasl.jaas.config",
+                "KAFKA_CA_PEM", "ssl.truststore.certificates").entrySet()) {
+            var variables = new HashMap<String, Object>(SECRETS);
+            variables.put(blank.getKey(), "");
+            var kafka = Binder.get(prod(variables)).bind("spring.kafka", KafkaProperties.class).get();
+            assertThatThrownBy(() -> new com.themistra.payment.events.KafkaProducerConfig().outboxProducerFactory(kafka,
+                    new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(
+                            org.springframework.boot.ssl.SslBundles.class)))
+                    .as(blank.getKey())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(blank.getValue() + " is blank");
+        }
     }
 
     @Test
