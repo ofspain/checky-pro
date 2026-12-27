@@ -198,25 +198,35 @@ class EntryPointTest(unittest.TestCase):
                 r = self.run_app(env)
                 self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_a_failed_guard_makes_main_return_1(self):
+    def main_with(self, breakage):
         real = platform_app.build
 
         def broken(env):
             a = real(env)
-            cdk.Annotations.of(a.node.find_child(f"themistra-{env}-ops")).add_error("probe")
+            breakage({c.NAME: c for c in a.node.children if isinstance(c, cdk.Stack)})
             return a
         with tempfile.TemporaryDirectory() as out:
             old = os.environ.get("CDK_OUTDIR")
             os.environ["CDK_OUTDIR"] = out
             platform_app.build = broken
             try:
-                self.assertEqual(platform_app.main(), 1)
+                return platform_app.main()
             finally:
                 platform_app.build = real
                 if old is None:
                     os.environ.pop("CDK_OUTDIR")
                 else:
                     os.environ["CDK_OUTDIR"] = old
+
+    def test_a_failed_guard_makes_main_return_1(self):
+        # SynthFailed: a dependency outside ORDER.
+        self.assertEqual(self.main_with(lambda st: st["security"].add_dependency(st["data"])), 1)
+
+    def test_a_cdk_nag_finding_makes_main_return_1(self):
+        # ValidationFailed (jsii RuntimeError): an unencrypted bucket, retained, in the data stack.
+        from aws_cdk import aws_s3 as s3
+        self.assertEqual(self.main_with(
+            lambda st: s3.CfnBucket(st["data"], "Bad").apply_removal_policy(cdk.RemovalPolicy.RETAIN)), 1)
 
     def test_an_unknown_environment_fails(self):
         r = self.run_app("nowhere")
