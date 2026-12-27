@@ -17,10 +17,21 @@ GUARDED = {
     "AWS::EC2::Instance", "AWS::EC2::Volume", "AWS::EC2::SecurityGroup", "AWS::EC2::VPC", "AWS::EC2::Subnet",
     "AWS::EC2::RouteTable", "AWS::EC2::InternetGateway", "AWS::EC2::VPCEndpoint", "AWS::S3::Bucket",
     "AWS::KMS::Key", "AWS::KMS::Alias", "AWS::ECR::Repository", "AWS::IAM::OIDCProvider", "AWS::SES::EmailIdentity",
+    # T6: replacing any of these is create-then-delete of a duplicate (a second 0.0.0.0/0 route, a second
+    # association of the subnet, the same ingress rule twice), which fails or cuts every node's path.
+    "AWS::EC2::VPCGatewayAttachment", "AWS::EC2::Route", "AWS::EC2::SubnetRouteTableAssociation",
+    "AWS::EC2::SecurityGroupIngress", "AWS::EC2::SecurityGroupEgress",
 }
 # Every CloudFormation type the platform's stacks create is in GUARDED or here, with the reason it may be
 # replaced (T5 D09; a cdk test enforces it). The task that adds a type decides, in the same commit.
-UNGUARDED: dict[str, str] = {}
+UNGUARDED: dict[str, str] = {
+    "AWS::EC2::FlowLog": "T6: REJECT-only flow log; a replacement loses minutes of records about refused traffic",
+    "AWS::Logs::LogGroup": "T6: holds REJECT flow logs for 14 days; not evidence that must survive (D05)",
+    "AWS::IAM::Role": "T6: the flow-log delivery role and the default-group cleanup role; recreated with no data",
+    "AWS::IAM::Policy": "T6: the flow-log delivery role's policy; recreated with no data",
+    "AWS::Lambda::Function": "T6: CDK's handler that strips the default security group's rules; stateless",
+    "Custom::VpcRestrictDefaultSG": "T6: re-runs the default-group cleanup; idempotent",
+}
 # cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
 # " └─ [~] GroupDescription (requires replacement)". Both forms are caught.
 RESOURCE = re.compile(r"^\[[~+-]\]\s+(AWS::\w+::\w+)\s+(\S+)\s+(\S+)(.*)$")

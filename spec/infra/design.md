@@ -263,6 +263,7 @@ line-by-line breakdown (S3 storage classes and requests, KMS keys and request ki
 | KMS | 3 keys × 1.00; 100,000 symmetric requests × 0.03/10k; 10,000 `kms:Sign` × 0.15/10k | spec + estimate | 3.45 |
 | ECR | 7 GB (0.70 GB a release, measured, × 10 kept) × 0.10 | estimate | 0.70 |
 | SES | 5,000 emails × 0.0001 | estimate | 0.50 |
+| CloudWatch Logs | REJECT-only VPC flow logs (T6): 1 GB × 0.57 ingested, kept 14 days at 0.03/GB-month | estimate | 0.58 |
 | CloudWatch | 6 status-check alarms × 0.10 | estimate | 0.60 |
 | SSM Parameter Store | standard parameters only | spec | 0.00 |
 | Cloudflare | free plan | owner | 0.00 |

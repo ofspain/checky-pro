@@ -24,8 +24,9 @@ from stacks.security import SecurityStack
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Every context path a stack reads is here; ContextCoverageTest keeps it equal to what render.py emits for cdk.
 REQUIRED = {"environment": {"name"}, "tags": {"project", "environment"}, "aws": {"region", "availability_zones"},
+            "network": {"vpc_cidr", "subnet_prefix", "flow_log_retention_days", "s3_endpoint_aws_buckets"},
             "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb"}, "budget": {"monthly_usd"},
-            "data": {"postgres", "kafka"}, "observability": {"volume_gb"}}
+            "data": {"postgres", "kafka", "buckets"}, "observability": {"volume_gb"}}
 # Build order, and the only stacks each may reference (T5 D01). A stack may use only those before it.
 ORDER = [
     (NetworkStack, ()),

@@ -52,6 +52,35 @@ def exports(env: str) -> dict[str, list[str]]:
                          if "Export" in o) for name in NAMES}
 
 
+WORLD = ("0.0.0.0/0", "::/0")
+
+
+def internet_ingress(templates: dict[str, dict]) -> list[str]:
+    """Every ingress from the internet (R14) in the given {stack: template}: SecurityGroupIngress inside a group,
+    AWS::EC2::SecurityGroupIngress resources, and NetworkAclEntry resources with Egress false (T6 D07)."""
+    found = []
+    for stack, t in templates.items():
+        for lid, r in t.get("Resources", {}).items():
+            p = r.get("Properties", {})
+            if r["Type"] == "AWS::EC2::SecurityGroup":
+                rules = p.get("SecurityGroupIngress", [])
+            elif r["Type"] == "AWS::EC2::SecurityGroupIngress":
+                rules = [p]
+            elif r["Type"] == "AWS::EC2::NetworkAclEntry" and not p.get("Egress", False):
+                rules = [{"CidrIp": p.get("CidrBlock"), "CidrIpv6": p.get("Ipv6CidrBlock")}]
+            else:
+                continue
+            for rule in rules:
+                for key in ("CidrIp", "CidrIpv6"):
+                    if rule.get(key) in WORLD:
+                        found.append(f"{stack}/{lid}: ingress from {rule[key]}")
+    return found
+
+
+def all_templates(env: str) -> dict[str, dict]:
+    return {name: template(env, name) for name in NAMES}
+
+
 def synth_fails(app: cdk.App) -> str:
     """Synthesize a fixture app that must fail; return the failure text (an AssertionError if it passes)."""
     try:

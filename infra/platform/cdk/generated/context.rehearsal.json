@@ -16,6 +16,16 @@
         "eu-west-1c"
       ]
     },
+    "network": {
+      "vpc_cidr": "10.21.0.0/16",
+      "subnet_prefix": 20,
+      "flow_log_retention_days": 14,
+      "s3_endpoint_aws_buckets": [
+        "prod-{region}-starport-layer-bucket",
+        "amazon-ssm-{region}",
+        "aws-ssm-{region}"
+      ]
+    },
     "nodes": {
       "count": 3,
       "instance_type": "m7g.large",
@@ -35,7 +45,16 @@
       },
       "kafka": {
         "volume_gb": 20
-      }
+      },
+      "buckets": [
+        "receipts",
+        "observations",
+        "backups",
+        "etcd-snapshots",
+        "ssm-transfer",
+        "oidc-discovery",
+        "cloudtrail"
+      ]
     },
     "observability": {
       "volume_gb": 20

@@ -66,6 +66,9 @@ RATES: dict[str, tuple[str, dict[str, str]]] = {
     "ecr.storage.gb_month": ("AmazonECR", {**OD, "usageType": "EU-TimedStorage-ByteHrs"}),
     "ses.recipient_from_ec2": ("AmazonSES", {**OD, "usageType": "EU-Recipients-EC2"}),
     "cloudwatch.alarm_month": ("AmazonCloudWatch", {**OD, "usageType": "EU-CW:AlarmMonitorUsage"}),
+    # VPC flow logs to CloudWatch Logs are vended logs (Standard class, first tier) (T6 D03).
+    "cloudwatch.vended_log.gb": ("AmazonCloudWatch", {**OD, "usageType": "EU-VendedLog-Bytes"}),
+    "cloudwatch.log_storage.gb_month": ("AmazonCloudWatch", {**OD, "usageType": "EU-TimedStorage-ByteHrs"}),
     "ssm.advanced_param_api": ("AWSSystemsManager", {**OD, "usageType": "EU-PS-Param-Processed-Tier1"}),
     "sp.compute_1yr_no_upfront.m7g_large.hour": ("AWSComputeSavingsPlan", {
         "DiscountedUsageType": "EU-BoxUsage:m7g.large", "DiscountedOperation": "RunInstances",

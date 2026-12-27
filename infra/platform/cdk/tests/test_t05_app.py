@@ -170,7 +170,7 @@ class ShellTest(unittest.TestCase):
 
     def test_without_the_acknowledgement_an_empty_stack_fails_synth(self):
         a = cdk.App(context=platform_app.cdk_json_context())
-        platform_app.NetworkStack(a, "prod", ctx=platform_app.platform_context("prod"), deps={})
+        platform_app.OpsStack(a, "prod", ctx=platform_app.platform_context("prod"), deps={})  # a shell until task 10
         self.assertIn("ValidationFailed", synth_fails(a))
 
 
@@ -328,7 +328,7 @@ class ClassifiedTest(unittest.TestCase):
         volume(st["data"])
         ssm.StringParameter(st["ops"], "P", string_value="x")
         platform_app.synth_checked(a)
-        types = {r["Type"] for s in st.values()
+        types = {r["Type"] for s in (st["data"], st["ops"])  # still shells but for the fixture resources
                  for r in cdk.assertions.Template.from_stack(s).to_json().get("Resources", {}).values()}
         self.assertEqual(types, {"AWS::EC2::Volume", "AWS::SSM::Parameter"})
         self.assertEqual(self.unclassified(types), ["AWS::SSM::Parameter"])

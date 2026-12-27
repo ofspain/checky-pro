@@ -36,6 +36,7 @@ def from_config(cfg: dict) -> dict[str, float]:
         "base_backups_retained": pg["base_backup_retention_days"],
         "backup_retention_days": pg["base_backup_retention_days"],
         "etcd_snapshots_retained": etcd["retention_days"] * 24 * 60 // etcd["interval_minutes"],
+        "flow_log_retention_days": cfg["network"]["flow_log_retention_days"],
     }
 
 
@@ -135,6 +136,12 @@ def month_lines(r: dict, i: dict, month: int) -> list[tuple[str, float, str, str
          basis(i, "image_gb_per_release", "ecr_images_kept")),
         ("SES email", q(i, "emails") * rate("ses.recipient_from_ec2"),
          f"{q(i, 'emails'):,.0f} × {rate('ses.recipient_from_ec2')}", basis(i, "emails")),
+        ("CloudWatch Logs (REJECT flow logs)",
+         q(i, "flow_log_gb_per_month") * (rate("cloudwatch.vended_log.gb")
+                                          + q(i, "flow_log_retention_days") / 30 * rate("cloudwatch.log_storage.gb_month")),
+         f"{q(i, 'flow_log_gb_per_month'):g} GB × {rate('cloudwatch.vended_log.gb')} ingested, kept "
+         f"{q(i, 'flow_log_retention_days'):g} d × {rate('cloudwatch.log_storage.gb_month')}/GB-month",
+         basis(i, "flow_log_gb_per_month")),
         ("CloudWatch alarms", q(i, "cloudwatch_alarms") * rate("cloudwatch.alarm_month"),
          f"{q(i, 'cloudwatch_alarms'):g} × {rate('cloudwatch.alarm_month')}", basis(i, "cloudwatch_alarms")),
         ("SSM Parameter Store", q(i, "ssm_advanced_api_calls") * rate("ssm.advanced_param_api"),

@@ -24,6 +24,28 @@
       "version": "20261217171758",
       "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-west-1/index.csv"
     },
+    "cloudwatch.log_storage.gb_month": {
+      "rate_usd": 0.03,
+      "unit": "GB-Mo",
+      "sku": "M93YPPU987S2T6U9",
+      "rate_code": "M93YPPU987S2T6U9.JRTCKXETXF.6YS6EN2CT7",
+      "effective": "2026-12-01",
+      "description": "$0.03 per GB-mo of log storage - EU (Ireland)",
+      "offer": "AmazonCloudWatch",
+      "version": "20261217171758",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-west-1/index.csv"
+    },
+    "cloudwatch.vended_log.gb": {
+      "rate_usd": 0.57,
+      "unit": "GB",
+      "sku": "UVFHC3WYJQNJUXAZ",
+      "rate_code": "UVFHC3WYJQNJUXAZ.JRTCKXETXF.Q3Z75P77EN",
+      "effective": "2026-12-01",
+      "description": "$0.57 per GB of vended logs ingested in Standard log class for the first 10TB - EU (Ireland)",
+      "offer": "AmazonCloudWatch",
+      "version": "20261217171758",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-west-1/index.csv"
+    },
     "dt.regional.gb": {
       "rate_usd": 0.01,
       "unit": "GB",

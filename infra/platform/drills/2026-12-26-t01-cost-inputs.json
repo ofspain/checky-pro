@@ -151,6 +151,11 @@
       "value": 1,
       "basis": "estimate",
       "why": "bytes read back from Glacier IR a month"
+    },
+    "flow_log_gb_per_month": {
+      "value": 1,
+      "basis": "estimate",
+      "why": "T6: REJECT-only flow logs for 3 public addresses (internet scan noise; R14 admits nothing from outside, so accepted traffic is not logged); re-measured in T27"
     }
   }
 }

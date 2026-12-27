@@ -249,7 +249,7 @@ sequenceDiagram
 
 ## 8. AWS Infrastructure
 
-Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package.md), [ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md)). Measured cost at launch: USD 239.70 a month on demand against a USD 300 ceiling (`infra/platform/drills/2026-12-26-t01-prices.md`).
+Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package.md), [ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md)). Measured cost at launch: USD 240.28 a month on demand against a USD 300 ceiling (239.70 at T01; T6 added REJECT-only VPC flow logs) (`infra/platform/drills/2026-12-26-t01-prices.md`).
 
 | Concern | Choice |
 |---|---|

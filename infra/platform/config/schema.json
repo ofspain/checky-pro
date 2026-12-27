@@ -12,6 +12,7 @@
     "edge",
     "environment",
     "kubernetes",
+    "network",
     "nodes",
     "observability",
     "owner",
@@ -223,6 +224,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "buckets",
         "etcd_snapshots",
         "kafka",
         "postgres"
@@ -325,6 +327,15 @@
               "maximum": 365,
               "description": "R10: kept 7 days"
             }
+          }
+        },
+        "buckets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z-]{1,20}[a-z]$"
           }
         }
       }
@@ -566,6 +577,52 @@
             "T27"
           ],
           "minimum": 1
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vpc_cidr",
+        "subnet_prefix",
+        "flow_log_retention_days",
+        "s3_endpoint_aws_buckets"
+      ],
+      "properties": {
+        "vpc_cidr": {
+          "type": "string",
+          "pattern": "^10\\.[0-9]{1,3}\\.0\\.0/16$"
+        },
+        "subnet_prefix": {
+          "type": "integer",
+          "minimum": 17,
+          "maximum": 28
+        },
+        "flow_log_retention_days": {
+          "enum": [
+            1,
+            3,
+            5,
+            7,
+            14,
+            30,
+            60,
+            90,
+            120,
+            150,
+            180,
+            365
+          ]
+        },
+        "s3_endpoint_aws_buckets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]*\\{region\\}[a-z0-9.-]*$"
+          }
         }
       }
     }
