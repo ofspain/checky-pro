@@ -91,6 +91,9 @@ class StacksTest(unittest.TestCase):
             flags = json.load(f)["context"]
         self.assertGreaterEqual(len(flags), 100)
         self.assertIs(flags["@aws-cdk/core:explicitStackTags"], True)
+        # These two make an error annotation fail app.synth() itself (measured).
+        self.assertIs(flags["@aws-cdk/core:annotationsInValidationReport"], True)
+        self.assertIs(flags["@aws-cdk/core:validateAgainstDefaultRules"], True)
 
     def test_the_cli_and_the_tests_see_the_same_feature_flags(self):
         a, _ = harness.built("prod")
@@ -195,6 +198,26 @@ class EntryPointTest(unittest.TestCase):
                 r = self.run_app(env)
                 self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_a_failed_guard_makes_main_return_1(self):
+        real = platform_app.build
+
+        def broken(env):
+            a = real(env)
+            cdk.Annotations.of(a.node.find_child(f"themistra-{env}-ops")).add_error("probe")
+            return a
+        with tempfile.TemporaryDirectory() as out:
+            old = os.environ.get("CDK_OUTDIR")
+            os.environ["CDK_OUTDIR"] = out
+            platform_app.build = broken
+            try:
+                self.assertEqual(platform_app.main(), 1)
+            finally:
+                platform_app.build = real
+                if old is None:
+                    os.environ.pop("CDK_OUTDIR")
+                else:
+                    os.environ["CDK_OUTDIR"] = old
+
     def test_an_unknown_environment_fails(self):
         r = self.run_app("nowhere")
         self.assertNotEqual(r.returncode, 0)
@@ -239,6 +262,15 @@ class SynthCheckedTest(unittest.TestCase):
         a, st = fixture_app()
         cdk.Annotations.of(st["ops"]).add_error("probe")
         self.assertIn("probe", synth_fails(a))
+
+    def test_without_the_flags_the_scan_still_fails_an_error_annotation(self):
+        a = cdk.App()
+        s = cdk.Stack(a, "flagless")
+        cdk.CfnOutput(s, "O", value="x")
+        cdk.Annotations.of(s).add_error("probe")
+        with self.assertRaises(platform_app.SynthFailed) as e:
+            platform_app.synth_checked(a)
+        self.assertIn("probe", str(e.exception))
 
 
 if __name__ == "__main__":

@@ -105,7 +105,9 @@ class SynthFailed(Exception):
 
 
 def synth_checked(app: cdk.App) -> cdk.cx_api.CloudAssembly:
-    """Synthesize, and fail on any error annotation (app.synth() alone only records them)."""
+    """Synthesize, and fail on any error annotation. With cdk.json's validateAgainstDefaultRules and
+    annotationsInValidationReport, app.synth() itself raises ValidationFailed on one; without them it only
+    records it (both measured, 2.279.0), so the scan below stays as the fallback."""
     order = illegal_dependencies(app)
     if order:
         raise SynthFailed("\n".join(order))
@@ -120,10 +122,21 @@ def synth_checked(app: cdk.App) -> cdk.cx_api.CloudAssembly:
     return asm
 
 
-if __name__ == "__main__":
-    probe = cdk.App()
+def main() -> int:
+    """What `cdk synth` runs. The CLI passes `-c env=` as context, which a bare App reads."""
+    env = cdk.App().node.try_get_context("env") or "prod"
     try:
-        synth_checked(build(probe.node.try_get_context("env") or "prod"))
+        synth_checked(build(env))
     except SynthFailed as e:
         print(f"synth failed:\n{e}", file=sys.stderr)
-        sys.exit(1)
+        return 1
+    except RuntimeError as e:  # jsii's form of ValidationFailed: cdk-nag, template validation, annotations
+        if "ValidationFailed" not in str(e):
+            raise
+        print(f"synth failed:\n{e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
