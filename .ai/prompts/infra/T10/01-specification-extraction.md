@@ -12,12 +12,12 @@
 | **Produces** | `artifacts/01-specification-extraction.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 10):**
-> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7; a CloudTrail trail of management events to a `RETAIN` bucket with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay out under the ceiling, ADR-0005).
+> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7; a CloudTrail trail of management events to a `RETAIN` bucket (created in the data stack, L6) with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay out under the ceiling, ADR-0005).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 
 - **Scoped requirement IDs:** `R38`
-- **Scoped LOCKED decisions:** none cited inline — derive them in Phase 1 from `design.md` §4a
+- **Scoped LOCKED decisions:** `L6`
 - **Named tests (`package.md` §8):** none pre-mapped — derive from the acceptance criteria + `package.md` §8
 - **Contracts:** see `design.md` §4c / §6
 - **Standing rules:** `spec/infra/agents.md` is authoritative — never restate or violate it.
