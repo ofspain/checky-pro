@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }  # the guard reads the change's commit messages
       - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "${{ env.PYTHON_VERSION }}" }
@@ -56,6 +57,18 @@ jobs:
         working-directory: infra/platform/cdk
         run: |
           for env in prod rehearsal; do npx -y "aws-cdk@${CDK_CLI_VERSION}" synth -q -c env="$env" -o "$RUNNER_TEMP/cdk.out.$env"; done
+      - name: Replacement guard, every environment (against cdk/deployed; Allow-Replace from the change's commits)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          tools/change_messages.sh "$BASE" "$HEAD" > "$RUNNER_TEMP/messages"
+          for env in prod rehearsal; do tools/cdk_guard.sh "$RUNNER_TEMP/cdk.out.$env" "$RUNNER_TEMP/messages"; done
+      - name: (must fail) a replaced security group without Allow-Replace
+        run: |
+          CDK_OUTDIR="$RUNNER_TEMP/guard-fixture" GUARD_FIXTURE_DESCRIPTION="nodes, v2" python3 cdk/tests/fixtures/guard/app.py
+          printf 'change\n' > "$RUNNER_TEMP/no-allow"
+          tools/expect_fail.sh 'NodeSg would be replaced' tools/cdk_guard.sh "$RUNNER_TEMP/guard-fixture" "$RUNNER_TEMP/no-allow" cdk/tests/fixtures/guard/deployed
 
   ansible:
     runs-on: ubuntu-24.04

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""CDK entry point (L4: CDK owns every AWS resource). T02 stub: reads the rendered context and synthesizes one
-tags-only stack, so cdk synth, the assertion tests and cdk-nag have a target from day one. T05 replaces the stub
-with the network, security, data, cluster and ops stacks.
+"""CDK entry point (spec/infra L4: CDK owns every AWS resource; T5). Reads the rendered context and builds the five
+stacks in ORDER; tasks 6-10 fill them. Guards: the R39 and R11/L6 aspects (stacks/guards.py) and cdk-nag; any
+error fails synth.
 
     cdk synth -c env=prod
 """
@@ -9,16 +9,31 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 import aws_cdk as cdk
 from cdk_nag import AwsSolutionsChecks
 
-from stacks.platform_stub import PlatformStub
+from stacks import guards
+from stacks.cluster import ClusterStack
+from stacks.data import DataStack
+from stacks.network import NetworkStack
+from stacks.ops import OpsStack
+from stacks.security import SecurityStack
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Every context path a stack reads is here; ContextCoverageTest keeps it equal to what render.py emits for cdk.
 REQUIRED = {"environment": {"name"}, "tags": {"project", "environment"}, "aws": {"region", "availability_zones"},
             "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb"}, "budget": {"monthly_usd"},
             "data": {"postgres", "kafka"}, "observability": {"volume_gb"}}
+# Build order, and the only stacks each may reference (T5 D01). A stack may use only those before it.
+ORDER = [
+    (NetworkStack, ()),
+    (SecurityStack, ()),
+    (DataStack, ("security",)),
+    (ClusterStack, ("network", "security", "data")),
+    (OpsStack, ("network", "security", "data", "cluster")),
+]
 
 
 def validate_context(ctx: dict, env: str) -> dict:
@@ -34,17 +49,76 @@ def platform_context(env: str) -> dict:
         return validate_context(json.load(f)["platform"], env)
 
 
+# Which task fills each stack; named in the acknowledgement an empty stack gets.
+FILLED_BY = {"network": 6, "security": 7, "data": 8, "cluster": 9, "ops": 10}
+
+
+def cdk_json_context() -> dict:
+    """cdk.json's feature flags. The CLI reads them; a plain cdk.App() does not (measured), so build() passes
+    them, and the tests synthesize what the CLI does."""
+    with open(os.path.join(HERE, "cdk.json"), encoding="utf-8") as f:
+        return json.load(f)["context"]
+
+
+def acknowledge_if_empty(stack: cdk.Stack) -> bool:
+    """CloudFormation cannot deploy an empty stack, and validateAgainstDefaultRules makes one an error. A shell is
+    acknowledged only while it holds no resource, so the acknowledgement lapses on its own."""
+    if any(isinstance(c, cdk.CfnResource) for c in stack.node.find_all()):
+        return False
+    cdk.Validations.of(stack).acknowledge(cdk.Acknowledgment(
+        id="CloudFormation-Validate::F0001",
+        reason=f"shell: task {FILLED_BY[stack.NAME]} adds its resources; an empty stack is never deployed"))
+    return True
+
+
+def illegal_dependencies(app: cdk.App) -> list[str]:
+    """Each stack may depend only on the stacks ORDER allows it (T5 D01)."""
+    allowed = {cls.NAME: set(deps) for cls, deps in ORDER}
+    out = []
+    for stack in app.node.children:
+        if isinstance(stack, cdk.Stack) and getattr(stack, "NAME", None) in allowed:
+            for dep in stack.dependencies:
+                if getattr(dep, "NAME", None) not in allowed[stack.NAME]:
+                    out.append(f"{stack.stack_name} depends on {dep.stack_name}, which ORDER does not allow")
+    return out
+
+
 def build(env: str) -> cdk.App:
     ctx = platform_context(env)
-    app = cdk.App(context={"env": env})
-    PlatformStub(app, f"themistra-{env}-stub", ctx=ctx,
-                 env=cdk.Environment(region=ctx["aws"]["region"]))
-    # cdk-nag v3 runs as a CDK validation plugin: any finding fails synth (ValidationFailed). A finding may be
-    # acknowledged only with Validations.of(construct).acknowledge(id=..., reason=...) and a written reason (§8).
+    app = cdk.App(context={**cdk_json_context(), "env": env})
+    built: dict[str, cdk.Stack] = {}
+    for cls, allowed in ORDER:
+        stack = built[cls.NAME] = cls(app, env, ctx=ctx, deps={n: built[n] for n in allowed})
+        acknowledge_if_empty(stack)
+    guards.add_to(app, ctx["tags"])
+    # cdk-nag v3 runs as a validation plugin: any finding fails synth (ValidationFailed). A finding may be
+    # acknowledged only with a written reason (§8):
+    #   cdk.Validations.of(construct).acknowledge(cdk.Acknowledgment(id="AwsSolutions-S1", reason="..."))
+    # (measured, aws-cdk-lib 2.279.0: acknowledge takes Acknowledgment objects, not keyword arguments).
     cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app))
     return app
 
 
+class SynthFailed(Exception):
+    pass
+
+
+def synth_checked(app: cdk.App) -> cdk.cx_api.CloudAssembly:
+    """Synthesize, and fail on any error annotation (app.synth() alone only records them)."""
+    order = illegal_dependencies(app)
+    if order:
+        raise SynthFailed("\n".join(order))
+    asm = app.synth()
+    errors = [f"{m.id}: {m.entry.data}" for s in asm.stacks for m in s.messages if m.level == cdk.cx_api.SynthesisMessageLevel.ERROR]
+    if errors:
+        raise SynthFailed("\n".join(errors))
+    return asm
+
+
 if __name__ == "__main__":
     probe = cdk.App()
-    build(probe.node.try_get_context("env") or "prod").synth()
+    try:
+        synth_checked(build(probe.node.try_get_context("env") or "prod"))
+    except SynthFailed as e:
+        print(f"synth failed:\n{e}", file=sys.stderr)
+        sys.exit(1)

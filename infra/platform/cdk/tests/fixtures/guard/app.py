@@ -1,0 +1,16 @@
+"""Fixture for the replacement guard's CI must-fail step (T5 D05): one stack whose security group description
+differs from deployed/themistra-fixture-network.template.json, plus a resource the baseline lacks. Run with
+GUARD_FIXTURE_DESCRIPTION to choose the description (the committed baseline has "nodes, v1")."""
+import os
+
+import aws_cdk as cdk
+from aws_cdk import aws_ec2 as ec2
+
+app = cdk.App()
+st = cdk.Stack(app, "themistra-fixture-network")
+vpc = ec2.CfnVPC(st, "Vpc", cidr_block="10.0.0.0/16")
+ec2.CfnSecurityGroup(st, "NodeSg", group_description=os.environ.get("GUARD_FIXTURE_DESCRIPTION", "nodes, v1"),
+                     vpc_id=vpc.ref)
+if os.environ.get("GUARD_FIXTURE_NEW_RESOURCE"):
+    ec2.CfnSecurityGroup(st, "ExtraSg", group_description="added", vpc_id=vpc.ref)
+app.synth()

@@ -1,12 +1,61 @@
 # CDK (Python)
 
 Every AWS resource (spec/infra L4). `app.py` reads `generated/context.<env>.json`, which `tools/render.py` writes
-from the config. Today it holds one tags-only stub stack (T02), so synth, the assertion tests and cdk-nag run in CI.
-T05 replaces the stub with the network, security, data, cluster and ops stacks (T06–T10).
+from the config, and builds five stacks per environment, `themistra-<env>-{network,security,data,cluster,ops}`.
+Tasks 6–10 fill one each.
 
     pip install -r requirements.txt && cdk synth -c env=prod
 
-cdk-nag (AwsSolutions) runs as a validation plugin: any finding fails synth. A finding may be acknowledged only with
-`Validations.of(construct).acknowledge(id=..., reason=...)`, with a written reason. Before any deploy, read the diff.
-`tools/replacement_guard.py` blocks a replaced stateful or network resource unless the commit message says
-`Allow-Replace: <logical id>`.
+## Rules each stack inherits (T5)
+
+- **Order.** `app.ORDER` lists the stacks each may use, and `PlatformStack.deps` holds exactly those. A
+  reference or dependency outside the order fails synth.
+- **Stateful stacks.** security and data have termination protection (L6).
+- **R39.** Every taggable resource carries `project`, `environment` and `owner-stack` (its stack's name), or
+  synth fails (`stacks/guards.py`).
+- **R11 and L6.** An S3 bucket, KMS key, ECR repository or EBS volume must be `RETAIN` on delete and on
+  replacement, and must be in the security or data stack. There is no opt-out: an exception is a spec change.
+- **cdk-nag.** AwsSolutions runs as a validation plugin, so any finding fails synth.
+- **Template validation.** CloudFormation's own template validation is set to errors in `cdk.json`.
+  `build()` passes `cdk.json`'s flags itself: a plain `cdk.App()` does not read them, which was measured.
+- **Acknowledging a finding.** Only with a written reason:
+  `cdk.Validations.of(construct).acknowledge(cdk.Acknowledgment(id="AwsSolutions-S1", reason="..."))`. At
+  2.279.0, `acknowledge` takes `Acknowledgment` objects, not keyword arguments (measured).
+- **Empty stacks.** An empty stack is acknowledged for `CloudFormation-Validate::F0001`, only while it is empty,
+  and is never deployed.
+- **Context keys.** A stack that reads a new context key adds its path to `REQUIRED`; `ContextCoverageTest`
+  enforces it.
+
+## Tests
+
+`tests/harness.py` synthesizes each environment once, exactly as `cdk synth` does. A test can then call:
+- `template(env, stack)`;
+- `resources(env, type)`;
+- `exports(env)`;
+- `synth_fails(app)`, for a fixture that must fail.
+
+    python3 -m pytest -q tests
+
+## Exports
+
+`exports.<env>.json` lists every cross-stack export, and a test requires it to match the synth. To regenerate it,
+run `python3 write_exports.py`, and review the change. Removing an export that a deployed stack imports takes two
+deploys:
+1. Stop using it, and deploy.
+2. Remove it, and deploy.
+
+## Replacement guard
+
+- **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against
+  `deployed/<stack>.template.json`, the template as last deployed (see `deployed/README.md`). A stack without a
+  copy has never been deployed.
+- **What it blocks.** It blocks a `replace` on any type in `replacement_guard.GUARDED`. Every type a stack creates
+  is either in `GUARDED`, or in `UNGUARDED` with a reason; the task that adds a type decides which, and a test
+  enforces it.
+- **Allowing a replacement.** Read what it destroys, then add one line per logical id to the commit message:
+
+      Allow-Replace: NodeSg
+
+  CI reads every commit in the pull request, or in the push. With a squash merge only the squash commit's message
+  reaches main, so the line must be in that message too.
+- **Before any deploy,** read `cdk diff` yourself anyway (agents.md).

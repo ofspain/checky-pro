@@ -18,6 +18,9 @@ GUARDED = {
     "AWS::EC2::RouteTable", "AWS::EC2::InternetGateway", "AWS::EC2::VPCEndpoint", "AWS::S3::Bucket",
     "AWS::KMS::Key", "AWS::KMS::Alias", "AWS::ECR::Repository", "AWS::IAM::OIDCProvider", "AWS::SES::EmailIdentity",
 }
+# Every CloudFormation type the platform's stacks create is in GUARDED or here, with the reason it may be
+# replaced (T5 D09; a cdk test enforces it). The task that adds a type decides, in the same commit.
+UNGUARDED: dict[str, str] = {}
 # cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
 # " └─ [~] GroupDescription (requires replacement)". Both forms are caught.
 RESOURCE = re.compile(r"^\[[~+-]\]\s+(AWS::\w+::\w+)\s+(\S+)\s+(\S+)(.*)$")

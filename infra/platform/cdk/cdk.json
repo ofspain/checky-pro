@@ -2,6 +2,7 @@
   "app": "python3 app.py",
   "context": {
     "@aws-cdk/core:checkSecretUsage": true,
-    "@aws-cdk/core:validateSnapshotRemovalPolicy": true
+    "@aws-cdk/core:validateSnapshotRemovalPolicy": true,
+    "@aws-cdk/core:validateAgainstDefaultRules": true
   }
 }
