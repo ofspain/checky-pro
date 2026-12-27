@@ -21,6 +21,7 @@ on:
       - infra/local/landing/index.html
       - infra/local/landing/logo.png
       - infra/platform/tools/ci-versions.env
+      - infra/platform/tools/images_digests.py
       - infra/platform/tools/images_publish.sh
       - infra/platform/tools/images_targets.py
       - infra/platform/tools/tests/test_t03_frontend_image.py
@@ -45,6 +46,7 @@ on:
       - infra/local/landing/index.html
       - infra/local/landing/logo.png
       - infra/platform/tools/ci-versions.env
+      - infra/platform/tools/images_digests.py
       - infra/platform/tools/images_publish.sh
       - infra/platform/tools/images_targets.py
       - infra/platform/tools/tests/test_t03_frontend_image.py
@@ -212,23 +214,15 @@ jobs:
     if: always() && needs.publish.result == 'success' && vars.AWS_IMAGES_ROLE_ARN != '' && vars.ECR_REGISTRY != ''
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: image-digest-*
           merge-multiple: true
           path: digests
       - name: Merge into image-digests.json and the job summary
-        run: |
-          if ! ls digests/*.json >/dev/null 2>&1; then echo "::notice::Nothing was published."; exit 0; fi
-          python3 - <<'PY'
-          import glob, json
-          rows = [json.load(open(p)) for p in sorted(glob.glob("digests/*.json")) if not p.endswith(".spdx.json")]
-          json.dump({r["workload"]: r for r in rows}, open("image-digests.json", "w"), indent=2, sort_keys=True)
-          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as s:
-              s.write("| workload | image |\n|---|---|\n")
-              for r in rows:
-                  s.write(f"| {r['workload']} | `{r['repository']}@{r['digest']}` |\n")
-          PY
+        run: python3 infra/platform/tools/images_digests.py digests image-digests.json "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: hashFiles('image-digests.json') != ''
         with:

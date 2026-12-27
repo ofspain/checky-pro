@@ -1,5 +1,6 @@
 """spec/infra T4 (R22; frozen AC1-AC11): the images workflow's properties, the image inputs it watches, and the
 pins. The publish chain itself is proven by tools/images_dry_run.sh (T04_DRY_RUN=1 runs it here)."""
+import json
 import os
 import re
 import subprocess
@@ -13,6 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 REPO = os.path.abspath(os.path.join(TOOLS, "..", "..", ".."))
 sys.path.insert(0, TOOLS)
+import check_workflow_pins  # noqa: E402
+import images_digests  # noqa: E402
 import images_targets  # noqa: E402
 
 WORKFLOW = os.path.join(REPO, ".github", "workflows", "images.yml")
@@ -97,6 +100,14 @@ class TargetsTest(unittest.TestCase):
         m = images_targets.matrix(sorted(images_targets.WORKLOADS))["include"]
         self.assertEqual([r["repository"] for r in m], [f"themistra/{w}" for w in sorted(images_targets.WORKLOADS)])
 
+    def test_all_gives_the_five_workloads_for_a_new_branch_or_dispatch(self):
+        out = subprocess.run([sys.executable, "-I", os.path.join(TOOLS, "images_targets.py"), "--all"],
+                             capture_output=True, text=True, check=True).stdout
+        matrix = json.loads(out.splitlines()[0].split("=", 1)[1])
+        self.assertEqual([r["workload"] for r in matrix["include"]], sorted(images_targets.WORKLOADS))
+        self.assertEqual(len(matrix["include"]), 5)
+        self.assertEqual(out.splitlines()[1], "any=true")
+
     def test_cli_prints_outputs_for_github(self):
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
             f.write("docs/readme.md\n")
@@ -166,10 +177,13 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('"local/$WORKLOAD:ci"', publish["run"])
 
     def test_signing_identity_in_the_header_is_this_file_on_main(self):
+        # The identity task 8's trust policy and T22's admission policy pin: this repository, not whatever a fork
+        # is called. The origin is checked only when it is GitHub.
+        repo = "ofspain/checky-pro"
         origin = subprocess.run(["git", "-C", REPO, "config", "--get", "remote.origin.url"],
                                 capture_output=True, text=True).stdout.strip()
-        repo = re.sub(r"(\.git)?$", "", re.sub(r"^.*github\.com[:/]", "", origin))
-        self.assertTrue(repo, "no GitHub origin")
+        if "github.com" in origin and "ofspain/checky-pro" not in origin:
+            self.skipTest(f"a fork ({origin}) signs under its own identity")
         rel = os.path.relpath(WORKFLOW, REPO)
         self.assertIn(f"--certificate-identity     https://github.com/{repo}/{rel}@refs/heads/main", self.text)
         self.assertIn("--certificate-oidc-issuer  https://token.actions.githubusercontent.com", self.text)
@@ -218,18 +232,78 @@ class WorkflowTest(unittest.TestCase):
     def test_digests_are_collected_into_one_file(self):
         job = self.jobs["digests"]
         self.assertEqual(job["needs"], "publish")
-        self.assertIn("image-digests.json", job["steps"][1]["run"])
-        self.assertEqual(job["steps"][2]["with"]["name"], "image-digests")
+        runs = [s.get("run", "") for s in job["steps"]]
+        self.assertIn('python3 infra/platform/tools/images_digests.py digests image-digests.json "$GITHUB_STEP_SUMMARY"', runs)
+        self.assertEqual(job["steps"][-1]["with"], {"name": "image-digests", "path": "image-digests.json"})
+
+    def test_every_uploaded_digest_is_downloaded_for_the_merge(self):
+        uploads = [s["with"]["name"] for s in self.jobs["publish"]["steps"] if "upload-artifact" in s.get("uses", "")]
+        download = [s for s in self.jobs["digests"]["steps"] if "download-artifact" in s.get("uses", "")][0]["with"]
+        self.assertEqual(uploads, ["image-digest-${{ matrix.workload }}"])
+        self.assertTrue(re.fullmatch(download["pattern"].replace("*", ".*"), uploads[0].replace("${{ matrix.workload }}", "auth")))
+        self.assertIs(download["merge-multiple"], True)
+        self.assertEqual(download["path"], "digests")
+
+    def test_each_image_is_tagged_with_its_commit(self):
+        run = [s["run"] for s in self.jobs["publish"]["steps"] if "images_publish.sh" in s.get("run", "")][0]
+        self.assertIn('"sha-$GITHUB_SHA"', run)
+
+    def test_the_workflow_is_fully_pinned(self):
+        self.assertEqual(check_workflow_pins.problems(WORKFLOW), [])
+
+
+class DigestsMergeTest(unittest.TestCase):
+    def record(self, workload, digest="sha256:" + "a" * 64, tag="sha-" + "b" * 40, **extra):
+        return {"workload": workload, "repository": f"r/themistra/{workload}", "tag": tag, "digest": digest, **extra}
+
+    def write(self, d, name, obj):
+        with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+            json.dump(obj, f)
+
+    def test_merges_by_workload_ignoring_sboms_and_writes_the_summary(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "auth.json", self.record("auth"))
+            self.write(d, "frontend.json", self.record("frontend"))
+            self.write(d, "auth.spdx.json", {"spdxVersion": "SPDX-2.3"})
+            out, summary = os.path.join(d, "out.json"), os.path.join(d, "summary.md")
+            self.assertEqual(images_digests.main([d, out, summary]), 0)
+            with open(out, encoding="utf-8") as f:
+                merged = json.load(f)
+            self.assertEqual(sorted(merged), ["auth", "frontend"])
+            self.assertEqual(merged["auth"], self.record("auth"))
+            with open(summary, encoding="utf-8") as f:
+                self.assertIn("| auth | `r/themistra/auth@sha256:" + "a" * 64 + "` |", f.read())
+
+    def test_refuses_a_malformed_record(self):
+        for bad in (self.record("auth", digest="sha256:short"), self.record("auth", tag="latest"),
+                    self.record("auth", extra="x"), ["auth"]):
+            with self.subTest(bad=bad), tempfile.TemporaryDirectory() as d:
+                self.write(d, "auth.json", bad)
+                self.assertEqual(images_digests.main([d, os.path.join(d, "out.json")]), 1)
+                self.assertFalse(os.path.exists(os.path.join(d, "out.json")))
+
+    def test_refuses_a_workload_twice(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.write(d, "a.json", self.record("auth"))
+            self.write(d, "b.json", self.record("auth"))
+            self.assertEqual(images_digests.main([d, os.path.join(d, "out.json")]), 1)
+
+    def test_nothing_published_is_not_an_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(images_digests.main([d, os.path.join(d, "out.json")]), 0)
+            self.assertFalse(os.path.exists(os.path.join(d, "out.json")))
 
 
 @unittest.skipUnless(os.environ.get("T04_DRY_RUN") == "1", "set T04_DRY_RUN=1 (builds an image, runs a local registry)")
 class DryRunTest(unittest.TestCase):
     def test_the_publish_chain_signs_attests_and_refuses_what_it_should(self):
-        r = subprocess.run([os.path.join(TOOLS, "images_dry_run.sh"), os.environ.get("T04_DRY_RUN_WORKLOAD", "frontend")],
-                           capture_output=True, text=True)
-        passes = [l for l in r.stdout.splitlines() if l.startswith("PASS")]
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(len(passes), 5, r.stdout)
+        # Both runtimes: the NGINX image and a distroless Java image (T04_DRY_RUN_WORKLOADS to choose).
+        for workload in os.environ.get("T04_DRY_RUN_WORKLOADS", "frontend auth").split():
+            with self.subTest(workload=workload):
+                r = subprocess.run([os.path.join(TOOLS, "images_dry_run.sh"), workload], capture_output=True, text=True)
+                passes = [l for l in r.stdout.splitlines() if l.startswith("PASS")]
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual(len(passes), 5, r.stdout)
 
 
 if __name__ == "__main__":

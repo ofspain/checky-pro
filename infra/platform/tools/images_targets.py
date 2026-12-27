@@ -26,7 +26,8 @@ WORKLOADS["frontend"] = {
               "infra/platform/tools/tests/test_t03_frontend_image.py"],
 }
 EVERY_IMAGE = [".github/workflows/images.yml", "infra/platform/tools/images_targets.py",
-               "infra/platform/tools/images_publish.sh", "infra/platform/tools/ci-versions.env"]
+               "infra/platform/tools/images_publish.sh", "infra/platform/tools/images_digests.py",
+               "infra/platform/tools/ci-versions.env"]
 
 
 def glob_regex(pattern):
