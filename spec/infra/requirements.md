@@ -142,7 +142,12 @@ rehearsal environment, recorded in `infra/platform/drills/`. Design references a
 
 ## Added by the design challenge (v0.2)
 
-- R48. The S3 gateway endpoint policy SHALL allow only the platform's buckets and the regional ECR layer bucket. [S]
+- R48. The S3 gateway endpoint policy SHALL allow only: the platform's buckets, each by its exact name and only
+  when owned by the platform's account; the regional ECR layer bucket; and the AWS-managed buckets the nodes' agents
+  require, each by its exact regional name, listed in the config file (SSM Agent's `amazon-ssm-<region>` and
+  `aws-ssm-<region>`; the task that chooses the node OS adds its package-repository bucket, if it has one). No
+  wildcard region and no other bucket. (Amended by the owner 2026-12-27, T6: the original list would have blocked
+  SSM Agent, the only administrative path.) [S]
 - R49. The OIDC discovery bucket SHALL allow public `s3:GetObject` on exactly `.well-known/openid-configuration` and
   `keys.json`, and nothing else (no `ListBucket`, no other key). [S][L]
 - R50. WHEN one API server stops, THEN every node's API proxy SHALL send new connections to a live one within 10
