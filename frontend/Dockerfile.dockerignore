@@ -1,0 +1,14 @@
+# Read by BuildKit for frontend/Dockerfile only; the service images keep their own context rules.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!frontend/
+frontend/node_modules
+frontend/dist
+frontend/e2e-results
+frontend/tsconfig.tsbuildinfo
+!libs/ts/api-client/
+libs/ts/api-client/node_modules
+!infra/local/landing/index.html
+!infra/local/landing/logo.png

@@ -2,7 +2,10 @@ package com.themistra.auth.events;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.kafka.KafkaConnectionDetails;
+import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
@@ -21,21 +24,38 @@ import java.util.Map;
 @Configuration
 public class KafkaProducerConfig {
 
-    /** Open-issues sweep (2026-10-19): the broker address comes from Spring Boot's {@link
-     * KafkaConnectionDetails}, not the raw {@code spring.kafka.bootstrap-servers} property. In
-     * production both give the same value. In tests, {@code @ServiceConnection} supplies the
-     * container's address only through the connection details, so reading the raw property made the
-     * outbox publish to the local dev broker (localhost:9094) while the tests listened on their own
-     * container, and three Kafka integration tests timed out. */
+    /** spec/infra L19 (spike S2 AC6): start from Spring Boot's producer properties, so the security protocol,
+     * SASL settings and the CA ({@code spring.kafka.security.*}, {@code spring.kafka.ssl.*},
+     * {@code spring.kafka.properties.*}) reach this producer from environment variables. A map built by hand
+     * stayed PLAINTEXT against the TLS listener and never published. */
     @Bean
-    public ProducerFactory<String, String> outboxProducerFactory(KafkaConnectionDetails connectionDetails) {
-        Map<String, Object> props = new HashMap<>();
+    public ProducerFactory<String, String> outboxProducerFactory(KafkaProperties kafkaProperties,
+            ObjectProvider<SslBundles> sslBundles, KafkaConnectionDetails connectionDetails) {
+        Map<String, Object> props = refuseUnresolved(new HashMap<>(kafkaProperties.buildProducerProperties(sslBundles.getIfAvailable())));
+        // Open-issues sweep (2026-10-19): the broker address comes from the connection details, not the raw
+        // property. They agree in production; in tests @ServiceConnection supplies the container's address only
+        // here (the raw property sent the outbox to localhost:9094 and three Kafka integration tests timed out).
         props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, connectionDetails.getProducer().getBootstrapServers());
+        // The relay depends on these; set last, so no spring.kafka.producer.* or spring.kafka.properties.* value
+        // can loosen them.
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         props.put(ProducerConfig.ACKS_CONFIG, "all");
         props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
         return new DefaultKafkaProducerFactory<>(props);
+    }
+
+    /** Boot binds an unset {@code ${VAR}} as its literal text rather than failing (measured 2026-12-27), so a
+     * missing Kafka secret would surface only at the first publish, as a JAAS parse error. Refuse it here, at
+     * startup, by the variable's name. */
+    static Map<String, Object> refuseUnresolved(Map<String, Object> props) {
+        props.forEach((key, value) -> {
+            if (value instanceof String text && text.contains("${")) {
+                throw new IllegalStateException("Kafka setting " + key + " is unresolved (" + text
+                        + "): set that environment variable");
+            }
+        });
+        return props;
     }
 
     @Bean

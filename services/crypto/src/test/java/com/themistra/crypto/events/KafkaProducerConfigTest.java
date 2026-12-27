@@ -1,42 +1,86 @@
 package com.themistra.crypto.events;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase 11 Gap 7 — pins the actual reason {@link KafkaProducerConfig} exists (design §4c /
- * frozen brief amendment #3): explicit {@code acks=all} and {@code enable.idempotence=true} on the
- * producer, and a {@code KafkaTemplate<String, String>} bean actually present in the context.
- * {@code KafkaAutoConfiguration} is included deliberately, exactly the scenario amendment #3 was
- * written to guard against - this proves our explicit bean wins via
- * {@code @ConditionalOnMissingBean}, not just that it compiles.
+ * spec/infra T3 (L19, spike S2 AC6): the outbox producer is built from Spring Boot's Kafka properties, so
+ * SCRAM-over-TLS given as {@code spring.kafka.*} environment values reaches it, and the relay's own settings
+ * (acks, idempotence, String serializers) cannot be loosened through either override route.
+ * {@code KafkaAutoConfiguration} is included so the test proves the explicit bean wins.
  */
 class KafkaProducerConfigTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withPropertyValues("spring.kafka.bootstrap-servers=localhost:9094")
-            .withConfiguration(org.springframework.boot.autoconfigure.AutoConfigurations.of(KafkaAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(KafkaAutoConfiguration.class))
             .withUserConfiguration(KafkaProducerConfig.class);
 
-    @Test
     @SuppressWarnings("unchecked")
+    private static Map<String, Object> producerProps(org.springframework.context.ApplicationContext context) {
+        ProducerFactory<String, String> factory = context.getBean("outboxProducerFactory", ProducerFactory.class);
+        assertThat(factory).isInstanceOf(DefaultKafkaProducerFactory.class);
+        return ((DefaultKafkaProducerFactory<String, String>) factory).getConfigurationProperties();
+    }
+
+    @Test
     void producerFactoryHasAcksAllAndIdempotenceEnabled() {
         contextRunner.run(context -> {
             assertThat(context).hasNotFailed();
-            ProducerFactory<String, String> factory = context.getBean(ProducerFactory.class);
-            assertThat(factory).isInstanceOf(DefaultKafkaProducerFactory.class);
-
-            var props = ((DefaultKafkaProducerFactory<String, String>) factory).getConfigurationProperties();
+            var props = producerProps(context);
             assertThat(props.get(ProducerConfig.ACKS_CONFIG)).isEqualTo("all");
             assertThat(props.get(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG)).isEqualTo(true);
-            assertThat(props.get(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG)).isEqualTo("localhost:9094");
+            assertThat(props.get(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG)).isEqualTo(StringSerializer.class);
+            assertThat(props.get(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG)).isEqualTo(StringSerializer.class);
+            assertThat(props.get(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG)).asString().contains("localhost:9094");
+        });
+    }
+
+    @Test
+    void scramOverTlsGivenAsSpringKafkaPropertiesReachesTheOutboxProducer() {
+        contextRunner.withPropertyValues(
+                "spring.kafka.security.protocol=SASL_SSL",
+                "spring.kafka.properties.sasl.mechanism=SCRAM-SHA-512",
+                "spring.kafka.properties.sasl.jaas.config=test-jaas-config",
+                "spring.kafka.ssl.trust-store-type=PEM",
+                "spring.kafka.ssl.trust-store-certificates=test-ca-pem").run(context -> {
+            assertThat(context).hasNotFailed();
+            var props = producerProps(context);
+            assertThat(props).containsEntry("security.protocol", "SASL_SSL")
+                    .containsEntry("sasl.mechanism", "SCRAM-SHA-512")
+                    .containsEntry("sasl.jaas.config", "test-jaas-config")
+                    .containsEntry("ssl.truststore.type", "PEM")
+                    .containsEntry("ssl.truststore.certificates", "test-ca-pem");
+        });
+    }
+
+    @Test
+    void neitherOverrideRouteLoosensAcksIdempotenceOrSerializers() {
+        contextRunner.withPropertyValues(
+                "spring.kafka.producer.acks=1",
+                "spring.kafka.properties.acks=0",
+                "spring.kafka.producer.properties.enable.idempotence=false",
+                "spring.kafka.properties.enable.idempotence=false",
+                "spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.ByteArraySerializer",
+                "spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.ByteArraySerializer")
+                .run(context -> {
+            assertThat(context).hasNotFailed();
+            var props = producerProps(context);
+            assertThat(props.get(ProducerConfig.ACKS_CONFIG)).isEqualTo("all");
+            assertThat(props.get(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG)).isEqualTo(true);
+            assertThat(props.get(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG)).isEqualTo(StringSerializer.class);
+            assertThat(props.get(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG)).isEqualTo(StringSerializer.class);
         });
     }
 
@@ -44,8 +88,7 @@ class KafkaProducerConfigTest {
     void exactlyOneStringStringKafkaTemplateBeanExists() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(KafkaTemplate.class);
-            KafkaTemplate<?, ?> template = context.getBean(KafkaTemplate.class);
-            assertThat(template.getDefaultTopic()).isNull(); // sanity: real, usable template, not a stub
+            assertThat(context.getBean(KafkaTemplate.class).getDefaultTopic()).isNull();
         });
     }
 }
