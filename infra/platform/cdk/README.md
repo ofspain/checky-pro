@@ -16,14 +16,16 @@ Tasks 6–10 fill one each.
 - **R11 and L6.** An S3 bucket, KMS key, ECR repository or EBS volume must be `RETAIN` on delete and on
   replacement, and must be in the security or data stack. There is no opt-out: an exception is a spec change.
 - **cdk-nag.** AwsSolutions runs as a validation plugin, so any finding fails synth.
-- **Feature flags.** `cdk.json` sets every recommended flag of aws-cdk-lib 2.279.0, adopted with
-  `cdk flags --unstable=flags --set --recommended --unconfigured` before anything was deployed (setting one later
-  can change a deployed template). Two are left at their defaults on purpose:
-  - `defaultCrossStackReferences` stays `strong`, the CloudFormation exports that `exports.<env>.json` records.
-  - `target-partitions` is irrelevant to one region.
+- **Feature flags.** `cdk.json` sets every recommended flag of aws-cdk-lib 2.279.0 to its recommended value,
+  adopted before anything was deployed: setting a flag later can change a deployed template. The exceptions, each
+  with its reason, are in `flags.py`:
+  - `defaultCrossStackReferences` stays `strong` (CloudFormation exports, which `exports.<env>.json` records).
+  - `target-partitions` is left unset.
+  - `enableAdditionalMetadataCollection` is `false`: CDK reports no extra construct usage data to AWS.
 
-  With `explicitStackTags` on, the stack's own tags come from `Stack(tags=)`, and `PlatformStack` sets both those
-  and the resource tags.
+  `FlagsTest` reads the pinned library's own flag tables, so a misspelled, missing or changed flag fails. One
+  real flag is spelled `aws-route53-patters` by CDK itself. With `explicitStackTags` on, the stack's own tags
+  come from `Stack(tags=)`, and `PlatformStack` sets both those and the resource tags.
 - **Template validation.** CloudFormation's own template validation is set to errors in `cdk.json`.
   `build()` passes `cdk.json`'s flags itself: a plain `cdk.App()` does not read them, which was measured.
 - **Acknowledging a finding.** Only with a written reason:

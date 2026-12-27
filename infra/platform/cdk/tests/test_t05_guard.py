@@ -1,5 +1,6 @@
 """T05: the replacement guard as CI runs it (tools/cdk_guard.sh with the real CDK CLI from ci-versions.env), and
-the commit messages it reads (tools/change_messages.sh)."""
+the commit messages it reads (tools/change_messages.sh). The diff parser's own unit tests are
+ReplacementGuardTest in tools/tests/test_t02_tools.py (the tool suite, which has no CDK installed)."""
 import os
 import shutil
 import subprocess
@@ -30,6 +31,10 @@ class GuardDriverTest(unittest.TestCase):
         cls.same = os.path.join(cls.tmp, "same")
         cls.changed = os.path.join(cls.tmp, "changed")
         cls.added = os.path.join(cls.tmp, "added")
+        cls.tagged = os.path.join(cls.tmp, "tagged")
+        cls.two = os.path.join(cls.tmp, "two")
+        synth_fixture(cls.tagged, GUARD_FIXTURE_TAG="edge")
+        synth_fixture(cls.two, GUARD_FIXTURE_DESCRIPTION="nodes, v2", GUARD_FIXTURE_SECOND_STACK="1")
         synth_fixture(cls.same)
         synth_fixture(cls.changed, GUARD_FIXTURE_DESCRIPTION="nodes, v2")
         synth_fixture(cls.added, GUARD_FIXTURE_NEW_RESOURCE="1")
@@ -64,6 +69,28 @@ class GuardDriverTest(unittest.TestCase):
         code, out = self.guard(self.added)
         self.assertEqual(code, 0, out)
         self.assertIn("0 blocked replacement(s)", out)
+
+    def test_a_change_that_replaces_nothing_passes(self):
+        # Kimi T5-T04: the baseline differs, but only in a tag.
+        code, out = self.guard(self.tagged)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("There were no differences", out)
+        self.assertIn("purpose", out)
+        self.assertIn("0 blocked replacement(s)", out)
+
+    def test_deployed_and_never_deployed_stacks_in_one_assembly(self):
+        # Kimi T5-T06: the shape from task 11 on; the deployed one is judged, the other skipped.
+        code, out = self.guard(self.two)
+        self.assertEqual(code, 1, out)
+        self.assertIn("cdk_guard: themistra-fixture-ops: not deployed, nothing to replace", out)
+        self.assertIn("NodeSg would be replaced", out)
+        self.assertEqual(self.guard(self.two, "fix\n\nAllow-Replace: NodeSg\n")[0], 0)
+
+    def test_the_driver_strips_colour_the_cli_was_forced_to_print(self):
+        # Kimi T5-T05: a stand-in CLI prints a real FORCE_COLOR diff whatever the flags; only stripping helps.
+        code, out = self.guard(self.changed, CDK=os.path.join(FIXTURE, "coloured_cdk.sh"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("NodeSg would be replaced", out)
 
     def test_a_stack_never_deployed_has_nothing_to_replace(self):
         code, out = self.guard(self.changed, deployed=os.path.join(self.tmp, "nothing-deployed"))
@@ -109,6 +136,19 @@ class ChangeMessagesTest(unittest.TestCase):
         self.assertIn("Allow-Replace: NodeSg", out)
         self.assertIn("third", out)
         self.assertNotIn("first", out)
+
+    def test_a_merge_brings_the_merged_commits_messages(self):
+        # Kimi T5-T07: a merge commit's range includes the branch's commits. (A squash merge keeps only the squash
+        # message, which GitHub writes; the README says the Allow-Replace line must be in it.)
+        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        subprocess.run(git + ["checkout", "-q", "-b", "side", self.shas[0]], check=True)
+        subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "side\n\nAllow-Replace: Vpc"], check=True)
+        subprocess.run(git + ["checkout", "-q", "-"], check=True)
+        subprocess.run(git + ["merge", "-q", "--no-ff", "--no-edit", "side"], check=True)
+        merge = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        out = self.messages(self.shas[2], merge)
+        self.assertIn("Allow-Replace: Vpc", out)
+        self.assertIn("Merge branch", out)
 
     def test_a_new_branch_gives_the_head_commit_only(self):
         for base in ("", "0" * 40):

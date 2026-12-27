@@ -10,7 +10,9 @@ import aws_cdk as cdk
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_ssm as ssm
+import shutil
 import subprocess
+import tarfile
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -85,11 +87,9 @@ class StacksTest(unittest.TestCase):
                 self.assertEqual({n for n, s in harness.stacks(env).items() if s.termination_protection},
                                  {"security", "data"})
 
-    def test_the_recommended_feature_flags_are_set(self):
-        # Adopted at T5, before anything is deployed: setting one later can change a deployed template.
+    def test_the_flags_the_guards_rely_on_are_set(self):
         with open(os.path.join(harness.CDK, "cdk.json"), encoding="utf-8") as f:
             flags = json.load(f)["context"]
-        self.assertGreaterEqual(len(flags), 100)
         self.assertIs(flags["@aws-cdk/core:explicitStackTags"], True)
         # These two make an error annotation fail app.synth() itself (measured).
         self.assertIs(flags["@aws-cdk/core:annotationsInValidationReport"], True)
@@ -102,6 +102,63 @@ class StacksTest(unittest.TestCase):
         self.assertIs(flags["@aws-cdk/core:validateAgainstDefaultRules"], True)
         for key, value in flags.items():
             self.assertEqual(a.node.try_get_context(key), value, key)
+
+
+@unittest.skipUnless(shutil.which("node"), "reading the library's flag tables needs node")
+class FlagsTest(unittest.TestCase):
+    """cdk.json against the pinned aws-cdk-lib's own tables (cx-api/lib/features.js, evaluated by node): no
+    unknown or misspelled flag, every recommended one at its recommended value, and the exceptions named in
+    flags.py (Kimi T5-T01/T03/T11). Adopted at T5, before any deploy: setting a flag later can change a deployed
+    template."""
+
+    @classmethod
+    def setUpClass(cls):
+        import flags as decisions
+        cls.decisions = decisions
+        tgz = os.path.join(os.path.dirname(cdk.__file__), "_jsii", f"aws-cdk-lib@{_lib_version()}.jsii.tgz")
+        cls.tmp = tempfile.mkdtemp()
+        with tarfile.open(tgz) as t:
+            t.extractall(cls.tmp, members=[m for m in t.getmembers() if m.name.startswith("package/cx-api/")],
+                         filter="data")
+        js = ('const f=require(process.argv[1]);console.log(JSON.stringify({all:Object.keys(f.FLAGS),'
+              'expired:f.CURRENT_VERSION_EXPIRED_FLAGS,recommended:Object.fromEntries(Object.entries('
+              'f.CURRENTLY_RECOMMENDED_FLAGS))}))')
+        out = subprocess.run(["node", "-e", js, os.path.join(cls.tmp, "package", "cx-api", "lib", "features.js")],
+                             capture_output=True, text=True, check=True).stdout
+        cls.lib = json.loads(out)
+        with open(os.path.join(harness.CDK, "cdk.json"), encoding="utf-8") as f:
+            cls.flags = json.load(f)["context"]
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def test_every_flag_in_cdk_json_is_one_the_library_knows(self):
+        self.assertEqual(sorted(set(self.flags) - set(self.lib["all"])), [])
+        # CDK's own flag name carries the typo; the "corrected" spelling is not a flag at all.
+        self.assertIn("@aws-cdk/aws-route53-patters:useCertificate", self.lib["all"])
+        self.assertNotIn("@aws-cdk/aws-route53-patterns:useCertificate", self.lib["all"])
+
+    def test_every_live_flag_is_set_except_the_named_ones(self):
+        live = set(self.lib["all"]) - set(self.lib["expired"])
+        self.assertEqual(sorted(live - set(self.flags)), sorted(self.decisions.UNSET))
+
+    def test_every_recommended_value_is_used_except_the_overrides(self):
+        for name, value in self.lib["recommended"].items():
+            if name in self.decisions.UNSET:
+                self.assertNotIn(name, self.flags)
+                continue
+            with self.subTest(flag=name):
+                want = self.decisions.OVERRIDES[name][0] if name in self.decisions.OVERRIDES else value
+                self.assertEqual(self.flags.get(name), want)
+        self.assertIs(self.flags["@aws-cdk/core:enableAdditionalMetadataCollection"], False)
+        for name, (_, why) in self.decisions.OVERRIDES.items():
+            self.assertTrue(why.strip(), name)
+
+
+def _lib_version():
+    import importlib.metadata
+    return importlib.metadata.version("aws-cdk-lib")
 
 
 class ShellTest(unittest.TestCase):
@@ -228,6 +285,19 @@ class EntryPointTest(unittest.TestCase):
         self.assertEqual(self.main_with(
             lambda st: s3.CfnBucket(st["data"], "Bad").apply_removal_policy(cdk.RemovalPolicy.RETAIN)), 1)
 
+    @unittest.skipUnless(shutil.which("npx"), "the CDK CLI needs npx")
+    def test_the_pinned_cli_synthesizes_the_five_stacks(self):
+        # Kimi T5-T02: through the real CLI, as CI runs it.
+        with open(os.path.join(os.path.dirname(harness.CDK), "tools", "ci-versions.env"), encoding="utf-8") as f:
+            version = next(l.split("=", 1)[1].strip() for l in f if l.startswith("CDK_CLI_VERSION="))
+        with tempfile.TemporaryDirectory() as out:
+            r = subprocess.run(["npx", "-y", f"aws-cdk@{version}", "synth", "-q", "-c", "env=prod", "-o", out],
+                               cwd=harness.CDK, capture_output=True, text=True,
+                               env={**os.environ, "PATH": os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]})
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(sorted(f for f in os.listdir(out) if f.endswith(".template.json")),
+                             [f"themistra-prod-{n}.template.json" for n in sorted(harness.NAMES)])
+
     def test_an_unknown_environment_fails(self):
         r = self.run_app("nowhere")
         self.assertNotEqual(r.returncode, 0)
@@ -268,6 +338,15 @@ class ClassifiedTest(unittest.TestCase):
 
 
 class SynthCheckedTest(unittest.TestCase):
+    def test_a_cdk_nag_finding_fails_synth_checked(self):
+        # Kimi T5-T10: ValidationFailed raised inside app.synth() passes through synth_checked.
+        from aws_cdk import aws_s3 as s3
+        a, st = fixture_app()
+        s3.CfnBucket(st["data"], "Bad").apply_removal_policy(cdk.RemovalPolicy.RETAIN)
+        text = synth_fails(a)
+        self.assertIn("ValidationFailed", text)
+        self.assertIn("AwsSolutions-S", text)
+
     def test_an_error_annotation_fails_synth_checked(self):
         a, st = fixture_app()
         cdk.Annotations.of(st["ops"]).add_error("probe")

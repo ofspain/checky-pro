@@ -1,0 +1,11 @@
+Stack [1mthemistra-fixture-network[22m
+[0m[4m[1mResources[22m[24m[0m
+[0m[33m[~][39m [36mAWS::EC2::SecurityGroup[39m themistra-fixture-network/NodeSg [90mNodeSg[39m [3m[1m[31mreplace[39m[22m[23m[0m
+[0m └─ [33m[~][39m GroupDescription (requires replacement)[0m
+[0m     ├─ [31m[-][39m [31mnodes, v1[39m[0m
+[0m     └─ [32m[+][39m [32mnodes, v2[39m[0m
+
+
+
+✨  Number of stacks with differences: 1
+
