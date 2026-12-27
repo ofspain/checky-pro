@@ -4,7 +4,7 @@
 
 - **R22:** images are referenced by digest, built in CI from this repository, and signed with cosign keyless
   through GitHub OIDC. The cluster refuses an unverified image; that half is T22's.
-- **R11** (context): ECR repositories are stateful and `RETAIN`, which is T07's.
+- **R11** (context): ECR repositories are stateful and `RETAIN`, which is T08's.
 - **R48** (context): the S3 gateway endpoint allows the ECR layer bucket, which is T08's.
 
 ## Locked Decisions
@@ -32,7 +32,7 @@
 - `docker/setup-buildx-action` and `build-push-action`.
 - `sigstore/cosign-installer` (cosign v2 or v3, keyless) and syft (`anchore/sbom-action` or a pinned binary).
 - GitHub OIDC (`permissions: id-token: write`).
-- From T07, not yet built: ECR repositories and a push role.
+- From T08, not yet built: ECR repositories and a push role.
 
 ## Acceptance Criteria
 
@@ -54,20 +54,20 @@
   `git push`, `id-token` only where signing happens, five workloads, identity.
 - A local dry run of the build → push by digest → sign → attest → verify chain against a throwaway registry, with a
   throwaway key, because keyless needs a real Actions run.
-- A [L] record of the first real run, which needs T07.
+- A [L] record of the first real run, which needs T08.
 
 ## Open Questions
 
 - **OQ-T04-1 (spec gap): who creates the GitHub OIDC provider and the image-push role?**
-  - (a) T07's data stack, next to the ECR repositories. The role may push only to the five repositories, and its
+  - (a) T08's data stack, next to the ECR repositories. The role may push only to the five repositories, and its
     trust is limited to `repo:ofspain/checky-pro:ref:refs/heads/main` (spec amendment).
   - (b) A new task.
   - Recommendation: (a).
 - **OQ-T04-2: until the role and repositories exist, what does `images.yml` do?**
   - (a) On pull requests and on `main` it builds all five for arm64 and runs the frontend's image tests. The push,
     sign and attest steps run only when the repository variables `AWS_IMAGES_ROLE_ARN` and `ECR_REGISTRY` are
-    set. Until then they are skipped with a notice, and AC1–AC3's [L] record is made at the first run after T07.
-  - (b) Wait for T07.
+    set. Until then they are skipped with a notice, and AC1–AC3's [L] record is made at the first run after T08.
+  - (b) Wait for T08.
   - Recommendation: (a).
 - **OQ-T04-3: SBOM form?**
   - (a) syft SPDX JSON, attached with `cosign attest` under the same keyless identity, so T22 can verify both

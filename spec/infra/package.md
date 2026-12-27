@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Spec ID | `INFRA-PROD1` |
-| Version | `0.3.3` |
+| Version | `0.3.4` |
 | Author (senior/owner) | `<name>` |
 | Implementer | `TBD` |
-| Status | `READY FOR IMPL` (frozen 2026-12-26). v0.1 from the owner's decisions; v0.2 folds in the Kimi design challenge (`artifacts/00-spec-challenge.md`, resolved in `artifacts/00-review-resolution.md`); v0.3 records the owner's answers to Q1–Q10 (design §4b). v0.3.1: R26 amended by the owner from spike S1's measurements. v0.3.2: from spike S2, the owner amended L19 (the three services' producer change, done in T3) and T20 (CNPG operator sized, prioritised, alerted). v0.3.3 (2026-12-27): design §4d measured (T01); T10 gains a CloudTrail trail (OQ-T01-2, frozen on its recommendation). Four values (Q6, Q7, Q9, Q10) are still to be given; the table names the task that needs each. |
+| Status | `READY FOR IMPL` (frozen 2026-12-26). v0.1 from the owner's decisions; v0.2 folds in the Kimi design challenge (`artifacts/00-spec-challenge.md`, resolved in `artifacts/00-review-resolution.md`); v0.3 records the owner's answers to Q1–Q10 (design §4b). v0.3.1: R26 amended by the owner from spike S1's measurements. v0.3.2: from spike S2, the owner amended L19 (the three services' producer change, done in T3) and T20 (CNPG operator sized, prioritised, alerted). v0.3.3 (2026-12-27): design §4d measured (T01); T10 gains a CloudTrail trail (OQ-T01-2, frozen on its recommendation). v0.3.4 (2026-12-27): L19 amended by the owner (service base images pinned by digest, in T4); T8 gains the GitHub OIDC provider and the image-push role (OQ-T04-1). Four values (Q6, Q7, Q9, Q10) are still to be given; the table names the task that needs each. |
 | Target repo paths | `infra/platform/` (new), `infra/README.md`, `ARCHITECTURE.md` §8, `.github/workflows/`, `frontend/Dockerfile` (new), small service config changes listed in [`design.md`](design.md) §4a L19 |
 | Standing rules | [`agents.md`](agents.md) in this directory is authoritative for everything under `infra/`. This spec references it and does not restate it. |
 

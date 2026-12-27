@@ -13,7 +13,7 @@ by digest, and sign each digest and its SBOM with cosign keyless, so T22 can adm
   - Tests of its properties.
   - A local dry run of the sign and verify chain.
 - **Out:**
-  - ECR repositories, the OIDC provider and the push role (T07, per OQ-T04-1).
+  - ECR repositories, the OIDC provider and the push role (T08, per OQ-T04-1).
   - Digest commits (T22, F28).
   - Admission verification (T22).
   - Service Dockerfiles (L19).
@@ -30,19 +30,19 @@ by digest, and sign each digest and its SBOM with cosign keyless, so T22 can adm
 - Actions: configure-aws-credentials, amazon-ecr-login, setup-buildx, build-push, cosign-installer, and syft (by SHA).
 - GitHub OIDC.
 - Runner `ubuntu-24.04-arm` (public repository).
-- From T07: the ECR repositories and the push role.
+- From T08: the ECR repositories and the push role.
 
 **Inputs**
 - A push to `main` or a pull request touching a workload.
 - Repository variables `AWS_IMAGES_ROLE_ARN` and `ECR_REGISTRY`. They are not secrets, and they are unset until
-  T07.
+  T08.
 - The region from `config/prod.yaml`.
 
 **Outputs**
 - arm64 images in ECR by digest, each with a cosign signature and a signed SPDX SBOM attestation.
 - The digests in the job summary.
 
-**State Changes** — ECR contents only, once T07 exists. No repository writes.
+**State Changes** — ECR contents only, once T08 exists. No repository writes.
 
 **Files to Create**
 - `.github/workflows/images.yml`
@@ -52,7 +52,7 @@ by digest, and sign each digest and its SBOM with cosign keyless, so T22 can adm
 **Files to Modify**
 - `infra/platform/tools/ci-versions.env` (cosign and syft)
 - the pin step in `infra.yml`, to also check `images.yml`
-- `spec/infra/tasks.md` T7, if OQ-T04-1 (a)
+- `spec/infra/tasks.md` T8, if OQ-T04-1 (a)
 
 **Files NOT to Modify**
 - the five Dockerfiles
@@ -68,7 +68,7 @@ by digest, and sign each digest and its SBOM with cosign keyless, so T22 can adm
 - Property tests.
 - The local sign-and-verify dry run (key-based), with a negative: a tampered or unsigned digest fails
   verification.
-- The [L] first-run record after T07.
+- The [L] first-run record after T08.
 
 **Constraints**
 - Job permissions are the minimum: `contents: read`, and `id-token: write` only in the publishing job.
@@ -78,7 +78,7 @@ by digest, and sign each digest and its SBOM with cosign keyless, so T22 can adm
 - Each workload builds only when its paths change, or on manual dispatch.
 
 **Open Questions**
-- OQ-T04-1: the push role and OIDC provider go in T7. This is a spec amendment.
+- OQ-T04-1: the push role and OIDC provider go in T8. This is a spec amendment.
 - OQ-T04-2: publish steps gated on repository variables.
 - OQ-T04-3: syft SBOM with `cosign attest`.
 

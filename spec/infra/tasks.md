@@ -43,7 +43,11 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
    symmetric keys; termination protection; `RETAIN`.
 8. **Data stack.** Receipt and observation buckets with Object Lock per Q5 (R12); backup, etcd-snapshot,
    SSM-transfer and OIDC-discovery buckets; ECR repositories with `RETAIN` and a lifecycle rule; the SES domain
-   identity with DKIM for the Q6 domain. All `RETAIN` (R11, R13).
+   identity with DKIM for the Q6 domain. All `RETAIN` (R11, R13). The GitHub OIDC identity provider and the
+   image-push role (OQ-T04-1): trusted only by `repo:ofspain/checky-pro:ref:refs/heads/main`, allowed
+   `ecr:GetAuthorizationToken` and, on the five `themistra/*` repositories only, the layer-upload, `PutImage` and
+   read actions; its ARN and the registry are set as the repository variables `AWS_IMAGES_ROLE_ARN` and
+   `ECR_REGISTRY` that `images.yml` reads (T4).
 9. **Cluster stack.** Three instances per L2; encrypted gp3 root volumes; the node role (L8); the IAM OIDC
    provider and one role per service bound to `system:serviceaccount:<ns>:<sa>` (R16); outputs written for the
    Ansible inventory.

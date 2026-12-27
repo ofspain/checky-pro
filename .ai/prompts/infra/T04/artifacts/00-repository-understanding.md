@@ -48,8 +48,8 @@ Read from the tree on 2026-12-27, after T03 (2a4c756c).
 
 ## 5. Known gaps / unknowns
 
-- **No ECR repositories yet.** T07's data stack creates them ("ECR repositories with `RETAIN` and a lifecycle rule",
-  tasks.md:45).
+- **No ECR repositories yet.** T08's data stack creates them ("ECR repositories with `RETAIN` and a lifecycle rule",
+  tasks.md:44-45).
 - **No task creates the GitHub OIDC provider and the push role** CI needs to reach ECR. I searched requirements,
   design and tasks for "GitHub" and "OIDC" and found only the cluster's own service-account issuer (L8). That is
   a spec gap.
