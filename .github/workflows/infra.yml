@@ -6,10 +6,10 @@ name: infra
 
 on:
   pull_request:
-    paths: ["infra/platform/**", ".github/workflows/infra.yml"]
+    paths: ["infra/platform/**", ".github/workflows/infra.yml", ".github/workflows/images.yml", "services/*/Dockerfile", "frontend/Dockerfile", "frontend/nginx/**"]
   push:
     branches: [main]
-    paths: ["infra/platform/**", ".github/workflows/infra.yml"]
+    paths: ["infra/platform/**", ".github/workflows/infra.yml", ".github/workflows/images.yml", "services/*/Dockerfile", "frontend/Dockerfile", "frontend/nginx/**"]
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - name: No config value typed again in a source file
         run: python3 tools/check_literals.py
       - name: Actions pinned to commit SHAs, images to digests
-        run: python3 tools/check_workflow_pins.py ../../.github/workflows/infra.yml
+        run: python3 tools/check_workflow_pins.py ../../.github/workflows/infra.yml ../../.github/workflows/images.yml
       - name: (must fail) unpinned workflow fixture
         run: |
           tools/expect_fail.sh 'not pinned to a 40-character commit SHA' python3 tools/check_workflow_pins.py tools/tests/fixtures/workflows/unpinned.yml

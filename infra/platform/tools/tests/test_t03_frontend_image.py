@@ -136,8 +136,12 @@ class ImageRuntimeTest(unittest.TestCase):
                                     runtime_image(f.read())], capture_output=True)
         if probe.returncode != 0:
             raise unittest.SkipTest("this host cannot run linux/arm64 containers (needs arm64 or QEMU/binfmt)")
-        subprocess.run(["docker", "buildx", "build", "--platform", "linux/arm64", "--load", "-f", DOCKERFILE,
-                        "-t", TAG, REPO], check=True, capture_output=True)
+        # images.yml sets T03_IMAGE_TAG to the image it is about to publish, so the tests run on that image.
+        global TAG
+        TAG = os.environ.get("T03_IMAGE_TAG", TAG)
+        if "T03_IMAGE_TAG" not in os.environ:
+            subprocess.run(["docker", "buildx", "build", "--platform", "linux/arm64", "--load", "-f", DOCKERFILE,
+                            "-t", TAG, REPO], check=True, capture_output=True)
         cls.ports = {}
         for site, cmd in (("frontend", []), ("landing", ["nginx", "-c", "/etc/nginx/landing.conf", "-g", "daemon off;"])):
             port = free_port()

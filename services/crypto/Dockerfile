@@ -5,7 +5,8 @@
 # reactor even with -pl, so leaving one out fails the build ("Child module ... does not exist").
 # DockerfileModulePomsTest checks this against the root pom's own module list.
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Maven 3.9.16, Temurin 21.0.12 (multi-arch index; spec/infra L19 as amended 2026-12-27)
+FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /workspace
 COPY pom.xml ./
 COPY services/auth/pom.xml services/auth/
@@ -16,7 +17,8 @@ RUN mvn -q -pl services/crypto dependency:go-offline
 COPY services/crypto/src services/crypto/src
 RUN mvn -q -pl services/crypto package -DskipTests
 
-FROM gcr.io/distroless/java21-debian12:nonroot
+# OpenJDK 21.0.10, distroless nonroot (multi-arch index)
+FROM gcr.io/distroless/java21-debian12:nonroot@sha256:7e37784d94dccbf5ccb195c73b295f5ad00cd266512dfbac12eb9c3c28f8077d
 WORKDIR /app
 COPY --from=build /workspace/services/crypto/target/crypto-service.jar app.jar
 USER nonroot

@@ -1,0 +1,226 @@
+name: images
+# The five production images (spec/infra T4, R22): built for linux/arm64 on GitHub's arm64 runner, tested, and, on a
+# push to main only, pushed to ECR by digest, signed with cosign keyless and given a signed SPDX SBOM. It never
+# writes to the repository: digests are committed from T22 on (review F28).
+#
+# Signing identity, which T22's admission policy verifies:
+#   --certificate-identity     https://github.com/ofspain/checky-pro/.github/workflows/images.yml@refs/heads/main
+#   --certificate-oidc-issuer  https://token.actions.githubusercontent.com
+#
+# Publishing needs the repository variables AWS_IMAGES_ROLE_ARN and ECR_REGISTRY, which task 8 creates and sets.
+# Until then the publish job builds and tests, and says it skipped publishing. Images publish only from main, after
+# merge; the service suites are ci.yml's (FU-T03-1).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/images.yml
+      - frontend/**
+      - infra/local/landing/index.html
+      - infra/local/landing/logo.png
+      - infra/platform/tools/ci-versions.env
+      - infra/platform/tools/images_publish.sh
+      - infra/platform/tools/images_targets.py
+      - infra/platform/tools/tests/test_t03_frontend_image.py
+      - libs/ts/api-client/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - pom.xml
+      - services/*/pom.xml
+      - services/auth/Dockerfile
+      - services/auth/src/**
+      - services/crypto/Dockerfile
+      - services/crypto/src/**
+      - services/notification/Dockerfile
+      - services/notification/src/**
+      - services/payment/Dockerfile
+      - services/payment/src/**
+  pull_request:
+    paths:
+      - .github/workflows/images.yml
+      - frontend/**
+      - infra/local/landing/index.html
+      - infra/local/landing/logo.png
+      - infra/platform/tools/ci-versions.env
+      - infra/platform/tools/images_publish.sh
+      - infra/platform/tools/images_targets.py
+      - infra/platform/tools/tests/test_t03_frontend_image.py
+      - libs/ts/api-client/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - pom.xml
+      - services/*/pom.xml
+      - services/auth/Dockerfile
+      - services/auth/src/**
+      - services/crypto/Dockerfile
+      - services/crypto/src/**
+      - services/notification/Dockerfile
+      - services/notification/src/**
+      - services/payment/Dockerfile
+      - services/payment/src/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+      any: ${{ steps.targets.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - id: targets
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+            python3 infra/platform/tools/images_targets.py --all >> "$GITHUB_OUTPUT"
+          else
+            from=${BASE:-$BEFORE}
+            git diff --name-only "$from" "$GITHUB_SHA" > "$RUNNER_TEMP/changed.txt"
+            python3 infra/platform/tools/images_targets.py --changed "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pull requests and manual runs: build and test exactly as publish does, never push or sign.
+  build:
+    needs: targets
+    if: needs.targets.outputs.any == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' infra/platform/tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/arm64
+          load: true
+          push: false
+          tags: local/${{ matrix.workload }}:ci
+          cache-from: type=gha,scope=${{ matrix.workload }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.workload }}
+      - if: matrix.workload == 'frontend'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - name: The frontend image's route table, user and architecture (T3)
+        if: matrix.workload == 'frontend'
+        env: { T03_IMAGE_TESTS: "1", T03_IMAGE_TAG: "local/frontend:ci" }
+        run: |
+          pip install -r infra/platform/tools/requirements-images.txt
+          python3 -m pytest -q infra/platform/tools/tests/test_t03_frontend_image.py
+
+  # A push to main: the same build and tests, then the tested image is pushed, signed and given its SBOM.
+  publish:
+    needs: targets
+    if: needs.targets.outputs.any == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    env:
+      AWS_IMAGES_ROLE_ARN: ${{ vars.AWS_IMAGES_ROLE_ARN }}
+      ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' infra/platform/tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/arm64
+          load: true
+          push: false
+          tags: local/${{ matrix.workload }}:ci
+          cache-from: type=gha,scope=${{ matrix.workload }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.workload }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r infra/platform/tools/requirements-images.txt
+      - name: The frontend image's route table, user and architecture (T3)
+        if: matrix.workload == 'frontend'
+        env: { T03_IMAGE_TESTS: "1", T03_IMAGE_TAG: "local/frontend:ci" }
+        run: python3 -m pytest -q infra/platform/tools/tests/test_t03_frontend_image.py
+      - id: gate
+        run: |
+          if [ -n "$AWS_IMAGES_ROLE_ARN" ] && [ -n "$ECR_REGISTRY" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Built and tested; not published: AWS_IMAGES_ROLE_ARN and ECR_REGISTRY are set by task 8."
+          fi
+      - id: region
+        if: steps.gate.outputs.publish == 'true'
+        run: echo "region=$(python3 infra/platform/tools/render.py --get prod aws.region)" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.publish == 'true'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ env.AWS_IMAGES_ROLE_ARN }}
+          aws-region: ${{ steps.region.outputs.region }}
+      - if: steps.gate.outputs.publish == 'true'
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+      - if: steps.gate.outputs.publish == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with: { cosign-release: "${{ env.COSIGN_VERSION }}" }
+      - name: Push the tested image, sign its digest, attest its SBOM
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          WORKLOAD: ${{ matrix.workload }}
+          REPOSITORY: ${{ env.ECR_REGISTRY }}/${{ matrix.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          infra/platform/tools/images_publish.sh "local/$WORKLOAD:ci" "$REPOSITORY" "sha-$GITHUB_SHA" "$WORKLOAD" \
+            "$RUNNER_TEMP/digests/$WORKLOAD.json"
+      - if: steps.gate.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digest-${{ matrix.workload }}
+          path: ${{ runner.temp }}/digests/
+
+  # One machine-readable file for T22: workload -> repository, tag, digest.
+  digests:
+    needs: publish
+    if: always() && needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-digest-*
+          merge-multiple: true
+          path: digests
+      - name: Merge into image-digests.json and the job summary
+        run: |
+          if ! ls digests/*.json >/dev/null 2>&1; then echo "::notice::Nothing was published."; exit 0; fi
+          python3 - <<'PY'
+          import glob, json
+          rows = [json.load(open(p)) for p in sorted(glob.glob("digests/*.json")) if not p.endswith(".spdx.json")]
+          json.dump({r["workload"]: r for r in rows}, open("image-digests.json", "w"), indent=2, sort_keys=True)
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write("| workload | image |\n|---|---|\n")
+              for r in rows:
+                  s.write(f"| {r['workload']} | `{r['repository']}@{r['digest']}` |\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: hashFiles('image-digests.json') != ''
+        with:
+          name: image-digests
+          path: image-digests.json

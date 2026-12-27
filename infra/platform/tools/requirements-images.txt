@@ -1,0 +1,4 @@
+# Python for .github/workflows/images.yml (T4) and the infra tool tests; pinned 2026-12-26 from PyPI.
+jsonschema==4.26.0
+PyYAML==6.0.5
+pytest==9.2.0
