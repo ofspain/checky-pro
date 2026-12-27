@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Monthly cost and storage-growth model for spec/infra (R38, R51).
 
-Rates come from the rate card written by prices.py (measured). Quantities come from an inputs file, where every
-quantity carries a basis: "measured" (with where), "spec" (a value the spec fixes), or "estimate" (with why).
-A total is only as good as its weakest quantity, so the printed table labels each line by its inputs.
+Rates come from the rate card written by prices.py (measured). Platform quantities (node count, volume sizes,
+retention) come from infra/platform/config/<env>.yaml, so nothing is typed twice (R35); the inputs file holds only
+usage, where every quantity carries a basis: "measured" (with where), "spec" (a value the spec fixes and config
+does not hold), or "estimate" (with why). A key given by both is an error. The printed table labels each line by
+its weakest input.
 
-    python3 cost_model.py --rates rates.json --inputs inputs.json [--months 12]
+    python3 cost_model.py --rates rates.json --inputs inputs.json [--config config/prod.yaml] [--months 12] [--json]
 
 Exits 2 if the first month's on-demand total exceeds the ceiling (T01 AC2/D15): the answer then goes to the owner;
 nobody shrinks a quantity to make the table fit.
@@ -14,9 +16,38 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 HOURS = 730  # AWS's monthly hour convention, used by the spec's table
+
+
+DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "prod.yaml")
+
+
+def from_config(cfg: dict) -> dict[str, float]:
+    """Platform quantities derived from the environment's config file."""
+    pg, kafka, etcd = cfg["data"]["postgres"], cfg["data"]["kafka"], cfg["data"]["etcd_snapshots"]
+    return {
+        "nodes": cfg["nodes"]["count"],
+        "gp3_gb": cfg["nodes"]["count"] * cfg["nodes"]["root_volume_gb"] + pg["instances"] * pg["volume_gb"]
+        + kafka["nodes"] * kafka["volume_gb"] + cfg["observability"]["volume_gb"],
+        "postgres_standbys": pg["instances"] - 1,
+        "base_backups_retained": pg["base_backup_retention_days"],
+        "backup_retention_days": pg["base_backup_retention_days"],
+        "etcd_snapshots_retained": etcd["retention_days"] * 24 * 60 // etcd["interval_minutes"],
+    }
+
+
+def merge(inputs: dict, cfg: dict) -> dict:
+    derived = from_config(cfg)
+    both = sorted(set(derived) & set(inputs["quantities"]))
+    if both:
+        raise SystemExit(f"typed twice (in the inputs file and derived from config): {', '.join(both)}")
+    merged = json.loads(json.dumps(inputs))
+    for k, v in derived.items():
+        merged["quantities"][k] = {"value": v, "basis": "config", "why": "infra/platform/config"}
+    return merged
 
 
 def q(inputs: dict, key: str) -> float:
@@ -25,7 +56,10 @@ def q(inputs: dict, key: str) -> float:
 
 def basis(inputs: dict, *keys: str) -> str:
     kinds = {inputs["quantities"][k]["basis"] for k in keys}
-    return "estimate" if "estimate" in kinds else ("measured" if "measured" in kinds else "spec")
+    for weakest in ("estimate", "measured", "spec"):
+        if weakest in kinds:
+            return weakest
+    return "config"
 
 
 def cross_az_gb(i: dict) -> float:
@@ -86,6 +120,12 @@ def month_lines(r: dict, i: dict, month: int) -> list[tuple[str, float, str, str
         ("S3 requests and transitions",
          puts * rate("s3.standard.put_request") + transitions * rate("s3.gir.put_request"),
          f"{puts:,.0f} PUT + {transitions:,.0f} transitions", basis(i, "s3_puts")),
+        ("S3 reads (GET, Glacier IR retrieval)",
+         q(i, "s3_gets") * rate("s3.standard.get_request")
+         + (q(i, "gir_retrieval_gb") * rate("s3.gir.retrieval_gb") + q(i, "gir_gets") * rate("s3.gir.get_request")
+            if locked_cold > 0 else 0.0),
+         f"{q(i, 's3_gets'):,.0f} GET; Glacier IR {q(i, 'gir_retrieval_gb'):g} GB once objects are there",
+         basis(i, "s3_gets", "gir_retrieval_gb")),
         ("KMS keys", q(i, "kms_keys") * rate("kms.key_month"), f"{q(i, 'kms_keys'):g} × {rate('kms.key_month')}",
          basis(i, "kms_keys")),
         ("KMS requests", q(i, "kms_requests") * rate("kms.request")
@@ -103,7 +143,9 @@ def month_lines(r: dict, i: dict, month: int) -> list[tuple[str, float, str, str
     ]
 
 
-def model(rates: dict, inputs: dict, months: int) -> dict:
+def model(rates: dict, inputs: dict, months: int, cfg: dict | None = None) -> dict:
+    if cfg is not None:
+        inputs = merge(inputs, cfg)
     r = rates["rates"]
     launch = month_lines(r, inputs, 0)
     total = sum(x[1] for x in launch)
@@ -131,14 +173,23 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rates", required=True)
     ap.add_argument("--inputs", required=True)
+    ap.add_argument("--config", default=DEFAULT_CONFIG, help="the environment's config file (platform quantities)")
     ap.add_argument("--months", type=int, default=12)
+    ap.add_argument("--json", action="store_true", help="machine-readable output (lines, totals, forecast)")
     a = ap.parse_args(argv)
+    import yaml  # only needed here; the model itself takes dicts
     with open(a.rates, encoding="utf-8") as f:
         rates = json.load(f)
     with open(a.inputs, encoding="utf-8") as f:
         inputs = json.load(f)
-    m = model(rates, inputs, a.months)
-    print(render(m))
+    with open(a.config, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    m = model(rates, inputs, a.months, cfg)
+    if a.json:
+        out = {**m, "lines": [{"item": x[0], "usd": round(x[1], 4), "how": x[2], "basis": x[3]} for x in m["lines"]]}
+        print(json.dumps(out, indent=2))
+    else:
+        print(render(m))
     if m["total"] > m["ceiling"]:
         print(f"\nBLOCKER: on-demand total {m['total']:.2f} exceeds the ceiling {m['ceiling']:.0f}.",
               file=sys.stderr)

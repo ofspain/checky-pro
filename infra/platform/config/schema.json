@@ -484,7 +484,8 @@
           "x-required-by": [
             "T18",
             "T19"
-          ]
+          ],
+          "minLength": 1
         },
         "verification_hostname": {
           "type": [
@@ -496,7 +497,8 @@
             "T18",
             "T19",
             "T22"
-          ]
+          ],
+          "minLength": 1
         },
         "email_domain": {
           "type": [
@@ -506,7 +508,8 @@
           "description": "Q6: SES domain identity",
           "x-required-by": [
             "T08"
-          ]
+          ],
+          "minLength": 1
         },
         "alert_email": {
           "type": [
@@ -518,7 +521,8 @@
             "T10",
             "T23"
           ],
-          "format": "email"
+          "format": "email",
+          "minLength": 1
         },
         "alert_webhook_ssm_parameter": {
           "type": [
@@ -530,7 +534,8 @@
             "T10",
             "T23"
           ],
-          "pattern": "^/[a-z0-9/_-]+$"
+          "pattern": "^/[a-z0-9/_-]+$",
+          "minLength": 1
         },
         "rpc_providers": {
           "type": [

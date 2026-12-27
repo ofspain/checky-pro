@@ -249,7 +249,7 @@ sequenceDiagram
 
 ## 8. AWS Infrastructure
 
-Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package.md), [ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md)). Measured cost at launch: USD 239.68 a month on demand against a USD 300 ceiling (`infra/platform/drills/2026-12-26-t01-prices.md`).
+Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package.md), [ADR-0005](docs/adr/0005-production-on-self-managed-kubernetes.md)). Measured cost at launch: USD 239.70 a month on demand against a USD 300 ceiling (`infra/platform/drills/2026-12-26-t01-prices.md`).
 
 | Concern | Choice |
 |---|---|
@@ -262,7 +262,7 @@ Production platform as decided on 2026-12-26 ([`spec/infra/`](spec/infra/package
 | Edge | **Cloudflare → Cloudflare Tunnel → NGINX Gateway Fabric**; no inbound rule from the internet on any instance |
 | Network | One VPC, three public subnets, no NAT gateway; security groups allow nothing inbound from outside the VPC; S3 gateway endpoint; node-to-node traffic encrypted with WireGuard (Cilium) |
 | IAM | One role per service through the cluster's own OIDC issuer and the pod-identity webhook; **only the Crypto Service role can call `kms:Sign` on the attestation key**; the node role is unreachable from application pods |
-| Audit/detection | EC2 status-check alarms in CloudWatch; the paged alerts in spec/infra design §4c from the in-cluster monitoring, plus an external uptime probe so a dead cluster still pages. CloudTrail, GuardDuty and Security Hub are not in the platform spec yet |
+| Audit/detection | EC2 status-check alarms in CloudWatch; the paged alerts in spec/infra design §4c from the in-cluster monitoring, plus an external uptime probe so a dead cluster still pages. a CloudTrail trail of AWS API calls (T10); GuardDuty and Security Hub deferred under the cost ceiling (ADR-0005) |
 | Observability | VictoriaMetrics, VictoriaLogs, Grafana and Alertmanager in the cluster, 30-day retention; per-chain watcher lag and provider-disagreement rate are **paged** metrics |
 | IaC | **AWS CDK (Python)** for AWS resources, **Ansible** (over SSM, no SSH) for the hosts, **Flux** for everything in the cluster, a small Python tool for Cloudflare; no console-created resources |
 | Environments | One AWS account. Production always on; a rehearsal environment built from the same code for drills and upgrades, then destroyed |

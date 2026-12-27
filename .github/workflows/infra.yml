@@ -148,6 +148,9 @@ jobs:
       - name: (must fail) the API server rejects the invalid fixture
         run: |
           tools/expect_fail.sh 'replicas|cannot unmarshal|Invalid value' sh -c 'docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf apply --dry-run=server -f - < tools/tests/fixtures/k8s/invalid-schema.yaml'
+      - name: Delete the cluster (so a rerun on a reused runner starts clean)
+        if: always()
+        run: kind delete cluster --name infra-ci
 
   nginx:
     runs-on: ubuntu-24.04

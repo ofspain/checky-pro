@@ -19,7 +19,7 @@ There are no `dev`/`staging` accounts. The rehearsal environment is production's
 
 ## Database layout (requirement for every Postgres the services run on)
 
-One Postgres cluster (Postgres 13 or later; CloudNativePG in production, spec/infra T20), with **one database per service**: auth,
+One Postgres cluster (the services need Postgres 13 or later; production runs the image pinned in `platform/config/<env>.yaml`, PostgreSQL 18 on CloudNativePG, spec/infra T20), with **one database per service**: auth,
 crypto, payment and notification each get their own database and their own `DB_URL`. No service
 reads another service's schema; they share data only through Kafka.
 

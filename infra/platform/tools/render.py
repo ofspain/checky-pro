@@ -17,6 +17,7 @@ A target refuses to render a null value: an owner value not yet given fails the 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -37,8 +38,10 @@ TARGETS: dict[str, list[str]] = {
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots"],
     "flux": ["environment.name", "edge", "data", "observability.retention_days", "versions"],
 }
-# Values whose literal must not reappear in hand-written sources (Kimi T2-D02): versions and digests to start.
+# Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and
+# the distinctive platform strings. Short numbers (volume sizes, counts) are not hunted: they collide everywhere.
 LITERAL_PATHS = ["versions"]
+LITERAL_EXACT = ["nodes.instance_type", "aws.region"]
 
 
 class RenderError(Exception):
@@ -50,7 +53,11 @@ def load(env: str) -> dict:
         cfg = yaml.safe_load(f)
     with open(os.path.join(CONFIG, "schema.json"), encoding="utf-8") as f:
         schema = json.load(f)
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(cfg), key=lambda e: list(e.absolute_path))
+    known = schema["properties"]["environment"]["properties"]["name"]["enum"]
+    if env not in known:
+        raise RenderError(f"config/{env}.yaml is not an environment the schema knows ({', '.join(known)})")
+    validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
+    errors = sorted(validator.iter_errors(cfg), key=lambda e: list(e.absolute_path))
     if errors:
         raise RenderError(f"config/{env}.yaml: " + "; ".join(
             f"{'.'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in errors))
@@ -87,7 +94,7 @@ def subset(cfg: dict, paths: list[str]) -> dict:
         node = out
         for p in parts[:-1]:
             node = node.setdefault(p, {})
-        node[parts[-1]] = pick(cfg, path)
+        node[parts[-1]] = copy.deepcopy(pick(cfg, path))  # a target may derive into its copy, never into cfg
     return out
 
 
@@ -100,13 +107,14 @@ def leaves(tree, prefix=()):
 
 
 def refuse_nulls(target: str, tree: dict, env: str) -> None:
-    missing = [".".join(p) for p, v in leaves(tree) if v is None]
+    missing = [".".join(p) for p, v in leaves(tree) if v is None or (isinstance(v, str) and not v.strip())]
     if missing:
         raise RenderError(f"{target} for {env} needs values not yet given: {', '.join(missing)}")
 
 
 def derive(cfg: dict) -> dict:
-    """Values computed from config, never typed: R26's per-copy gateway rates."""
+    """Values computed from config, never typed: R26's per-copy gateway rates. Rounded down (never above the
+    intended rate in total), at least 1; Cloudflare's rule (R25) stays the strict edge limit."""
     copies = cfg["edge"]["gateway_copies"]
     return {name: {**lim, "per_copy_requests_per_minute": max(1, lim["requests_per_minute"] // copies)}
             for name, lim in cfg["edge"]["gateway_limits"].items()}
@@ -145,10 +153,13 @@ def render(env: str) -> dict[str, str]:
                        "labels": {"app.kubernetes.io/managed-by": "render.py"}},
           "data": data}
     files[f"gitops/clusters/{env}/generated/platform-values.yaml"] = (
-        f"# {header}\n" + yaml.safe_dump(cm, sort_keys=True, default_flow_style=False))
+        f"# {header}\n# Every value is a string. Numbers and booleans are their JSON text ('60', 'false'); lists and\n"
+        f"# objects are JSON ('[80, 100]'), so a consumer parses those keys (config/README.md).\n"
+        + yaml.safe_dump(cm, sort_keys=True, default_flow_style=False))
 
     lits = sorted({str(v) for p, v in leaves(subset(cfg, LITERAL_PATHS))
-                   if isinstance(v, str) and (v.startswith("sha256:") or re.search(r"\d+\.\d+\.\d+", v))})
+                   if isinstance(v, str) and (v.startswith("sha256:") or re.search(r"\d+\.\d+\.\d+", v))}
+                  | {pick(cfg, p) for p in LITERAL_EXACT})
     files[f"tools/generated/config-literals.{env}.json"] = json.dumps(
         {"_generated": header, "literals": lits}, indent=2) + "\n"
     return files

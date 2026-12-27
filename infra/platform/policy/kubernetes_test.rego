@@ -8,7 +8,7 @@ good := {
 		"securityContext": {"runAsNonRoot": true},
 		"containers": [{
 			"name": "app",
-			"resources": {"requests": {"memory": "64Mi"}, "limits": {"memory": "64Mi"}},
+			"resources": {"requests": {"cpu": "50m", "memory": "64Mi"}, "limits": {"memory": "64Mi"}},
 			"readinessProbe": {"httpGet": {"path": "/", "port": 8080}},
 			"livenessProbe": {"httpGet": {"path": "/", "port": 8080}},
 		}],
@@ -42,3 +42,29 @@ test_container_overriding_non_root_is_denied if {
 }
 
 test_non_workloads_are_ignored if count(deny) == 0 with input as {"kind": "ConfigMap", "metadata": {"name": "c"}}
+
+test_missing_cpu_request_is_denied if {
+	bad := json.remove(good, ["spec/template/spec/containers/0/resources/requests/cpu"])
+	some msg in deny with input as bad
+	contains(msg, "no CPU request")
+}
+
+test_container_uid_zero_is_denied if {
+	bad := json.patch(good, [{"op": "add", "path": "spec/template/spec/containers/0/securityContext", "value": {"runAsUser": 0}}])
+	some msg in deny with input as bad
+	contains(msg, "UID 0")
+}
+
+test_pod_uid_zero_is_denied if {
+	bad := json.patch(good, [{"op": "add", "path": "spec/template/spec/securityContext/runAsUser", "value": 0}])
+	some msg in deny with input as bad
+	contains(msg, "UID 0")
+}
+
+test_container_uid_overrides_pod_uid_zero if {
+	ok := json.patch(good, [
+		{"op": "add", "path": "spec/template/spec/securityContext/runAsUser", "value": 0},
+		{"op": "add", "path": "spec/template/spec/containers/0/securityContext", "value": {"runAsUser": 10001}},
+	])
+	count(deny) == 0 with input as ok
+}

@@ -12,7 +12,7 @@
 | **Produces** | `artifacts/13-pr-preparation.md` (write it here; exactly one artifact) |
 
 **Task statement (verbatim from `spec/infra/tasks.md`, task 10):**
-> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7.
+> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7; a CloudTrail trail of management events to a `RETAIN` bucket with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay out under the ceiling, ADR-0005).
 
 **Spec package:** `spec/infra/` → `package.md` · `requirements.md` · `design.md` · `tasks.md` · `agents.md`
 

@@ -17,7 +17,8 @@ from stacks.platform_stub import PlatformStub
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REQUIRED = {"environment": {"name"}, "tags": {"project", "environment"}, "aws": {"region", "availability_zones"},
-            "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb"}, "budget": {"monthly_usd"}}
+            "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb"}, "budget": {"monthly_usd"},
+            "data": {"postgres", "kafka"}, "observability": {"volume_gb"}}
 
 
 def validate_context(ctx: dict, env: str) -> dict:

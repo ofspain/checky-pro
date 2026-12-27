@@ -28,9 +28,9 @@ Python builds the AWS side, Ansible the nodes, Flux the cluster contents. One AW
 
 | Option | Measured monthly cost (USD) | Why not |
 |---|---|---|
-| **kubeadm on 3 × m7g.large (chosen)** | **239.68** on demand, 191.50 with a Compute Savings Plan | — |
-| EKS with the same 3 nodes | 239.68 + 73.00 control plane (0.10/h) = **312.68** | over the ceiling before any growth; extended support adds 0.50/h if a minor ages out |
-| ECS on Fargate (ARM) for the services, data on EC2 | services alone ≈ 130 (7 Java tasks at 0.5 vCPU/1 GB, 4 web tasks at 0.25 vCPU/0.5 GB: 0.03238/vCPU-h, 0.00356/GB-h); Postgres and Kafka still need three nodes or RDS/MSK | two platforms to run; over the ceiling |
+| **kubeadm on 3 × m7g.large (chosen)** | **239.70** on demand, 191.52 with a Compute Savings Plan | — |
+| EKS with the same 3 nodes | 239.70 + 73.00 control plane (0.10/h) = **312.70** | over the ceiling before any growth; extended support adds 0.50/h if a minor ages out |
+| ECS on Fargate (ARM) for the services, data on EC2 | services alone ≈ 130 at minimum sizes (7 Java tasks at 0.5 vCPU/1 GB, 4 web tasks at 0.25 vCPU/0.5 GB: 0.03238/vCPU-h, 0.00356/GB-h; the Java services idle at 547–702 MiB, so real tasks need more); Postgres and Kafka still need three nodes or RDS/MSK | two platforms to run; over the ceiling |
 | k3s on the same nodes | same as chosen | the owner chose upstream Kubernetes ("start off with standard"); k3s's embedded datastore and bundled components would differ from upstream docs and tooling |
 | One larger instance | lower | one AZ: an AZ or instance loss is a full outage, which breaks the 30-minute target; no quorum for etcd, Postgres or Kafka |
 
@@ -49,6 +49,10 @@ What we save is the EKS fee (USD 73 a month) and the managed-data premium. What 
   time (R3; drill R41).
 - **Observability and alerting** run inside the cluster (L15), with the EC2 status checks in CloudWatch as the
   outside view.
+
+**Not taken on yet:** CloudTrail is added in T10 (management events to S3; the first trail has no event charge).
+GuardDuty and Security Hub are deferred under the USD 300 ceiling; revisit with the first Savings Plan or a
+budget increase (OQ-T01-2, frozen 2026-12-27).
 
 Every one of these has a drill (R40–R47) on the rehearsal environment before go-live, and the drill records are the
 evidence a target is met.

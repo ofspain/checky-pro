@@ -1,4 +1,5 @@
-# Workload rules from spec/infra design §4a (L17 limits, probes, Pod Security restricted). T02 starts with the
+# Workload rules from spec/infra design §4a and R30 (CPU and memory requests, L17 limits, probes, Pod Security
+# restricted). T02 starts with the
 # per-workload rules; PodDisruptionBudget and NetworkPolicy presence are cross-resource and arrive with T22.
 package main
 
@@ -20,6 +21,19 @@ deny contains msg if {
 	some c in containers
 	c.resources.limits.memory != c.resources.requests.memory
 	msg := sprintf("%s/%s: container %s memory request must equal its limit (L17)", [input.kind, input.metadata.name, c.name])
+}
+
+deny contains msg if {
+	some c in containers
+	not c.resources.requests.cpu
+	msg := sprintf("%s/%s: container %s has no CPU request (R30)", [input.kind, input.metadata.name, c.name])
+}
+
+deny contains msg if {
+	some c in containers
+	uid := object.get(c, ["securityContext", "runAsUser"], object.get(pod_spec, ["securityContext", "runAsUser"], null))
+	uid == 0
+	msg := sprintf("%s/%s: container %s runs as UID 0 (restricted)", [input.kind, input.metadata.name, c.name])
 }
 
 deny contains msg if {

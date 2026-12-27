@@ -8,7 +8,8 @@ that matches nothing or several rows is a wrong filter, not a price.
     python3 prices.py --cache DIR --out rates.json            # the pinned offer versions (reproducible)
     python3 prices.py --cache DIR --out rates.json --latest   # resolve today's versions instead
 
-Downloads go to --cache (use a scratch directory, never the repository).
+Downloads go to --cache (use a scratch directory, never the repository). Every request is retried up to
+ATTEMPTS times with exponential backoff (2 s, 4 s, ...): a transient error should not abort a 280 MB download.
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ import csv
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 
 BASE = "https://pricing.us-east-1.amazonaws.com"
@@ -36,6 +39,7 @@ PINNED = {
     "AWSComputeSavingsPlan": "20261224183403",
 }
 
+ATTEMPTS = 4
 OD = {"TermType": "OnDemand", "StartingRange": "0"}
 
 # id -> (offer, column filters). Savings Plans use a different file layout (DiscountedRate, no TermType).
@@ -74,11 +78,23 @@ def offer_path(offer: str, version: str) -> str:
     return f"/{family}/v1.0/aws/{offer}/{version}/{REGION}/index.csv"
 
 
-def latest_version(offer: str) -> str:
+def with_retries(fn, what: str, attempts: int = ATTEMPTS, sleep=time.sleep):
+    for n in range(1, attempts + 1):
+        try:
+            return fn()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if n == attempts:
+                raise SystemExit(f"{what}: failed after {attempts} attempts: {e}")
+            sleep(2 ** n)
+
+
+def latest_version(offer: str, opener=urllib.request.urlopen) -> str:
     family = "savingsPlan" if offer == "AWSComputeSavingsPlan" else "offers"
-    with urllib.request.urlopen(f"{BASE}/{family}/v1.0/aws/{offer}/current/region_index.json", timeout=60) as r:
-        index = json.load(r)
-    regions = index["regions"]
+
+    def get():
+        with opener(f"{BASE}/{family}/v1.0/aws/{offer}/current/region_index.json", timeout=60) as r:
+            return json.load(r)
+    regions = with_retries(get, f"{offer} region index")["regions"]
     if isinstance(regions, dict):
         url = regions[REGION]["currentVersionUrl"]
     else:
@@ -90,9 +106,12 @@ def fetch(offer: str, version: str, cache: str) -> str:
     dest = os.path.join(cache, f"{offer}-{version}.csv")
     if not os.path.exists(dest):
         part = dest + ".part"
-        with urllib.request.urlopen(BASE + offer_path(offer, version), timeout=600) as r, open(part, "wb") as f:
-            while chunk := r.read(1 << 20):
-                f.write(chunk)
+
+        def get():
+            with urllib.request.urlopen(BASE + offer_path(offer, version), timeout=600) as r, open(part, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+        with_retries(get, f"{offer} {version}")
         os.replace(part, dest)
     return dest
 

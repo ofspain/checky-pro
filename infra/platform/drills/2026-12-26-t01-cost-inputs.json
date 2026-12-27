@@ -1,17 +1,7 @@
 {
   "ceiling_usd": 300,
-  "note": "T01 2026-12-26. Quantities move to infra/platform/config/<env>.yaml as T02 creates it; estimates are re-measured in T27 and monthly (R51).",
+  "note": "T01 2026-12-26; platform quantities now come from infra/platform/config/<env>.yaml (T02, Kimi T1-R05). Estimates are re-measured in T27 and monthly (R51).",
   "quantities": {
-    "nodes": {
-      "value": 3,
-      "basis": "spec",
-      "why": "L2: three m7g.large, one per AZ"
-    },
-    "gp3_gb": {
-      "value": 230,
-      "basis": "spec",
-      "why": "design \u00a74d: 3 x (30 root + 20 Postgres + 20 Kafka) + 20 metrics/logs"
-    },
     "gp3_extra_iops": {
       "value": 0,
       "basis": "spec",
@@ -57,11 +47,6 @@
       "basis": "estimate",
       "why": "WAL written per month at launch, incl. checkpoints and CNPG's own writes"
     },
-    "postgres_standbys": {
-      "value": 2,
-      "basis": "spec",
-      "why": "L12: three instances"
-    },
     "log_gb": {
       "value": 3,
       "basis": "estimate",
@@ -82,16 +67,6 @@
       "basis": "estimate",
       "why": "launch growth"
     },
-    "base_backups_retained": {
-      "value": 30,
-      "basis": "spec",
-      "why": "R9: daily base backup kept 30 days (full copies)"
-    },
-    "backup_retention_days": {
-      "value": 30,
-      "basis": "spec",
-      "why": "R9"
-    },
     "wal_gzip_ratio": {
       "value": 0.3,
       "basis": "estimate",
@@ -101,11 +76,6 @@
       "value": 0.05,
       "basis": "estimate",
       "why": "etcd database size on a small cluster"
-    },
-    "etcd_snapshots_retained": {
-      "value": 168,
-      "basis": "spec",
-      "why": "R10: hourly, 7 days"
     },
     "locked_gb_per_month": {
       "value": 1,
@@ -166,6 +136,21 @@
       "value": 0,
       "basis": "spec",
       "why": "standard parameters only; their API calls are not charged"
+    },
+    "s3_gets": {
+      "value": 50000,
+      "basis": "estimate",
+      "why": "receipt and verification reads, backup listing"
+    },
+    "gir_gets": {
+      "value": 1000,
+      "basis": "estimate",
+      "why": "reads of locked objects older than 90 days"
+    },
+    "gir_retrieval_gb": {
+      "value": 1,
+      "basis": "estimate",
+      "why": "bytes read back from Glacier IR a month"
     }
   }
 }

@@ -26,7 +26,7 @@ class StubTest(unittest.TestCase):
     def test_reads_the_rendered_context_for_each_environment(self):
         for env in ("prod", "rehearsal"):
             _, stack = synth(env)
-            self.assertEqual(stack.region, "eu-west-1")
+            self.assertEqual(stack.region, platform_app.platform_context(env)["aws"]["region"])
             Template.from_stack(stack).has_output("Environment", {"Value": env})
 
     def test_carries_the_r39_tags(self):
@@ -49,6 +49,17 @@ class StubTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as e:
             platform_app.validate_context(ctx, "prod")
         self.assertIn("instance_type", str(e.exception))
+
+
+class ContextCoverageTest(unittest.TestCase):
+    def test_required_keys_cover_every_path_the_renderer_emits_for_cdk(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
+        import render
+        for path in render.TARGETS["cdk"]:
+            section, *rest = path.split(".")
+            self.assertIn(section, platform_app.REQUIRED, path)
+            if rest:
+                self.assertIn(rest[0], platform_app.REQUIRED[section], path)
 
 
 class NagCanFailTest(unittest.TestCase):

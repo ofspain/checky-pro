@@ -102,6 +102,20 @@ class SchemaTest(ConfigSandbox):
         self.edit("prod", lambda c: c["aws"].__setitem__("availability_zones", ["eu-west-1a", "eu-west-1b", "us-east-1c"]))
         self.refused("prod", "us-east-1c is not in eu-west-1")
 
+    def test_an_alert_email_must_be_an_email(self):
+        self.edit("prod", lambda c: c["owner"].__setitem__("alert_email", "not-an-email"))
+        self.refused("prod", "'not-an-email' is not a 'email'")
+
+    def test_an_empty_owner_string_is_not_a_value(self):
+        self.edit("prod", lambda c: c["owner"].__setitem__("email_domain", ""))
+        self.refused("prod", "owner.email_domain: '' should be non-empty")
+
+    def test_a_yaml_file_that_is_not_a_known_environment_is_refused(self):
+        shutil.copy(os.path.join(render.CONFIG, "prod.yaml"), os.path.join(render.CONFIG, "example.yaml"))
+        with self.assertRaises(render.RenderError) as e:
+            render.render_all()
+        self.assertIn("example.yaml is not an environment the schema knows", str(e.exception))
+
     def test_every_owner_value_names_the_tasks_that_need_it(self):
         with open(os.path.join(render.CONFIG, "schema.json"), encoding="utf-8") as f:
             owner = json.load(f)["properties"]["owner"]["properties"]
@@ -164,11 +178,26 @@ class RenderTest(ConfigSandbox):
         limits = json.loads(cm["data"]["edge_gateway_limits_verifications_per_copy_requests_per_minute"])
         self.assertEqual(limits, 5)
 
+    def test_deriving_for_flux_leaves_the_loaded_config_alone(self):
+        self.edit("prod", lambda c: c["edge"].__setitem__("gateway_limits", {
+            "verifications": {"path": "/api/v1/verifications", "method": "POST", "requests_per_minute": 10, "burst": 0}}))
+        cfg = render.load("prod")
+        flux = render.subset(cfg, render.TARGETS["flux"])
+        flux["edge"]["gateway_limits"] = render.derive(cfg)
+        self.assertNotIn("per_copy_requests_per_minute", cfg["edge"]["gateway_limits"]["verifications"])
+
+    def test_a_blank_string_emitted_by_a_target_is_refused(self):
+        with self.assertRaises(render.RenderError) as e:
+            render.refuse_nulls("cdk", {"owner": {"app_hostname": "  "}}, "prod")
+        self.assertIn("owner.app_hostname", str(e.exception))
+
     def test_literals_registry_holds_versions_and_digests(self):
         lits = json.loads(render.render("prod")["tools/generated/config-literals.prod.json"])["literals"]
         self.assertIn("1.31.0", lits)
         self.assertIn("sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0", lits)
-        self.assertNotIn("eu-west-1", lits)
+        self.assertIn("m7g.large", lits)
+        self.assertIn("eu-west-1", lits)
+        self.assertNotIn("eu-west-1a", lits)
 
 
 class DriftTest(unittest.TestCase):
@@ -215,6 +244,14 @@ class LiteralsTest(unittest.TestCase):
     def test_generated_files_are_exempt(self):
         self.write("gitops/clusters/prod/generated/v.yaml", "versions_cnpg: 1.31.0\n")
         self.assertEqual(check_literals.scan(self.root), [])
+
+    def test_a_region_inside_an_availability_zone_name_is_not_a_match(self):
+        with open(os.path.join(self.root, "tools", "generated", "config-literals.prod.json"), "w") as f:
+            json.dump({"literals": ["eu-west-1"]}, f)
+        self.write("gitops/infrastructure/z.yaml", "zone: eu-west-1a\n")
+        self.assertEqual(check_literals.scan(self.root), [])
+        self.write("gitops/infrastructure/r.yaml", "region: eu-west-1\n")
+        self.assertEqual(len(check_literals.scan(self.root)), 1)
 
     def test_a_longer_version_containing_the_literal_is_not_a_match(self):
         self.write("gitops/infrastructure/x.yaml", "a: 11.31.0\nb: 1.31.01\n")

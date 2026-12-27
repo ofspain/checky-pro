@@ -11,6 +11,8 @@ regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
 keywords = ["@"]
 
 [[allowlists]]
+# Residual risk, accepted: a secret shaped exactly sha256:<64 hex> would pass. In this repository that shape is
+# reserved for image digests (config versions, drill records).
 description = "Container image digests are public content addresses, not secrets"
 regexTarget = "match"
 regexes = ['''sha256:[0-9a-f]{64}''']

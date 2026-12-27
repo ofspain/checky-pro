@@ -4,7 +4,7 @@ Complete 14-phase prompt workflow for **Task 10** of the `infra` spec package.
 Run the phases in order. Each writes exactly one artifact of its own and reads its predecessor's, and five phases read one earlier artifact as well - the Consumes column below is authoritative.
 
 **Task (verbatim, `spec/infra/tasks.md` task 10):**
-> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7.
+> **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7; a CloudTrail trail of management events to a `RETAIN` bucket with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay out under the ceiling, ADR-0005).
 
 **Spec section:** AWS (CDK, Python)
 

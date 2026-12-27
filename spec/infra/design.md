@@ -248,7 +248,8 @@ platform      : SYMMETRIC_DEFAULT                -> EBS, S3 default encryption, 
 > sizes and key count are spec values. The usage quantities marked *estimate* (data between AZs, S3 contents,
 > requests, email) are re-measured in T27 and then monthly (R51).
 
-Computed by `infra/platform/tools/cost_model.py` from the rate card and its inputs file.
+Computed by `infra/platform/tools/cost_model.py` from the rate card, the config file and the usage inputs; the
+line-by-line breakdown (S3 storage classes and requests, KMS keys and request kinds) is in the drill record's table.
 
 | Item | Basis | Quantity | USD/month |
 |---|---|---|---|
@@ -256,7 +257,7 @@ Computed by `infra/platform/tools/cost_model.py` from the rate card and its inpu
 | EBS gp3 | 3 × (30 GB root + 20 GB Postgres + 20 GB Kafka) + 20 GB metrics/logs = 230 GB × 0.088; no IOPS or throughput above baseline | spec | 20.24 |
 | Public IPv4 | 3 × 0.005/h × 730 (Elastic IPs are billed the same) | spec | 10.95 |
 | Data between AZs | 134 GB × 0.02 (0.010 each side): metrics scraping dominates (measured 0.8 MB per round of service scrapes), then Kafka RF 3, Postgres streaming, logs | estimate | 2.67 |
-| S3 | 40 GB Standard (30 daily base backups, WAL, etcd snapshots, locked objects < 90 days) × 0.023, Glacier IR after 90 days at 0.004, 70,000 PUTs | estimate | 1.28 |
+| S3 | 40 GB Standard (30 daily base backups, WAL, etcd snapshots, locked objects < 90 days) × 0.023, Glacier IR after 90 days at 0.004, 70,000 PUTs, 50,000 GETs | estimate | 1.30 |
 | KMS | 3 keys × 1.00; 100,000 symmetric requests × 0.03/10k; 10,000 `kms:Sign` × 0.15/10k | spec + estimate | 3.45 |
 | ECR | 7 GB (0.70 GB a release, measured, × 10 kept) × 0.10 | estimate | 0.70 |
 | SES | 5,000 emails × 0.0001 | estimate | 0.50 |

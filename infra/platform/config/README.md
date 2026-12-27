@@ -5,6 +5,8 @@ Every configurable value of the platform lives here once; CDK, Ansible and Flux 
 
 ## Changing a value
 
+An environment is a file whose name is in the schema's `environment.name` enum; any other `.yaml` here is refused.
+
 1. Edit `<env>.yaml`, keeping the comment that names the value's source (a spec clause, a drill record, the owner).
 2. Run `python3 infra/platform/tools/render.py`.
 3. Commit the config and the generated files together. CI's `render --check` fails if they disagree.
@@ -21,7 +23,12 @@ Never edit a file under a `generated/` directory; it is overwritten.
 | Checker | `tools/generated/config-literals.<env>.json` | the version and digest strings `check_literals.py` refuses in hand-written sources |
 
 Which config paths each target emits is `TARGETS` in `tools/render.py`. Derived values are computed there, never
-typed: each gateway limit's per-copy rate is the intended rate divided by `edge.gateway_copies` (R26).
+typed: each gateway limit's per-copy rate is the intended rate divided by `edge.gateway_copies` (R26), rounded
+down and at least 1, so the copies together never allow more than intended (11 a minute on two copies is 5 each).
+
+In the Flux ConfigMap every value is a string: numbers and booleans as their JSON text (`'60'`, `'false'`), lists
+and objects as JSON (`'[80, 100]'`). A consumer of a list or object key parses it; a plain substitution of
+`${budget_alert_percentages}` gives the JSON text.
 
 ## Adding a key (schema change)
 

@@ -19,11 +19,62 @@ import prices  # noqa: E402
 FIXTURE = os.path.join(HERE, "fixtures", "awskms-sample.csv")  # real rows from awskms 20261210175552
 RATES = os.path.join(DRILLS, "2026-12-26-t01-rates.json")
 INPUTS = os.path.join(DRILLS, "2026-12-26-t01-cost-inputs.json")
+CONFIG = os.path.join(os.path.dirname(TOOLS), "config", "prod.yaml")
 
 
 def load(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_config():
+    import yaml
+    with open(CONFIG, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+class LatestVersionTest(unittest.TestCase):
+    """Recorded region_index.json files (2026-12-27), one per layout: offers use a dict, Savings Plans a list."""
+
+    def opener_for(self, name, calls):
+        def opener(url, timeout):
+            calls.append(url)
+            return open(os.path.join(HERE, "fixtures", name), "rb")
+        return opener
+
+    def test_offer_layout(self):
+        calls = []
+        v = prices.latest_version("awskms", opener=self.opener_for("region-index-offer.json", calls))
+        self.assertEqual(v, "20261210175552")
+        self.assertTrue(calls[0].endswith("/offers/v1.0/aws/awskms/current/region_index.json"))
+
+    def test_savings_plan_layout(self):
+        calls = []
+        v = prices.latest_version("AWSComputeSavingsPlan",
+                                  opener=self.opener_for("region-index-savingsplan.json", calls))
+        self.assertEqual(v, "20261224183403")
+        self.assertIn("/savingsPlan/", calls[0])
+
+
+class RetryTest(unittest.TestCase):
+    def test_a_transient_error_is_retried_then_succeeds(self):
+        import urllib.error
+        tries, sleeps = [], []
+
+        def flaky():
+            tries.append(1)
+            if len(tries) < 3:
+                raise urllib.error.URLError("reset")
+            return "ok"
+        self.assertEqual(prices.with_retries(flaky, "x", sleep=sleeps.append), "ok")
+        self.assertEqual(sleeps, [2, 4])
+
+    def test_gives_up_after_the_last_attempt(self):
+        def down():
+            raise TimeoutError("slow")
+        with self.assertRaises(SystemExit) as e:
+            prices.with_retries(down, "EC2 file", attempts=3, sleep=lambda s: None)
+        self.assertIn("failed after 3 attempts", str(e.exception))
 
 
 class MeasureTest(unittest.TestCase):
@@ -58,27 +109,56 @@ class RateCardTest(unittest.TestCase):
 
 class CostModelTest(unittest.TestCase):
     def setUp(self):
-        self.rates, self.inputs = load(RATES), load(INPUTS)
+        self.rates, self.cfg = load(RATES), load_config()
+        self.raw = load(INPUTS)
+        self.inputs = cost_model.merge(self.raw, self.cfg)
 
     def line(self, m, name):
         return next(x for x in m["lines"] if x[0] == name)
 
     def test_every_quantity_has_a_basis_and_a_reason(self):
-        for k, v in self.inputs["quantities"].items():
+        for k, v in self.raw["quantities"].items():  # the file; "config" is only ever derived
             self.assertIn(v["basis"], {"measured", "spec", "estimate"}, k)
             self.assertTrue(v["why"].strip(), k)
 
     def test_compute_is_nodes_times_hours_times_the_measured_rate(self):
-        m = cost_model.model(self.rates, self.inputs, 1)
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
         self.assertAlmostEqual(self.line(m, "EC2 m7g.large")[1], 3 * 730 * 0.091, places=6)
 
+    def test_platform_quantities_come_from_config(self):
+        q = self.inputs["quantities"]
+        self.assertEqual(q["nodes"]["value"], 3)
+        self.assertEqual(q["gp3_gb"]["value"], 3 * 30 + 3 * 20 + 3 * 20 + 20)
+        self.assertEqual(q["etcd_snapshots_retained"]["value"], 168)
+        self.assertEqual(q["nodes"]["basis"], "config")
+
+    def test_a_quantity_typed_in_both_places_is_refused(self):
+        raw = copy.deepcopy(self.raw)
+        raw["quantities"]["nodes"] = {"value": 3, "basis": "spec", "why": "typed again"}
+        with self.assertRaises(SystemExit) as e:
+            cost_model.merge(raw, self.cfg)
+        self.assertIn("typed twice", str(e.exception))
+
+    def test_glacier_reads_are_priced_only_once_objects_are_there(self):
+        lines = lambda m: dict((x[0], x[1]) for x in cost_model.month_lines(self.rates["rates"], self.inputs, m))  # noqa: E731
+        gets_only = 50000 * 4e-07
+        self.assertAlmostEqual(lines(2)["S3 reads (GET, Glacier IR retrieval)"], gets_only, places=9)
+        self.assertAlmostEqual(lines(3)["S3 reads (GET, Glacier IR retrieval)"], gets_only + 1 * 0.03 + 1000 * 1e-05, places=9)
+
+    def test_json_output_carries_lines_totals_and_forecast(self):
+        with redirect_stdout(io.StringIO()) as out:
+            cost_model.main(["--rates", RATES, "--inputs", INPUTS, "--config", CONFIG, "--json"])
+        d = json.loads(out.getvalue())
+        self.assertEqual(len(d["forecast"]), 12)
+        self.assertAlmostEqual(d["total"], sum(x["usd"] for x in d["lines"]), places=2)
+
     def test_total_is_the_sum_of_lines(self):
-        m = cost_model.model(self.rates, self.inputs, 1)
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
         self.assertAlmostEqual(m["total"], sum(x[1] for x in m["lines"]), places=9)
         self.assertEqual(m["forecast"][0], round(m["total"], 2))
 
     def test_savings_plan_replaces_only_the_compute_rate(self):
-        m = cost_model.model(self.rates, self.inputs, 1)
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
         self.assertAlmostEqual(m["total"] - m["with_savings_plan"], 3 * 730 * (0.091 - 0.069), places=6)
 
     def test_cross_az_by_hand(self):
@@ -101,7 +181,7 @@ class CostModelTest(unittest.TestCase):
         self.assertGreater(lines(3)["S3 Glacier IR (locked ≥ 90 d)"], 0.0)
 
     def test_a_total_over_the_ceiling_is_a_blocker_not_a_smaller_table(self):
-        i = copy.deepcopy(self.inputs)
+        i = copy.deepcopy(self.raw)
         i["ceiling_usd"] = 200
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(i, f)
