@@ -2,7 +2,10 @@
 
 Static part (needs Docker for nginx -t): every FROM is digest-pinned; both site configs pass nginx -t in the pinned
 runtime image. Runtime part (T03_IMAGE_TESTS=1): build the image for linux/arm64, run each site, walk §4c's route
-table. Skipped with the reason otherwise; CI wires it in T04's images.yml.
+table. Skipped with the reason otherwise; CI wires it in T04's images.yml. Run them after any change to
+frontend/Dockerfile or frontend/nginx/:  T03_IMAGE_TESTS=1 python3 -m pytest infra/platform/tools/tests/test_t03_frontend_image.py
+The runtime part needs a host that runs linux/arm64: an arm64 machine or runner (GitHub's ubuntu-24.04-arm), or
+QEMU/binfmt on amd64; T04 chooses.
 """
 import os
 import re
@@ -61,6 +64,14 @@ class DockerfileTest(unittest.TestCase):
         self.assertRegex(body, r"(?m)^USER 101$")
         self.assertRegex(body, r"(?m)^EXPOSE 8080$")
         self.assertIn('CMD ["nginx", "-c", "/etc/nginx/frontend.conf", "-g", "daemon off;"]', body)
+
+    def test_pnpm_is_checked_against_the_lockfile_hash(self):
+        import base64
+        with open(os.path.join(REPO, "pnpm-lock.yaml"), encoding="utf-8") as f:
+            m = re.search(r"\n  pnpm@12\.14\.0:\n    resolution: \{integrity: sha512-([A-Za-z0-9+/=]+)\}", f.read())
+        self.assertIsNotNone(m)
+        self.assertIn(f'echo "{base64.b64decode(m.group(1)).hex()}  /tmp/pnpm.tgz" | sha512sum -c -', self.text)
+        self.assertIn("pnpm-12.14.0.tgz", self.text)
 
     def test_no_build_argument_carries_a_value(self):
         self.assertNotRegex(strip_comments(self.text), r"(?m)^\s*(ARG|ENV)\b")

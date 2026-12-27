@@ -4,11 +4,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultBootstrapContext;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.core.io.DefaultResourceLoader;
+import com.themistra.auth.token.JwksConfig;
 import com.themistra.auth.token.SigningKeyMaterial;
 import com.themistra.auth.token.SigningKeysProperties;
 
@@ -89,6 +92,17 @@ class ProdProfileTest {
     }
 
     @Test
+    void aKafkaSecretSetButBlankFailsStartup() {
+        var kafka = Binder.get(prod(Map.of("KAFKA_SASL_JAAS_CONFIG", "test-jaas-config", "KAFKA_CA_PEM", "")))
+                .bind("spring.kafka", KafkaProperties.class).get();
+        assertThatThrownBy(() -> new com.themistra.auth.events.KafkaProducerConfig().outboxProducerFactory(kafka,
+                new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(
+                        org.springframework.boot.ssl.SslBundles.class), () -> java.util.List.of("kafka:9093")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ssl.truststore.certificates is blank");
+    }
+
+    @Test
     void theLocalProfileIsUnchanged() {
         var env = environment(Map.of());
         assertThat(env.getActiveProfiles()).containsExactly("local");
@@ -102,6 +116,34 @@ class ProdProfileTest {
         variables.put("JWT_REQUIRE_CONFIGURED", "false");
         var keys = Binder.get(prod(variables)).bind("themistra.auth.jwt", SigningKeysProperties.class).get();
         assertThat(keys.requireConfigured()).isTrue();
+    }
+
+    @EnableConfigurationProperties(SigningKeysProperties.class)
+    static class SigningKeys {
+    }
+
+    /** The bean production runs (JwksConfig.jwkSource), started with the prod profile's value. */
+    private static ApplicationContextRunner jwks(String... keyProperties) {
+        var requireConfigured = prod(SECRETS).getProperty("themistra.auth.jwt.require-configured");
+        return new ApplicationContextRunner().withUserConfiguration(SigningKeys.class, JwksConfig.class)
+                .withPropertyValues("themistra.auth.jwt.require-configured=" + requireConfigured)
+                .withPropertyValues(keyProperties);
+    }
+
+    @Test
+    void theJwkSourceBeanRefusesToStartUnderProdWithoutKeys() {
+        jwks().run(context -> assertThat(context).hasFailed().getFailure()
+                .rootCause().hasMessageContaining("require-configured=true"));
+    }
+
+    @Test
+    void theJwkSourceBeanStartsUnderProdWithAConfiguredKey() throws Exception {
+        var generator = java.security.KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        var pem = "-----BEGIN PRIVATE KEY-----\n" + java.util.Base64.getMimeEncoder(64, "\n".getBytes())
+                .encodeToString(generator.generateKeyPair().getPrivate().getEncoded()) + "\n-----END PRIVATE KEY-----\n";
+        jwks("themistra.auth.jwt.current.kid=prod-test", "themistra.auth.jwt.current.private-key-pem=" + pem)
+                .run(context -> assertThat(context).hasNotFailed().hasBean("jwkSource"));
     }
 
     @Test

@@ -87,6 +87,17 @@ class ProdProfileTest {
     }
 
     @Test
+    void aKafkaSecretSetButBlankFailsStartup() {
+        var kafka = Binder.get(prod(Map.of("KAFKA_SASL_JAAS_CONFIG", "test-jaas-config", "KAFKA_CA_PEM", "")))
+                .bind("spring.kafka", KafkaProperties.class).get();
+        assertThatThrownBy(() -> new com.themistra.crypto.events.KafkaProducerConfig().outboxProducerFactory(kafka,
+                new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(
+                        org.springframework.boot.ssl.SslBundles.class)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ssl.truststore.certificates is blank");
+    }
+
+    @Test
     void theLocalProfileIsUnchanged() {
         var env = environment(Map.of());
         assertThat(env.getActiveProfiles()).containsExactly("local");

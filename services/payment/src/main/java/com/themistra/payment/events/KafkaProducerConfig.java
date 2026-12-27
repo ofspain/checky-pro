@@ -39,14 +39,21 @@ public class KafkaProducerConfig {
         return new DefaultKafkaProducerFactory<>(props);
     }
 
+    /** Secrets the prod profile supplies; when present, a blank one is as missing as an unset one. */
+    static final java.util.Set<String> SECRET_KEYS = java.util.Set.of("sasl.jaas.config", "ssl.truststore.certificates");
+
     /** Boot binds an unset {@code ${VAR}} as its literal text rather than failing (measured 2026-12-27), so a
      * missing Kafka secret would surface only at the first publish, as a JAAS parse error. Refuse it here, at
-     * startup, by the variable's name. */
+     * startup, by the variable's name; and refuse a secret that is set but blank. A real Kafka value never
+     * contains {@code ${}: Strimzi's SCRAM passwords are alphanumeric, and a PEM is base64. */
     static Map<String, Object> refuseUnresolved(Map<String, Object> props) {
         props.forEach((key, value) -> {
             if (value instanceof String text && text.contains("${")) {
                 throw new IllegalStateException("Kafka setting " + key + " is unresolved (" + text
                         + "): set that environment variable");
+            }
+            if (SECRET_KEYS.contains(key) && (value == null || value.toString().isBlank())) {
+                throw new IllegalStateException("Kafka setting " + key + " is blank: its secret has no value");
             }
         });
         return props;

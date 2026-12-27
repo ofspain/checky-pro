@@ -20,3 +20,8 @@ docker compose -p themistra-local -f infra/local/compose.yaml exec frontend pnpm
 docker compose -p themistra-local -f infra/local/compose.yaml exec frontend pnpm -C frontend build
 ```
 
+## Production image
+
+`frontend/Dockerfile` builds the static image (spec/infra T3): the SPA under `/app` by default, or the landing page
+with `nginx -c /etc/nginx/landing.conf -g 'daemon off;'`. After changing the Dockerfile or `frontend/nginx/`, run
+`T03_IMAGE_TESTS=1 python3 -m pytest infra/platform/tools/tests/test_t03_frontend_image.py` (builds for arm64).
