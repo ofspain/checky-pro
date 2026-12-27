@@ -184,6 +184,37 @@ class WorkflowTest(unittest.TestCase):
             self.assertIn("grep -v '^#' infra/platform/tools/ci-versions.env >> \"$GITHUB_ENV\"",
                           [s.get("run", "") for s in self.jobs[name]["steps"]])
 
+    def test_build_and_publish_build_and_test_the_same_way(self):
+        def shared(job):
+            return [s for s in self.jobs[job]["steps"]
+                    if any(k in s.get("uses", "") for k in ("checkout", "setup-buildx", "build-push-action"))
+                    or "test_t03_frontend_image.py" in s.get("run", "") or "ci-versions.env" in s.get("run", "")]
+        self.assertEqual(len(shared("build")), 5)
+        self.assertEqual(shared("build"), shared("publish"))
+
+    def test_no_checkout_leaves_the_github_token_on_disk(self):
+        for name, job in self.jobs.items():
+            for s in job["steps"]:
+                if "actions/checkout" in s.get("uses", ""):
+                    with self.subTest(job=name):
+                        self.assertIs(s["with"]["persist-credentials"], False)
+
+    def test_every_job_has_a_timeout(self):
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertIsInstance(job.get("timeout-minutes"), int)
+
+    def test_digests_run_only_once_publishing_is_configured(self):
+        cond = self.jobs["digests"]["if"]
+        self.assertIn("vars.AWS_IMAGES_ROLE_ARN != ''", cond)
+        self.assertIn("vars.ECR_REGISTRY != ''", cond)
+
+    def test_syft_never_gets_the_docker_socket_and_scans_the_pushed_digest(self):
+        with open(os.path.join(TOOLS, "images_publish.sh"), encoding="utf-8") as f:
+            body = strip_comments(f.read())
+        self.assertNotIn("docker.sock", body)
+        self.assertIn('"registry:$cosign_repository@$digest"', body)
+
     def test_digests_are_collected_into_one_file(self):
         job = self.jobs["digests"]
         self.assertEqual(job["needs"], "publish")
@@ -198,7 +229,7 @@ class DryRunTest(unittest.TestCase):
                            capture_output=True, text=True)
         passes = [l for l in r.stdout.splitlines() if l.startswith("PASS")]
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(len(passes), 4, r.stdout)
+        self.assertEqual(len(passes), 5, r.stdout)
 
 
 if __name__ == "__main__":

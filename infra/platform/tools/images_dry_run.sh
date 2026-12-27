@@ -35,10 +35,15 @@ docker buildx build --platform linux/arm64 --load -f "$repo/$dockerfile" -t "$lo
 export COSIGN="docker run --rm --network $net -v $run:$run -w $run -e COSIGN_PASSWORD= $COSIGN_IMAGE"
 export COSIGN_SIGN_ARGS="--key cosign.key --signing-config signing-config.json --allow-http-registry"
 export COSIGN_REPOSITORY="$reg:5000/themistra/$workload"
+export SYFT_DOCKER_ARGS="--network $net -e SYFT_REGISTRY_INSECURE_USE_HTTP=true"
+echo '{}' > "$run/syft-docker-config.json"
+export SYFT_DOCKER_CONFIG="$run/syft-docker-config.json"
 export PUBLISH_WORKDIR=$run
 "$here/images_publish.sh" "$local_tag" "127.0.0.1:$port/themistra/$workload" "sha-dry-run" "$workload" "$run/$workload.json"
 digest=$(python3 -I -c "import json; print(json.load(open('$run/$workload.json'))['digest'])")
 
+# The digest the registry holds, read independently of images_publish.sh (Kimi T4-R09).
+registry_digest=$(docker buildx imagetools inspect "127.0.0.1:$port/themistra/$workload:sha-dry-run" | awk '/^Digest:/ { print $2; exit }')
 verify=(--allow-http-registry --trusted-root trusted-root.json --rekor-threshold=0 --timestamp-threshold=0)
 status=0
 expect_ok() {       # expect_ok DESCRIPTION COMMAND...
@@ -52,6 +57,7 @@ expect_refused() {  # expect_refused DESCRIPTION COMMAND...
 # shellcheck disable=SC2329  # run through expect_ok/expect_refused's "$@"
 quiet() { "$@" >/dev/null 2>&1; }
 
+expect_ok "the signed digest is the one the registry holds ($registry_digest)" test "$digest" = "$registry_digest"
 expect_ok "signature verifies for $workload@$digest" \
   quiet "${cosign_in_net[@]}" verify --key cosign.pub "${verify[@]}" "$COSIGN_REPOSITORY@$digest"
 "${cosign_in_net[@]}" verify-attestation --key cosign.pub --type spdxjson "${verify[@]}" \
