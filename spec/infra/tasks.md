@@ -52,7 +52,7 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
    provider and one role per service bound to `system:serviceaccount:<ns>:<sa>` (R16); outputs written for the
    Ansible inventory.
 10. **Ops stack.** AWS Budgets alerts (R38); EC2 status-check alarms; the alert route from Q7; a CloudTrail trail
-    of management events to a `RETAIN` bucket with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay
+    of management events to a `RETAIN` bucket (created in the data stack, L6) with log-file validation (OQ-T01-2; GuardDuty and Security Hub stay
     out under the ceiling, ADR-0005).
 11. **Rehearsal deploy (live).** Deploy stacks 6–10 to the rehearsal environment. Check R14 from outside.
 
