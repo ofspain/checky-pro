@@ -79,10 +79,11 @@ class GuardDriverTest(unittest.TestCase):
         self.assertIn("0 blocked replacement(s)", out)
 
     def test_deployed_and_never_deployed_stacks_in_one_assembly(self):
-        # Kimi T5-T06: the shape from task 11 on; the deployed one is judged, the other skipped.
+        # Kimi T5-T06: the shape from task 11 on; the deployed one is judged, the other skipped. The undeployed
+        # stack sorts first, so a driver that stops at it would never judge the deployed one.
         code, out = self.guard(self.two)
         self.assertEqual(code, 1, out)
-        self.assertIn("cdk_guard: themistra-fixture-ops: not deployed, nothing to replace", out)
+        self.assertIn("cdk_guard: themistra-fixture-cluster: not deployed, nothing to replace", out)
         self.assertIn("NodeSg would be replaced", out)
         self.assertEqual(self.guard(self.two, "fix\n\nAllow-Replace: NodeSg\n")[0], 0)
 

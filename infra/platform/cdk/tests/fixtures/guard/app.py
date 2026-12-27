@@ -17,6 +17,6 @@ if os.environ.get("GUARD_FIXTURE_NEW_RESOURCE"):
 if os.environ.get("GUARD_FIXTURE_TAG"):  # a change that does not replace anything
     cdk.Tags.of(vpc).add("purpose", os.environ["GUARD_FIXTURE_TAG"])
 if os.environ.get("GUARD_FIXTURE_SECOND_STACK"):  # a stack with no deployed copy beside one with
-    other = cdk.Stack(app, "themistra-fixture-ops")
+    other = cdk.Stack(app, "themistra-fixture-cluster")
     cdk.CfnOutput(other, "Probe", value="x")
 app.synth()
