@@ -69,6 +69,15 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(prices.with_retries(flaky, "x", sleep=sleeps.append), "ok")
         self.assertEqual(sleeps, [2, 4])
 
+    def test_backoff_doubles_for_every_attempt_but_the_last(self):
+        sleeps = []
+
+        def down():
+            raise ConnectionError("refused")
+        with self.assertRaises(SystemExit):
+            prices.with_retries(down, "x", sleep=sleeps.append)
+        self.assertEqual(sleeps, [2 ** n for n in range(1, prices.ATTEMPTS)])
+
     def test_gives_up_after_the_last_attempt(self):
         def down():
             raise TimeoutError("slow")
@@ -88,6 +97,12 @@ class MeasureTest(unittest.TestCase):
     def test_a_filter_matching_nothing_fails(self):
         with self.assertRaises(SystemExit) as e:
             prices.measure(FIXTURE, {"k": {"usageType": "no-such-usage"}})
+        self.assertIn("0 rows", str(e.exception))
+
+    def test_a_truncated_file_fails_cleanly(self):
+        # Three preamble lines, no header, no rows: the file a broken download would leave.
+        with self.assertRaises(SystemExit) as e:
+            prices.measure(os.path.join(HERE, "fixtures", "truncated-offer.csv"), {"k": prices.RATES["kms.key_month"][1]})
         self.assertIn("0 rows", str(e.exception))
 
     def test_a_filter_matching_two_rows_fails(self):
@@ -132,18 +147,36 @@ class CostModelTest(unittest.TestCase):
         self.assertEqual(q["etcd_snapshots_retained"]["value"], 168)
         self.assertEqual(q["nodes"]["basis"], "config")
 
-    def test_a_quantity_typed_in_both_places_is_refused(self):
-        raw = copy.deepcopy(self.raw)
-        raw["quantities"]["nodes"] = {"value": 3, "basis": "spec", "why": "typed again"}
-        with self.assertRaises(SystemExit) as e:
-            cost_model.merge(raw, self.cfg)
-        self.assertIn("typed twice", str(e.exception))
+    def test_every_config_derived_quantity_typed_again_is_refused(self):
+        for key in cost_model.from_config(self.cfg):
+            with self.subTest(key=key):
+                raw = copy.deepcopy(self.raw)
+                raw["quantities"][key] = {"value": 1, "basis": "spec", "why": "typed again"}
+                with self.assertRaises(SystemExit) as e:
+                    cost_model.merge(raw, self.cfg)
+                self.assertIn(f"typed twice (in the inputs file and derived from config): {key}", str(e.exception))
+
+    def test_reads_config_prod_by_default(self):
+        self.assertEqual(os.path.realpath(cost_model.DEFAULT_CONFIG), os.path.realpath(CONFIG))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(cost_model.main(["--rates", RATES, "--inputs", INPUTS]), 0)
+
+    def test_cross_az_is_billed_on_both_sides_at_the_regional_rate(self):
+        # The assumption the record states (USD 0.010 "in/out"), pinned until the first bill replaces it.
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
+        usd = self.line(m, "Data between AZs")[1]
+        regional = self.rates["rates"]["dt.regional.gb"]["rate_usd"]
+        self.assertAlmostEqual(usd, m["cross_az_gb"] * 2 * regional, places=9)
 
     def test_glacier_reads_are_priced_only_once_objects_are_there(self):
         lines = lambda m: dict((x[0], x[1]) for x in cost_model.month_lines(self.rates["rates"], self.inputs, m))  # noqa: E731
-        gets_only = 50000 * 4e-07
+        q = lambda k: self.inputs["quantities"][k]["value"]  # noqa: E731
+        r = lambda k: self.rates["rates"][k]["rate_usd"]  # noqa: E731
+        gets_only = q("s3_gets") * r("s3.standard.get_request")
+        gir = q("gir_retrieval_gb") * r("s3.gir.retrieval_gb") + q("gir_gets") * r("s3.gir.get_request")
+        self.assertGreater(gir, 0)
         self.assertAlmostEqual(lines(2)["S3 reads (GET, Glacier IR retrieval)"], gets_only, places=9)
-        self.assertAlmostEqual(lines(3)["S3 reads (GET, Glacier IR retrieval)"], gets_only + 1 * 0.03 + 1000 * 1e-05, places=9)
+        self.assertAlmostEqual(lines(3)["S3 reads (GET, Glacier IR retrieval)"], gets_only + gir, places=9)
 
     def test_json_output_carries_lines_totals_and_forecast(self):
         with redirect_stdout(io.StringIO()) as out:
@@ -192,6 +225,36 @@ class CostModelTest(unittest.TestCase):
             os.unlink(f.name)
         self.assertEqual(code, 2)
         self.assertIn("BLOCKER", err.getvalue())
+
+    def test_json_is_still_emitted_with_the_blocker(self):
+        i = copy.deepcopy(self.raw)
+        i["ceiling_usd"] = 200
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(i, f)
+        try:
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                code = cost_model.main(["--rates", RATES, "--inputs", f.name, "--json"])
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out.getvalue())["ceiling"], 200)
+        self.assertIn("BLOCKER", err.getvalue())
+
+    def test_the_record_table_is_the_model_output(self):
+        # The drill record's table is pasted from the model; if the model or inputs change, so must the record.
+        with redirect_stdout(io.StringIO()) as out:
+            cost_model.main(["--rates", RATES, "--inputs", INPUTS])
+        table = out.getvalue().split("\nCeiling")[0].strip()
+        with open(os.path.join(DRILLS, "2026-12-26-t01-prices.md"), encoding="utf-8") as f:
+            self.assertIn(table, f.read())
+
+    def test_the_spec_table_total_matches_the_model(self):
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(TOOLS))), "spec", "infra", "design.md"),
+                  encoding="utf-8") as f:
+            design = f.read()
+        self.assertIn(f"| **Total** | | | **≈ {round(m['total'])}** |", design)
+        self.assertIn(f"**≈ {round(m['with_savings_plan'])}**", design)
 
     def test_the_committed_inputs_fit_the_ceiling(self):
         with redirect_stdout(io.StringIO()):

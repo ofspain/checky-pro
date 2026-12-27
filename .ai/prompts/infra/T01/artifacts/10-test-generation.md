@@ -1,6 +1,6 @@
 # infra · T01 · Phase 10 — Test Manifest
 
-Suite: `python3 -m pytest infra/platform/tools/tests/test_prices_and_cost_model.py`, 20 tests, all pass.
+Suite: `python3 -m pytest infra/platform/tools/tests/test_prices_and_cost_model.py`, 20 tests at phase 10 (27 after phase 11), all pass.
 [L] items: none (T01 is measurement and documents); the measurements are in `drills/2026-12-26-t01-prices.md`.
 
 | Test | Verifies |

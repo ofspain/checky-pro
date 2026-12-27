@@ -191,6 +191,34 @@ class RenderTest(ConfigSandbox):
             render.refuse_nulls("cdk", {"owner": {"app_hostname": "  "}}, "prod")
         self.assertIn("owner.app_hostname", str(e.exception))
 
+    def test_every_configmap_value_round_trips_to_its_config_value(self):
+        self.edit("prod", lambda c: c["edge"].__setitem__("gateway_limits", {
+            "verifications": {"path": "/api/v1/verifications", "method": "POST", "requests_per_minute": 10, "burst": 0}}))
+        # Today's Flux paths hold no boolean or list, so two are added for this test: the encoding must hold for them.
+        orig = list(render.TARGETS["flux"])
+        render.TARGETS["flux"] = orig + ["nodes.spot_allowed", "aws.availability_zones"]
+        try:
+            cfg = render.load("prod")
+            flux = render.subset(cfg, render.TARGETS["flux"])
+            flux["edge"]["gateway_limits"] = render.derive(cfg)
+            data = yaml.safe_load(render.render("prod")["gitops/clusters/prod/generated/platform-values.yaml"])["data"]
+        finally:
+            render.TARGETS["flux"] = orig
+        expected = {render.flat_key(p): v for p, v in render.leaves(flux)}
+        self.assertEqual(set(data), set(expected))
+        self.assertEqual(data["nodes_spot_allowed"], "false")
+        for key, value in expected.items():
+            with self.subTest(key=key):
+                self.assertEqual(data[key] if isinstance(value, str) else json.loads(data[key]), value)
+
+    def test_every_ansible_var_is_a_valid_identifier_and_a_bad_one_is_refused(self):
+        import re
+        ans = yaml.safe_load(render.render("prod")["ansible/generated/prod/group_vars/all.yml"])
+        for key in ans:
+            self.assertRegex(key, r"^[a-z_][a-z0-9_]*$")
+        with self.assertRaises(render.RenderError):
+            render.flat_key(("edge", "gateway-limits"))
+
     def test_literals_registry_holds_versions_and_digests(self):
         lits = json.loads(render.render("prod")["tools/generated/config-literals.prod.json"])["literals"]
         self.assertIn("1.31.0", lits)
