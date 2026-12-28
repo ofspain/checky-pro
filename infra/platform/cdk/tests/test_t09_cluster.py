@@ -444,7 +444,8 @@ class OutputsTest(unittest.TestCase):
         for env in harness.ENVS:
             ts = env_templates(env)
             r = renderer(ts, "cluster")
-            outputs = ts["cluster"]["Outputs"]
+            # The ops stack's imports (T10) are CDK's ExportsOutput* exports, which ExportsTest pins.
+            outputs = {k: o for k, o in ts["cluster"]["Outputs"].items() if not k.startswith("ExportsOutput")}
             nodes = sorted(of_type(ts["cluster"], "AWS::EC2::Instance"))
             self.assertEqual(sorted(outputs), sorted(
                 [f"Node{i}{k}" for i in range(len(nodes)) for k in ("InstanceId", "AvailabilityZone", "PrivateIp")]

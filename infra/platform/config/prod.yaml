@@ -109,6 +109,7 @@ observability:
 budget:
   monthly_usd: 300                      # R38, OWNER
   alert_percentages: [80, 100]          # R38
+  account_wide_budget: true                    # T10: prod's budget has no cost filter, so it counts the whole account
 
 versions:
   kubernetes: 1.37.4                    # L1: newest patch of the newest minor with a patch release (T02: 1.38.0 has none); component support checked in T14/T17

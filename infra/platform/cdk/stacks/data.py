@@ -19,6 +19,8 @@ from .base import PlatformStack
 
 SSE_S3 = {"oidc-discovery", "cloudtrail"}  # anonymous readers cannot decrypt SSE-KMS (L8); CloudTrail (D13)
 PUBLIC = "oidc-discovery"
+TRAIL = "cloudtrail"
+CLOUDTRAIL = "cloudtrail.amazonaws.com"
 GITHUB_ISSUER = "token.actions.githubusercontent.com"
 STS_AUDIENCE = "sts.amazonaws.com"
 # R12: what nobody may do to a locked bucket.
@@ -69,6 +71,8 @@ class DataStack(PlatformStack):
             )
             if locked:
                 self.lock(bucket, ctx, purpose)
+            if purpose == TRAIL:
+                self.trail_statements(bucket, ctx)
             if purpose == PUBLIC:
                 bucket.add_to_resource_policy(iam.PolicyStatement(
                     sid="PublicIssuerDocuments", principals=[iam.AnyPrincipal()], actions=["s3:GetObject"],
@@ -117,6 +121,18 @@ class DataStack(PlatformStack):
         bucket.add_to_resource_policy(iam.PolicyStatement(
             sid="DenyDeleteAndBypass", effect=iam.Effect.DENY, principals=[iam.AnyPrincipal()], actions=LOCK_DENIED,
             resources=[bucket.bucket_arn, bucket.arn_for_objects("*")]))
+
+    def trail_statements(self, bucket: s3.Bucket, ctx: dict) -> None:
+        """Task 10 (T8 handoff): AWS's two statements for one trail, named by naming.trail_arn (measured, CloudTrail
+        user guide). The bucket's TLS deny and BucketOwnerEnforced stay."""
+        source = {"aws:SourceArn": naming.trail_arn(ctx)}
+        bucket.add_to_resource_policy(iam.PolicyStatement(
+            sid="AWSCloudTrailAclCheck", principals=[iam.ServicePrincipal(CLOUDTRAIL)], actions=["s3:GetBucketAcl"],
+            resources=[bucket.bucket_arn], conditions={"StringEquals": source}))
+        bucket.add_to_resource_policy(iam.PolicyStatement(
+            sid="AWSCloudTrailWrite", principals=[iam.ServicePrincipal(CLOUDTRAIL)], actions=["s3:PutObject"],
+            resources=[bucket.arn_for_objects(f"AWSLogs/{cdk.Aws.ACCOUNT_ID}/*")],
+            conditions={"StringEquals": {"s3:x-amz-acl": "bucket-owner-full-control", **source}}))
 
     def push_role(self, ctx: dict) -> iam.Role:
         """The only identity allowed to push images (L19, T4): main of one repository, by GitHub's OIDC."""

@@ -456,6 +456,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "account_wide_budget",
         "alert_percentages",
         "monthly_usd"
       ],
@@ -474,6 +475,10 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        },
+        "account_wide_budget": {
+          "type": "boolean",
+          "description": "T10: create the R38 budget here (prod); it has no cost filter, so it counts every environment in the account"
         }
       }
     },

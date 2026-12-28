@@ -43,6 +43,16 @@ def parameter_path(ctx: dict) -> str:
     return f"/{ctx['tags']['project']}/{ctx['environment']['name']}/"
 
 
+def trail_name(ctx: dict) -> str:
+    """<project>-<env>-management: the ops stack's trail (task 10). The data stack's cloudtrail bucket policy names
+    it by trail_arn, so the data stack never references the ops stack."""
+    return f"{ctx['tags']['project']}-{ctx['environment']['name']}-management"
+
+
+def trail_arn(ctx: dict) -> str:
+    return f"arn:{cdk.Aws.PARTITION}:cloudtrail:{ctx['aws']['region']}:{cdk.Aws.ACCOUNT_ID}:trail/{trail_name(ctx)}"
+
+
 def key_alias(ctx: dict, key: str) -> str:
     if key not in KEYS:
         raise ValueError(f"key {key!r} is not one of design §4c's {KEYS}")

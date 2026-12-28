@@ -209,6 +209,37 @@ deploys:
 - **Exports:** this is the first stack to import from network and data (the subnets, the node group, the buckets,
   the repositories). See Exports above before removing one.
 
+## Ops stack (T10)
+
+- **The alert topic** `<project>-<env>-alerts` has **no subscribers yet** (the owner, 2026-12-28: Q7's address and
+  webhook are still to be given, FU-T10-1). **Until then every alarm and budget alert below pages nobody.** Task
+  11 must not count the alert route as live.
+  - Only Budgets and this account's CloudWatch alarms may publish, and only over TLS.
+  - It is not encrypted (D03): alerts carry no secret, and Budgets' KMS permissions for an encrypted topic are not
+    documented.
+  - Output: `AlertTopicArn`.
+- **FU-T10-1, when Q7 is given:**
+  - Add an email subscription to the ops address, confirmed by hand before the route counts as live.
+  - Add the chat route: AWS Chatbot for Slack, or a relay Lambda that reads the webhook URL from the SSM parameter
+    named in `owner.alert_webhook_ssm_parameter`.
+- **Status checks:** per node, `StatusCheckFailed_System` and `StatusCheckFailed` (which includes the instance and
+  attached-EBS checks).
+  - Each alarms when the maximum is at least 1 in 2 of 2 one-minute periods, and notifies on alarm and on OK.
+  - These are the six alarms design §4d prices.
+- **Budget (R38):** USD 300 a month, cost, at 80% and 100%, actual and forecast. It is created only where
+  `budget.account_wide_budget` is true (prod). Rehearsal shares the account, and prod's budget has no cost filter.
+  Budget notifications are free.
+- **Trail:** `naming.trail_name`, multi-region with global events (a single-region trail outside us-east-1 gets no
+  IAM or STS events), log-file validation, management events only. The first copy of management events is free.
+  - It writes to the data stack's `cloudtrail` bucket. That bucket's policy allows exactly this trail by
+    `naming.trail_arn`, so the data stack never references this one.
+- **Guarded:** `AWS::SNS::Topic` and `AWS::CloudTrail::Trail`.
+- **Task 11 [L] for this stack:**
+  - The first log file lands under `AWSLogs/<account>/`, and `validate-logs` passes.
+  - An IAM change made in the console appears in the trail.
+  - A stopped node's status-check alarm reaches the topic (visible in the alarm history while there are no
+    subscribers).
+
 ## Replacement guard
 
 - **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against

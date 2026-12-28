@@ -136,7 +136,7 @@ class BucketsTest(unittest.TestCase):
         self.assertEqual(sorted(rendered(r) for r in allows[0]["Resource"]),
                          sorted(f"<{lid}.Arn>/{o}" for o in c["data"]["oidc_discovery_objects"]))
         for purpose, (_, _, other) in buckets(harness.template("prod", "data")).items():
-            if purpose != "oidc-discovery":
+            if purpose not in ("oidc-discovery", "cloudtrail"):  # the trail's allows: test_t10_ops.TrailBucketTest
                 self.assertEqual([s for s in other if s["Effect"] == "Allow"], [], purpose)
 
 

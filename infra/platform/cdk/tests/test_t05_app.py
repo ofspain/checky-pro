@@ -17,6 +17,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness  # noqa: E402
+from stacks.base import PlatformStack  # noqa: E402
 from harness import platform_app, synth_fails  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(harness.CDK), "tools"))
@@ -72,14 +73,19 @@ class StacksTest(unittest.TestCase):
         p = ssm.StringParameter(st["ops"], "P", string_value="x")
         cdk.CfnOutput(st["network"], "UsesOps", value=p.parameter_name)
         self.assertEqual(platform_app.illegal_dependencies(a), [])
-        self.assertIn("themistra-prod-network depends on themistra-prod-ops", synth_fails(a))
+        # Since T10 the ops stack really uses network (through cluster), so CDK reports the back-reference as a cycle
+        # before the order check sees it; either way synth fails on network -> ops.
+        fails = synth_fails(a)
+        self.assertTrue("themistra-prod-network depends on themistra-prod-ops" in fails
+                        or ("DependencyCycle" in fails and "themistra-prod-network -> themistra-prod-ops" in fails),
+                        fails)
 
     def test_an_allowed_reference_passes(self):
         a, st = fixture_app()
         p = ssm.StringParameter(st["network"], "P", string_value="x")
         cdk.CfnOutput(st["ops"], "UsesNetwork", value=p.parameter_name)
         platform_app.synth_checked(a)
-        self.assertEqual([d.NAME for d in st["ops"].dependencies], ["network"])
+        self.assertIn("network", [d.NAME for d in st["ops"].dependencies])
 
     def test_only_security_and_data_have_termination_protection(self):
         for env in harness.ENVS:
@@ -162,16 +168,27 @@ def _lib_version():
 
 
 class ShellTest(unittest.TestCase):
+    # Since T10 no platform stack is a shell, so a bare PlatformStack stands in for one.
+    def shell(self, a):
+        class Shell(PlatformStack):
+            NAME = "ops"
+        return Shell(a, "prod", ctx=platform_app.platform_context("prod"), deps={})
+
     def test_an_empty_stack_is_acknowledged_and_one_with_a_resource_is_not(self):
+        a = cdk.App(context=platform_app.cdk_json_context())
+        self.assertTrue(platform_app.acknowledge_if_empty(self.shell(a)))
         a, st = fixture_app()
-        self.assertTrue(platform_app.acknowledge_if_empty(st["ops"]))
-        volume(st["data"])
-        self.assertFalse(platform_app.acknowledge_if_empty(st["data"]))
+        self.assertFalse(platform_app.acknowledge_if_empty(st["ops"]))
 
     def test_without_the_acknowledgement_an_empty_stack_fails_synth(self):
         a = cdk.App(context=platform_app.cdk_json_context())
-        platform_app.OpsStack(a, "prod", ctx=platform_app.platform_context("prod"), deps={})  # a shell until task 10
+        self.shell(a)
         self.assertIn("ValidationFailed", synth_fails(a))
+
+    def test_no_platform_stack_is_a_shell_any_more(self):
+        for env in harness.ENVS:
+            for name, st in harness.stacks(env).items():
+                self.assertTrue(cdk.assertions.Template.from_stack(st).to_json().get("Resources"), name)
 
 
 class TagsTest(unittest.TestCase):
@@ -328,7 +345,8 @@ class ClassifiedTest(unittest.TestCase):
         volume(st["data"])
         ssm.StringParameter(st["ops"], "P", string_value="x")
         platform_app.synth_checked(a)
-        real = {r["Type"] for r in harness.template("prod", "data")["Resources"].values()}  # built since T8
+        real = {r["Type"] for s in ("data", "ops")  # built since T8 and T10
+                for r in harness.template("prod", s)["Resources"].values()}
         types = {r["Type"] for s in (st["data"], st["ops"])
                  for r in cdk.assertions.Template.from_stack(s).to_json().get("Resources", {}).values()} - real
         self.assertEqual(types, {"AWS::EC2::Volume", "AWS::SSM::Parameter"})

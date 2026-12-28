@@ -396,8 +396,10 @@ class ReplacementGuardTest(unittest.TestCase):
         self.assertEqual(replacement_guard.replacements(diff), [])
 
     def test_an_unguarded_type_is_not_blocked(self):
-        diff = "[~] AWS::SNS::Topic probe/T Topic replace\n └─ [~] TopicName (requires replacement)\n"
-        self.assertEqual(replacement_guard.replacements(diff), [("AWS::SNS::Topic", "Topic")])
+        # T10 guards SNS topics, so the example is a type the classification really leaves unguarded.
+        self.assertIn("AWS::CloudWatch::Alarm", replacement_guard.UNGUARDED)
+        diff = "[~] AWS::CloudWatch::Alarm probe/A Alarm replace\n └─ [~] AlarmName (requires replacement)\n"
+        self.assertEqual(replacement_guard.replacements(diff), [("AWS::CloudWatch::Alarm", "Alarm")])
         sys.stdin = io.StringIO(diff)
         try:
             self.assertEqual(quiet(replacement_guard.main, [])[0], 0)

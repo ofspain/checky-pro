@@ -1,5 +1,9 @@
 {
-  "cluster": [],
+  "cluster": [
+    "themistra-prod-cluster:ExportsOutputRefNode05BC4E361",
+    "themistra-prod-cluster:ExportsOutputRefNode1B510CF09",
+    "themistra-prod-cluster:ExportsOutputRefNode2F897F157"
+  ],
   "data": [
     "themistra-prod-data:ExportsOutputFnGetAttBackups9A29A52DArn5C3D0D1D",
     "themistra-prod-data:ExportsOutputFnGetAttEtcdSnapshots8697FA85Arn7C43C866",
