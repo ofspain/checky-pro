@@ -11,12 +11,16 @@
       ansible.builtin.include_tasks: tasks/breach.yml
       loop:
         - name: a reboot allowed
-          break: sed -i 's/Automatic-Reboot "false"/Automatic-Reboot "true"/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
-          restore: sed -i 's/Automatic-Reboot "true"/Automatic-Reboot "false"/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          break: >-
+            cp /etc/apt/apt.conf.d/52themistra-unattended-upgrades /root/uu.ok
+            && sed -i 's/Automatic-Reboot "false"/Automatic-Reboot "true"/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          restore: mv /root/uu.ok /etc/apt/apt.conf.d/52themistra-unattended-upgrades
           expect: updates run daily, never reboot, never touch the Kubernetes stack
         - name: kubelet upgradable
-          break: sed -i '/"\^kubelet\$";/d' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
-          restore: sed -i 's/^    "\^kubectl\$";/    "^kubelet$";\n&/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          break: >-
+            cp /etc/apt/apt.conf.d/52themistra-unattended-upgrades /root/uu.ok
+            && sed -i '/"\^kubelet\$";/d' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          restore: mv /root/uu.ok /etc/apt/apt.conf.d/52themistra-unattended-upgrades
           expect: updates run daily, never reboot, never touch the Kubernetes stack
         - name: a second time source
           break: cp /etc/chrony/chrony.conf /root/chrony.conf.ok && echo 'pool ntp.ubuntu.com iburst' >> /etc/chrony/chrony.conf

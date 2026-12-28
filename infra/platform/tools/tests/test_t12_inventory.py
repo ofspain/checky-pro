@@ -66,6 +66,8 @@ class InventoryTest(unittest.TestCase):
             "no bucket": (change(lambda o: o["themistra-rehearsal-data"].pop("SsmTransferBucketName")), "None"),
             "prod's bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
                 SsmTransferBucketName=BUCKET.replace("rehearsal", "prod"))), "is not this environment's"),
+            "a short account id": (change(lambda o: o["themistra-rehearsal-data"].update(  # Kimi T12-T04
+                SsmTransferBucketName="themistra-rehearsal-ssm-transfer-123")), "is not this environment's"),
             "another bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
                 SsmTransferBucketName="themistra-rehearsal-etcd-snapshots-123456789012")), "is not this environment's"),
         }
