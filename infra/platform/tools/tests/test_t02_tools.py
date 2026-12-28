@@ -115,6 +115,13 @@ class SchemaTest(ConfigSandbox):
         self.edit("prod", lambda c: c["network"].__setitem__("vpc_cidr", "10.999.0.0/16"))
         self.refused("prod", "network.vpc_cidr: '10.999.0.0/16' does not match")
 
+    def test_an_aws_bucket_must_be_a_regional_name(self):
+        # Kimi T6-T06: R48 allows no wildcard region and no other bucket.
+        for bad in ("*", "amazon-ssm-eu-*", "some-bucket"):
+            with self.subTest(bad=bad):
+                self.edit("prod", lambda c: c["network"].__setitem__("s3_endpoint_aws_buckets", [bad]))
+                self.refused("prod", f"'{bad}' does not match")
+
     def test_subnets_that_do_not_fit_the_vpc_are_refused(self):
         self.edit("prod", lambda c: c["network"].__setitem__("subnet_prefix", 17))
         self.refused("prod", "10.20.0.0/16 has no room for one /17 per availability zone")

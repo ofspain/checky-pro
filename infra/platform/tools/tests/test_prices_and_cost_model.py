@@ -161,6 +161,18 @@ class CostModelTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(cost_model.main(["--rates", RATES, "--inputs", INPUTS]), 0)
 
+    def test_flow_logs_are_ingestion_plus_storage_for_the_config_retention(self):
+        # Kimi T6-T08. Retention comes from config (network.flow_log_retention_days), the volume is an estimate.
+        m = cost_model.model(self.rates, self.raw, 1, self.cfg)
+        _, usd, _, basis = self.line(m, "CloudWatch Logs (REJECT flow logs)")
+        r = self.rates["rates"]
+        days = self.cfg["network"]["flow_log_retention_days"]
+        self.assertEqual(self.inputs["quantities"]["flow_log_retention_days"]["value"], days)
+        gb = self.raw["quantities"]["flow_log_gb_per_month"]["value"]
+        self.assertAlmostEqual(usd, gb * (r["cloudwatch.vended_log.gb"]["rate_usd"]
+                                          + days / 30 * r["cloudwatch.log_storage.gb_month"]["rate_usd"]), places=9)
+        self.assertEqual(basis, "estimate")
+
     def test_cross_az_is_billed_on_both_sides_at_the_regional_rate(self):
         # The assumption the record states (USD 0.010 "in/out"), pinned until the first bill replaces it.
         m = cost_model.model(self.rates, self.raw, 1, self.cfg)

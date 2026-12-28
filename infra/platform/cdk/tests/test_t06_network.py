@@ -42,11 +42,13 @@ class VpcTest(unittest.TestCase):
         self.assertFalse(a.overlaps(b))
 
     def test_no_nat_no_private_subnet_no_interface_endpoint(self):
-        t = harness.template("prod", "network")
-        self.assertEqual(of_type(t, "AWS::EC2::NatGateway"), {})
-        self.assertEqual(of_type(t, "AWS::EC2::EIP"), {})
-        endpoints = of_type(t, "AWS::EC2::VPCEndpoint")
-        self.assertEqual([e["Properties"]["VpcEndpointType"] for e in endpoints.values()], ["Gateway"])
+        for env in harness.ENVS:  # Kimi T6-T05
+            with self.subTest(env=env):
+                t = harness.template(env, "network")
+                self.assertEqual(of_type(t, "AWS::EC2::NatGateway"), {})
+                self.assertEqual(of_type(t, "AWS::EC2::EIP"), {})
+                endpoints = of_type(t, "AWS::EC2::VPCEndpoint")
+                self.assertEqual([e["Properties"]["VpcEndpointType"] for e in endpoints.values()], ["Gateway"])
 
     def test_every_subnet_routes_the_internet_through_the_gateway(self):
         t = harness.template("prod", "network")
@@ -185,6 +187,25 @@ class FlowLogAndDefaultGroupTest(unittest.TestCase):
         (lid, lg), = of_type(self.t, "AWS::Logs::LogGroup").items()
         self.assertEqual(fl["Properties"]["LogGroupName"], {"Ref": lid})
         self.assertEqual(lg["Properties"]["RetentionInDays"], ctx("prod")["network"]["flow_log_retention_days"])
+
+    def test_the_log_group_goes_with_the_stack(self):
+        # D05 (frozen; Kimi T6-IR03 rejected): REJECT records kept 14 days are not evidence that must survive.
+        (lg,) = of_type(self.t, "AWS::Logs::LogGroup").values()
+        self.assertEqual((lg["DeletionPolicy"], lg["UpdateReplacePolicy"]), ("Delete", "Delete"))
+
+    def test_the_delivery_role_is_trusted_by_flow_logs_and_writes_only_that_group(self):
+        # Kimi T6-T07: a wrong trust policy would synth cleanly and deliver nothing.
+        (fl,) = of_type(self.t, "AWS::EC2::FlowLog").values()
+        role = fl["Properties"]["DeliverLogsPermissionArn"]["Fn::GetAtt"][0]
+        self.assertEqual(self.t["Resources"][role]["Properties"]["AssumeRolePolicyDocument"]["Statement"],
+                         [{"Action": "sts:AssumeRole", "Effect": "Allow",
+                           "Principal": {"Service": "vpc-flow-logs.amazonaws.com"}}])
+        (policy,) = [p for p in of_type(self.t, "AWS::IAM::Policy").values()
+                     if p["Properties"]["Roles"] == [{"Ref": role}]]
+        (lid,) = of_type(self.t, "AWS::Logs::LogGroup")
+        self.assertEqual(policy["Properties"]["PolicyDocument"]["Statement"],
+                         [{"Action": ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"],
+                           "Effect": "Allow", "Resource": {"Fn::GetAtt": [lid, "Arn"]}}])
 
     def test_the_default_security_group_is_stripped(self):
         (cr,) = of_type(self.t, "Custom::VpcRestrictDefaultSG").values()
