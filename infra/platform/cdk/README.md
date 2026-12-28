@@ -199,6 +199,13 @@ deploys:
   - Ansible still works with the SSM-transfer grant removed: if so, remove it. The etcd-snapshot delete stays:
     the snapshot job owns the 7-day retention (R10; T8 SR6).
   - IAM shows one workload role's trust with its `sub` and `aud` rendered from `CfnJson` (Kimi T9-IR06).
+  - A pod with payment's service account assumes payment's role, and a pod with another service account is
+    refused it (Kimi T9-T02).
+  - A test PVC creates, attaches and deletes an encrypted volume through the EBS CSI driver (T9-T04, with task
+    17's StorageClass).
+  - `DescribeImages` reports the pinned image's root device as `/dev/sda1` (T9-T06).
+- **Payment's suite also covers this task:** `./mvnw -pl services/payment -am test`. The receipt WORM checks run
+  there, not in the infra pytest run, and CI does not run them yet (FU-T03-1).
 - **Exports:** this is the first stack to import from network and data (the subnets, the node group, the buckets,
   the repositories). See Exports above before removing one.
 
