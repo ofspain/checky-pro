@@ -96,7 +96,8 @@ class BucketsTest(unittest.TestCase):
 
     def test_every_bucket_is_encrypted_with_the_platform_key_but_the_two_that_cannot_be(self):
         # R13; L8 (anonymous readers cannot decrypt SSE-KMS) and D13 (CloudTrail) use SSE-S3.
-        export = harness.exports("prod")["security"]
+        # Kimi T8-IR04: the platform key's export by name, not by position.
+        (export,) = [e for e in harness.exports("prod")["security"] if "Platform" in e and "Arn" in e]
         for purpose, (_, b, _) in buckets(harness.template("prod", "data")).items():
             with self.subTest(purpose):
                 (rule,) = b["Properties"]["BucketEncryption"]["ServerSideEncryptionConfiguration"]
@@ -104,7 +105,7 @@ class BucketsTest(unittest.TestCase):
                     self.assertEqual(rule["ServerSideEncryptionByDefault"], {"SSEAlgorithm": "AES256"})
                 else:
                     self.assertEqual(rule["ServerSideEncryptionByDefault"],
-                                     {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": {"Fn::ImportValue": export[0]}})
+                                     {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": {"Fn::ImportValue": export}})
                     self.assertIs(rule["BucketKeyEnabled"], True)  # the cost model assumes bucket keys
 
     def test_only_the_oidc_bucket_may_have_a_public_policy_and_no_bucket_takes_acls(self):
@@ -160,8 +161,10 @@ class ObjectLockTest(unittest.TestCase):
             with self.subTest(purpose):
                 rules = b["Properties"].get("LifecycleConfiguration")
                 if purpose in LOCKED:
-                    self.assertEqual(rules, {"Rules": [{"Id": "glacier-ir", "Status": "Enabled", "Transitions": [
-                        {"StorageClass": "GLACIER_IR", "TransitionInDays": days}]}]})
+                    self.assertEqual(rules, {"Rules": [{
+                        "Id": "glacier-ir", "Status": "Enabled",
+                        "Transitions": [{"StorageClass": "GLACIER_IR", "TransitionInDays": days}],
+                        "NoncurrentVersionTransitions": [{"StorageClass": "GLACIER_IR", "TransitionInDays": days}]}]})
                 else:
                     self.assertIsNone(rules)
                     self.assertNotIn("ObjectLockEnabled", b["Properties"])
@@ -181,6 +184,15 @@ class R12R16Test(unittest.TestCase):
     def test_the_writers_are_payment_and_crypto(self):
         for env in harness.ENVS:
             self.assertEqual(ctx(env)["data"]["bucket_writers"], {"receipts": "payment", "observations": "crypto"})
+
+    def test_a_request_without_a_principal_arn_is_still_denied_writing(self):
+        # Kimi T8-IR02, rejected as measured: IAM's condition-operator page says that when the policy "requires that
+        # the key is not matched ... and the right key is not present, the condition is true". So ArnNotEquals
+        # already denies a request without aws:PrincipalArn, and no ...IfExists is needed. Pin the operator.
+        for purpose in LOCKED:
+            _, _, st = buckets(harness.template("prod", "data"))[purpose]
+            (deny,) = [s for s in st if s.get("Sid") == "DenyOtherWriters"]
+            self.assertEqual(list(deny["Condition"]), ["ArnNotEquals"])
 
     def test_the_check_finds_each_breach(self):
         lid, _, real = buckets(harness.template("prod", "data"))["receipts"]

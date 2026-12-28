@@ -115,6 +115,12 @@ deploys:
     everyone. Task 9's IAM policies allow the writers.
   - **Rehearsal teardown:** an administrator deletes the bucket policy, waits out the one-day governance lock,
     empties the bucket and deletes it.
+  - **Changing the lock configuration** (rehearsal only; production's can only be lengthened) also needs the bucket
+    policy deleted first, then restored by the next deploy.
+  - Current and noncurrent versions move to Glacier IR after `data.locked_glacier_ir_after_days`.
+- **The other buckets** (backups, etcd snapshots, SSM transfer, CloudTrail) have no writer restriction in their
+  policies. They rely on task 9's least-privilege IAM and on `RETAIN`. Only R16 names writers, and only for the
+  two locked buckets.
 - **`oidc-discovery`** is the only public bucket: anyone may read exactly `data.oidc_discovery_objects`.
   - The account's S3 Block Public Access must not block public policies.
   - **Task 11 checks that read-only before deploying.**

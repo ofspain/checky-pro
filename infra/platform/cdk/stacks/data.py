@@ -56,9 +56,15 @@ class DataStack(PlatformStack):
                 enforce_ssl=True,
                 versioned=locked,  # Object Lock requires versioning
                 object_lock_enabled=locked or None,
-                lifecycle_rules=[s3.LifecycleRule(id="glacier-ir", transitions=[s3.Transition(
-                    storage_class=s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
-                    transition_after=cdk.Duration.days(data["locked_glacier_ir_after_days"]))])] if locked else None,
+                # Current and noncurrent versions alike (Kimi T8-IR03): an overwritten key keeps its locked version.
+                lifecycle_rules=[s3.LifecycleRule(
+                    id="glacier-ir",
+                    transitions=[s3.Transition(storage_class=s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
+                                               transition_after=cdk.Duration.days(data["locked_glacier_ir_after_days"]))],
+                    noncurrent_version_transitions=[s3.NoncurrentVersionTransition(
+                        storage_class=s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
+                        transition_after=cdk.Duration.days(data["locked_glacier_ir_after_days"]))],
+                )] if locked else None,
                 removal_policy=cdk.RemovalPolicy.RETAIN,
             )
             if locked:
