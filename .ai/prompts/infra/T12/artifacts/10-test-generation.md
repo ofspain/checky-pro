@@ -28,13 +28,13 @@ The baseline verify has 11 breaches, each requiring its named check to fail.
 
 The containerd verify has 6 breaches.
 
-**Python** (`tools/tests/test_t12_inventory.py`, 8 tests):
+**Python** (`tools/tests/test_t12_inventory.py`, 8 test methods):
 
 | Test | Verifies |
 |---|---|
 | `test_the_fixture_addresses_are_rehearsal_s` | the typed fixture against config (it caught a wrong VPC) |
 | `test_three_nodes_over_ssm_with_the_transfer_bucket` | AC8: the exact inventory |
-| `test_each_disagreement_is_refused` (11 subtests) | D07: no stack, prod's stacks, node count ±1, a bad id, zones, address, bucket missing, prod's, another |
+| `test_each_disagreement_is_refused` (12 subtests) | D07: no stack, prod's stacks, node count ±1, a bad id, zones, address, bucket missing, prod's, a short account id (Kimi T12-T04), another |
 | `test_the_stack_names_match_the_cdk_app` | the naming in `base.py` |
 | `ConfigDisagreementTest` | a moved offset refuses the deployed addresses |
 | `CliTest` (3) | a refusal exits 1 and writes nothing; it writes into a missing directory (IR01); git-ignored |
@@ -44,7 +44,7 @@ The containerd verify has 6 breaches.
 **Lint:** `ansible-lint --profile production`, 0 findings.
 
 **Mutation rows: 27.**
-- I1–I9: all killed.
+- I1–I10: all killed (I10: the account id's `{12}` removed, killed by the short-account-id case).
 - Roles, B1–B11, B4b and C1–C6:
   - all killed except B4 (equivalent: the module reloads) and B8 (offline by nature, [L]);
   - B4b is killed because prepare resets `ip_forward`.
