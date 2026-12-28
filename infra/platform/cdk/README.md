@@ -146,6 +146,60 @@ deploys:
 - **Guarded since T8:** `AWS::S3::BucketPolicy`, since a replacement deletes the policy, and `AWS::IAM::Role`,
   since roles are named. Replacing T6's generated roles now needs `Allow-Replace` too.
 
+## Cluster stack (T9)
+
+- **Nodes:** three on-demand instances, one per AZ, from `nodes` in config (L2, L18 as amended 2026-12-28).
+  - Each has a fixed address: its subnet's network plus `nodes.host_offset`, derived by `tools/render.py`.
+  - IMDSv2 only, hop limit 1 (R17).
+  - Termination protection on the instance. Stop protection and automatic recovery come from one launch template,
+    because CloudFormation's instance has no `DisableApiStop`.
+  - No key pair and no user data. Ansible reaches the nodes over SSM.
+  - Root volumes: gp3, on the platform key, deleted with the node. A node's etcd member is rebuilt from the other
+    two (R41).
+- **The image** is pinned in `nodes.ami_id`. Changing it replaces all three nodes, which the guard blocks without
+  `Allow-Replace`; do it one node at a time with the replace-node runbook. Patches between images come from task
+  12's unattended upgrades.
+  - **To find the next id:** download
+    `https://cloud-images.ubuntu.com/releases/streams/v1/com.ubuntu.cloud:released:aws.json` to a scratch
+    directory.
+  - Under `products["com.ubuntu.cloud:server:24.04:arm64"]`, take the newest version, then the item whose `crsn`
+    is the region and whose `root_store` is `ssd-gp3`.
+  - Release `20261218` in eu-west-1 is `ami-0d6164a3c15a96824`.
+- **The node role** (L8): ECR pull, the SSM Agent's managed policy, and the EBS CSI driver's volume actions.
+  - The EBS CSI actions are AmazonEBSCSIDriverPolicy v16 without snapshots, and limited to volumes tagged
+    `ebs.csi.aws.com/cluster=true` and to the three nodes. The controller reaches them through IMDS. The node
+    plugin makes no AWS call.
+  - The etcd-snapshot and SSM-transfer buckets.
+  - The platform key, only through EC2 and S3.
+- **The cluster's issuer** is `https://<oidc-discovery bucket's regional domain name>`, output as
+  `ServiceAccountIssuer`. Task 13 sets it as `--service-account-issuer` and uploads the two documents.
+- **Workload roles: a contract with tasks 20 and 22.** One per entry in `identities`, named
+  `naming.role_name(ctx, <identity>)`, with no path. Each is trusted only by
+  `system:serviceaccount:<namespace>:<service_account>` with audience `sts.amazonaws.com`. The service account is
+  annotated `eks.amazonaws.com/role-arn: <its ARN>`.
+
+  | Identity | Namespace / service account | May |
+  |---|---|---|
+  | auth | `auth/auth` | GenerateDataKey and Decrypt with mfa-kek |
+  | crypto | `crypto/crypto` | Sign and GetPublicKey with attestation; PutObject in observations |
+  | payment | `payment/payment` | PutObject, GetObject and ListBucket in receipts |
+  | notification | `notification/notification` | nothing until FU-T08-1 adds `ses:SendEmail` |
+  | external-secrets | `external-secrets/external-secrets` | read SSM parameters under `/<project>/<env>/` (`naming.parameter_path`) |
+  | postgres-backup | `postgres/postgres` | read, write and delete in backups (CNPG's account for a Cluster named `postgres`) |
+
+  Bucket access also allows the platform key through S3, and SSM access allows it through SSM.
+- **The trust conditions** are rendered by `CfnJson`: the condition keys contain the issuer host, a deploy-time
+  token. This adds CDK's one Lambda handler.
+- **Task 11 [L] for this stack:**
+  - `DescribeImages`: owner `099720109477` and the noble arm64 name.
+  - The SSM Agent is online on each node.
+  - `DescribeInstances`: automatic recovery `default`, and stop protection on.
+  - The live discovery document's `issuer` equals the provider URL.
+  - An assumed payment session is refused `kms:Sign`.
+  - Ansible still works with the SSM-transfer grant removed: if so, remove it.
+- **Exports:** this is the first stack to import from network and data (the subnets, the node group, the buckets,
+  the repositories). See Exports above before removing one.
+
 ## Replacement guard
 
 - **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against

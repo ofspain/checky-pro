@@ -38,6 +38,11 @@ def role_arn(ctx: dict, service: str) -> str:
     return f"arn:{cdk.Aws.PARTITION}:iam::{cdk.Aws.ACCOUNT_ID}:role/{role_name(ctx, service)}"
 
 
+def parameter_path(ctx: dict) -> str:
+    """/<project>/<env>/: the SSM parameters External Secrets may read (T9, L13). Tasks 13 and 22 write under it."""
+    return f"/{ctx['tags']['project']}/{ctx['environment']['name']}/"
+
+
 def key_alias(ctx: dict, key: str) -> str:
     if key not in KEYS:
         raise ValueError(f"key {key!r} is not one of design §4c's {KEYS}")

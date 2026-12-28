@@ -51,6 +51,7 @@ refuses keys, tokens, private keys and email addresses anywhere under `infra/pla
 
 ## Environments
 
-`rehearsal.yaml` has production's shape. It differs where L18 allows: its name, its tags, and Spot instances
-(`nodes.spot_allowed`, which the schema forbids for `prod`). During an upgrade rehearsal its versions may lead
+`rehearsal.yaml` has production's shape. It differs where L18 allows: its name, its tags, its VPC range and its
+Object Lock mode (governance, 1 day). It runs on demand like production: `nodes.spot_allowed` is false in both,
+because AWS refuses stop and termination protection on Spot (L18 amended 2026-12-28). During an upgrade rehearsal its versions may lead
 production's.

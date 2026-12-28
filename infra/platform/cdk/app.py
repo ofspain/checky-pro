@@ -25,11 +25,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Every context path a stack reads is here; ContextCoverageTest keeps it equal to what render.py emits for cdk.
 REQUIRED = {"environment": {"name"}, "tags": {"project", "environment"}, "aws": {"region", "availability_zones"},
             "network": {"vpc_cidr", "subnet_prefix", "flow_log_retention_days", "s3_endpoint_aws_buckets"},
-            "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb"}, "budget": {"monthly_usd"},
+            "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb", "ami_id", "host_offset",
+                      "private_addresses"}, "budget": {"monthly_usd"},
             "data": {"postgres", "kafka", "buckets", "object_lock", "locked_glacier_ir_after_days", "bucket_writers",
                      "oidc_discovery_objects"}, "observability": {"volume_gb"},
             "security": {"key_rotation_days", "key_pending_window_days", "key_users"},
-            "ecr": {"images_kept", "repositories"}, "github": {"repository", "branch", "oidc_provider_exists"}}
+            "ecr": {"images_kept", "repositories"}, "github": {"repository", "branch", "oidc_provider_exists"},
+            "identities": set()}
 # Build order, and the only stacks each may reference (T5 D01). A stack may use only those before it.
 ORDER = [
     (NetworkStack, ()),

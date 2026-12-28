@@ -35,8 +35,13 @@ GUARDED = {
 UNGUARDED: dict[str, str] = {
     "AWS::EC2::FlowLog": "T6: REJECT-only flow log; a replacement loses minutes of records about refused traffic",
     "AWS::Logs::LogGroup": "T6: holds REJECT flow logs for 14 days; not evidence that must survive (D05)",
-    "AWS::IAM::Policy": "T6: the flow-log delivery role's policy; recreated with no data",
-    "AWS::Lambda::Function": "T6: CDK's handler that strips the default security group's rules; stateless",
+    "AWS::IAM::Policy": "T6, T9: a role's inline policy; recreated with no data, its role unchanged",
+    "AWS::IAM::InstanceProfile": "T9 D09: the node profile; the instance takes a new one with no interruption",
+    "AWS::EC2::LaunchTemplate": "T9 D09: holds only stop protection and auto-recovery; a new template is a new "
+                                "instance LaunchTemplate value, which shows as the guarded instance's replacement",
+    "AWS::Lambda::Function": "T6, T9: CDK's handlers (the default security group's rules; CfnJson); stateless",
+    "Custom::AWSCDKCfnJson": "T9: renders a workload role's trust condition, whose keys hold the issuer's token "
+                             "host; a replacement re-renders the same value",
 }
 # cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
 # " └─ [~] GroupDescription (requires replacement)". Both forms are caught.

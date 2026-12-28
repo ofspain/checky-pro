@@ -317,7 +317,9 @@ class PushRoleTest(unittest.TestCase):
 
 class OutputsTest(unittest.TestCase):
     def test_the_two_repository_variables_are_plain_outputs(self):
-        outputs = harness.template("prod", "data")["Outputs"]
+        # The cluster stack's imports (T9) are CDK's ExportsOutput* exports, which ExportsTest pins.
+        outputs = {k: o for k, o in harness.template("prod", "data")["Outputs"].items()
+                   if not k.startswith("ExportsOutput")}
         self.assertEqual(sorted(outputs), ["EcrRegistry", "ImagesRoleArn"])
         self.assertTrue(all("Export" not in o for o in outputs.values()))  # D08: task 11 reads them
         self.assertEqual(rendered(outputs["EcrRegistry"]["Value"]),

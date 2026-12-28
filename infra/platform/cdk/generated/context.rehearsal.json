@@ -29,8 +29,15 @@
     "nodes": {
       "count": 3,
       "instance_type": "m7g.large",
-      "spot_allowed": true,
-      "root_volume_gb": 30
+      "spot_allowed": false,
+      "ami_id": "ami-0d6164a3c15a96824",
+      "host_offset": 10,
+      "root_volume_gb": 30,
+      "private_addresses": [
+        "10.21.0.10",
+        "10.21.16.10",
+        "10.21.32.10"
+      ]
     },
     "budget": {
       "monthly_usd": 300,
@@ -94,6 +101,32 @@
       "repository": "ofspain/checky-pro",
       "branch": "main",
       "oidc_provider_exists": false
+    },
+    "identities": {
+      "auth": {
+        "namespace": "auth",
+        "service_account": "auth"
+      },
+      "crypto": {
+        "namespace": "crypto",
+        "service_account": "crypto"
+      },
+      "payment": {
+        "namespace": "payment",
+        "service_account": "payment"
+      },
+      "notification": {
+        "namespace": "notification",
+        "service_account": "notification"
+      },
+      "external-secrets": {
+        "namespace": "external-secrets",
+        "service_account": "external-secrets"
+      },
+      "postgres-backup": {
+        "namespace": "postgres",
+        "service_account": "postgres"
+      }
     }
   }
 }

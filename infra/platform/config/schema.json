@@ -13,6 +13,7 @@
     "edge",
     "environment",
     "github",
+    "identities",
     "kubernetes",
     "network",
     "nodes",
@@ -89,7 +90,9 @@
         "count",
         "instance_type",
         "root_volume_gb",
-        "spot_allowed"
+        "spot_allowed",
+        "ami_id",
+        "host_offset"
       ],
       "properties": {
         "count": {
@@ -101,12 +104,23 @@
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9]+$"
         },
         "spot_allowed": {
-          "type": "boolean"
+          "const": false,
+          "description": "L18 amended 2026-12-28: Spot takes no stop or termination protection (L2)"
         },
         "root_volume_gb": {
           "type": "integer",
           "minimum": 20,
           "maximum": 1000
+        },
+        "ami_id": {
+          "type": "string",
+          "pattern": "^ami-[0-9a-f]{17}$",
+          "description": "T9 D01: pinned; a change replaces the instances (guarded)"
+        },
+        "host_offset": {
+          "type": "integer",
+          "minimum": 4,
+          "description": "T9 D05: AWS reserves a subnet's first four addresses; render refuses one past the last usable"
         }
       }
     },
@@ -780,6 +794,32 @@
           "type": "boolean"
         }
       }
+    },
+    "identities": {
+      "type": "object",
+      "description": "T9 (L8, R16): one workload role per key, named by naming.role_name, trusted only by system:serviceaccount:<namespace>:<service_account>; a contract with tasks 20 and 22",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{1,30}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "service_account"
+        ],
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          },
+          "service_account": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+          }
+        }
+      }
     }
   },
   "allOf": [
@@ -797,13 +837,6 @@
       },
       "then": {
         "properties": {
-          "nodes": {
-            "properties": {
-              "spot_allowed": {
-                "const": false
-              }
-            }
-          },
           "tags": {
             "properties": {
               "environment": {

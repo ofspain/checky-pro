@@ -40,14 +40,16 @@ TARGETS: dict[str, list[str]] = {
     "cdk": ["environment", "tags", "aws", "network", "nodes", "budget", "data.postgres.volume_gb",
             "data.kafka.volume_gb", "data.buckets", "data.object_lock", "data.locked_glacier_ir_after_days",
             "data.bucket_writers", "data.oidc_discovery_objects", "observability.volume_gb", "security", "ecr",
-            "github"],
+            "github", "identities"],
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots"],
     "flux": ["environment.name", "edge", "data", "observability.retention_days", "versions"],
 }
 # Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and
 # the distinctive platform strings. Short numbers (volume sizes, counts) are not hunted: they collide everywhere.
 LITERAL_PATHS = ["versions"]
-LITERAL_EXACT = ["nodes.instance_type", "aws.region"]
+LITERAL_EXACT = ["nodes.instance_type", "aws.region", "nodes.ami_id"]
+# Roles the stacks create under their own names (T8 image-push, T9 node); no identity may take one (T9 D10).
+RESERVED_ROLES = {"image-push", "node"}
 
 
 class RenderError(Exception):
@@ -91,6 +93,37 @@ def check_cross_field(cfg: dict, env: str) -> None:
     for az in cfg["aws"]["availability_zones"]:
         if not az.startswith(cfg["aws"]["region"]):
             raise RenderError(f"config/{env}.yaml: {az} is not in {cfg['aws']['region']}")
+    node_addresses(cfg, env)  # T9 D05
+    ids = cfg["identities"]
+    for name in sorted(set(ids) & RESERVED_ROLES):
+        raise RenderError(f"config/{env}.yaml: identities.{name} is a role a stack already creates")
+    for section, refs in (("security.key_users", cfg["security"]["key_users"]),
+                          ("data.bucket_writers", cfg["data"]["bucket_writers"])):
+        for what, who in refs.items():
+            if who not in ids:
+                raise RenderError(f"config/{env}.yaml: {section}.{what} names {who!r}, which is not in identities "
+                                  f"(R16: its role would not exist)")
+    for name in ids:
+        role = f"{cfg['tags']['project']}-{cfg['environment']['name']}-{name}"
+        if len(role) > 64:  # IAM's role-name quota
+            raise RenderError(f"config/{env}.yaml: role {role} is longer than IAM's 64 characters")
+
+
+def node_addresses(cfg: dict, env: str) -> list[str]:
+    """T9 D05: each node's fixed address, its AZ's subnet network plus nodes.host_offset. The subnets are the VPC's
+    first /subnet_prefix blocks in availability_zones order (T6; a cdk test checks against the template). AWS
+    reserves the first four addresses and the last of every subnet."""
+    vpc = ipaddress.ip_network(cfg["network"]["vpc_cidr"])
+    subnets = vpc.subnets(new_prefix=cfg["network"]["subnet_prefix"])
+    offset = cfg["nodes"]["host_offset"]
+    out = []
+    for _az in cfg["aws"]["availability_zones"]:
+        subnet = next(subnets)
+        if not 4 <= offset < subnet.num_addresses - 1:
+            raise RenderError(f"config/{env}.yaml: nodes.host_offset {offset} is not a usable address in {subnet} "
+                              f"(AWS reserves the first four and the last)")
+        out.append(str(subnet.network_address + offset))
+    return out
 
 
 def pick(cfg: dict, path: str):
@@ -148,6 +181,7 @@ def render(env: str) -> dict[str, str]:
     cdk = subset(cfg, TARGETS["cdk"])
     # T8 D04: the ECR repositories are T4's list, so they are read from images.yml's own tool, never typed again.
     cdk["ecr"]["repositories"] = [f"{images_targets.REPOSITORY_PREFIX}/{w}" for w in images_targets.WORKLOADS]
+    cdk["nodes"]["private_addresses"] = node_addresses(cfg, env)  # T9 D05, derived, in availability_zones order
     refuse_nulls("cdk", cdk, env)
     files[f"cdk/generated/context.{env}.json"] = json.dumps({"_generated": header, "platform": cdk}, indent=2) + "\n"
 

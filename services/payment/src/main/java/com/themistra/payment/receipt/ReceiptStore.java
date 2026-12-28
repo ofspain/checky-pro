@@ -17,7 +17,6 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.ObjectLockMode;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
@@ -25,7 +24,6 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -73,7 +71,6 @@ import java.util.function.Supplier;
  */
 public class ReceiptStore {
 
-    private static final Duration RETENTION_PERIOD = Duration.ofDays(7 * 365L);
     private static final String CONTENT_TYPE_JSON = "application/json";
     private static final String CONTENT_TYPE_PDF = "application/pdf";
     /** Declared as {@code int}, not {@code float}/{@code double} - ArchitectureTest's own
@@ -111,18 +108,17 @@ public class ReceiptStore {
         String s3KeyPrefix = normalizedPrefix(properties.prefix()) + payload.receiptUuid();
         String jsonKey = s3KeyPrefix + ".json";
         String pdfKey = s3KeyPrefix + ".pdf";
-        Instant retainUntil = clock.instant().plus(RETENTION_PERIOD);
 
         Map<String, Object> fields = toCanonicalMap(payload, signed);
         byte[] jsonBytes = CanonicalJson.serialize(fields).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         byte[] pdfBytes = renderPdf(fields);
 
         putOrThrow(() -> s3Client.putObject(
-                        buildPutRequest(jsonKey, retainUntil, payload, CONTENT_TYPE_JSON),
+                        buildPutRequest(jsonKey, payload, CONTENT_TYPE_JSON),
                         RequestBody.fromBytes(jsonBytes)),
                 "the JSON receipt object");
         putOrThrow(() -> s3Client.putObject(
-                        buildPutRequest(pdfKey, retainUntil, payload, CONTENT_TYPE_PDF),
+                        buildPutRequest(pdfKey, payload, CONTENT_TYPE_PDF),
                         RequestBody.fromBytes(pdfBytes)),
                 "the PDF receipt object");
 
@@ -172,15 +168,17 @@ public class ReceiptStore {
         return java.util.Collections.unmodifiableMap(map);
     }
 
-    private PutObjectRequest buildPutRequest(String key, Instant retainUntil, ReceiptPayload payload,
-            String contentType) {
+    /**
+     * No per-object Object Lock mode or retain-until date (spec/infra L19, owner 2026-12-28): S3 applies the
+     * bucket's default retention (spec/infra Q5: compliance, 7 years, in production; governance, 1 day, in the
+     * rehearsal environment, which must be deletable). A per-object compliance date would override that default.
+     */
+    private PutObjectRequest buildPutRequest(String key, ReceiptPayload payload, String contentType) {
         return PutObjectRequest.builder()
                 .bucket(properties.bucket())
                 .key(key)
                 .contentType(contentType)
                 .ifNoneMatch("*")
-                .objectLockMode(ObjectLockMode.COMPLIANCE)
-                .objectLockRetainUntilDate(retainUntil)
                 .metadata(Map.of(
                         "receipt-uuid", payload.receiptUuid().toString(),
                         "invoice-uuid", payload.invoiceUuid().toString(),

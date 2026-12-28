@@ -33,8 +33,18 @@ security:                               # T7, R16
 nodes:
   count: 3                              # L2, OWNER
   instance_type: m7g.large              # L2, OWNER
-  spot_allowed: true                    # L18: the rehearsal environment may use Spot
+  spot_allowed: false                   # L18 (owner 2026-12-28): never Spot; L2's stop and termination protection need on-demand
+  ami_id: ami-0d6164a3c15a96824         # T9: Canonical, Ubuntu 24.04 arm64, eu-west-1, release 20261218 (cdk/README.md); a change replaces every node
+  host_offset: 10                       # T9: each node's fixed address is its subnet's network address plus this
   root_volume_gb: 30                    # design §4d
+
+identities:                             # T9, L8, R16: each workload role and the one service account it trusts
+  auth:             {namespace: auth, service_account: auth}
+  crypto:           {namespace: crypto, service_account: crypto}
+  payment:          {namespace: payment, service_account: payment}
+  notification:     {namespace: notification, service_account: notification}   # no AWS permission until FU-T08-1
+  external-secrets: {namespace: external-secrets, service_account: external-secrets}   # L13: reads SSM
+  postgres-backup:  {namespace: postgres, service_account: postgres}   # L12: CNPG's account for a Cluster "postgres"
 
 kubernetes:
   node_monitor_grace_period_s: 20       # L2

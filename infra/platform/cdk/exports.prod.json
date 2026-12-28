@@ -1,9 +1,28 @@
 {
   "cluster": [],
-  "data": [],
-  "network": [],
+  "data": [
+    "themistra-prod-data:ExportsOutputFnGetAttBackups9A29A52DArn5C3D0D1D",
+    "themistra-prod-data:ExportsOutputFnGetAttEtcdSnapshots8697FA85Arn7C43C866",
+    "themistra-prod-data:ExportsOutputFnGetAttObservations1668FC94Arn50927DE5",
+    "themistra-prod-data:ExportsOutputFnGetAttOidcDiscovery748B0A11RegionalDomainNameD047CCC5",
+    "themistra-prod-data:ExportsOutputFnGetAttReceipts59C0D3E0ArnB6A57AD7",
+    "themistra-prod-data:ExportsOutputFnGetAttSsmTransfer6829CF84Arn287425E1",
+    "themistra-prod-data:ExportsOutputFnGetAttThemistraAuth30D586A4ArnB667F509",
+    "themistra-prod-data:ExportsOutputFnGetAttThemistraCryptoC31DFE8AArn6B7F60A8",
+    "themistra-prod-data:ExportsOutputFnGetAttThemistraFrontend4287F991Arn3D78B52A",
+    "themistra-prod-data:ExportsOutputFnGetAttThemistraNotification63AF4277Arn82349545",
+    "themistra-prod-data:ExportsOutputFnGetAttThemistraPayment227151B7ArnE6540249"
+  ],
+  "network": [
+    "themistra-prod-network:ExportsOutputFnGetAttNodeSgC326A33CGroupId8892E33D",
+    "themistra-prod-network:ExportsOutputRefVpcpublicSubnet1Subnet2BB74ED74EB42ADC",
+    "themistra-prod-network:ExportsOutputRefVpcpublicSubnet2SubnetE34B022AC8BB6627",
+    "themistra-prod-network:ExportsOutputRefVpcpublicSubnet3SubnetDFEF064A56C3647E"
+  ],
   "ops": [],
   "security": [
+    "themistra-prod-security:ExportsOutputFnGetAttAttestationB0C656D5Arn69AB40F3",
+    "themistra-prod-security:ExportsOutputFnGetAttMfaKekA8348BEBArnF2C1450B",
     "themistra-prod-security:ExportsOutputFnGetAttPlatformDD5CC455Arn88EC48C8"
   ]
 }

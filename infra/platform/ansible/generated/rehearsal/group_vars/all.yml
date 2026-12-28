@@ -6,8 +6,10 @@ data_etcd_snapshots_retention_days: 7
 environment_name: rehearsal
 kubernetes_node_monitor_grace_period_s: 20
 kubernetes_not_ready_toleration_s: 30
+nodes_ami_id: ami-0d6164a3c15a96824
 nodes_count: 3
+nodes_host_offset: 10
 nodes_instance_type: m7g.large
 nodes_root_volume_gb: 30
-nodes_spot_allowed: true
+nodes_spot_allowed: false
 versions_kubernetes: 1.37.4

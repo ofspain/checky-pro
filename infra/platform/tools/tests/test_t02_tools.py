@@ -77,8 +77,10 @@ class SchemaTest(ConfigSandbox):
         self.edit("prod", lambda c: c["nodes"].__setitem__("spot_allowed", True))
         self.refused("prod", "nodes.spot_allowed: False was expected")
 
-    def test_rehearsal_may_use_spot(self):
-        render.load("rehearsal")  # spot_allowed: true in the committed file
+    def test_rehearsal_may_not_use_spot_either(self):
+        # L18 amended 2026-12-28 (T9): AWS refuses stop and termination protection (L2) on Spot Instances.
+        self.edit("rehearsal", lambda c: c["nodes"].__setitem__("spot_allowed", True))
+        self.refused("rehearsal", "nodes.spot_allowed: False was expected")
 
     def test_spec_floors_are_enforced(self):
         self.edit("prod", lambda c: c["data"]["postgres"].__setitem__("base_backup_retention_days", 7))

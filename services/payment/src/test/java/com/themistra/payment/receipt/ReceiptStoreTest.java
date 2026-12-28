@@ -22,7 +22,6 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.ObjectLockMode;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -31,7 +30,6 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -113,7 +111,10 @@ class ReceiptStoreTest {
         assertThat(all.get(1).contentType()).isEqualTo("application/pdf");
         for (PutObjectRequest request : all) {
             assertThat(request.bucket()).isEqualTo("my-bucket");
-            assertThat(request.objectLockMode()).isEqualTo(ObjectLockMode.COMPLIANCE);
+            // WORM comes from the bucket's default retention (spec/infra Q5, L19 amended 2026-12-28), which a
+            // per-object mode or date would override; the put therefore carries neither.
+            assertThat(request.objectLockMode()).isNull();
+            assertThat(request.objectLockRetainUntilDate()).isNull();
         }
     }
 
@@ -139,20 +140,6 @@ class ReceiptStoreTest {
         ReceiptStorageLocation location = noSlashStore.store(samplePayload(), sampleSigned());
 
         assertThat(location.jsonKey()).isEqualTo("receipts/" + RECEIPT_UUID + ".json");
-    }
-
-    @Test
-    void shouldSetRetentionDateToSevenYearsFromTheInjectedClock() {
-        stubSuccessfulPutObject();
-        store.store(samplePayload(), sampleSigned());
-
-        ArgumentCaptor<PutObjectRequest> requests = ArgumentCaptor.forClass(PutObjectRequest.class);
-        verify(s3Client, times(2)).putObject(requests.capture(), any(RequestBody.class));
-
-        Instant expected = NOW.plus(Duration.ofDays(7 * 365L));
-        for (PutObjectRequest request : requests.getAllValues()) {
-            assertThat(request.objectLockRetainUntilDate()).isEqualTo(expected);
-        }
     }
 
     @Test

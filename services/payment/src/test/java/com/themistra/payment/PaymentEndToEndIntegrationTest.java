@@ -254,6 +254,12 @@ class PaymentEndToEndIntegrationTest {
     static void createObjectLockBucket() {
         s3 = localStackS3Client();
         s3.createBucket(CreateBucketRequest.builder().bucket(BUCKET).objectLockEnabledForBucket(true).build());
+        // The lock comes from the bucket's default retention, as in production (spec/infra Q5, L19 amended
+        // 2026-12-28: ReceiptStore sends no per-object mode or date) and infra/local/localstack/init.sh.
+        s3.putObjectLockConfiguration(b -> b.bucket(BUCKET).objectLockConfiguration(c -> c
+                .objectLockEnabled(software.amazon.awssdk.services.s3.model.ObjectLockEnabled.ENABLED)
+                .rule(r -> r.defaultRetention(d -> d
+                        .mode(software.amazon.awssdk.services.s3.model.ObjectLockRetentionMode.COMPLIANCE).days(1)))));
     }
 
     @AfterAll
