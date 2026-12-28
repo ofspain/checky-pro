@@ -44,7 +44,7 @@ identities:                             # T9, L8, R16: each workload role and th
   payment:          {namespace: payment, service_account: payment}
   notification:     {namespace: notification, service_account: notification}   # no AWS permission until FU-T08-1
   external-secrets: {namespace: external-secrets, service_account: external-secrets}   # L13: reads SSM
-  postgres-backup:  {namespace: postgres, service_account: postgres}   # L12: CNPG's account for a Cluster "postgres"
+  postgres-backup:  {namespace: postgres, service_account: themistra-pg}   # L12: CNPG names its account after the Cluster, task 20's "themistra-pg"
 
 kubernetes:
   node_monitor_grace_period_s: 20       # L2

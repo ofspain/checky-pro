@@ -127,7 +127,7 @@
       },
       "postgres-backup": {
         "namespace": "postgres",
-        "service_account": "postgres"
+        "service_account": "themistra-pg"
       }
     }
   }

@@ -185,7 +185,7 @@ deploys:
   | payment | `payment/payment` | PutObject, GetObject and ListBucket in receipts |
   | notification | `notification/notification` | nothing until FU-T08-1 adds `ses:SendEmail` |
   | external-secrets | `external-secrets/external-secrets` | read SSM parameters under `/<project>/<env>/` (`naming.parameter_path`) |
-  | postgres-backup | `postgres/postgres` | read, write and delete in backups (CNPG's account for a Cluster named `postgres`) |
+  | postgres-backup | `postgres/themistra-pg` | read, write and delete in backups (CNPG names the account after the Cluster, task 20's `themistra-pg`) |
 
   Bucket access also allows the platform key through S3, and SSM access allows it through SSM.
 - **The trust conditions** are rendered by `CfnJson`: the condition keys contain the issuer host, a deploy-time
