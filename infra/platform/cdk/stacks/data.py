@@ -70,10 +70,9 @@ class DataStack(PlatformStack):
             cdk.Validations.of(bucket).acknowledge(cdk.Acknowledgment(id="AwsSolutions-S1", reason=NO_ACCESS_LOGS))
             self.buckets[purpose] = bucket
         public = self.buckets[PUBLIC]
-        for rule in ("AwsSolutions-S2", "AwsSolutions-S5"):
-            cdk.Validations.of(public).acknowledge(cdk.Acknowledgment(
-                id=rule, reason="L8: the service-account issuer's discovery document and JWKS are public by design; "
-                                "public ACLs stay blocked and the policy names only those objects"))
+        cdk.Validations.of(public).acknowledge(cdk.Acknowledgment(
+            id="AwsSolutions-S2", reason="L8: the service-account issuer's discovery document and JWKS are public by "
+                                         "design; public ACLs stay blocked and the policy names only those objects"))
 
         self.repositories: dict[str, ecr.Repository] = {}
         keep = ctx["ecr"]["images_kept"]

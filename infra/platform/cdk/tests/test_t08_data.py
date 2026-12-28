@@ -18,6 +18,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(harness.CDK), "tools"))
 import images_targets  # noqa: E402
 
 LOCKED = ("receipts", "observations")
+# R12's own list, typed here on purpose: reading it from stacks/data.py would let a mutant shorten both at once.
+R12_DENIED = ("s3:BypassGovernanceRetention", "s3:PutBucketObjectLockConfiguration", "s3:DeleteObject",
+              "s3:DeleteObjectVersion", "s3:DeleteBucket")
 
 
 def ctx(env):
@@ -73,7 +76,7 @@ def lock_violations(statements, lid: str, writer_arn: str) -> list[str]:
     for action in ("s3:PutObject", "s3:PutObjectRetention", "s3:PutObjectLegalHold"):
         if not denied(action, objects, {"ArnNotEquals": {"aws:PrincipalArn": writer_arn}}):
             found.append(f"{action} is not denied to every principal but {writer_arn}")
-    for action in data_stack.LOCK_DENIED:
+    for action in R12_DENIED:
         resource = f"<{lid}.Arn>" if action.endswith("Bucket") or "Configuration" in action else objects
         if not denied(action, resource):
             found.append(f"{action} is not denied to every principal")
