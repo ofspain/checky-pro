@@ -132,6 +132,10 @@ class ClusterStack(PlatformStack):
                                 resources=[self.buckets["ssm-transfer"].arn_for_objects("*")]),
             iam.PolicyStatement(sid="BucketKeyThroughS3", actions=["kms:GenerateDataKey", "kms:Decrypt"],
                                 resources=[platform], conditions=self.via("s3")),
+            # AmazonSSMManagedInstanceCore v2 allows ssm:GetParameter(s) on "*" (measured). The platform's secrets
+            # are SecureStrings this role cannot decrypt (no platform key through SSM); this deny is the second wall.
+            iam.PolicyStatement(sid="NoPlatformParameters", effect=iam.Effect.DENY, actions=SSM_READ,
+                                resources=[self.arn("ssm", f"parameter{naming.parameter_path(ctx)}*")]),
         ]:
             role.add_to_policy(st)
         cdk.Validations.of(role).acknowledge(cdk.Acknowledgment(

@@ -290,12 +290,16 @@ class NodeRoleTest(unittest.TestCase):
                 "AnsibleTransfer": (sorted(["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]),
                                     [f"<data:{b['ssm-transfer']}.Arn>/*"], None),
                 "BucketKeyThroughS3": (sorted(["kms:GenerateDataKey", "kms:Decrypt"]), [platform], via("s3")),
+                "NoPlatformParameters": (["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
+                                         [f"arn:<cluster:AWS::Partition>:ssm:{c['aws']['region']}:"
+                                          f"<cluster:AWS::AccountId>:parameter/{c['tags']['project']}/"
+                                          f"{c['environment']['name']}/*"], None),
             }
             self.assertEqual(sorted(sts), sorted(expected))
             for sid, (actions, resources, condition) in expected.items():
                 st = sts[sid]
                 with self.subTest(env=env, sid=sid):
-                    self.assertEqual(st["Effect"], "Allow")
+                    self.assertEqual(st["Effect"], "Deny" if sid == "NoPlatformParameters" else "Allow")
                     self.assertEqual(sorted(as_list(st["Action"])), sorted(actions))
                     self.assertEqual(sorted(as_list(r(st["Resource"]))), sorted(resources))
                     self.assertEqual((r(st["Condition"]) if "Condition" in st else None), condition)
