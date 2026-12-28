@@ -44,7 +44,7 @@ class InventoryTest(unittest.TestCase):
     def test_three_nodes_over_ssm_with_the_transfer_bucket(self):
         self.assertEqual(self.build(outputs()), {"all": {
             "vars": {"ansible_connection": "amazon.aws.aws_ssm", "ansible_aws_ssm_region": "eu-west-1",
-                     "ansible_aws_ssm_bucket_name": BUCKET},
+                     "ansible_aws_ssm_bucket_name": BUCKET, "ansible_python_interpreter": "/usr/bin/python3"},
             "hosts": {f"node-{i}": {"ansible_aws_ssm_instance_id": IDS[i], "node_availability_zone": ZONES[i],
                                     "node_private_ip": ADDRESSES[i]} for i in range(3)}}})
 
@@ -102,6 +102,21 @@ class CliTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("inventory: the outputs file has no themistra-rehearsal-cluster stack", r.stderr)
         self.assertEqual(os.path.exists(target), before)
+
+    def test_it_writes_into_a_directory_that_does_not_exist_yet(self):
+        # Kimi T12-IR01: main() against a platform tree with no ansible/generated/<env>.
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "outputs.json")
+            with open(p, "w") as f:
+                json.dump(outputs(), f)
+            orig = inventory.render.PLATFORM
+            inventory.render.PLATFORM = d
+            try:
+                self.assertEqual(inventory.main(["rehearsal", p]), 0)
+            finally:
+                inventory.render.PLATFORM = orig
+            with open(os.path.join(d, "ansible", "generated", "rehearsal", "hosts.yml")) as f:
+                self.assertIn('"node-2"', f.read())
 
     def test_the_inventory_is_never_committed(self):
         for p in ("ansible/generated/rehearsal/hosts.yml", "ansible/generated/prod/hosts.yml"):

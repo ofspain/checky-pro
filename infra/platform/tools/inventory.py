@@ -66,6 +66,8 @@ def build(env: str, outputs: dict, cfg: dict) -> dict:
             "ansible_connection": "amazon.aws.aws_ssm",
             "ansible_aws_ssm_region": cfg["aws"]["region"],
             "ansible_aws_ssm_bucket_name": bucket,
+            # Kimi T12-IR02: named rather than discovered over SSM; Ubuntu 24.04 has python3 only.
+            "ansible_python_interpreter": "/usr/bin/python3",
         },
         "hosts": hosts,
     }}
@@ -84,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"inventory: {e}", file=sys.stderr)
         return 1
     path = os.path.join(render.PLATFORM, "ansible", "generated", args.env, "hosts.yml")
+    os.makedirs(os.path.dirname(path), exist_ok=True)  # Kimi T12-IR01
     with open(path, "w", encoding="utf-8") as f:
         f.write(HEADER + json.dumps(inventory, indent=2) + "\n")  # JSON is YAML
     print(f"inventory: wrote {os.path.relpath(path)} ({len(inventory['all']['hosts'])} nodes)")

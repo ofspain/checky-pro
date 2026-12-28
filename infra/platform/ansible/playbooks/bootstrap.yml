@@ -5,6 +5,7 @@
 - name: Prepare the hosts (T12)
   hosts: all
   become: true
+  gather_facts: true  # Kimi T12-IR04: both roles read distribution, architecture and swap facts
   roles:
     - role: baseline
     - role: containerd
