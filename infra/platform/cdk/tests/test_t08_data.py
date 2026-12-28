@@ -168,6 +168,7 @@ class ObjectLockTest(unittest.TestCase):
                 else:
                     self.assertIsNone(rules)
                     self.assertNotIn("ObjectLockEnabled", b["Properties"])
+                    self.assertNotIn("VersioningConfiguration", b["Properties"])  # Kimi T8-T05
 
 
 class R12R16Test(unittest.TestCase):
@@ -272,6 +273,9 @@ class PushRoleTest(unittest.TestCase):
                 (provider_lid, provider), = self.resources(t, "AWS::IAM::OIDCProvider").items()
                 self.assertEqual(provider["Properties"]["Url"], "https://token.actions.githubusercontent.com")
                 self.assertEqual(provider["Properties"]["ClientIdList"], ["sts.amazonaws.com"])
+                # Kimi T8-T01, deliberate: IAM validates with its trusted root CAs and fetches a thumbprint itself
+                # when none is given (phase 9, IR01); a pinned list would only need rotating.
+                self.assertNotIn("ThumbprintList", provider["Properties"])
                 (role,) = self.resources(t, "AWS::IAM::Role").values()
                 self.assertEqual(role["Properties"]["RoleName"], naming.role_name(c, "image-push"))
                 self.assertEqual(role["Properties"]["MaxSessionDuration"], 3600)
@@ -295,18 +299,20 @@ class PushRoleTest(unittest.TestCase):
         self.assertTrue(all(r["Fn::GetAtt"][1] == "Arn" for r in push["Resource"]))
 
     def test_an_existing_provider_is_used_by_its_fixed_arn_not_created(self):
-        # D02: task 11 sets github.oidc_provider_exists after a read-only check.
-        c = ctx("prod")
-        c = {**c, "github": {**c["github"], "oidc_provider_exists": True}}
-        app = cdk.App(context=platform_app.cdk_json_context())
-        sec = platform_app.SecurityStack(app, "prod", ctx=c, deps={})
-        st = data_stack.DataStack(app, "prod", ctx=c, deps={"security": sec})
-        t = cdk.assertions.Template.from_stack(st).to_json()
-        self.assertEqual(self.resources(t, "AWS::IAM::OIDCProvider"), {})
-        (role,) = self.resources(t, "AWS::IAM::Role").values()
-        principal = role["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]["Principal"]["Federated"]
-        self.assertEqual(rendered(principal),
-                         "arn:<AWS::Partition>:iam::<AWS::AccountId>:oidc-provider/token.actions.githubusercontent.com")
+        # D02: task 11 sets github.oidc_provider_exists after a read-only check. Both environments (Kimi T8-T04).
+        for env in harness.ENVS:
+            with self.subTest(env=env):
+                c = ctx(env)
+                c = {**c, "github": {**c["github"], "oidc_provider_exists": True}}
+                app = cdk.App(context=platform_app.cdk_json_context())
+                sec = platform_app.SecurityStack(app, env, ctx=c, deps={})
+                st = data_stack.DataStack(app, env, ctx=c, deps={"security": sec})
+                t = cdk.assertions.Template.from_stack(st).to_json()
+                self.assertEqual(self.resources(t, "AWS::IAM::OIDCProvider"), {})
+                (role,) = self.resources(t, "AWS::IAM::Role").values()
+                principal = role["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]["Principal"]["Federated"]
+                self.assertEqual(rendered(principal), "arn:<AWS::Partition>:iam::<AWS::AccountId>:oidc-provider/"
+                                                      "token.actions.githubusercontent.com")
 
 
 class OutputsTest(unittest.TestCase):
@@ -325,6 +331,13 @@ class NoSesYetTest(unittest.TestCase):
             types = {r["Type"] for r in harness.template(env, "data")["Resources"].values()}
             self.assertFalse(any(t.startswith("AWS::SES::") for t in types), types)
             self.assertNotIn("owner", ctx(env))
+
+
+class StackTest(unittest.TestCase):
+    def test_the_data_stack_has_termination_protection(self):
+        # L6 (Kimi T8-T03): the Stateful aspect allows stateful resources here; this pins the protection itself.
+        for env in harness.ENVS:
+            self.assertIs(harness.stacks(env)["data"].termination_protection, True)
 
 
 class LaterTasksTest(unittest.TestCase):

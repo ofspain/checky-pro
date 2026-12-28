@@ -137,6 +137,10 @@ deploys:
     repository variables `AWS_IMAGES_ROLE_ARN` and `ECR_REGISTRY`.
   - If the account already has GitHub's OIDC provider (task 11's read-only check), set
     `github.oidc_provider_exists: true` and the stack uses it instead of creating one.
+- **Task 11 [L] for this stack:**
+  - Read-only before deploying: the account's S3 Block Public Access, and an existing GitHub OIDC provider.
+  - Payment writes receipts, and another role is refused.
+  - The rehearsal teardown, run once: remove the policy, wait out the one-day governance lock, empty and delete.
 - **Not here yet:** the SES identity waits for Q6's email domain (FU-T08-1, the owner). Task 10 adds the trail's
   statements to the `cloudtrail` bucket's policy in `stacks/data.py`.
 - **Guarded since T8:** `AWS::S3::BucketPolicy`, since a replacement deletes the policy, and `AWS::IAM::Role`,
