@@ -65,11 +65,20 @@ class IdentitiesTest(ConfigSandbox):
                 self.refused("prod", f"identities.{reserved} is a role a stack already creates")
                 self.edit("prod", lambda c: c["identities"].pop(reserved))
 
-    def test_a_role_name_longer_than_iam_allows_is_refused(self):
-        # the schema allows a 31-character identity; with a long project prefix the role passes IAM's 64
-        self.edit("prod", lambda c: c["tags"].__setitem__("project", "p" * 30))
-        self.edit("prod", lambda c: c["identities"].__setitem__("a" * 31, {"namespace": "x", "service_account": "x"}))
+    def role_of_length(self, n):
+        # <project>-prod-<identity>, with the schema's longest identity (31) and the project padding the rest
+        identity = "a" * 31
+        project = "p" * (n - len("-prod-") - len(identity))
+        self.edit("prod", lambda c: c["tags"].__setitem__("project", project))
+        self.edit("prod", lambda c: c["identities"].__setitem__(identity, {"namespace": "x", "service_account": "x"}))
+
+    def test_a_role_name_one_past_iam_s_64_characters_is_refused(self):
+        self.role_of_length(65)
         self.refused("prod", "is longer than IAM's 64 characters")
+
+    def test_a_role_name_of_exactly_64_characters_is_allowed(self):
+        self.role_of_length(64)
+        render.render("prod")
 
     def test_a_service_account_must_be_a_kubernetes_name(self):
         self.edit("prod", lambda c: c["identities"]["auth"].__setitem__("service_account", "Auth_SA"))
