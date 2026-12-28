@@ -212,7 +212,9 @@ class LaterTasksTest(unittest.TestCase):
         # Kimi T7-IR09: these settings update in place (AWS::KMS::Key), so the keys must keep their logical ids and
         # every property that would force a replacement (KeySpec, KeyUsage, MultiRegion, Origin).
         c = ctx("prod")
-        changed = {**c, "security": {**c["security"], "key_rotation_days": 730, "key_pending_window_days": 7}}
+        # Kimi T7-T02: a policy change too (another key user).
+        changed = {**c, "security": {**c["security"], "key_rotation_days": 730, "key_pending_window_days": 7,
+                                     "key_users": {**c["security"]["key_users"], "mfa-kek": "payment"}}}
         app = cdk.App(context=platform_app.cdk_json_context())
         st = security.SecurityStack(app, "prod", ctx=changed, deps={})
         after = cdk.assertions.Template.from_stack(st).to_json()["Resources"]
@@ -224,6 +226,8 @@ class LaterTasksTest(unittest.TestCase):
                 self.assertEqual({p: r["Properties"].get(p) for p in replacing},
                                  {p: after[lid]["Properties"].get(p) for p in replacing}, lid)
                 self.assertEqual(after[lid]["Properties"]["PendingWindowInDays"], 7)  # the change did land
+        self.assertIn("themistra-prod-payment", str([r["Properties"]["KeyPolicy"] for r in after.values()
+                                                       if r["Type"] == "AWS::KMS::Key"]))
 
 
 class NamingTest(unittest.TestCase):
@@ -233,6 +237,12 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(naming.key_alias(c, "mfa-kek"), "alias/themistra-rehearsal-mfa-kek")
         with self.assertRaises(ValueError):
             naming.key_alias(c, "other")
+
+    def test_a_role_arn_has_no_path(self):
+        # Kimi T7-T03: task 9's roles must sit at the root path, or R16's conditions match nothing.
+        st = cdk.Stack(cdk.App(), "naming")
+        arn = rendered(st.resolve(naming.role_arn(ctx("prod"), "crypto")))
+        self.assertEqual(arn, "arn:<AWS::Partition>:iam::<AWS::AccountId>:role/themistra-prod-crypto")
 
 
 if __name__ == "__main__":
