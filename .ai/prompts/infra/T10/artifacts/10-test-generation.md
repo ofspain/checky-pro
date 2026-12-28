@@ -1,7 +1,7 @@
 # infra · T10 · Phase 10 — Test Manifest
 
 **Suites:**
-- `cdk/tests/test_t10_ops.py` (10 tests).
+- `cdk/tests/test_t10_ops.py` (9 tests; corrected from 10, Kimi T10-T02).
 - T08's lifecycle test, extended to the trail bucket.
 - T05's ShellTest, now on a bare stack, plus `test_no_platform_stack_is_a_shell_any_more`.
 - T05's reference tests, now order-robust.
