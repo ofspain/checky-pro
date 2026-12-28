@@ -73,6 +73,10 @@ class DataStack(PlatformStack):
                 self.lock(bucket, ctx, purpose)
             if purpose == TRAIL:
                 self.trail_statements(bucket, ctx)
+                # Kimi T10-IR03: kept for good (the audit record), in Glacier IR after the config days.
+                bucket.add_lifecycle_rule(id="glacier-ir", transitions=[s3.Transition(
+                    storage_class=s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
+                    transition_after=cdk.Duration.days(data["trail_glacier_ir_after_days"]))])
             if purpose == PUBLIC:
                 bucket.add_to_resource_policy(iam.PolicyStatement(
                     sid="PublicIssuerDocuments", principals=[iam.AnyPrincipal()], actions=["s3:GetObject"],
@@ -125,7 +129,8 @@ class DataStack(PlatformStack):
     def trail_statements(self, bucket: s3.Bucket, ctx: dict) -> None:
         """Task 10 (T8 handoff): AWS's two statements for one trail, named by naming.trail_arn (measured, CloudTrail
         user guide). The bucket's TLS deny and BucketOwnerEnforced stay."""
-        source = {"aws:SourceArn": naming.trail_arn(ctx)}
+        # Kimi T10-IR01: the account as well as the trail (AWS's confused-deputy guidance).
+        source = {"aws:SourceArn": naming.trail_arn(ctx), "aws:SourceAccount": cdk.Aws.ACCOUNT_ID}
         bucket.add_to_resource_policy(iam.PolicyStatement(
             sid="AWSCloudTrailAclCheck", principals=[iam.ServicePrincipal(CLOUDTRAIL)], actions=["s3:GetBucketAcl"],
             resources=[bucket.bucket_arn], conditions={"StringEquals": source}))

@@ -27,7 +27,7 @@ REQUIRED = {"environment": {"name"}, "tags": {"project", "environment"}, "aws": 
             "network": {"vpc_cidr", "subnet_prefix", "flow_log_retention_days", "s3_endpoint_aws_buckets"},
             "nodes": {"count", "instance_type", "spot_allowed", "root_volume_gb", "ami_id", "host_offset",
                       "private_addresses"}, "budget": {"monthly_usd", "alert_percentages", "account_wide_budget"},
-            "data": {"postgres", "kafka", "buckets", "object_lock", "locked_glacier_ir_after_days", "bucket_writers",
+            "data": {"postgres", "kafka", "buckets", "object_lock", "locked_glacier_ir_after_days", "bucket_writers", "trail_glacier_ir_after_days",
                      "oidc_discovery_objects"}, "observability": {"volume_gb"},
             "security": {"key_rotation_days", "key_pending_window_days", "key_users"},
             "ecr": {"images_kept", "repositories"}, "github": {"repository", "branch", "oidc_provider_exists"},

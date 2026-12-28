@@ -160,7 +160,13 @@ class ObjectLockTest(unittest.TestCase):
         for purpose, (_, b, _) in buckets(harness.template("prod", "data")).items():
             with self.subTest(purpose):
                 rules = b["Properties"].get("LifecycleConfiguration")
-                if purpose in LOCKED:
+                if purpose == "cloudtrail":  # T10, Kimi T10-IR03: no versioning, no expiry
+                    self.assertEqual(rules, {"Rules": [{
+                        "Id": "glacier-ir", "Status": "Enabled", "Transitions": [
+                            {"StorageClass": "GLACIER_IR",
+                             "TransitionInDays": ctx("prod")["data"]["trail_glacier_ir_after_days"]}]}]})
+                    self.assertNotIn("VersioningConfiguration", b["Properties"])
+                elif purpose in LOCKED:
                     self.assertEqual(rules, {"Rules": [{
                         "Id": "glacier-ir", "Status": "Enabled",
                         "Transitions": [{"StorageClass": "GLACIER_IR", "TransitionInDays": days}],

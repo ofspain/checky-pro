@@ -248,7 +248,8 @@
         "locked_glacier_ir_after_days",
         "object_lock",
         "oidc_discovery_objects",
-        "postgres"
+        "postgres",
+        "trail_glacier_ir_after_days"
       ],
       "properties": {
         "postgres": {
@@ -428,6 +429,12 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9._/-]+$"
           }
+        },
+        "trail_glacier_ir_after_days": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3650,
+          "description": "T10: Glacier Instant Retrieval's 30-day minimum storage charge makes earlier pointless"
         }
       }
     },

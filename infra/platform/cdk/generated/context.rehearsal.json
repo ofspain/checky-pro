@@ -68,6 +68,7 @@
         "days": 1
       },
       "locked_glacier_ir_after_days": 90,
+      "trail_glacier_ir_after_days": 90,
       "bucket_writers": {
         "receipts": "payment",
         "observations": "crypto"

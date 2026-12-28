@@ -37,8 +37,7 @@ class OpsStack(PlatformStack):
         self.topic = sns.Topic(self, "Alerts", topic_name=f"{project}-{env}-alerts", enforce_ssl=True,
                                display_name=f"{project} {env} alerts")
         cdk.Validations.of(self.topic).acknowledge(cdk.Acknowledgment(
-            id="AwsSolutions-SNS2", reason="D03: alerts carry no secret (the webhook URL stays in SSM), and Budgets' "
-                                           "KMS permissions for an encrypted topic are not documented"))
+            id="AwsSolutions-SNS2", reason="D03: alerts carry no secret (the webhook URL stays in SSM)"))
         account = {"aws:SourceAccount": cdk.Aws.ACCOUNT_ID}
         self.topic.add_to_resource_policy(iam.PolicyStatement(
             sid="BudgetsPublish", principals=[iam.ServicePrincipal("budgets.amazonaws.com")], actions=["sns:Publish"],
@@ -49,6 +48,8 @@ class OpsStack(PlatformStack):
             sid="AlarmsPublish", principals=[iam.ServicePrincipal("cloudwatch.amazonaws.com")],
             actions=["sns:Publish"], resources=[self.topic.topic_arn], conditions={
                 "StringEquals": account,
+                # Kimi T10-IR04: any alarm in this account, not the six by name; alarm payloads are AWS's own, so the
+                # most another alarm can add is noise.
                 "ArnLike": {"aws:SourceArn":
                             f"arn:{cdk.Aws.PARTITION}:cloudwatch:{self.region}:{cdk.Aws.ACCOUNT_ID}:alarm:*"}}))
         cdk.CfnOutput(self, "AlertTopicArn", value=self.topic.topic_arn,
@@ -77,6 +78,8 @@ class OpsStack(PlatformStack):
                 budget_limit=budgets.CfnBudget.SpendProperty(amount=b["monthly_usd"], unit="USD")),
                 notifications_with_subscribers=[
                     budgets.CfnBudget.NotificationWithSubscribersProperty(
+                        # Budgets offers GREATER_THAN, LESS_THAN, EQUAL_TO only (Kimi T10-IR02, measured): the 100%
+                        # actual alert fires above USD 300; the 100% forecast alert fires before it.
                         notification=budgets.CfnBudget.NotificationProperty(
                             notification_type=kind, comparison_operator="GREATER_THAN", threshold=pct,
                             threshold_type="PERCENTAGE"),

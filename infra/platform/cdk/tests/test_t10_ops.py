@@ -43,6 +43,10 @@ def trail_bucket_violations(statements, trail_arn, account_logs):
             found.append(f"{s.get('Sid')}: principal {s['Principal']}")
         if s.get("Condition", {}).get("StringEquals", {}).get("aws:SourceArn") != trail_arn:
             found.append(f"{s.get('Sid')}: not limited to the trail")
+        if s.get("Condition", {}).get("StringEquals", {}).get("aws:SourceAccount") != "<data:AWS::AccountId>":
+            found.append(f"{s.get('Sid')}: not limited to the account")  # Kimi T10-IR01
+        if s.get("Sid") == "AWSCloudTrailAclCheck" and s["Resource"] != account_logs.split("/AWSLogs")[0]:
+            found.append(f"AWSCloudTrailAclCheck: reads {s['Resource']}")  # Kimi T10-IR05
         if s.get("Sid") == "AWSCloudTrailWrite":
             if s["Condition"]["StringEquals"].get("s3:x-amz-acl") != "bucket-owner-full-control":
                 found.append("AWSCloudTrailWrite: no bucket-owner-full-control")
@@ -188,6 +192,12 @@ class TrailBucketTest(unittest.TestCase):
                 "aws:SourceArn": arn}}}], "no bucket-owner-full-control"),
             "the whole bucket": ([s for s in st if s is not write] + [{**write, "Resource": logs.split("/AWSLogs")[0]
                                                                        + "/*"}], "AWSCloudTrailWrite: writes"),
+            "no account": ([{**s, "Condition": {"StringEquals": {k: v for k, v in s["Condition"]["StringEquals"].items()
+                                                                  if k != "aws:SourceAccount"}}} for s in st
+                            if s["Effect"] == "Allow"], "not limited to the account"),
+            "acl check on everything": ([s for s in st if s.get("Sid") != "AWSCloudTrailAclCheck"] + [
+                {**next(s for s in st if s.get("Sid") == "AWSCloudTrailAclCheck"), "Resource": "*"}],
+                "AWSCloudTrailAclCheck: reads"),
             "a third allow": (st + [{"Sid": "Extra", "Effect": "Allow", "Principal": {"AWS": "*"},
                                      "Action": "s3:GetObject", "Resource": "*"}], "allows are"),
         }

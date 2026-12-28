@@ -23,6 +23,7 @@ data:
   data_postgres_operator_cpu: '1'
   data_postgres_operator_memory_mib: '512'
   data_postgres_volume_gb: '20'
+  data_trail_glacier_ir_after_days: '90'
   edge_cloudflare_verifications_rule_block_seconds: '60'
   edge_cloudflare_verifications_rule_requests_per_minute: '10'
   edge_cloudflared_copies: '2'

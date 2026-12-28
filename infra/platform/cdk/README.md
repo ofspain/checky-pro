@@ -223,16 +223,18 @@ deploys:
   - Add the chat route: AWS Chatbot for Slack, or a relay Lambda that reads the webhook URL from the SSM parameter
     named in `owner.alert_webhook_ssm_parameter`.
 - **Status checks:** per node, `StatusCheckFailed_System` and `StatusCheckFailed` (which includes the instance and
-  attached-EBS checks).
+  attached-EBS checks). A system failure raises both, so one failure can send two messages (Kimi T10-IR07).
   - Each alarms when the maximum is at least 1 in 2 of 2 one-minute periods, and notifies on alarm and on OK.
   - These are the six alarms design §4d prices.
 - **Budget (R38):** USD 300 a month, cost, at 80% and 100%, actual and forecast. It is created only where
   `budget.account_wide_budget` is true (prod). Rehearsal shares the account, and prod's budget has no cost filter.
-  Budget notifications are free.
+  Budget notifications are free. Budgets has no "at or above" operator (`GREATER_THAN`, `LESS_THAN`, `EQUAL_TO`
+  only), so the 100% actual alert fires once spend passes USD 300; the 100% forecast alert comes earlier.
 - **Trail:** `naming.trail_name`, multi-region with global events (a single-region trail outside us-east-1 gets no
   IAM or STS events), log-file validation, management events only. The first copy of management events is free.
   - It writes to the data stack's `cloudtrail` bucket. That bucket's policy allows exactly this trail by
-    `naming.trail_arn`, so the data stack never references this one.
+    `naming.trail_arn` and this account, so the data stack never references this one.
+  - Logs move to Glacier Instant Retrieval after `data.trail_glacier_ir_after_days` (90) and are never expired.
 - **Guarded:** `AWS::SNS::Topic` and `AWS::CloudTrail::Trail`.
 - **Task 11 [L] for this stack:**
   - The first log file lands under `AWSLogs/<account>/`, and `validate-logs` passes.

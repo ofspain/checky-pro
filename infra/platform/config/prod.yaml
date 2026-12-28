@@ -84,6 +84,7 @@ data:
     mode: COMPLIANCE
     years: 7
   locked_glacier_ir_after_days: 90      # R51: receipts and observations move to Glacier Instant Retrieval
+  trail_glacier_ir_after_days: 90       # T10 (Kimi T10-IR03): CloudTrail logs move to Glacier IR; never expired (the audit record)
   bucket_writers:                       # R16: the one service whose role may write each locked bucket
     receipts: payment
     observations: crypto
