@@ -132,6 +132,7 @@ class BudgetTest(unittest.TestCase):
                                        "TimeUnit": "MONTHLY", "BudgetLimit": {"Amount": R38_USD, "Unit": "USD"}})
         got = set()
         for n in p["NotificationsWithSubscribers"]:
+            # GREATER_THAN by necessity: Budgets offers GREATER_THAN, LESS_THAN, EQUAL_TO only (phase 9, IR02).
             self.assertEqual((n["Notification"]["ComparisonOperator"], n["Notification"]["ThresholdType"]),
                              ("GREATER_THAN", "PERCENTAGE"))
             self.assertEqual(n["Subscribers"], [{"SubscriptionType": "SNS", "Address": f"<ops:{lid}>"}])
@@ -142,7 +143,10 @@ class BudgetTest(unittest.TestCase):
     def test_rehearsal_has_none_because_prod_s_budget_counts_the_whole_account(self):
         ts, _ = setup("rehearsal")
         self.assertEqual(of_type(ts["ops"], "AWS::Budgets::Budget"), {})
-        self.assertNotIn("CostFilters", str(harness.template("prod", "ops")))
+        # Kimi T10-T05: by structure, on prod's budget itself.
+        ((_, b),) = of_type(harness.template("prod", "ops"), "AWS::Budgets::Budget").items()
+        self.assertNotIn("CostFilters", b["Properties"]["Budget"])
+        self.assertNotIn("FilterExpression", b["Properties"]["Budget"])
 
 
 class TrailTest(unittest.TestCase):
