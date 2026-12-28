@@ -91,8 +91,21 @@ class SchemaTest(ConfigSandbox):
     def test_a_file_must_name_its_own_environment(self):
         self.edit("rehearsal", lambda c: (c["environment"].__setitem__("name", "prod"),
                                           c["tags"].__setitem__("environment", "prod"),
-                                          c["nodes"].__setitem__("spot_allowed", False)))
+                                          c["nodes"].__setitem__("spot_allowed", False),
+                                          c["data"].__setitem__("object_lock", {"mode": "COMPLIANCE", "years": 7})))
         self.refused("rehearsal", "says environment.name 'prod'")
+
+    def test_object_lock_mode_follows_the_environment(self):
+        # T8 D10, Q5: compliance in production, governance in rehearsal.
+        for env, wrong, says in (("prod", {"mode": "GOVERNANCE", "years": 7}, "'COMPLIANCE' was expected"),
+                                 ("rehearsal", {"mode": "COMPLIANCE", "days": 1}, "'GOVERNANCE' was expected")):
+            with self.subTest(env=env):
+                self.edit(env, lambda c: c["data"].__setitem__("object_lock", wrong))
+                self.refused(env, f"data.object_lock.mode: {says}")
+
+    def test_object_lock_takes_days_or_years_not_both(self):
+        self.edit("rehearsal", lambda c: c["data"].__setitem__("object_lock", {"mode": "GOVERNANCE", "days": 1, "years": 1}))
+        self.refused("rehearsal", "data.object_lock")
 
     def test_kind_must_run_the_production_minor(self):
         self.edit("prod", lambda c: c["versions"]["kind_node"].__setitem__("image", "kindest/node:v1.36.4"))

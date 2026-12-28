@@ -24,13 +24,17 @@ GUARDED = {
     # CDK's handler (aws-cdk-lib 2.279.0) revokes the default group's rules on Create and AUTHORIZES them again on
     # Delete. A replacement creates the new resource, then deletes the old one: the default group ends up open.
     "Custom::VpcRestrictDefaultSG",
+    # T8: a bucket's one policy; a replacement creates the new one, then DeleteBucketPolicy removes it (R12, R16).
+    "AWS::S3::BucketPolicy",
+    # T8 D06: roles are named (the push role's ARN is a repository variable; R16 conditions name task 9's roles),
+    # so a replacement collides with the name or changes the ARN.
+    "AWS::IAM::Role",
 }
 # Every CloudFormation type the platform's stacks create is in GUARDED or here, with the reason it may be
 # replaced (T5 D09; a cdk test enforces it). The task that adds a type decides, in the same commit.
 UNGUARDED: dict[str, str] = {
     "AWS::EC2::FlowLog": "T6: REJECT-only flow log; a replacement loses minutes of records about refused traffic",
     "AWS::Logs::LogGroup": "T6: holds REJECT flow logs for 14 days; not evidence that must survive (D05)",
-    "AWS::IAM::Role": "T6: the flow-log delivery role and the default-group cleanup role; recreated with no data",
     "AWS::IAM::Policy": "T6: the flow-log delivery role's policy; recreated with no data",
     "AWS::Lambda::Function": "T6: CDK's handler that strips the default security group's rules; stateless",
 }

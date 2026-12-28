@@ -3,6 +3,8 @@
 # objects are JSON ('[80, 100]'), so a consumer parses those keys (config/README.md).
 apiVersion: v1
 data:
+  data_bucket_writers_observations: crypto
+  data_bucket_writers_receipts: payment
   data_buckets: '["receipts", "observations", "backups", "etcd-snapshots", "ssm-transfer",
     "oidc-discovery", "cloudtrail"]'
   data_etcd_snapshots_interval_minutes: '60'
@@ -10,6 +12,10 @@ data:
   data_kafka_memory_mib: '1280'
   data_kafka_nodes: '3'
   data_kafka_volume_gb: '20'
+  data_locked_glacier_ir_after_days: '90'
+  data_object_lock_mode: COMPLIANCE
+  data_object_lock_years: '7'
+  data_oidc_discovery_objects: '[".well-known/openid-configuration", "openid/v1/jwks"]'
   data_postgres_archive_timeout_s: '60'
   data_postgres_base_backup_retention_days: '30'
   data_postgres_instances: '3'

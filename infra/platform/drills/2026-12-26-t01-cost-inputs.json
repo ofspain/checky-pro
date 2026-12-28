@@ -87,11 +87,6 @@
       "basis": "estimate",
       "why": "objects written to the Object Lock buckets per month"
     },
-    "glacier_ir_after_days": {
-      "value": 90,
-      "basis": "spec",
-      "why": "R51"
-    },
     "s3_puts": {
       "value": 70000,
       "basis": "estimate",
@@ -121,11 +116,6 @@
       "value": 0.7,
       "basis": "measured",
       "why": "gzip of docker save, 2026-12-26: auth 0.151, crypto 0.201, notification 0.152, payment 0.156 GB = 0.660 measured; frontend + landing 0.04 estimated"
-    },
-    "ecr_images_kept": {
-      "value": 10,
-      "basis": "estimate",
-      "why": "T08's lifecycle rule; 10 releases per repository assumed"
     },
     "emails": {
       "value": 5000,

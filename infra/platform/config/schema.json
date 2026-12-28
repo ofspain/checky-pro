@@ -9,8 +9,10 @@
     "aws",
     "budget",
     "data",
+    "ecr",
     "edge",
     "environment",
+    "github",
     "kubernetes",
     "network",
     "nodes",
@@ -225,9 +227,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "bucket_writers",
         "buckets",
         "etcd_snapshots",
         "kafka",
+        "locked_glacier_ir_after_days",
+        "object_lock",
+        "oidc_discovery_objects",
         "postgres"
       ],
       "properties": {
@@ -337,6 +343,76 @@
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z-]{1,20}[a-z]$"
+          }
+        },
+        "object_lock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "description": "R12, Q5 (design §4b)",
+          "properties": {
+            "mode": {
+              "enum": [
+                "COMPLIANCE",
+                "GOVERNANCE"
+              ]
+            },
+            "years": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "years"
+              ]
+            },
+            {
+              "required": [
+                "days"
+              ]
+            }
+          ]
+        },
+        "locked_glacier_ir_after_days": {
+          "type": "integer",
+          "minimum": 30,
+          "description": "R51; S3 Glacier IR needs 30 days in STANDARD first"
+        },
+        "bucket_writers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "receipts",
+            "observations"
+          ],
+          "description": "R16: the service whose workload role alone may write each locked bucket",
+          "properties": {
+            "receipts": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "observations": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          }
+        },
+        "oidc_discovery_objects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "L8: the only objects readable by anyone",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]+$"
           }
         }
       }
@@ -668,6 +744,42 @@
           }
         }
       }
+    },
+    "ecr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "images_kept"
+      ],
+      "properties": {
+        "images_kept": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "github": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "branch",
+        "oidc_provider_exists"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "branch": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_./-]+$"
+        },
+        "oidc_provider_exists": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "allOf": [
@@ -698,6 +810,17 @@
                 "const": "prod"
               }
             }
+          },
+          "data": {
+            "properties": {
+              "object_lock": {
+                "properties": {
+                  "mode": {
+                    "const": "COMPLIANCE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -720,6 +843,17 @@
             "properties": {
               "environment": {
                 "const": "rehearsal"
+              }
+            }
+          },
+          "data": {
+            "properties": {
+              "object_lock": {
+                "properties": {
+                  "mode": {
+                    "const": "GOVERNANCE"
+                  }
+                }
               }
             }
           }

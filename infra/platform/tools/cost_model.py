@@ -38,6 +38,8 @@ def from_config(cfg: dict) -> dict[str, float]:
         "etcd_snapshots_retained": etcd["retention_days"] * 24 * 60 // etcd["interval_minutes"],
         "flow_log_retention_days": cfg["network"]["flow_log_retention_days"],
         "key_rotation_days": cfg["security"]["key_rotation_days"],
+        "glacier_ir_after_days": cfg["data"]["locked_glacier_ir_after_days"],  # T8 D12
+        "ecr_images_kept": cfg["ecr"]["images_kept"],
     }
 
 

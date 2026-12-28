@@ -54,6 +54,19 @@
         "ssm-transfer",
         "oidc-discovery",
         "cloudtrail"
+      ],
+      "object_lock": {
+        "mode": "GOVERNANCE",
+        "days": 1
+      },
+      "locked_glacier_ir_after_days": 90,
+      "bucket_writers": {
+        "receipts": "payment",
+        "observations": "crypto"
+      },
+      "oidc_discovery_objects": [
+        ".well-known/openid-configuration",
+        "openid/v1/jwks"
       ]
     },
     "observability": {
@@ -66,6 +79,21 @@
         "attestation": "crypto",
         "mfa-kek": "auth"
       }
+    },
+    "ecr": {
+      "images_kept": 10,
+      "repositories": [
+        "themistra/auth",
+        "themistra/crypto",
+        "themistra/payment",
+        "themistra/notification",
+        "themistra/frontend"
+      ]
+    },
+    "github": {
+      "repository": "ofspain/checky-pro",
+      "branch": "main",
+      "oidc_provider_exists": false
     }
   }
 }

@@ -328,8 +328,9 @@ class ClassifiedTest(unittest.TestCase):
         volume(st["data"])
         ssm.StringParameter(st["ops"], "P", string_value="x")
         platform_app.synth_checked(a)
-        types = {r["Type"] for s in (st["data"], st["ops"])  # still shells but for the fixture resources
-                 for r in cdk.assertions.Template.from_stack(s).to_json().get("Resources", {}).values()}
+        real = {r["Type"] for r in harness.template("prod", "data")["Resources"].values()}  # built since T8
+        types = {r["Type"] for s in (st["data"], st["ops"])
+                 for r in cdk.assertions.Template.from_stack(s).to_json().get("Resources", {}).values()} - real
         self.assertEqual(types, {"AWS::EC2::Volume", "AWS::SSM::Parameter"})
         self.assertEqual(self.unclassified(types), ["AWS::SSM::Parameter"])
         for t, why in replacement_guard.UNGUARDED.items():

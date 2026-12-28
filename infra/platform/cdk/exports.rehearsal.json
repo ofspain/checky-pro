@@ -3,5 +3,7 @@
   "data": [],
   "network": [],
   "ops": [],
-  "security": []
+  "security": [
+    "themistra-rehearsal-security:ExportsOutputFnGetAttPlatformDD5CC455Arn88EC48C8"
+  ]
 }

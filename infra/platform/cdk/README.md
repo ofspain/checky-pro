@@ -101,6 +101,41 @@ deploys:
   - EBS volumes attach with the platform key under `kms:GrantIsForAWSResource`.
   - The break-glass restore works on a deliberately wrong policy, in rehearsal.
 
+## Data stack (T8)
+
+- **Buckets** are `data.buckets`, each named by `naming.bucket_name` (R48). All are `RETAIN`, TLS-only, take no
+  ACLs, and are encrypted (R13): the platform key, except `oidc-discovery` (anonymous readers cannot decrypt
+  SSE-KMS, L8) and `cloudtrail` (SSE-S3, so the trail needs no change to the platform key's policy).
+- **Receipts and observations (R12, R16).**
+  - Object Lock: `data.object_lock`, compliance 7 years in production, governance 1 day in rehearsal (Q5).
+  - **Compliance retention can never be shortened or removed, by anyone, once an object exists.** Never deploy a
+    production change to it without the owner.
+  - Their policies only deny. Writing is denied to everyone but the writer's role (`data.bucket_writers`, by
+    `aws:PrincipalArn`). Deleting, bypassing governance, changing the lock and deleting the bucket are denied to
+    everyone. Task 9's IAM policies allow the writers.
+  - **Rehearsal teardown:** an administrator deletes the bucket policy, waits out the one-day governance lock,
+    empties the bucket and deletes it.
+- **`oidc-discovery`** is the only public bucket: anyone may read exactly `data.oidc_discovery_objects`.
+  - The account's S3 Block Public Access must not block public policies.
+  - **Task 11 checks that read-only before deploying.**
+- **ECR:** the five `themistra/<workload>` repositories are T4's list (`tools/images_targets.py`), rendered into
+  the context.
+  - Release tags (`sha-*`) are immutable, and cosign's `sha256-<digest>` fallback tag stays rewritable (measured,
+    v3.1.7).
+  - The lifecycle keeps `ecr.images_kept` of each. It has no untagged rule: an image index's per-platform manifests
+    are untagged.
+- **The image-push role** `naming.role_name(ctx, "image-push")` is trusted only by
+  `repo:<github.repository>:ref:refs/heads/<github.branch>`. It may get an ECR token, and push and read the five
+  repositories.
+  - Its ARN and the registry are the outputs `ImagesRoleArn` and `EcrRegistry`. Task 11 sets them as the
+    repository variables `AWS_IMAGES_ROLE_ARN` and `ECR_REGISTRY`.
+  - If the account already has GitHub's OIDC provider (task 11's read-only check), set
+    `github.oidc_provider_exists: true` and the stack uses it instead of creating one.
+- **Not here yet:** the SES identity waits for Q6's email domain (FU-T08-1, the owner). Task 10 adds the trail's
+  statements to the `cloudtrail` bucket's policy in `stacks/data.py`.
+- **Guarded since T8:** `AWS::S3::BucketPolicy`, since a replacement deletes the policy, and `AWS::IAM::Role`,
+  since roles are named. Replacing T6's generated roles now needs `Allow-Replace` too.
+
 ## Replacement guard
 
 - **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against
