@@ -196,7 +196,9 @@ deploys:
   - `DescribeInstances`: automatic recovery `default`, and stop protection on.
   - The live discovery document's `issuer` equals the provider URL.
   - An assumed payment session is refused `kms:Sign`.
-  - Ansible still works with the SSM-transfer grant removed: if so, remove it.
+  - Ansible still works with the SSM-transfer grant removed: if so, remove it. The etcd-snapshot delete stays:
+    the snapshot job owns the 7-day retention (R10; T8 SR6).
+  - IAM shows one workload role's trust with its `sub` and `aud` rendered from `CfnJson` (Kimi T9-IR06).
 - **Exports:** this is the first stack to import from network and data (the subnets, the node group, the buckets,
   the repositories). See Exports above before removing one.
 

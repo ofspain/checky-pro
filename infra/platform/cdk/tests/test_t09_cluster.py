@@ -17,7 +17,9 @@ from stacks import naming  # noqa: E402
 from test_t08_data import buckets  # noqa: E402
 
 # R16's own table, typed here on purpose (never read from the stack under test): who alone may call each action on
-# each restricted resource. A key by its design §4c name, a bucket by its purpose.
+# each restricted resource. A key by its design §4c name, a bucket by its purpose. An entry restricts; it does not
+# say the role holds the action (Kimi T9-IR01): auth is never granted kms:Encrypt (it wraps with GenerateDataKey),
+# and the entry makes any other role's Encrypt on mfa-kek a breach, as T07's key policy denies it.
 R16 = {
     ("kms:Sign", "key", "attestation"): "crypto",
     ("kms:GenerateDataKey", "key", "mfa-kek"): "auth",
@@ -394,8 +396,11 @@ class WorkloadRolesTest(unittest.TestCase):
                     self.assertEqual(got, want)
 
     def test_notification_can_send_nothing_yet(self):
-        # D06 (owner, FU-T08-1): no SES action anywhere until Q6's domain exists.
+        # D06 (owner, FU-T08-1): no SES action anywhere until Q6's domain exists, and no policy at all on its role
+        # (Kimi T9-IR03).
         for env in harness.ENVS:
+            c, ts, r, rs, by_role = self.setup(env)
+            self.assertNotIn(rs["notification"][0], by_role)
             self.assertNotIn('"ses:', json.dumps(harness.template(env, "cluster")))
 
     def test_every_role_name_fits_iam(self):
@@ -418,6 +423,9 @@ class R16Test(unittest.TestCase):
             "a wildcard writer": (lambda st: st.workload_roles["payment"].add_to_policy(iam.PolicyStatement(
                 actions=["s3:Put*"], resources=[st.buckets["observations"].arn_for_objects("*")])),
                 "prod: payment may s3:PutObject on observations"),
+            "a second receipts writer": (lambda st: st.workload_roles["crypto"].add_to_policy(iam.PolicyStatement(
+                actions=["s3:PutObject"], resources=[st.buckets["receipts"].arn_for_objects("*")])),
+                "prod: crypto may s3:PutObject on receipts"),  # Kimi T9-IR04
             "kms:* on everything": (lambda st: st.workload_roles["external-secrets"].add_to_policy(
                 iam.PolicyStatement(actions=["kms:*"], resources=["*"])),
                 "prod: external-secrets may kms:Decrypt on mfa-kek"),
