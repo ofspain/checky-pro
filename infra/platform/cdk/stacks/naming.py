@@ -1,5 +1,9 @@
-"""Names other stacks must agree on (T6 D02). The data stack (task 8) creates every platform bucket with
-bucket_name(), and the network stack's S3 endpoint policy (R48) allows exactly those names."""
+"""Names other stacks must agree on (T6 D02, T7 D06).
+
+- The data stack (task 8) creates every platform bucket with bucket_name(), and the network stack's S3 endpoint
+  policy (R48) allows exactly those names.
+- The cluster stack (task 9) creates every workload role with role_name(), and the security stack's key policies
+  (R16) name exactly those ARNs, by condition, because a key policy's principals must already exist."""
 from __future__ import annotations
 
 import aws_cdk as cdk
@@ -20,3 +24,21 @@ def platform_bucket_names(ctx: dict) -> list[str]:
 def aws_bucket_names(ctx: dict) -> list[str]:
     """The AWS-managed buckets R48 allows, by exact regional name, from network.s3_endpoint_aws_buckets."""
     return [t.replace("{region}", ctx["aws"]["region"]) for t in ctx["network"]["s3_endpoint_aws_buckets"]]
+
+
+KEYS = ("attestation", "mfa-kek", "platform")  # design §4c
+
+
+def role_name(ctx: dict, service: str) -> str:
+    """<project>-<env>-<service>, no path: the workload role task 9 creates for the service (L8)."""
+    return f"{ctx['tags']['project']}-{ctx['environment']['name']}-{service}"
+
+
+def role_arn(ctx: dict, service: str) -> str:
+    return f"arn:{cdk.Aws.PARTITION}:iam::{cdk.Aws.ACCOUNT_ID}:role/{role_name(ctx, service)}"
+
+
+def key_alias(ctx: dict, key: str) -> str:
+    if key not in KEYS:
+        raise ValueError(f"key {key!r} is not one of design §4c's {KEYS}")
+    return f"alias/{ctx['tags']['project']}-{ctx['environment']['name']}-{key}"

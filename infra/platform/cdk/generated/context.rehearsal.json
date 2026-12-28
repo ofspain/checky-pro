@@ -58,6 +58,14 @@
     },
     "observability": {
       "volume_gb": 20
+    },
+    "security": {
+      "key_rotation_days": 365,
+      "key_pending_window_days": 30,
+      "key_users": {
+        "attestation": "crypto",
+        "mfa-kek": "auth"
+      }
     }
   }
 }

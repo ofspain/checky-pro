@@ -102,6 +102,11 @@
       "basis": "spec",
       "why": "design \u00a74c: attestation, mfa-kek, platform"
     },
+    "kms_rotated_keys": {
+      "value": 2,
+      "basis": "spec",
+      "why": "T7: mfa-kek and platform rotate (symmetric); attestation cannot"
+    },
     "kms_requests": {
       "value": 100000,
       "basis": "estimate",

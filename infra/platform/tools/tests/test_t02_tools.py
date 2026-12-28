@@ -122,6 +122,20 @@ class SchemaTest(ConfigSandbox):
                 self.edit("prod", lambda c: c["network"].__setitem__("s3_endpoint_aws_buckets", [bad]))
                 self.refused("prod", f"'{bad}' does not match")
 
+    def test_key_settings_stay_inside_what_kms_allows(self):
+        # T7: RotationPeriodInDays 90-2560, PendingWindowInDays 7-30 (AWS::KMS::Key).
+        for key, bad, says in (("key_rotation_days", 89, "89 is less than the minimum of 90"),
+                               ("key_rotation_days", 2561, "2561 is greater than the maximum of 2560"),
+                               ("key_pending_window_days", 6, "6 is less than the minimum of 7"),
+                               ("key_pending_window_days", 31, "31 is greater than the maximum of 30")):
+            with self.subTest(key=key, bad=bad):
+                self.edit("prod", lambda c: c["security"].__setitem__(key, bad))
+                self.refused("prod", says)
+
+    def test_key_users_name_exactly_the_two_restricted_keys(self):
+        self.edit("prod", lambda c: c["security"]["key_users"].__setitem__("platform", "payment"))
+        self.refused("prod", "Additional properties are not allowed ('platform' was unexpected)")
+
     def test_subnets_that_do_not_fit_the_vpc_are_refused(self):
         self.edit("prod", lambda c: c["network"].__setitem__("subnet_prefix", 17))
         self.refused("prod", "10.20.0.0/16 has no room for one /17 per availability zone")

@@ -23,6 +23,13 @@ network:                                # T6, L5
     - amazon-ssm-{region}             # SSM Agent updates (AWS SSM user guide, SSM Agent S3 permissions)
     - aws-ssm-{region}                # SSM Command document modules (same page)
 
+security:                               # T7, R16
+  key_rotation_days: 365                # symmetric keys only; KMS allows 90-2560, and 365 is its default
+  key_pending_window_days: 30           # KMS allows 7-30; the longest, against an accidental deletion
+  key_users:                            # R16: the one service whose role may use each restricted key
+    attestation: crypto
+    mfa-kek: auth
+
 nodes:
   count: 3                              # L2, OWNER
   instance_type: m7g.large              # L2, OWNER

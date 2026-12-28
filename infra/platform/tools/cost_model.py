@@ -37,7 +37,14 @@ def from_config(cfg: dict) -> dict[str, float]:
         "backup_retention_days": pg["base_backup_retention_days"],
         "etcd_snapshots_retained": etcd["retention_days"] * 24 * 60 // etcd["interval_minutes"],
         "flow_log_retention_days": cfg["network"]["flow_log_retention_days"],
+        "key_rotation_days": cfg["security"]["key_rotation_days"],
     }
+
+
+def rotations(i: dict, month: int) -> int:
+    """Rotations each rotated key has had by `month` (30-day months, as the Glacier transition). KMS bills the
+    first and second rotation as one more key-month each, and no later one (KMS pricing, T7 D09)."""
+    return min(2, int(month * 30 // q(i, "key_rotation_days")))
 
 
 def merge(inputs: dict, cfg: dict) -> dict:
@@ -127,7 +134,9 @@ def month_lines(r: dict, i: dict, month: int) -> list[tuple[str, float, str, str
             if locked_cold > 0 else 0.0),
          f"{q(i, 's3_gets'):,.0f} GET; Glacier IR {q(i, 'gir_retrieval_gb'):g} GB once objects are there",
          basis(i, "s3_gets", "gir_retrieval_gb")),
-        ("KMS keys", q(i, "kms_keys") * rate("kms.key_month"), f"{q(i, 'kms_keys'):g} × {rate('kms.key_month')}",
+        ("KMS keys", (q(i, "kms_keys") + q(i, "kms_rotated_keys") * rotations(i, month)) * rate("kms.key_month"),
+         f"{q(i, 'kms_keys'):g} × {rate('kms.key_month')}"
+         + (f" + {q(i, 'kms_rotated_keys') * rotations(i, month):g} rotated" if rotations(i, month) else ""),
          basis(i, "kms_keys")),
         ("KMS requests", q(i, "kms_requests") * rate("kms.request")
          + q(i, "kms_sign_requests") * rate("kms.asymmetric_request"),

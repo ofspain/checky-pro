@@ -69,6 +69,30 @@ deploys:
 - **Proven only at task 11 [L]:** that the endpoint refuses a bucket of another account, and that the default
   security group has no rules.
 
+## Security stack (T7)
+
+- **The keys** (design §4c): `attestation` (ECC P-256, signing), `mfa-kek` and `platform` (symmetric, rotated
+  every `security.key_rotation_days`). Aliases are `naming.key_alias()`. All are `RETAIN`.
+- **R16.** The attestation key signs only for crypto's role and the MFA key works only for auth's role. A key
+  policy's principals must already exist, so the policies name the account and require `aws:PrincipalArn` to be
+  `naming.role_arn(ctx, service)`. **Task 9 must create each workload role as `naming.role_name(ctx, service)`,
+  with no path**, and its IAM policy must also allow the actions. An explicit deny refuses everyone else.
+- **Administration.** The account keeps the administration actions, `PutKeyPolicy` included, but no use action and
+  no `CreateGrant` (either would let IAM hand out use of a restricted key).
+- **Break-glass.** If a key policy is wrong, an account administrator restores the committed one:
+
+      aws kms put-key-policy --key-id <alias> --policy-name default --policy file://<policy.json>
+
+  with the policy taken from the synthesized template. Never pass `--bypass-policy-lockout-safety-check`.
+- **The platform key** is usable by this account's principals only through EC2 (EBS), S3 and SSM
+  (`kms:ViaService`). Task 10 adds CloudTrail. The OIDC-discovery bucket cannot use it: anonymous readers cannot
+  decrypt SSE-KMS (L8), so task 8 gives that bucket SSE-S3.
+- **What needs `Allow-Replace`.** A key-policy, rotation or pending-window change updates in place and passes the
+  guard. Changing a key's spec, usage or multi-Region setting is a replacement, and CloudFormation refuses it on
+  an existing key anyway: make a new key instead.
+- **Proven only at task 11 [L]:** crypto signs and another role is refused; `aws:PrincipalArn` matches an
+  assumed-role session.
+
 ## Replacement guard
 
 - **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against

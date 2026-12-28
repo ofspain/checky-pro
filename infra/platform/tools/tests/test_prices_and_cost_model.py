@@ -173,6 +173,20 @@ class CostModelTest(unittest.TestCase):
                                           + days / 30 * r["cloudwatch.log_storage.gb_month"]["rate_usd"]), places=9)
         self.assertEqual(basis, "estimate")
 
+    def test_each_rotated_key_adds_a_key_month_for_its_first_two_rotations_only(self):
+        # T7 D09, KMS pricing: "the first and second rotation of the key adds $1/month", capped at the second.
+        days = self.cfg["security"]["key_rotation_days"]
+        rate = self.rates["rates"]["kms.key_month"]["rate_usd"]
+        keys, rotated = (self.raw["quantities"][k]["value"] for k in ("kms_keys", "kms_rotated_keys"))
+        m = cost_model.model(self.rates, self.raw, 0, self.cfg)
+        i = cost_model.merge(self.raw, self.cfg)
+        for month, versions in ((0, 0), (days // 30, 0), (days // 30 + 1, 1), (2 * days // 30 + 1, 2),
+                                (10 * days // 30 + 1, 2)):
+            with self.subTest(month=month):
+                line = next(x for x in cost_model.month_lines(self.rates["rates"], i, month) if x[0] == "KMS keys")
+                self.assertAlmostEqual(line[1], (keys + rotated * versions) * rate, places=9)
+        self.assertEqual(self.line(m, "KMS keys")[2], f"{keys:g} × {rate}")  # launch: no rotation yet
+
     def test_cross_az_is_billed_on_both_sides_at_the_regional_rate(self):
         # The assumption the record states (USD 0.010 "in/out"), pinned until the first bill replaces it.
         m = cost_model.model(self.rates, self.raw, 1, self.cfg)

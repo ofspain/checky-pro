@@ -16,6 +16,7 @@
     "nodes",
     "observability",
     "owner",
+    "security",
     "tags",
     "versions"
   ],
@@ -622,6 +623,48 @@
           "items": {
             "type": "string",
             "pattern": "^[a-z0-9.-]*\\{region\\}[a-z0-9.-]*$"
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_rotation_days",
+        "key_pending_window_days",
+        "key_users"
+      ],
+      "properties": {
+        "key_rotation_days": {
+          "type": "integer",
+          "minimum": 90,
+          "maximum": 2560,
+          "description": "T7: KMS RotationPeriodInDays range"
+        },
+        "key_pending_window_days": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 30,
+          "description": "T7: KMS PendingWindowInDays range"
+        },
+        "key_users": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attestation",
+            "mfa-kek"
+          ],
+          "description": "R16: the service whose workload role alone may use each restricted key (role name from cdk/stacks/naming.py)",
+          "properties": {
+            "attestation": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "mfa-kek": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
           }
         }
       }
