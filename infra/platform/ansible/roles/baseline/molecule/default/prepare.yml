@@ -19,3 +19,9 @@
         line: /swap.img none swap sw 0 0
         create: true
         mode: "0644"
+
+    # Docker starts every container with ip_forward = 1, which would hide a role that only persists the sysctl
+    # (mutation row B4 survived). Off here, so converge has to turn it on now.
+    - name: Start with IPv4 forwarding off
+      ansible.builtin.command: sysctl -qw net.ipv4.ip_forward=0
+      changed_when: true
