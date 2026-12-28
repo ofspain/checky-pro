@@ -1,0 +1,21 @@
+---
+# AC6, D10: journald's ceiling. Container logs are kubelet's to rotate (task 14).
+- name: Create journald's drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Cap the journal
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/90-themistra.conf
+    content: |
+      # Managed by Ansible: infra/platform/ansible, role baseline. Local edits are overwritten.
+      [Journal]
+      SystemMaxUse={{ hosts_journald_max_use_mb }}M
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald

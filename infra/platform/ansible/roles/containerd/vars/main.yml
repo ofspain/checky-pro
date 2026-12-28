@@ -1,0 +1,7 @@
+---
+# T12 D02/D12: Ansible's machine names to the release assets' (the nodes are aarch64, CI is x86_64).
+containerd_arch_map:
+  aarch64: arm64
+  x86_64: amd64
+containerd_release_url: "https://github.com/containerd/containerd/releases/download/v{{ versions_containerd_version }}"
+containerd_runc_release_url: "https://github.com/opencontainers/runc/releases/download/v{{ versions_runc_version }}"

@@ -21,7 +21,8 @@
     "owner",
     "security",
     "tags",
-    "versions"
+    "versions",
+    "hosts"
   ],
   "properties": {
     "environment": {
@@ -496,6 +497,7 @@
         "barman_cloud_plugin",
         "cert_manager",
         "cnpg",
+        "containerd",
         "kafka",
         "kafka_image_digest",
         "kind_node",
@@ -503,8 +505,10 @@
         "ngf",
         "ngf_controller_digest",
         "ngf_dataplane_digest",
+        "pause_image",
         "postgres_image",
         "postgres_image_digest",
+        "runc",
         "strimzi"
       ],
       "properties": {
@@ -573,6 +577,90 @@
         "postgres_image_digest": {
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "containerd": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256",
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "sha256": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "amd64",
+                "arm64"
+              ],
+              "properties": {
+                "arm64": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "amd64": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "description": "T12 D02: one checksum per architecture (nodes arm64, CI amd64)"
+            }
+          }
+        },
+        "runc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256",
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "sha256": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "amd64",
+                "arm64"
+              ],
+              "properties": {
+                "arm64": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "amd64": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "description": "T12 D02: one checksum per architecture (nodes arm64, CI amd64)"
+            }
+          }
+        },
+        "pause_image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^registry\\.k8s\\.io/pause:[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
         }
       }
     },
@@ -832,6 +920,33 @@
           }
         }
       }
+    },
+    "hosts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "journald_max_use_mb",
+        "time_metrics_interval_s",
+        "time_server"
+      ],
+      "properties": {
+        "time_server": {
+          "type": "string",
+          "format": "ipv4",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "time_metrics_interval_s": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 300
+        },
+        "journald_max_use_mb": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 8192
+        }
+      },
+      "description": "T12: the Ansible baseline role's tunables"
     }
   },
   "allOf": [

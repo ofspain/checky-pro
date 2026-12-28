@@ -1,0 +1,6 @@
+---
+# Where the node exporter's textfile collector reads (task 23 mounts it). D03.
+baseline_textfile_dir: /var/lib/node_exporter/textfile
+# Turn active swap off now, as well as at boot. Only Molecule sets it false: a container sees the Docker VM's swap,
+# and swapping that off would act on the VM. Real nodes (Ubuntu's EC2 image has none) keep the default.
+baseline_swap_off_now: true

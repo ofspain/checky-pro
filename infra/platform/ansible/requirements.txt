@@ -1,0 +1,10 @@
+# The Ansible toolchain, pinned (T12, PyPI 2026-12-28). CI installs it through tools/requirements-ci.txt; the local
+# toolbox image (toolbox/Dockerfile) installs only this file.
+ansible-core==2.22.1
+# T12 D08: the community package bundles community.aws, amazon.aws, ansible.posix, community.general and
+# community.docker at versions tested together; 15.1.0 requires ansible-core ~=2.22.1 (PyPI metadata).
+ansible==15.1.0
+ansible-lint==26.11.1
+molecule==26.12.0
+# Molecule's Docker driver (T12 D01).
+molecule-plugins[docker]==26.11.0

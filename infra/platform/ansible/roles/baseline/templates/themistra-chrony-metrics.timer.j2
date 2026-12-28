@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Write chrony's offset every {{ hosts_time_metrics_interval_s }} seconds (R34)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec={{ hosts_time_metrics_interval_s }}s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

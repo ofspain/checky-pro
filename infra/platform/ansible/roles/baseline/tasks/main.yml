@@ -1,0 +1,23 @@
+---
+- name: Refuse anything but Ubuntu 24.04
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Ubuntu'
+      - ansible_facts['distribution_version'] == '24.04'
+    fail_msg: "the baseline is written for Ubuntu 24.04 (T9 D01's image), not {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+    quiet: true
+
+- name: Updates
+  ansible.builtin.import_tasks: updates.yml
+
+- name: Time
+  ansible.builtin.import_tasks: time.yml
+
+- name: Kernel
+  ansible.builtin.import_tasks: kernel.yml
+
+- name: Swap
+  ansible.builtin.import_tasks: swap.yml
+
+- name: Journald
+  ansible.builtin.import_tasks: journald.yml

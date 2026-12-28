@@ -330,6 +330,17 @@ class LiteralsTest(unittest.TestCase):
         self.write("gitops/infrastructure/x.yaml", "a: 11.31.0\nb: 1.31.01\n")
         self.assertEqual(check_literals.scan(self.root), [])
 
+    def test_a_version_spelled_as_a_release_tag_is_found(self):
+        # T12: the word-character lookbehind used to hide v1.31.0 in a URL or a task name.
+        self.write("gitops/infrastructure/u.yaml", "url: https://example.com/releases/download/v1.31.0/x.tar.gz\n")
+        self.assertEqual(len(check_literals.scan(self.root)), 1)
+        self.write("gitops/infrastructure/u.yaml", "name: Install it (v1.31.0)\n")
+        self.assertEqual(len(check_literals.scan(self.root)), 1)
+
+    def test_a_word_ending_in_v_before_the_version_is_still_not_a_match(self):
+        self.write("gitops/infrastructure/w.yaml", "a: kv1.31.0\n")
+        self.assertEqual(check_literals.scan(self.root), [])
+
     def test_the_real_tree_is_clean(self):
         self.assertEqual(check_literals.scan(PLATFORM), [])
 

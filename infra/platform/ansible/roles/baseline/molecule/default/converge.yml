@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    baseline_swap_off_now: false  # defaults/main.yml: the container sees the Docker VM's swap
+  roles:
+    - role: baseline

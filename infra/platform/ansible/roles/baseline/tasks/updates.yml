@@ -1,0 +1,27 @@
+---
+# AC1, D05: security updates every day, never a reboot, never the Kubernetes stack.
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Turn on the daily update run
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      // Managed by Ansible: infra/platform/ansible, role baseline. Local edits are overwritten.
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: No reboot, and nothing the playbooks own
+  ansible.builtin.template:
+    src: 52themistra-unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"

@@ -1,0 +1,3 @@
+---
+# Where verified release downloads are kept, so a rerun finds them by checksum and fetches nothing.
+containerd_cache_dir: /var/cache/themistra

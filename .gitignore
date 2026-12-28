@@ -41,3 +41,7 @@ cdk.context.json
 # T134: Playwright output (traces of a run hold the test accounts and their tokens)
 frontend/e2e-results/
 frontend/playwright-report/
+
+# infra/platform T12 D07: the Ansible inventory and the deploy outputs it is made from change with every rebuild
+infra/platform/ansible/generated/*/hosts.yml
+infra/platform/cdk/outputs.*.json

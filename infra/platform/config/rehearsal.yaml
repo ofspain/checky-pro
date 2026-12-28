@@ -46,6 +46,11 @@ identities:                             # T9, L8, R16: each workload role and th
   external-secrets: {namespace: external-secrets, service_account: external-secrets}   # L13: reads SSM
   postgres-backup:  {namespace: postgres, service_account: themistra-pg}   # L12: CNPG names its account after the Cluster, task 20's "themistra-pg"
 
+hosts:                                  # T12 (Ansible baseline role)
+  time_server: 169.254.169.123          # R34, D03: the Amazon Time Sync Service's IPv4 endpoint (AWS: never both v4 and v6)
+  time_metrics_interval_s: 60           # D03: how often chrony's offset is written for the node exporter (task 23 alerts)
+  journald_max_use_mb: 1024             # D10: of the 30 GB root; Vector ships node logs off the host (task 23)
+
 kubernetes:
   node_monitor_grace_period_s: 20       # L2
   not_ready_toleration_s: 30            # L2
@@ -113,6 +118,19 @@ budget:
   account_wide_budget: false                   # T10: rehearsal shares the account; prod's account-wide budget counts it
 
 versions:
+  containerd:                           # T12 D02: upstream release tarball; 2.4 supports Kubernetes 1.37 (RELEASES.md at v2.4.4)
+    version: 2.4.4
+    sha256:                             # each equals the release's .sha256sum (downloaded and hashed 2026-12-28)
+      arm64: e103a31bb430f621cab5491fae107446de4692ca4e4324e12f316a6169c63ed1
+      amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
+  runc:                                 # T12 D02: the version containerd v2.4.4 tests against (script/setup/runc-version)
+    version: 1.6.1
+    sha256:                             # the release's runc.sha256sum
+      arm64: ee5749fa3e7478e8579c4c74db8d83f1a3636ce89f9527a83b573b468ab6eca5
+      amd64: 6365b6142b042ad76e8bee7e9d2e55713f6ff67e7a764590257fc70b1a63fac8
+  pause_image:                          # T12 D02: kubeadm v1.37.4 PauseVersion; containerd v2.4.4's default too
+    image: registry.k8s.io/pause:3.10.2
+    digest: sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
   kubernetes: 1.37.4                    # L1: newest patch of the newest minor with a patch release (T02: 1.38.0 has none); component support checked in T14/T17
   kind_node:                            # CI cluster: kind v0.33.0 ships only v1.37.0 for this minor (T02); must match the minor above
     image: kindest/node:v1.37.0

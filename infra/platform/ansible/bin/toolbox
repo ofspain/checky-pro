@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run a command in the Ansible toolbox (toolbox/Dockerfile), for example from infra/platform/ansible:
+#   bin/toolbox ansible-lint --profile production
+#   (cd roles/baseline && ../../bin/toolbox molecule test)
+# The ansible directory is mounted at its own path, so the paths Molecule hands to Docker are the host's.
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd)
+case "$PWD/" in "$here"/*) ;; *) echo "toolbox: run it from inside $here" >&2; exit 2 ;; esac
+image=themistra-ansible-toolbox:local
+docker build -q -t "$image" -f "$here/toolbox/Dockerfile" "$here" >/dev/null
+tty=; [ -t 0 ] && tty=-t
+exec docker run --rm -i $tty -e ANSIBLE_FORCE_COLOR=0 \
+  -v /var/run/docker.sock:/var/run/docker.sock -v "$here:$here" -w "$PWD" "$image" "$@"

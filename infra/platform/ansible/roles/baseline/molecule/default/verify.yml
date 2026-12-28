@@ -1,0 +1,62 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Every check passes
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+    - name: Each check finds its breach
+      ansible.builtin.include_tasks: tasks/breach.yml
+      loop:
+        - name: a reboot allowed
+          break: sed -i 's/Automatic-Reboot "false"/Automatic-Reboot "true"/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          restore: sed -i 's/Automatic-Reboot "true"/Automatic-Reboot "false"/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          expect: updates run daily, never reboot, never touch the Kubernetes stack
+        - name: kubelet upgradable
+          break: sed -i '/"\^kubelet\$";/d' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          restore: sed -i 's/^    "\^kubectl\$";/    "^kubelet$";\n&/' /etc/apt/apt.conf.d/52themistra-unattended-upgrades
+          expect: updates run daily, never reboot, never touch the Kubernetes stack
+        - name: a second time source
+          break: cp /etc/chrony/chrony.conf /root/chrony.conf.ok && echo 'pool ntp.ubuntu.com iburst' >> /etc/chrony/chrony.conf
+          restore: mv /root/chrony.conf.ok /etc/chrony/chrony.conf
+          expect: chrony has exactly the Amazon Time Sync Service (R34)
+        - name: chrony stopped
+          break: systemctl stop chrony
+          restore: systemctl start chrony
+          expect: chrony has exactly the Amazon Time Sync Service (R34)
+        - name: the metrics timer stopped
+          break: systemctl stop themistra-chrony-metrics.timer
+          restore: systemctl start themistra-chrony-metrics.timer
+          expect: the units run and start at boot
+        - name: no metrics
+          break: chmod -x /usr/local/sbin/themistra-chrony-metrics && rm -f /var/lib/node_exporter/textfile/chrony.prom
+          restore: chmod +x /usr/local/sbin/themistra-chrony-metrics
+          expect: the offset is written for the node exporter (R34)
+        - name: forwarding off now
+          break: sysctl -qw net.ipv4.ip_forward=0
+          restore: sysctl -qw net.ipv4.ip_forward=1
+          expect: IPv4 forwarding is on, persisted and now
+        - name: forwarding not persisted
+          break: mv /etc/sysctl.d/90-kubernetes.conf /root/
+          restore: mv /root/90-kubernetes.conf /etc/sysctl.d/
+          expect: IPv4 forwarding is on, persisted and now
+        - name: overlay not loaded at boot
+          break: mv /etc/modules-load.d/kubernetes.conf /root/
+          restore: mv /root/kubernetes.conf /etc/modules-load.d/
+          expect: overlay loads at boot and is loaded
+        - name: swap back in fstab
+          break: echo '/swap2.img none swap sw 0 0' >> /etc/fstab
+          restore: sed -i '/^\/swap2\.img /d' /etc/fstab
+          expect: no swap in fstab
+        - name: the journal uncapped
+          break: mv /etc/systemd/journald.conf.d/90-themistra.conf /root/
+          restore: mv /root/90-themistra.conf /etc/systemd/journald.conf.d/
+          expect: the journal is capped by config
+      loop_control:
+        loop_var: baseline_breach
+        label: "{{ baseline_breach.name }}"
+
+    - name: Every check passes again after the breaches
+      ansible.builtin.include_tasks: tasks/checks.yml

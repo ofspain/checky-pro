@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Every check passes
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+    - name: Each check finds its breach
+      ansible.builtin.include_tasks: tasks/breach.yml
+      loop:
+        - name: another runc
+          break: cp /usr/local/sbin/runc /root/runc.ok && printf '#!/bin/sh\necho runc version 0.0.1\n' > /usr/local/sbin/runc
+          restore: mv /root/runc.ok /usr/local/sbin/runc
+          expect: runc is the pinned release
+        - name: the daemon stopped
+          break: systemctl stop containerd
+          restore: systemctl start containerd
+          expect: the daemon answers, at the pinned release
+        - name: the cgroupfs driver
+          break: cp /etc/containerd/config.toml /root/config.toml.ok && sed -i 's/SystemdCgroup = true/SystemdCgroup = false/' /etc/containerd/config.toml
+          restore: mv /root/config.toml.ok /etc/containerd/config.toml
+          expect: the systemd cgroup driver, the pinned sandbox, and runc v2 still the runtime
+        - name: an unpinned sandbox
+          break: cp /etc/containerd/config.toml /root/config.toml.ok && sed -i 's/@sha256:[0-9a-f]*//' /etc/containerd/config.toml
+          restore: mv /root/config.toml.ok /etc/containerd/config.toml
+          expect: the systemd cgroup driver, the pinned sandbox, and runc v2 still the runtime
+        - name: the CRI plugin disabled
+          break: >-
+            cp /etc/containerd/config.toml /root/config.toml.ok
+            && sed -i '1a disabled_plugins = ["io.containerd.grpc.v1.cri"]' /etc/containerd/config.toml
+            && systemctl restart containerd
+          restore: mv /root/config.toml.ok /etc/containerd/config.toml && systemctl restart containerd
+          expect: the CRI plugin loaded
+        - name: not started at boot
+          break: systemctl disable containerd
+          restore: systemctl enable containerd
+          expect: containerd runs and starts at boot
+      loop_control:
+        loop_var: containerd_breach
+        label: "{{ containerd_breach.name }}"
+
+    - name: Every check passes again after the breaches
+      ansible.builtin.include_tasks: tasks/checks.yml

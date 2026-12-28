@@ -1,0 +1,31 @@
+---
+# T12 D01: a privileged Ubuntu 24.04 container booting systemd, with the rendered rehearsal vars.
+dependency:
+  name: galaxy
+  enabled: false
+driver:
+  name: docker
+platforms:
+  - name: containerd-noble
+    image: themistra-molecule-noble
+    dockerfile: ../../../../molecule/Dockerfile.j2
+    pre_build_image: false
+    command: /lib/systemd/systemd
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /var/lib/containerd  # a volume, not the container's overlay root, so the overlayfs snapshotter works
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/..
+  inventory:
+    links:
+      group_vars: ../../../../generated/rehearsal/group_vars/
+scenario:
+  test_sequence: [destroy, syntax, create, converge, idempotence, verify, destroy]

@@ -1,0 +1,65 @@
+---
+# Expected versions and digests come from the rendered config; the rest is typed here, never read from the role.
+- name: Read runc's version
+  ansible.builtin.command: /usr/local/sbin/runc --version
+  register: containerd_t_runc
+  changed_when: false
+  failed_when: false
+
+- name: Read the daemon's version
+  ansible.builtin.command: /usr/local/bin/ctr version
+  register: containerd_t_version
+  changed_when: false
+  failed_when: false
+
+- name: Read the effective configuration
+  ansible.builtin.command: /usr/local/bin/containerd config dump
+  register: containerd_t_config
+  changed_when: false
+  failed_when: false
+
+- name: Read the CRI plugin's status
+  ansible.builtin.command: /usr/local/bin/ctr plugins ls
+  register: containerd_t_plugins
+  changed_when: false
+  failed_when: false
+
+- name: Read the unit
+  ansible.builtin.systemd_service:
+    name: containerd.service
+  register: containerd_t_unit
+
+- name: "Check: runc is the pinned release"
+  ansible.builtin.assert:
+    that: containerd_t_runc.stdout is search('(?m)^runc version ' ~ (versions_runc_version | regex_escape) ~ '$')
+    quiet: true
+
+- name: "Check: the daemon answers, at the pinned release"
+  ansible.builtin.assert:
+    that:
+      - containerd_t_version.rc == 0
+      - containerd_t_version.stdout is search('(?s)Server:.*Version:\s+v' ~ (versions_containerd_version | regex_escape) ~ '\s')
+    quiet: true
+
+- name: "Check: the systemd cgroup driver, the pinned sandbox, and runc v2 still the runtime"
+  ansible.builtin.assert:
+    that:
+      - containerd_t_config.stdout is search("(?m)^\s*SystemdCgroup = true$")
+      - containerd_t_config.stdout is not search("(?m)^\s*SystemdCgroup = false$")
+      - >-
+        containerd_t_config.stdout is search("(?m)^\s*sandbox = '"
+        ~ ((versions_pause_image_image ~ '@' ~ versions_pause_image_digest) | regex_escape) ~ "'$")
+      - containerd_t_config.stdout is search("(?m)^\s*runtime_type = 'io\.containerd\.runc\.v2'$")
+    quiet: true
+
+- name: "Check: the CRI plugin loaded"
+  ansible.builtin.assert:
+    that: containerd_t_plugins.stdout is search('(?m)^io\.containerd\.grpc\.v1\s+cri\s+\S+\s+ok\s*$')
+    quiet: true
+
+- name: "Check: containerd runs and starts at boot"
+  ansible.builtin.assert:
+    that:
+      - containerd_t_unit.status.ActiveState == 'active'
+      - containerd_t_unit.status.UnitFileState == 'enabled'
+    quiet: true

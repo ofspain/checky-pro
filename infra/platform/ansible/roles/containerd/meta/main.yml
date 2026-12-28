@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: containerd
+  namespace: themistra
+  author: themistra
+  description: containerd and runc, pinned and verified, with the systemd cgroup driver (spec/infra task 12)
+  license: proprietary
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

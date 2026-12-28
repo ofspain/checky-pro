@@ -1,0 +1,10 @@
+---
+# Prepare every node, then (task 14) install Kubernetes. Run from infra/platform/ansible after task 11's deploy:
+#   python3 ../tools/inventory.py <env> <cdk outputs file>     # writes generated/<env>/hosts.yml
+#   ansible-playbook -i generated/<env> playbooks/bootstrap.yml
+- name: Prepare the hosts (T12)
+  hosts: all
+  become: true
+  roles:
+    - role: baseline
+    - role: containerd

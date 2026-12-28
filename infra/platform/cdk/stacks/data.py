@@ -108,6 +108,9 @@ class DataStack(PlatformStack):
                       description="repository variable AWS_IMAGES_ROLE_ARN (images.yml, T4); task 11 sets it")
         cdk.CfnOutput(self, "EcrRegistry", value=f"{cdk.Aws.ACCOUNT_ID}.dkr.ecr.{cdk.Aws.REGION}.{cdk.Aws.URL_SUFFIX}",
                       description="repository variable ECR_REGISTRY (images.yml, T4); task 11 sets it")
+        # T12 D07: the inventory needs the name, and the account id in it is in no other output.
+        cdk.CfnOutput(self, "SsmTransferBucketName", value=self.buckets["ssm-transfer"].bucket_name,
+                      description="Ansible's SSM transfer bucket (tools/inventory.py, T12)")
 
     def lock(self, bucket: s3.Bucket, ctx: dict, purpose: str) -> None:
         """R12 and R16 on a receipts or observations bucket."""

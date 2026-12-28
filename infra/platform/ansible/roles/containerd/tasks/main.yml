@@ -1,0 +1,79 @@
+---
+- name: Refuse an architecture there is no checksum for
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] in containerd_arch_map
+    fail_msg: "no containerd or runc release is pinned for {{ ansible_facts['architecture'] }}"
+    quiet: true
+
+- name: Name the release architecture
+  ansible.builtin.set_fact:
+    containerd_arch: "{{ containerd_arch_map[ansible_facts['architecture']] }}"
+
+- name: Install runc, verified
+  ansible.builtin.get_url:
+    url: "{{ containerd_runc_release_url }}/runc.{{ containerd_arch }}"
+    dest: /usr/local/sbin/runc
+    checksum: "sha256:{{ lookup('vars', 'versions_runc_sha256_' ~ containerd_arch) }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart containerd
+
+- name: Create the download cache
+  ansible.builtin.file:
+    path: "{{ containerd_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download containerd, verified
+  ansible.builtin.get_url:
+    url: "{{ containerd_release_url }}/containerd-{{ versions_containerd_version }}-linux-{{ containerd_arch }}.tar.gz"
+    dest: "{{ containerd_cache_dir }}/containerd-{{ versions_containerd_version }}-linux-{{ containerd_arch }}.tar.gz"
+    checksum: "sha256:{{ lookup('vars', 'versions_containerd_sha256_' ~ containerd_arch) }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install containerd into /usr/local
+  ansible.builtin.unarchive:
+    src: "{{ containerd_cache_dir }}/containerd-{{ versions_containerd_version }}-linux-{{ containerd_arch }}.tar.gz"
+    dest: /usr/local
+    remote_src: true
+    owner: root
+    group: root
+  notify: Restart containerd
+
+- name: Install the service unit (upstream's, at the pinned release)
+  ansible.builtin.template:
+    src: containerd.service.j2
+    dest: /etc/systemd/system/containerd.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart containerd
+
+- name: Create containerd's configuration directory
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure containerd
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: /etc/containerd/config.toml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart containerd
+
+- name: Run containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    enabled: true
+    state: started
+    daemon_reload: true

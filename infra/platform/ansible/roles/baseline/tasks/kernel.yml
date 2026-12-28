@@ -1,0 +1,35 @@
+---
+# AC3, D04: persisted for every boot, and in effect now.
+- name: Load the kernel modules at boot
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/kubernetes.conf
+    content: |
+      # Managed by Ansible: infra/platform/ansible, role baseline. Local edits are overwritten.
+      {{ baseline_kernel_modules | join('\n') }}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: See which modules are already in the kernel
+  ansible.builtin.stat:
+    path: "/sys/module/{{ item }}"
+  loop: "{{ baseline_kernel_modules }}"
+  register: baseline_modules_present
+
+- name: Load the modules that are not
+  community.general.modprobe:
+    name: "{{ item.item }}"
+    state: present
+  loop: "{{ baseline_modules_present.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+
+- name: Set the sysctls, persisted and now
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-kubernetes.conf
+    sysctl_set: true
+    state: present
+  loop: "{{ baseline_sysctls | dict2items }}"

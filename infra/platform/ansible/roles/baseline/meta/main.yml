@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: baseline
+  namespace: themistra
+  author: themistra
+  description: The node OS baseline before kubeadm (spec/infra task 12)
+  license: proprietary
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

@@ -55,7 +55,9 @@ def registry(root: str) -> set[str]:
 
 def scan(root: str) -> list[str]:
     lits = registry(root)
-    pattern = re.compile("|".join(rf"(?<![\w.]){re.escape(x)}(?![\w.])" for x in sorted(lits, key=len, reverse=True)))
+    # T12: an optional leading "v" too, as release tags and URLs spell a version (v2.4.4); without it the word-character
+    # lookbehind hid every such copy.
+    pattern = re.compile("|".join(rf"(?<![\w.])v?{re.escape(x)}(?![\w.])" for x in sorted(lits, key=len, reverse=True)))
     hits = []
     for d in SOURCE_DIRS:
         for dirpath, dirs, files in os.walk(os.path.join(root, d)):

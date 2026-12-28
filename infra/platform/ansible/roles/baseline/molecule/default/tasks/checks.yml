@@ -1,0 +1,133 @@
+---
+# Every expected value is typed here or comes from the rendered config, never from the role (T08 D4 rule).
+- name: Read the apt configuration
+  ansible.builtin.command: apt-config dump
+  register: baseline_t_apt
+  changed_when: false
+
+- name: Read chrony's source directives
+  ansible.builtin.command: grep -E '^\s*(server|pool|peer|refclock|sourcedir|confdir|include|sourcefile)\b' /etc/chrony/chrony.conf
+  register: baseline_t_directives
+  changed_when: false
+  failed_when: baseline_t_directives.rc > 1
+
+- name: Read chrony's live sources
+  ansible.builtin.command: chronyc -n -c sources
+  register: baseline_t_sources
+  changed_when: false
+  failed_when: false
+
+- name: Read systemd-timesyncd's package state
+  ansible.builtin.command: dpkg-query -W -f=${db:Status-Status} systemd-timesyncd
+  register: baseline_t_timesyncd
+  changed_when: false
+  failed_when: false
+
+- name: Read the units
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: [chrony.service, themistra-chrony-metrics.timer, systemd-journald.service]
+  register: baseline_t_units
+
+- name: Write the metrics once
+  ansible.builtin.systemd_service:
+    name: themistra-chrony-metrics.service
+    state: started
+  changed_when: false
+  failed_when: false
+
+- name: Read the metrics
+  ansible.builtin.command: cat /var/lib/node_exporter/textfile/chrony.prom
+  register: baseline_t_prom
+  changed_when: false
+  failed_when: false
+
+- name: Read ip_forward
+  ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+  register: baseline_t_forward
+  changed_when: false
+
+- name: Read the persisted sysctls and modules
+  ansible.builtin.command: cat /etc/sysctl.d/90-kubernetes.conf /etc/modules-load.d/kubernetes.conf
+  register: baseline_t_persisted
+  changed_when: false
+  failed_when: false
+
+- name: Read the overlay module
+  ansible.builtin.stat:
+    path: /sys/module/overlay
+  register: baseline_t_overlay
+
+- name: Read live swap entries in fstab
+  ansible.builtin.command: grep -E '^\s*[^#\s]\S*\s+\S+\s+swap\s' /etc/fstab
+  register: baseline_t_swap
+  changed_when: false
+  failed_when: baseline_t_swap.rc > 1
+
+- name: Read journald's effective configuration
+  ansible.builtin.command: systemd-analyze cat-config systemd/journald.conf
+  register: baseline_t_journald
+  changed_when: false
+
+- name: "Check: updates run daily, never reboot, never touch the Kubernetes stack"
+  ansible.builtin.assert:
+    that:
+      - baseline_t_apt.stdout is search('APT::Periodic::Unattended-Upgrade "1";')
+      - baseline_t_apt.stdout is search('APT::Periodic::Update-Package-Lists "1";')
+      - baseline_t_apt.stdout is search('Unattended-Upgrade::Automatic-Reboot "false";')
+      - >-
+        (baseline_t_apt.stdout | regex_findall('Unattended-Upgrade::Package-Blacklist:: "\^(.+)\$";') | sort)
+        == ['containerd', 'cri-tools', 'kubeadm', 'kubectl', 'kubelet', 'kubernetes-cni', 'runc']
+    quiet: true
+
+- name: "Check: chrony has exactly the Amazon Time Sync Service (R34)"
+  ansible.builtin.assert:
+    that:
+      - baseline_t_directives.stdout_lines == ['server ' ~ hosts_time_server ~ ' prefer iburst minpoll 4 maxpoll 4']
+      - >-
+        baseline_t_sources.stdout_lines | length == 1
+        and baseline_t_sources.stdout_lines[0] is match('^\^,.,' ~ (hosts_time_server | regex_escape) ~ ',')
+      - baseline_t_timesyncd.stdout != 'installed'
+    quiet: true
+
+- name: "Check: the units run and start at boot"
+  ansible.builtin.assert:
+    that:
+      - item.status.ActiveState == 'active'
+      - item.status.UnitFileState in ['enabled', 'static']
+    quiet: true
+  loop: "{{ baseline_t_units.results }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: "Check: the offset is written for the node exporter (R34)"
+  ansible.builtin.assert:
+    that:
+      - baseline_t_prom.rc == 0
+      - baseline_t_prom.stdout is search('(?m)^node_chrony_synchronized [01]$')
+      - baseline_t_prom.stdout is search('(?m)^node_chrony_system_time_offset_seconds -?[0-9.]+(e[-+][0-9]+)?$')
+    quiet: true
+
+- name: "Check: IPv4 forwarding is on, persisted and now"
+  ansible.builtin.assert:
+    that:
+      - baseline_t_forward.stdout == '1'
+      - baseline_t_persisted.stdout is search('(?m)^net\.ipv4\.ip_forward\s*=\s*1$')
+    quiet: true
+
+- name: "Check: overlay loads at boot and is loaded"
+  ansible.builtin.assert:
+    that:
+      - baseline_t_persisted.stdout is search('(?m)^overlay$')
+      - baseline_t_overlay.stat.exists
+    quiet: true
+
+- name: "Check: no swap in fstab"
+  ansible.builtin.assert:
+    that: baseline_t_swap.stdout_lines == []
+    quiet: true
+
+- name: "Check: the journal is capped by config"
+  ansible.builtin.assert:
+    that: baseline_t_journald.stdout is search('(?m)^SystemMaxUse=' ~ hosts_journald_max_use_mb ~ 'M$')
+    quiet: true

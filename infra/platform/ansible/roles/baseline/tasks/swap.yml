@@ -1,0 +1,14 @@
+---
+# AC4: no swap at boot, and none now. kubeadm's preflight (task 14) checks /proc/swaps again.
+- name: Comment out every swap entry in fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^(\s*[^#\s]\S*\s+\S+\s+swap\s.*)$'
+    replace: '# \1  # swap off: Kubernetes (T12)'
+
+- name: Turn active swap off
+  ansible.builtin.command: swapoff -a
+  when:
+    - baseline_swap_off_now
+    - ansible_facts['swaptotal_mb'] | int > 0
+  changed_when: true

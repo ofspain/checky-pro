@@ -34,6 +34,9 @@ data:
   versions_barman_cloud_plugin: v0.16.0
   versions_cert_manager: v1.22.0
   versions_cnpg: 1.31.0
+  versions_containerd_sha256_amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
+  versions_containerd_sha256_arm64: e103a31bb430f621cab5491fae107446de4692ca4e4324e12f316a6169c63ed1
+  versions_containerd_version: 2.4.4
   versions_kafka: 4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
   versions_kind_node_digest: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
@@ -42,8 +45,13 @@ data:
   versions_ngf: 2.9.2
   versions_ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d
   versions_ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389
+  versions_pause_image_digest: sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
+  versions_pause_image_image: registry.k8s.io/pause:3.10.2
   versions_postgres_image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
   versions_postgres_image_digest: sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+  versions_runc_sha256_amd64: 6365b6142b042ad76e8bee7e9d2e55713f6ff67e7a764590257fc70b1a63fac8
+  versions_runc_sha256_arm64: ee5749fa3e7478e8579c4c74db8d83f1a3636ce89f9527a83b573b468ab6eca5
+  versions_runc_version: 1.6.1
   versions_strimzi: 1.4.0
 kind: ConfigMap
 metadata:

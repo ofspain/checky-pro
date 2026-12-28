@@ -41,7 +41,8 @@ TARGETS: dict[str, list[str]] = {
             "data.kafka.volume_gb", "data.buckets", "data.object_lock", "data.locked_glacier_ir_after_days", "data.trail_glacier_ir_after_days",
             "data.bucket_writers", "data.oidc_discovery_objects", "observability.volume_gb", "security", "ecr",
             "github", "identities"],
-    "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots"],
+    "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots",
+                "hosts", "versions.containerd", "versions.runc", "versions.pause_image"],
     "flux": ["environment.name", "edge", "data", "observability.retention_days", "versions"],
 }
 # Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and

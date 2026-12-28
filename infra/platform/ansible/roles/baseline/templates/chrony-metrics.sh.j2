@@ -1,0 +1,24 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# R34, T12 D03: chrony's view of the clock for the node exporter's textfile collector; task 23 alerts on it.
+# `chronyc -c tracking` is one CSV line; field 1 is the reference id, field 5 the system time offset in seconds,
+# field 14 the leap status (field order measured in T12's Molecule run, chrony 4.5).
+set -u
+dir={{ baseline_textfile_dir }}
+tmp=$(mktemp "$dir/.chrony.prom.XXXXXX") || exit 1
+if line=$(chronyc -c tracking 2>/dev/null) && [ -n "$line" ]; then
+  printf '%s\n' "$line" | awk -F, '{
+    synced = ($1 != "00000000" && $14 != "Not synchronised") ? 1 : 0
+    print "# HELP node_chrony_system_time_offset_seconds Offset of the system clock from chrony'"'"'s reference."
+    print "# TYPE node_chrony_system_time_offset_seconds gauge"
+    printf "node_chrony_system_time_offset_seconds %s\n", $5
+    print "# HELP node_chrony_synchronized Whether chrony is synchronised to a source (1) or not (0)."
+    print "# TYPE node_chrony_synchronized gauge"
+    printf "node_chrony_synchronized %d\n", synced
+  }' > "$tmp"
+else
+  printf '%s\n' "# HELP node_chrony_synchronized Whether chrony is synchronised to a source (1) or not (0)." \
+    "# TYPE node_chrony_synchronized gauge" "node_chrony_synchronized 0" > "$tmp"
+fi
+chmod 0644 "$tmp"
+mv "$tmp" "$dir/chrony.prom"

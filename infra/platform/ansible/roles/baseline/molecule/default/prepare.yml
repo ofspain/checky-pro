@@ -1,0 +1,21 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    # chrony in a privileged container could steer the Docker VM's clock (other local stacks depend on it, and
+    # 169.254.169.123 is unreachable here anyway). -x keeps chronyd from touching the clock; the role never
+    # writes this file, so a node keeps Ubuntu's default.
+    - name: Keep chrony off the Docker VM's clock
+      ansible.builtin.copy:
+        dest: /etc/default/chrony
+        content: 'DAEMON_OPTS="-F 1 -x"'
+        mode: "0644"
+
+    - name: Give fstab a swap entry for the role to switch off
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: /swap.img none swap sw 0 0
+        create: true
+        mode: "0644"

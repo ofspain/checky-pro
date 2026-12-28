@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# T12 D02: only what differs from containerd's defaults (`containerd config default`); `containerd config dump`
+# shows the merged result.
+version = 4
+
+[plugins.'io.containerd.cri.v1.images'.pinned_images]
+  sandbox = '{{ versions_pause_image_image }}@{{ versions_pause_image_digest }}'
+
+[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]
+  SystemdCgroup = true

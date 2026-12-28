@@ -4,6 +4,9 @@ aws_region: eu-west-1
 data_etcd_snapshots_interval_minutes: 60
 data_etcd_snapshots_retention_days: 7
 environment_name: prod
+hosts_journald_max_use_mb: 1024
+hosts_time_metrics_interval_s: 60
+hosts_time_server: 169.254.169.123
 kubernetes_node_monitor_grace_period_s: 20
 kubernetes_not_ready_toleration_s: 30
 nodes_ami_id: ami-0d6164a3c15a96824
@@ -12,4 +15,12 @@ nodes_host_offset: 10
 nodes_instance_type: m7g.large
 nodes_root_volume_gb: 30
 nodes_spot_allowed: false
+versions_containerd_sha256_amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
+versions_containerd_sha256_arm64: e103a31bb430f621cab5491fae107446de4692ca4e4324e12f316a6169c63ed1
+versions_containerd_version: 2.4.4
 versions_kubernetes: 1.37.4
+versions_pause_image_digest: sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
+versions_pause_image_image: registry.k8s.io/pause:3.10.2
+versions_runc_sha256_amd64: 6365b6142b042ad76e8bee7e9d2e55713f6ff67e7a764590257fc70b1a63fac8
+versions_runc_sha256_arm64: ee5749fa3e7478e8579c4c74db8d83f1a3636ce89f9527a83b573b468ab6eca5
+versions_runc_version: 1.6.1

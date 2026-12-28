@@ -1,0 +1,24 @@
+---
+# One deliberate breach: the named check must be the one that fails, then the state is restored.
+- name: "Breach: {{ containerd_breach.name }}"
+  block:
+    - name: "Break: {{ containerd_breach.name }}"
+      ansible.builtin.shell: "{{ containerd_breach.break }}"  # noqa: command-instead-of-shell  # the breaches use && and >>
+      changed_when: true
+
+    - name: Run the checks
+      ansible.builtin.include_tasks: checks.yml
+
+    - name: The checks should have failed
+      ansible.builtin.fail:
+        msg: "breach '{{ containerd_breach.name }}' was not found by any check"
+  rescue:
+    - name: "It was the expected check that failed: {{ containerd_breach.expect }}"
+      ansible.builtin.assert:
+        that: >-
+          ansible_failed_task.name == 'Check: ' ~ containerd_breach.expect
+        fail_msg: "breach '{{ containerd_breach.name }}' failed at '{{ ansible_failed_task.name }}'"
+  always:
+    - name: "Restore: {{ containerd_breach.name }}"
+      ansible.builtin.shell: "{{ containerd_breach.restore }}"  # noqa: command-instead-of-shell  # the breaches use && and >>
+      changed_when: true

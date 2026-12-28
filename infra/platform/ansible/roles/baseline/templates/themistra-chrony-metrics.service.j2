@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Write chrony's offset for the node exporter (R34)
+After=chrony.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/themistra-chrony-metrics

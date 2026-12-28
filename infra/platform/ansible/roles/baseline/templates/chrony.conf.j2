@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# R34, T12 D03: the Amazon Time Sync Service only, with AWS's options (EC2 User Guide, configure-ec2-ntp). No pool,
+# no sourcedir and no confdir, so neither a package default nor DHCP can add a second source.
+server {{ hosts_time_server }} prefer iburst minpoll 4 maxpoll 4
+driftfile /var/lib/chrony/chrony.drift
+makestep 1.0 3
+rtcsync
+logdir /var/log/chrony

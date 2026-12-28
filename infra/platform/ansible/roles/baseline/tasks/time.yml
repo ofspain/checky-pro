@@ -1,0 +1,64 @@
+---
+# AC2, R34, D03: one source, the Amazon Time Sync Service, and its offset where the node exporter reads.
+- name: Install chrony (it replaces systemd-timesyncd)
+  ansible.builtin.apt:
+    name: chrony
+    state: present
+    cache_valid_time: 3600
+
+- name: Remove systemd-timesyncd
+  ansible.builtin.apt:
+    name: systemd-timesyncd
+    state: absent
+
+- name: Configure chrony with exactly one source
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart chrony
+
+- name: Run chrony
+  ansible.builtin.systemd_service:
+    name: chrony
+    enabled: true
+    state: started
+
+- name: Create the textfile collector's directory
+  ansible.builtin.file:
+    path: "{{ baseline_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the chrony metrics script
+  ansible.builtin.template:
+    src: chrony-metrics.sh.j2
+    dest: /usr/local/sbin/themistra-chrony-metrics
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the chrony metrics units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - themistra-chrony-metrics.service
+    - themistra-chrony-metrics.timer
+  notify: Reload systemd
+
+- name: Load changed units before starting the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Run the chrony metrics timer
+  ansible.builtin.systemd_service:
+    name: themistra-chrony-metrics.timer
+    enabled: true
+    state: started

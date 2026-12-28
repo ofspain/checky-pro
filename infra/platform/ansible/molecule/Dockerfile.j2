@@ -1,0 +1,9 @@
+# T12 D01: the Molecule platform for every role. Ubuntu 24.04 by digest (the nodes' release), booting systemd so
+# services, timers and sysctls are real. Molecule's Docker driver builds it; nothing here is installed on nodes.
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates kmod \
+ && rm -rf /var/lib/apt/lists/*
+STOPSIGNAL SIGRTMIN+3
+CMD ["/lib/systemd/systemd"]
