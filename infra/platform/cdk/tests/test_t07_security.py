@@ -185,15 +185,45 @@ class PlatformKeyTest(unittest.TestCase):
                 c = ctx(env)
                 _, key = keys_by_name(harness.template(env, "security"))[naming.key_alias(c, "platform")]
                 st = {s["Sid"]: s for s in key["Properties"]["KeyPolicy"]["Statement"]}
-                self.assertEqual(sorted(st), ["KeyAdministration", "UseThroughServices"])
-                use = st["UseThroughServices"]
+                self.assertEqual(sorted(st), ["GrantsForAwsResources", "KeyAdministration", "UseThroughServices"])
+                region = c["aws"]["region"]
+                through = {"kms:CallerAccount": {"Ref": "AWS::AccountId"},
+                           "kms:ViaService": [f"ec2.{region}.amazonaws.com", f"s3.{region}.amazonaws.com",
+                                              f"ssm.{region}.amazonaws.com"]}
+                use, grants = st["UseThroughServices"], st["GrantsForAwsResources"]
                 self.assertEqual((use["Effect"], use["Principal"]), ("Allow", ROOT))
                 self.assertEqual(sorted(use["Action"]), sorted(security.PLATFORM_USE))
-                region = c["aws"]["region"]
-                self.assertEqual(use["Condition"], {"StringEquals": {
-                    "kms:CallerAccount": {"Ref": "AWS::AccountId"},
-                    "kms:ViaService": [f"ec2.{region}.amazonaws.com", f"s3.{region}.amazonaws.com",
-                                       f"ssm.{region}.amazonaws.com"]}})
+                self.assertNotIn("kms:CreateGrant", use["Action"])
+                self.assertEqual(use["Condition"], {"StringEquals": through})
+                self.assertEqual((grants["Effect"], grants["Principal"], grants["Action"]),
+                                 ("Allow", ROOT, "kms:CreateGrant"))
+                self.assertEqual(grants["Condition"], {"StringEquals": through,
+                                                       "Bool": {"kms:GrantIsForAWSResource": "true"}})
+
+
+class LaterTasksTest(unittest.TestCase):
+    def test_the_stack_gives_tasks_8_to_10_the_three_keys_by_name(self):
+        # Kimi T7-IR03: the Python interface, not only the template.
+        keys = harness.stacks("prod")["security"].keys
+        self.assertEqual(list(keys), list(naming.KEYS))
+        self.assertTrue(all(isinstance(k, kms.Key) for k in keys.values()))
+
+    def test_changing_rotation_or_the_pending_window_keeps_every_key(self):
+        # Kimi T7-IR09: these settings update in place (AWS::KMS::Key), so the keys must keep their logical ids and
+        # every property that would force a replacement (KeySpec, KeyUsage, MultiRegion, Origin).
+        c = ctx("prod")
+        changed = {**c, "security": {**c["security"], "key_rotation_days": 730, "key_pending_window_days": 7}}
+        app = cdk.App(context=platform_app.cdk_json_context())
+        st = security.SecurityStack(app, "prod", ctx=changed, deps={})
+        after = cdk.assertions.Template.from_stack(st).to_json()["Resources"]
+        before = harness.template("prod", "security")["Resources"]
+        replacing = ("KeySpec", "KeyUsage", "MultiRegion", "Origin")
+        for lid, r in before.items():
+            if r["Type"] == "AWS::KMS::Key":
+                self.assertIn(lid, after)
+                self.assertEqual({p: r["Properties"].get(p) for p in replacing},
+                                 {p: after[lid]["Properties"].get(p) for p in replacing}, lid)
+                self.assertEqual(after[lid]["Properties"]["PendingWindowInDays"], 7)  # the change did land
 
 
 class NamingTest(unittest.TestCase):

@@ -84,14 +84,22 @@ deploys:
       aws kms put-key-policy --key-id <alias> --policy-name default --policy file://<policy.json>
 
   with the policy taken from the synthesized template. Never pass `--bypass-policy-lockout-safety-check`.
+- **The restricted keys are for their one role only.** `DenyOtherUse` names every principal, so an AWS service
+  acting with its own credentials is refused as well. No integration needs them; one that ever does means
+  revisiting that statement.
 - **The platform key** is usable by this account's principals only through EC2 (EBS), S3 and SSM
-  (`kms:ViaService`). Task 10 adds CloudTrail. The OIDC-discovery bucket cannot use it: anonymous readers cannot
+  (`kms:ViaService`); grants only for AWS resources (`kms:GrantIsForAWSResource`). If task 10 encrypts the trail
+  with it, task 10 adds CloudTrail's statement to `stacks/security.py` and its tests: a statement in this key's
+  policy is in the security stack's template, whichever file writes it. The OIDC-discovery bucket cannot use it: anonymous readers cannot
   decrypt SSE-KMS (L8), so task 8 gives that bucket SSE-S3.
 - **What needs `Allow-Replace`.** A key-policy, rotation or pending-window change updates in place and passes the
   guard. Changing a key's spec, usage or multi-Region setting is a replacement, and CloudFormation refuses it on
   an existing key anyway: make a new key instead.
-- **Proven only at task 11 [L]:** crypto signs and another role is refused; `aws:PrincipalArn` matches an
-  assumed-role session.
+- **Proven only at task 11 [L]:**
+  - Crypto signs, and another role is refused.
+  - `aws:PrincipalArn` matches an assumed-role session.
+  - EBS volumes attach with the platform key under `kms:GrantIsForAWSResource`.
+  - The break-glass restore works on a deliberately wrong policy, in rehearsal.
 
 ## Replacement guard
 

@@ -31,8 +31,9 @@ USE = {
 }
 # design §4c: EBS, S3 default encryption, SSM SecureString. AWS's own EBS key statement, for three services.
 PLATFORM_SERVICES = ("ec2", "s3", "ssm")
-PLATFORM_USE = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:CreateGrant",
-                "kms:DescribeKey"]
+PLATFORM_USE = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"]
+# Grants only for AWS resources (EBS attaching a volume), as KMS's default key policy limits them (Kimi T7-IR08).
+PLATFORM_GRANTS = ["kms:CreateGrant"]
 SPEC = {
     "attestation": (kms.KeySpec.ECC_NIST_P256, kms.KeyUsage.SIGN_VERIFY),
     "mfa-kek": (kms.KeySpec.SYMMETRIC_DEFAULT, kms.KeyUsage.ENCRYPT_DECRYPT),
@@ -59,13 +60,15 @@ def restricted_policy(ctx: dict, key: str) -> iam.PolicyDocument:
 
 def platform_policy(ctx: dict) -> iam.PolicyDocument:
     region = ctx["aws"]["region"]
+    through = {"kms:CallerAccount": cdk.Aws.ACCOUNT_ID,
+               "kms:ViaService": [f"{s}.{region}.amazonaws.com" for s in PLATFORM_SERVICES]}
     return iam.PolicyDocument(statements=[
         administration(),
-        iam.PolicyStatement(
-            sid="UseThroughServices", principals=[iam.AccountRootPrincipal()], actions=PLATFORM_USE, resources=["*"],
-            conditions={"StringEquals": {
-                "kms:CallerAccount": cdk.Aws.ACCOUNT_ID,
-                "kms:ViaService": [f"{s}.{region}.amazonaws.com" for s in PLATFORM_SERVICES]}}),
+        iam.PolicyStatement(sid="UseThroughServices", principals=[iam.AccountRootPrincipal()], actions=PLATFORM_USE,
+                            resources=["*"], conditions={"StringEquals": through}),
+        iam.PolicyStatement(sid="GrantsForAwsResources", principals=[iam.AccountRootPrincipal()],
+                            actions=PLATFORM_GRANTS, resources=["*"],
+                            conditions={"StringEquals": through, "Bool": {"kms:GrantIsForAWSResource": "true"}}),
     ])
 
 
