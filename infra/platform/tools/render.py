@@ -76,7 +76,10 @@ def check_cross_field(cfg: dict, env: str) -> None:
         raise RenderError(f"config/{env}.yaml: kind node {kind_minor} is not the production minor {k8s_minor}")
     if len(cfg["aws"]["availability_zones"]) != cfg["nodes"]["count"]:
         raise RenderError(f"config/{env}.yaml: one node per availability zone (L2)")
-    vpc = ipaddress.ip_network(cfg["network"]["vpc_cidr"])
+    try:
+        vpc = ipaddress.ip_network(cfg["network"]["vpc_cidr"])
+    except ValueError as e:  # the schema's pattern should refuse it first (Kimi T6-IR07)
+        raise RenderError(f"config/{env}.yaml: network.vpc_cidr: {e}") from None
     if 2 ** (cfg["network"]["subnet_prefix"] - vpc.prefixlen) < len(cfg["aws"]["availability_zones"]):
         raise RenderError(f"config/{env}.yaml: {vpc} has no room for one /{cfg['network']['subnet_prefix']} per "
                           f"availability zone")

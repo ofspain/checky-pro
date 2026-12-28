@@ -21,6 +21,9 @@ GUARDED = {
     # association of the subnet, the same ingress rule twice), which fails or cuts every node's path.
     "AWS::EC2::VPCGatewayAttachment", "AWS::EC2::Route", "AWS::EC2::SubnetRouteTableAssociation",
     "AWS::EC2::SecurityGroupIngress", "AWS::EC2::SecurityGroupEgress",
+    # CDK's handler (aws-cdk-lib 2.279.0) revokes the default group's rules on Create and AUTHORIZES them again on
+    # Delete. A replacement creates the new resource, then deletes the old one: the default group ends up open.
+    "Custom::VpcRestrictDefaultSG",
 }
 # Every CloudFormation type the platform's stacks create is in GUARDED or here, with the reason it may be
 # replaced (T5 D09; a cdk test enforces it). The task that adds a type decides, in the same commit.
@@ -30,7 +33,6 @@ UNGUARDED: dict[str, str] = {
     "AWS::IAM::Role": "T6: the flow-log delivery role and the default-group cleanup role; recreated with no data",
     "AWS::IAM::Policy": "T6: the flow-log delivery role's policy; recreated with no data",
     "AWS::Lambda::Function": "T6: CDK's handler that strips the default security group's rules; stateless",
-    "Custom::VpcRestrictDefaultSG": "T6: re-runs the default-group cleanup; idempotent",
 }
 # cdk diff prints e.g. "[~] AWS::EC2::SecurityGroup NodeSg NodeSg1234 replace" and, under it,
 # " └─ [~] GroupDescription (requires replacement)". Both forms are caught.

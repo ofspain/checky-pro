@@ -110,6 +110,15 @@ class SchemaTest(ConfigSandbox):
         self.edit("prod", lambda c: c["owner"].__setitem__("email_domain", ""))
         self.refused("prod", "owner.email_domain: '' should be non-empty")
 
+    def test_a_vpc_cidr_that_is_not_a_network_is_refused(self):
+        # Kimi T6-IR07: 10.999.0.0/16 matched the first pattern and reached ipaddress as a traceback.
+        self.edit("prod", lambda c: c["network"].__setitem__("vpc_cidr", "10.999.0.0/16"))
+        self.refused("prod", "network.vpc_cidr: '10.999.0.0/16' does not match")
+
+    def test_subnets_that_do_not_fit_the_vpc_are_refused(self):
+        self.edit("prod", lambda c: c["network"].__setitem__("subnet_prefix", 17))
+        self.refused("prod", "10.20.0.0/16 has no room for one /17 per availability zone")
+
     def test_a_yaml_file_that_is_not_a_known_environment_is_refused(self):
         shutil.copy(os.path.join(render.CONFIG, "prod.yaml"), os.path.join(render.CONFIG, "example.yaml"))
         with self.assertRaises(render.RenderError) as e:

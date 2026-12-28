@@ -1,6 +1,5 @@
 """T06: the network stack (L5, R14, R48, task 6) and the R14 check every stack inherits."""
 import ipaddress
-import json
 import os
 import sys
 import unittest
@@ -199,7 +198,7 @@ class NetworkExposesTest(unittest.TestCase):
         self.assertEqual(len(n.subnets), 3)
         self.assertIsInstance(n.node_sg, ec2.SecurityGroup)
         self.assertIsInstance(n.vpc, ec2.Vpc)
-        self.assertEqual(json.loads(open(os.path.join(harness.CDK, "exports.prod.json")).read())["network"], [])
+        # The exports themselves are T05's ExportsTest's (Kimi T6-IR06): task 9's references change them.
 
 
 if __name__ == "__main__":

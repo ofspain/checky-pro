@@ -54,6 +54,21 @@ deploys:
 1. Stop using it, and deploy.
 2. Remove it, and deploy.
 
+## Network stack (T6)
+
+- **What it builds.** One VPC from `network.vpc_cidr`, one public subnet per availability zone, an internet
+  gateway and no NAT: each node has its own public address (L5). Nothing admits the internet (R14, tested across
+  every stack by `harness.internet_ingress`).
+- **What it gives the cluster stack.** `vpc`, `subnets` (in AZ order) and `node_sg`, as Python attributes. CDK
+  makes an export for each one the cluster stack uses (see Exports).
+- **The node security group's description is fixed.** Editing it replaces the group, and can replace the
+  instances and their disks; a test pins it. Change rules only.
+- **The S3 endpoint** allows the platform's buckets by exact name (`stacks/naming.py`, shared with task 8), owned
+  by this account, and, read-only, the AWS buckets listed in `network.s3_endpoint_aws_buckets` (R48). A bucket
+  that is in neither list cannot be reached from the nodes: add it to the config, not to the policy.
+- **Proven only at task 11 [L]:** that the endpoint refuses a bucket of another account, and that the default
+  security group has no rules.
+
 ## Replacement guard
 
 - **What it checks.** CI runs `tools/cdk_guard.sh` on each synthesized environment. Every stack is diffed against
