@@ -92,8 +92,10 @@
   Postgres and two Kafka members) on two. A node loss may leave second copies Pending until it returns; that is
   expected, and R1 checks it.
 - L18. **One environment always on.** Production only. The rehearsal environment is the same code with
-  `config/rehearsal.yaml` (same shape, Spot instances allowed), created for a drill or an upgrade rehearsal and
-  destroyed after (Q3).
+  `config/rehearsal.yaml` (same shape, on-demand instances like production), created for a drill or an upgrade
+  rehearsal and destroyed after (Q3). **Amended by the owner 2026-12-28 (T9's design challenge):** Spot is no longer
+  allowed in rehearsal, because AWS refuses stop and termination protection (L2) on Spot Instances; three nodes for
+  a 4-hour drill cost about USD 1.10 on demand.
 - L19. **Service changes this spec requires, and no others:** `JWT_REQUIRE_CONFIGURED=true` with keys from SSM
   for auth; a production frontend image (static build served by unprivileged NGINX under `/app`); separate
   liveness and readiness groups and `server.shutdown=graceful` in each service's prod profile if not already set;
@@ -102,14 +104,18 @@
   idempotence, serializers), so SCRAM-over-TLS reaches the producer from environment variables (S2 AC6: as built
   it stayed PLAINTEXT, never published, and was OOM-killed against the TLS port; done in T3).** **And (owner,
   2026-12-27, from T4's design challenge) the two `FROM` lines of each service `Dockerfile` are pinned to their
-  multi-arch index digests, the same versions as before, and nothing else in those files changes (done in T4).** Anything else a task finds is
+  multi-arch index digests, the same versions as before, and nothing else in those files changes (done in T4).**
+  **And (owner, 2026-12-28, from T9's design challenge) payment stops setting an Object Lock mode and retain-until
+  date on each receipt (`ReceiptStore`, compliance for 7 years), so S3 applies the bucket's default lock from Q5;
+  as written, every receipt in rehearsal was locked for 7 years and the rehearsal bucket could never be deleted
+  (done in T9).** Anything else a task finds is
   raised as a follow-up, not done under this spec.
 
 ## 4b. Owner decisions (decided 2026-12-26: "go with your recommendations, eu-west-1, 2 hours")
 
 | Q | Decision | Needed by |
 |---|---|---|
-| Q1 | Spot for the rehearsal environment only; an interrupted timed drill is rerun | T11 |
+| Q1 | ~~Spot for the rehearsal environment only~~ **On-demand everywhere** (owner, 2026-12-28: L2's protection cannot be enabled on Spot; L18) | T11 |
 | Q2 | `eu-west-1` | T05 |
 | Q3 | Rehearsal environment on demand, destroyed after use | T11 |
 | Q4 | Full-loss recovery target **2 hours** (R6, R45) | T26 |
