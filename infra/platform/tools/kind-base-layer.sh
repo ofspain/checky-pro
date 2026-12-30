@@ -225,6 +225,8 @@ def cluster(d):
         d["spec"]["storage"]["storageClass"] = "standard"
         if "postgres" not in stages:
             d["spec"]["instances"] = 1  # T22 D11: memory for the services; T20's stage checks three
+            # S2: quorum-synchronous needs a standby; CNPG's webhook refuses `number: 1` on one instance (T22 run 1)
+            d["spec"]["postgresql"].pop("synchronous", None)
 rewrite("postgres/cluster.yaml", cluster)
 def objectstore(d):
     if d["kind"] == "ObjectStore":
