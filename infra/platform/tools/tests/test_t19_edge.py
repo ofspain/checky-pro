@@ -148,7 +148,7 @@ class LimitsTest(unittest.TestCase):
                 rule = rl[name]["spec"]["rateLimit"]["local"]["rules"]
                 self.assertEqual(rule, [{"key": "$binary_remote_addr",
                                          "rate": f"{lim['requests_per_minute'] // edge['gateway_copies']}r/m",
-                                         "burst": lim["burst"], "zoneSize": "10m"}])
+                                         "burst": lim["burst"], "zoneSize": "1m"}])
                 # the limited path and its twin on every host named, all under this one policy (S1: one bucket)
                 targets = {t["name"] for t in rl[name]["spec"]["targetRefs"]}
                 for host in lim["hosts"]:

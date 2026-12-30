@@ -13,6 +13,10 @@ from __future__ import annotations
 
 import hashlib
 
+# T19 IR01: each policy is its own shared-memory zone inside the data plane's memory limit. NGINX keeps about
+# 16 000 IPv4 (8 000 IPv6) client states per MiB and drops the oldest when full, so a flood from many addresses
+# costs at most this per limit: 1 MiB x 3 policies, not 10 MiB x 3 = 30 of the copy's 96 MiB.
+ZONE = "1m"
 KEY = "$binary_remote_addr"  # R26: the rewritten client address, never an empty key
 HOSTS = {"app": "${owner_app_hostname}", "verify": "${owner_verification_hostname}"}  # Q6, apps-values
 BACKENDS = {  # design 4c "Allowed flows" (and gateway -> crypto for the keys route, T19 G1)
@@ -103,7 +107,7 @@ def documents(edge: dict) -> list[dict]:
                                              for t in targets],
                               "rateLimit": {"rejectCode": 429, "local": {"rules": [
                                   {"key": KEY, "rate": f"{lim['requests_per_minute'] // copies}r/m",
-                                   "burst": lim["burst"], "zoneSize": "10m"}]}}}})
+                                   "burst": lim["burst"], "zoneSize": ZONE}]}}}})
     # A limited match leaves the unlimited route that had it: the same match in two routes is settled by age, not
     # by which one carries the limit.
     for host, routes in ROUTES.items():
