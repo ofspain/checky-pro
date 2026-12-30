@@ -1,0 +1,199 @@
+# T21 AC5 (D05): one SCRAM user per service. Write + Describe on the topics it produces, Read + Describe on
+# the topics its @KafkaListeners read, Read on its consumer group; literal names only. The password comes
+# from SSM (D06) through kafka-<svc>-password in this namespace.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: auth
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: kafka-auth-password
+          key: password
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: auth.user.lifecycle
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: auth.security.audit
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: auth.email.requested
+          patternType: literal
+        operations: [Write, Describe]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: crypto
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: kafka-crypto-password
+          key: password
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: chain.tx.seen
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.confirmed
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.finalized
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.reorged
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: chain.provider.degraded
+          patternType: literal
+        operations: [Write, Describe]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: payment
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: kafka-payment-password
+          key: password
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: payments.invoice.created
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: payments.payment.seen
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: payments.payment.finalized
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: payments.receipt.issued
+          patternType: literal
+        operations: [Write, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.seen
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.confirmed
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.finalized
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: chain.tx.reorged
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: payment-service
+          patternType: literal
+        operations: [Read]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: notification
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  authentication:
+    type: scram-sha-512
+    password:
+      valueFrom:
+        secretKeyRef:
+          name: kafka-notification-password
+          key: password
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: payments.invoice.created
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: payments.payment.seen
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: payments.payment.finalized
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: payments.receipt.issued
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: auth.email.requested
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: topic
+          name: auth.user.lifecycle
+          patternType: literal
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: notification-service
+          patternType: literal
+        operations: [Read]

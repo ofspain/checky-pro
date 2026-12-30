@@ -11,10 +11,18 @@
 #   - auth_owner reaches auth over TLS with the password ESO delivered, and is refused without TLS and at
 #     payment (auth_app's CONNECT and privileges are task 22's grants);
 #   - WAL reaches an S3 stand-in, and an on-demand base backup completes.
+# T21 D09, Kafka, on the same three workers:
+#   - three dual-role KRaft nodes, one per zone;
+#   - crypto produces to chain.tx.seen and payment reads it as payment-service, each from its own namespace with
+#     the Secrets ESO delivered (TLS + SCRAM-SHA-512); refused: no SASL, another service's topic, another group,
+#     and any pod outside the four service namespaces;
+#   - one node deleted during an acks=all stream: every acknowledged record is read back (R5);
+#   - each node's peak memory under load (D10), printed as "measure:" lines.
 # Stand-ins, in the staged copy only: ESO's fake provider for SSM, LocalStack for S3 (static keys, its endpoint),
 # kind's `standard` class for gp3. Needs docker, kind, helm and kubectl.
 #
-#   tools/kind-base-layer.sh            # from infra/platform; leaves nothing behind
+#   tools/kind-base-layer.sh                       # from infra/platform; leaves nothing behind
+#   KIND_STAGES=kafka tools/kind-base-layer.sh     # the base and one data stage (postgres, kafka; default both)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -24,6 +32,8 @@ set -a
 eval "$(grep -v '^#' tools/ci-versions.env)"
 set +a
 get() { "$PY" tools/render.py --get rehearsal "$1"; }
+STAGES=${KIND_STAGES:-postgres kafka}
+has() { case " $STAGES " in *" $1 "*) return 0 ;; esac; return 1; }
 
 NAME=t17-base
 REG=t17-registry
@@ -77,13 +87,18 @@ d = yaml.safe_load(open(p))
 d["spec"]["values"]["args"] = ["--kubelet-insecure-tls"]
 open(p, "w").write(yaml.safe_dump(d, sort_keys=False))
 EOF
-"$PY" - "$G/layers/layers.yaml" <<'EOF'
+"$PY" - "$G/layers/layers.yaml" "$STAGES" <<'EOF'
 import sys, yaml
-p = sys.argv[1]
-docs = [d for d in yaml.safe_load_all(open(p)) if d and d["metadata"]["name"] != "infra-storage"]
+p, stages = sys.argv[1], sys.argv[2].split()
+drop = {"infra-storage"}
+if "postgres" not in stages:
+    drop |= {"data-postgres"}  # its operator stays: it holds the PriorityClass Kafka's operator uses (T21 D03)
+if "kafka" not in stages:
+    drop |= {"data-kafka-operator", "data-kafka"}
+docs = [d for d in yaml.safe_load_all(open(p)) if d and d["metadata"]["name"] not in drop]
 for d in docs:
     d["spec"]["sourceRef"]["kind"] = "OCIRepository"
-    d["spec"]["dependsOn"] = [x for x in d["spec"].get("dependsOn", []) if x["name"] != "infra-storage"]
+    d["spec"]["dependsOn"] = [x for x in d["spec"].get("dependsOn", []) if x["name"] not in drop]
 open(p, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
 EOF
 "$PY" - "$G" <<'EOF'
@@ -96,9 +111,12 @@ def rewrite(rel, change):
         change(d)
     open(p, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
 roles = [r["name"] for r in yaml.safe_load(open(os.path.join(g, "postgres/cluster.yaml")))["spec"]["managed"]["roles"]]
-def store(d):  # SSM -> ESO's fake provider, one value per role
+users = [d["metadata"]["name"] for d in yaml.safe_load_all(open(os.path.join(g, "kafka/users.yaml"))) if d]
+def store(d):  # SSM -> ESO's fake provider, one value per Postgres role and Kafka user
     d["spec"]["provider"] = {"fake": {"data": [{"key": f"/themistra/rehearsal/postgres/{r}", "value": f"t20-{r}-pw"}
-                                               for r in roles]}}
+                                               for r in roles]
+                                      + [{"key": f"/themistra/rehearsal/kafka/{u}", "value": f"t21-{u}-pw"}
+                                         for u in users]}}
 rewrite("secret-store/cluster-secret-store.yaml", store)
 def cluster(d):
     if d["kind"] == "Cluster":
@@ -120,6 +138,10 @@ def network(d):
     d["spec"]["egress"].append({"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "t20-s3"}}],
                                 "toPorts": [{"ports": [{"port": "4566", "protocol": "TCP"}]}]})
 rewrite("postgres/network.yaml", network)
+def nodepool(d):
+    if d["kind"] == "KafkaNodePool":
+        d["spec"]["storage"]["class"] = "standard"
+rewrite("kafka/cluster.yaml", nodepool)
 EOF
 flux push artifact "oci://$REG:5000/gitops:t17" --path=/w/stage --insecure-registry \
   --source=local --revision="t17@sha1:$(git rev-parse HEAD)" >/dev/null
@@ -140,6 +162,7 @@ spec:
   insecure: true
   ref: {tag: t17}
 EOF
+if has postgres; then
 log "the S3 stand-in (LocalStack, S2's pin) and its bucket"
 kc create namespace t20-s3 >/dev/null
 kc -n t20-s3 create deployment s3 --image="$LOCALSTACK_IMAGE" --port=4566 >/dev/null
@@ -150,6 +173,7 @@ for _ in $(seq 1 30); do kc -n t20-s3 exec deploy/s3 -- awslocal s3 mb "s3://the
 grep -q "themistra-rehearsal-backups-$ACCOUNT" <<<"$(kc -n t20-s3 exec deploy/s3 -- awslocal s3 ls)" || fail "no stand-in bucket"
 kc create namespace postgres --dry-run=client -o yaml | kc apply -f - >/dev/null  # Flux adopts it in infra-base
 kc -n postgres create secret generic t20-s3 --from-literal=id=test --from-literal=secret=test >/dev/null  # LocalStack takes any pair
+fi
 
 kc apply -f "$G/layers/layers.yaml" >/dev/null
 
@@ -290,7 +314,8 @@ echo "ok: the host network reaches it"
 log "every operator image is pinned by digest (the charts take tag@digest; Kimi T17-IR06)"
 bad=$(kc get pods -A -o json | "$PY" -c '
 import json, sys
-ns = {"cert-manager", "external-secrets", "pod-identity", "cnpg-system", "postgres"}  # Kimi T20-IR04
+ns = {"cert-manager", "external-secrets", "pod-identity", "cnpg-system", "postgres",  # Kimi T20-IR04
+      "strimzi-system", "kafka"}  # T21
 for p in json.load(sys.stdin)["items"]:
     m = p["metadata"]
     if m["namespace"] in ns or m["name"].startswith("metrics-server"):
@@ -300,6 +325,7 @@ for p in json.load(sys.stdin)["items"]:
 [ -z "$bad" ] || fail "images without a digest: $bad"
 echo "ok: every operator image has a digest"
 
+if has postgres; then
 log "T20: the data layers Ready"
 for k in data-postgres-operator data-postgres; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
@@ -400,5 +426,139 @@ if [ "$phase" != completed ]; then
   fail "the base backup ended '$phase': $(kc -n postgres get backup t20-now -o jsonpath='{.status.error}')"
 fi
 echo "ok: a base backup completed"
+fi
+
+if has kafka; then
+log "T21: the Kafka layers Ready"
+for k in data-kafka-operator data-kafka; do
+  kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
+    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n kafka get kafka,kafkanodepools,kafkatopics,kafkausers,pods,externalsecrets; fail "$k is not Ready"; }
+  echo "ok: $k Ready"
+done
+kc -n kafka wait kafka/themistra --for=condition=Ready --timeout=15m >/dev/null || fail "Kafka themistra is not Ready"
+
+log "L7: three dual-role KRaft nodes on three zones"
+NODES=$(kc -n kafka get pods -l strimzi.io/cluster=themistra,strimzi.io/pool-name=dual -o jsonpath='{.items[*].metadata.name}')
+zones=$(for n in $NODES; do kc get node "$(kc -n kafka get pod "$n" -o jsonpath='{.spec.nodeName}')" \
+  -o jsonpath='{.metadata.labels.topology\.kubernetes\.io/zone}{"\n"}'; done | sort -u | wc -l)
+[ "$zones" -eq 3 ] || fail "the Kafka nodes are on $zones zones"
+echo "ok: three nodes, three zones"
+
+log "R20: each service with its own credentials (ESO), from its own namespace, over TLS + SCRAM-SHA-512"
+KIMG="$(get versions.kafka_image)@$(get versions.kafka_image_digest)"
+BOOT=themistra-kafka-bootstrap.kafka.svc:9093
+client() {  # client <service>: a pod in the service's namespace with its Kafka Secrets, wired as D08 tells task 22
+  kc -n "$1" wait "externalsecret/kafka-$1" externalsecret/kafka-ca --for=condition=Ready --timeout=10m >/dev/null \
+    || { kc -n "$1" get externalsecrets; kc get clustersecretstores; fail "ESO did not deliver $1's Kafka Secrets"; }
+  # A service's egress to Kafka is task 22's; this one allows only the client.
+  kc apply -f - >/dev/null <<EOF
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: t21-client, namespace: $1}
+spec:
+  endpointSelector: {matchLabels: {t21: client}}
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kafka}}]
+      toPorts: [{ports: [{port: "9093", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}]}]
+EOF
+  "$PY" - "$1" "$KIMG" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+svc, image = sys.argv[1:]
+print(json.dumps({"apiVersion": "v1", "kind": "Pod",
+  "metadata": {"name": "t21-client", "namespace": svc, "labels": {"t21": "client"}},
+  "spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 1001, "seccompProfile": {"type": "RuntimeDefault"}},
+    "containers": [{"name": "c", "image": image, "command": ["sleep", "infinity"],
+      "env": [{"name": "KAFKA_HEAP_OPTS", "value": "-Xmx256m"},
+              {"name": "JAAS", "valueFrom": {"secretKeyRef": {"name": f"kafka-{svc}", "key": "sasl.jaas.config"}}}],
+      "volumeMounts": [{"name": "ca", "mountPath": "/ca", "readOnly": True}],
+      "resources": {"requests": {"memory": "512Mi"}, "limits": {"memory": "512Mi"}},
+      "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}],
+    "volumes": [{"name": "ca", "secret": {"secretName": "kafka-ca"}}]}}))
+EOF
+  kc -n "$1" wait pod/t21-client --for=condition=Ready --timeout=5m >/dev/null || fail "$1's client did not start"
+  # D08's settings as a client file; and the same without SASL, for the refusal.
+  kc -n "$1" exec t21-client -- sh -c 'printf "%s\n" security.protocol=SASL_SSL sasl.mechanism=SCRAM-SHA-512 \
+    "sasl.jaas.config=$JAAS" ssl.truststore.type=PEM ssl.truststore.location=/ca/ca.crt > /tmp/c.properties
+    printf "%s\n" security.protocol=SSL ssl.truststore.type=PEM ssl.truststore.location=/ca/ca.crt > /tmp/nosasl.properties'
+}
+kx() { local svc=$1; shift; kc -n "$svc" exec t21-client -- "$@"; }
+K=/opt/kafka/bin
+for s in crypto payment notification; do client "$s"; done
+kx crypto sh -c "echo t21-seen | $K/kafka-console-producer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --producer-property acks=all --producer-property enable.idempotence=true --topic chain.tx.seen" > "$W/p.out" 2>&1 || true
+out=$(kx payment timeout 90 $K/kafka-console-consumer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --group payment-service --topic chain.tx.seen --from-beginning --max-messages 1 --timeout-ms 60000 2>&1 || true)
+grep -qx t21-seen <<<"$out" || fail "payment did not read crypto's record as payment-service: $out $(tail -5 "$W/p.out")"
+echo "ok: crypto -> chain.tx.seen -> payment (group payment-service), idempotent acks=all, TLS + SCRAM"
+
+out=$(kx payment sh -c "echo x | timeout 60 $K/kafka-console-producer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --topic chain.tx.seen" 2>&1 || true)
+grep -q TopicAuthorizationException <<<"$out" || fail "payment wrote to crypto's topic chain.tx.seen: $out"
+echo "ok: payment may not write chain.tx.seen"
+out=$(kx payment timeout 90 $K/kafka-console-consumer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --group t21-other --topic chain.tx.seen --from-beginning --max-messages 1 --timeout-ms 30000 2>&1 || true)
+grep -q GroupAuthorizationException <<<"$out" || fail "payment read as a group it does not own: $out"
+echo "ok: payment may not read as another group"
+# Listing topics needs metadata, which a SASL listener serves only after authentication. (ApiVersions is answered
+# before it, by design, so kafka-broker-api-versions proves nothing here: T21 run 1.)
+out=$(kx payment timeout 60 $K/kafka-topics.sh --bootstrap-server $BOOT --command-config /tmp/c.properties --list 2>&1 || true)
+grep -qx chain.tx.seen <<<"$out" || fail "the SCRAM control cannot list chain.tx.seen: $out"
+out=$(kx payment timeout 45 $K/kafka-topics.sh --bootstrap-server $BOOT --command-config /tmp/nosasl.properties --list 2>&1 || true)
+grep -qx chain.tx.seen <<<"$out" && fail "TLS without SCRAM listed the topics: $out"
+echo "ok: TLS without SCRAM gets no metadata (the same call with SCRAM lists chain.tx.seen)"
+kc run t21-outsider --image="$AGNHOST_IMAGE" --restart=Never -- pause >/dev/null
+kc wait pod/t21-outsider --for=condition=Ready --timeout=5m >/dev/null
+kc exec t21-outsider -- /agnhost connect "$BOOT" --timeout=5s >/dev/null 2>&1 && fail "a pod in default reached Kafka"
+echo "ok: a pod in default cannot reach 9093 (the services above can)"
+
+log "R5: one node deleted during an acks=all stream; every acknowledged record is read back"
+VICTIM=${NODES%% *}
+kx payment sh -c "$K/kafka-verifiable-producer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --topic payments.invoice.created --max-messages 3000 --throughput 100 --acks -1 > /tmp/acks.json 2> /tmp/vp.err" &
+VP=$!
+sleep 10
+kc -n kafka delete pod "$VICTIM" --wait=false >/dev/null
+wait "$VP" || true
+kx payment cat /tmp/acks.json | "$PY" -c '
+import json, sys
+acked = {json.loads(l)["value"] for l in sys.stdin if "producer_send_success" in l}
+open(sys.argv[1], "w").write("\n".join(sorted(acked)))' "$W/acked"
+n=$(grep -c . "$W/acked" || true)
+[ "$n" -ge 1 ] || fail "nothing was acknowledged: $(kx payment tail -5 /tmp/vp.err)"
+kx notification timeout 180 $K/kafka-console-consumer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --group notification-service --topic payments.invoice.created --from-beginning --max-messages "$n" \
+  --timeout-ms 60000 2>/dev/null | sort -u > "$W/read"
+missing=$(comm -23 <(sort -u "$W/acked") "$W/read" | wc -l | tr -d ' ')
+[ "$missing" -eq 0 ] || fail "$missing of $n acknowledged records were lost"
+echo "ok: $n acknowledged records with $VICTIM deleted mid-stream; none lost (notification read them back)"
+kc -n kafka wait pod -l strimzi.io/pool-name=dual --for=condition=Ready --timeout=10m >/dev/null || fail "$VICTIM did not return"
+echo "ok: $VICTIM is back"
+
+SECS=${T21_LOAD_SECONDS:-300}; RATE=2000
+log "L17, D10: memory under load (1 KiB records, $RATE/s for ${SECS}s, acks=all, a consumer reading meanwhile)"
+kx payment sh -c 'cp /tmp/c.properties /tmp/load.properties; echo acks=all >> /tmp/load.properties'
+kx notification sh -c "$K/kafka-consumer-perf-test.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --group notification-service --topic payments.invoice.created --num-records $((SECS * RATE)) --timeout 60000 \
+  > /tmp/cperf.out 2>&1" &
+CP=$!
+kx payment $K/kafka-producer-perf-test.sh --bootstrap-server $BOOT --command-config /tmp/load.properties \
+  --topic payments.invoice.created --record-size 1024 --num-records $((SECS * RATE)) --throughput $RATE 2>&1 | tail -1
+wait "$CP" || true
+kx notification tail -2 /tmp/cperf.out
+peak() {  # peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2)
+  kc -n "$1" exec "$2" -c "$3" -- sh -c 'cat /sys/fs/cgroup/memory.peak 2>/dev/null || cat /sys/fs/cgroup/memory.current' \
+    | awk '{printf "%d", $1 / 1048576}'
+}
+for n in $NODES; do echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"; done
+EO=$(kc -n kafka get pods -l strimzi.io/name=themistra-entity-operator -o jsonpath='{.items[0].metadata.name}')
+for c in topic-operator user-operator; do echo "measure: entity operator $c $(peak kafka "$EO" "$c") MiB peak"; done
+CO=$(kc -n strimzi-system get pods -l name=strimzi-cluster-operator -o jsonpath='{.items[0].metadata.name}')
+echo "measure: cluster operator $(peak strimzi-system "$CO" strimzi-cluster-operator) MiB peak"
+oom=$(kc -n kafka get pods -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.lastState.terminated.reason}{"\n"}{end}{end}' | grep -c OOMKilled || true)
+[ "$oom" -eq 0 ] || fail "$oom Kafka container(s) were OOM-killed under load"
+echo "ok: no Kafka container was OOM-killed"
+fi
 
 log "PASS"

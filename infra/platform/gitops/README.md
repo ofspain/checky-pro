@@ -83,7 +83,7 @@ Never set one instance while `synchronous` is set (S2): remove it first.
 - read `pg-<svc>-app` in its namespace.
 
 **Passwords:**
-- `tools/postgres-passwords.py <env>` writes each role's SecureString under `/<project>/<env>/postgres/<role>`, once
+- `tools/platform-passwords.py <env>` writes each role's SecureString under `/<project>/<env>/postgres/<role>`, once
   (task 11/14, `AWS_PROFILE`);
 - ESO copies them into `postgres` for CNPG, and into each service's namespace.
 
@@ -133,3 +133,59 @@ PostgresNoSynchronousStandby   no standby in sync_state quorum/sync
 - the PITR drill (task 26);
 - zone failover under load;
 - the alerts.
+
+## Kafka (T21)
+
+Two layers:
+- **`data-kafka-operator`:** Strimzi 1.4.0 in `strimzi-system`, watching `kafka`, under its restricted
+  pod-security provider. It comes after `data-postgres-operator`, for the PriorityClass.
+- **`data-kafka`:** `Kafka` `themistra`, three dual-role KRaft nodes, one per zone:
+  - RF 3 and `min.insync.replicas` 2;
+  - TLS + SCRAM-SHA-512 on 9093 only;
+  - auto-create off.
+
+**Topics and users:**
+- **Topics:** one `KafkaTopic` per value in the services' `EventTopics`. A topic added in code needs one here,
+  since auto-create is off.
+- **Users:** one `KafkaUser` per service. Write + Describe on what it produces, Read + Describe on what its
+  `@KafkaListener`s read, Read on its group, all literal. `tools/tests/test_t21_kafka.py` derives these from the
+  Java and compares.
+
+**Passwords:**
+- `tools/platform-passwords.py <env>` writes `/<project>/<env>/kafka/<svc>` once, alongside the Postgres roles;
+- ESO copies each into `kafka` for the User Operator, and into the service's namespace as `kafka-<svc>`
+  (`sasl.jaas.config`);
+- the cluster CA reaches each namespace as `kafka-ca` (`ca.crt`) through ClusterSecretStore `kafka-ca`, whose
+  ServiceAccount may get that one Secret only.
+
+**The operator's NetworkPolicy generation is off.** It would open every listener to every namespace, and allows add
+up. `kafka/network.yaml` is the only allow.
+
+**For task 22, each service Deployment sets** (S2 D08's names):
+
+| Variable | Value |
+|---|---|
+| `KAFKA_BOOTSTRAP_SERVERS` | `themistra-kafka-bootstrap.kafka.svc:9093` |
+| `SPRING_KAFKA_SECURITY_PROTOCOL` | `SASL_SSL` |
+| `SPRING_KAFKA_PROPERTIES_SASL_MECHANISM` | `SCRAM-SHA-512` |
+| `SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG` | Secret `kafka-<svc>`, key `sasl.jaas.config` |
+| `SPRING_KAFKA_SSL_TRUST_STORE_TYPE` | `PEM` |
+| `SPRING_KAFKA_SSL_TRUST_STORE_CERTIFICATES` | Secret `kafka-ca`, key `ca.crt` |
+
+Plus each service's egress to `kafka:9093`. `acks=all` and idempotence are already in the producers' code.
+
+**For task 23:** `KafkaUnderReplicatedPartitions` and `KafkaOfflinePartitions` (design §6), and scraping the brokers'
+metrics (no exporter is deployed yet).
+
+**Memory:** measured in `drills/2026-12-30-t21-kafka-memory.md`.
+
+**Tested** (`KIND_STAGES=kafka tools/kind-base-layer.sh`):
+- three nodes on three zones;
+- crypto → `chain.tx.seen` → payment as `payment-service`, with ESO's Secrets;
+- refused: payment writing crypto's topic, another group, TLS without SCRAM, and a pod in `default`;
+- one node deleted during an `acks=all` stream: none of 3000 acknowledged records lost;
+- memory under load.
+
+**[L]:**
+- R5's p99 stall (≤ 10 s) and consumer resume (≤ 30 s) on AWS;
+- WireGuard between nodes (T18).

@@ -283,7 +283,7 @@ can never be deleted early; the 12-month forecast (R51) reaches about USD 244 fr
 
 ## 4e. Capacity budget (memory, per node 8 GiB)
 
-**Estimated, to be measured in T21 and T27.** The Java figures are the measured local idle numbers plus room for
+**Estimated, to be measured in T21 and T27.** T21 measured Kafka on a laptop (`infra/platform/drills/2026-12-30-t21-kafka-memory.md`): brokers peak 864 MiB under saturating load, so 1280 holds; Strimzi's operators peak 265 (cluster) and 156 + 219 (entity), sized 384 each. The Java figures are the measured local idle numbers plus room for
 load; the Postgres and Kafka figures are placeholders (local idle was 117 and 996 MiB). Java pods run with an
 explicit heap (`-Xmx`, `-XX:MaxMetaspaceSize`, `-Xss`) leaving at least 224 MiB of each pod for non-heap memory
 (at 768 MiB: `-Xmx512m`), and `PodOOMKilled` is paged. Barman Cloud backup jobs and cert-manager are counted in the
@@ -305,7 +305,7 @@ operators line until T27 measures them.
 | notification | 1 × 640 | 640 |
 | frontend + landing | 2 × 32 each | 128 |
 | Postgres (CNPG) | 3 × 768 | 2304 |
-| Kafka (Strimzi, dual-role) | 3 × 1280 | 3840 |
+| Kafka (Strimzi, dual-role); T21 measured peak 864 under load (heap 640) | 3 × 1280 | 3840 |
 | Operators: Flux, CNPG, Strimzi (+ entity operator), ESO, cert-manager, pod-identity webhook, Cilium operator | — | 1700 |
 | Gateway (2), cloudflared (2) | — | 400 |
 | VictoriaMetrics, VictoriaLogs, Grafana, Alertmanager | — | 1100 |

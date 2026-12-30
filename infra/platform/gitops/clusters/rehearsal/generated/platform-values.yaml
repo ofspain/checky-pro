@@ -16,8 +16,14 @@ data:
   data_etcd_snapshots_retention_days: '7'
   data_etcd_snapshots_scratch_limit: 3Gi
   data_etcd_snapshots_starting_deadline_s: '600'
+  data_kafka_cpu_request: 100m
+  data_kafka_entity_operator_memory_mib: '384'
+  data_kafka_heap_mib: '640'
   data_kafka_memory_mib: '1280'
   data_kafka_nodes: '3'
+  data_kafka_operator_cpu_request: 100m
+  data_kafka_operator_memory_mib: '384'
+  data_kafka_topic_partitions: '3'
   data_kafka_volume_gb: '20'
   data_locked_glacier_ir_after_days: '90'
   data_object_lock_days: '1'
@@ -106,6 +112,7 @@ data:
   versions_containerd_version: 2.4.4
   versions_data_charts_cloudnative_pg: 0.30.0
   versions_data_charts_plugin_barman_cloud: 0.9.0
+  versions_data_charts_strimzi_kafka_operator: 1.4.0
   versions_data_images_barman_cloud_plugin_digest: sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
   versions_data_images_barman_cloud_plugin_registry: ghcr.io
   versions_data_images_barman_cloud_plugin_repository: cloudnative-pg/plugin-barman-cloud
@@ -117,10 +124,15 @@ data:
   versions_data_images_cnpg_operator_digest: sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
   versions_data_images_cnpg_operator_repository: ghcr.io/cloudnative-pg/cloudnative-pg
   versions_data_images_cnpg_operator_tag: 1.31.0
+  versions_data_images_strimzi_operator_digest: sha256:e06a6319f408b919d357e3dda90c1d675171b984afae485c9c6688295c05e0d9
+  versions_data_images_strimzi_operator_registry: quay.io
+  versions_data_images_strimzi_operator_repository: strimzi/operator
+  versions_data_images_strimzi_operator_tag: 1.4.0
   versions_etcd_image_digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
   versions_etcd_image_image: registry.k8s.io/etcd:3.7.0-0
   versions_flux: v2.10.2
   versions_kafka: 4.3.2
+  versions_kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
   versions_kind_node_digest: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
   versions_kind_node_image: kindest/node:v1.37.0
@@ -135,7 +147,6 @@ data:
   versions_runc_sha256_amd64: 6365b6142b042ad76e8bee7e9d2e55713f6ff67e7a764590257fc70b1a63fac8
   versions_runc_sha256_arm64: ee5749fa3e7478e8579c4c74db8d83f1a3636ce89f9527a83b573b468ab6eca5
   versions_runc_version: 1.6.1
-  versions_strimzi: 1.4.0
 kind: ConfigMap
 metadata:
   labels:

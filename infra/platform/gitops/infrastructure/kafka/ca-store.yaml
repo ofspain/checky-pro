@@ -1,0 +1,53 @@
+# T21 AC6 (D06): the cluster CA's public certificate, copied into each service's namespace (credentials.yaml). ESO
+# reads it as kafka-ca-reader, which may get that one Secret and nothing else. Strimzi renews the CA 30 days before
+# it expires and trusts both meanwhile; the copies refresh hourly.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kafka-ca-reader
+  namespace: kafka
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kafka-ca-reader
+  namespace: kafka
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [themistra-cluster-ca-cert]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kafka-ca-reader
+  namespace: kafka
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kafka-ca-reader
+subjects:
+  - kind: ServiceAccount
+    name: kafka-ca-reader
+    namespace: kafka
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: kafka-ca
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: kafka
+      server:
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+          namespace: kafka
+      auth:
+        serviceAccount:
+          name: kafka-ca-reader
+          namespace: kafka

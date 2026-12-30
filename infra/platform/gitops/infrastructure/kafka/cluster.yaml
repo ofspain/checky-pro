@@ -1,0 +1,80 @@
+# T21 AC2/AC3 (L7, R5, R20, D02-D04): three dual-role KRaft nodes, one per zone, on gp3 kept on delete; RF 3 and
+# min.insync.replicas 2 for every topic, internal ones too; TLS + SCRAM-SHA-512 only; nothing auto-created.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  replicas: ${data_kafka_nodes}
+  roles: [controller, broker]
+  storage:
+    type: persistent-claim
+    class: gp3
+    size: ${data_kafka_volume_gb}Gi
+    deleteClaim: false
+  resources:
+    requests:
+      cpu: "${data_kafka_cpu_request}"
+      memory: ${data_kafka_memory_mib}Mi
+    limits:
+      memory: ${data_kafka_memory_mib}Mi
+  jvmOptions:
+    "-Xms": ${data_kafka_heap_mib}m
+    "-Xmx": ${data_kafka_heap_mib}m
+  template:
+    pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: topology.kubernetes.io/zone
+              labelSelector:
+                matchLabels:
+                  strimzi.io/cluster: themistra
+                  strimzi.io/pool-name: dual
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: themistra
+  namespace: kafka
+spec:
+  kafka:
+    version: "${versions_kafka}"
+    image: ${versions_kafka_image}@${versions_kafka_image_digest}
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: scram-sha-512
+    authorization:
+      type: simple
+    rack:
+      topologyKey: topology.kubernetes.io/zone
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      auto.create.topics.enable: false
+  entityOperator:
+    template:
+      pod:
+        priorityClassName: data-operators
+    topicOperator:
+      resources:
+        requests:
+          memory: ${data_kafka_entity_operator_memory_mib}Mi
+        limits:
+          memory: ${data_kafka_entity_operator_memory_mib}Mi
+    userOperator:
+      resources:
+        requests:
+          memory: ${data_kafka_entity_operator_memory_mib}Mi
+        limits:
+          memory: ${data_kafka_entity_operator_memory_mib}Mi

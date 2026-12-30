@@ -1,0 +1,68 @@
+# T21 D01/D07: Strimzi's cluster operator, and the namespace it watches. kafka is created here, before the
+# operator, because the chart binds the operator's roles in each watched namespace at install.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: strimzi-system
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # R19
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: strimzi-system
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# The operator has no webhook (the 1.4.0 chart ships none) and nothing calls it. It calls the API server, DNS, and
+# the Kafka nodes: the replication listener (9091, mTLS), the controller listener (9090) and the agent (8443).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: operator
+  namespace: strimzi-system
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kafka
+            strimzi.io/name: themistra-kafka
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}
+            - {port: "9091", protocol: TCP}
+            - {port: "8443", protocol: TCP}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # R19
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: kafka
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

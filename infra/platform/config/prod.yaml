@@ -84,7 +84,13 @@ data:
   kafka:
     nodes: 3                            # L7
     volume_gb: 20                       # design §4d
-    memory_mib: 1280                    # design §4e
+    memory_mib: 1280                    # design §4e; T21 D10: peak 864 MiB under load (drills/2026-12-30-t21-kafka-memory.md)
+    heap_mib: 640                       # T21 D04/D10: -Xms = -Xmx, half of memory_mib (the measured heap)
+    cpu_request: 100m                   # T21 D04: S2's request
+    operator_memory_mib: 384            # T21 D10: Strimzi's cluster operator, peak 265 MiB
+    operator_cpu_request: 100m          # T21 D04
+    entity_operator_memory_mib: 384     # T21 D10: each of the topic and user operators, peaks 156 and 219 MiB
+    topic_partitions: 3                 # T21 D05: S2's partitions
   buckets:                              # R48, T8: themistra-<env>-<purpose>-<account id>, one per purpose
     - receipts
     - observations
@@ -162,10 +168,12 @@ versions:
   data_charts:                          # T20 D01: CloudNativePG's Helm charts (one repository), latest on 2026-12-30
     cloudnative_pg: 0.30.0              # app 1.31.0 (versions.cnpg, S2)
     plugin_barman_cloud: 0.9.0          # app v0.16.0 (versions.barman_cloud_plugin, S2)
+    strimzi_kafka_operator: 1.4.0       # T21 D02: S2's Strimzi (was versions.strimzi)
   data_images:                          # T20 D01: multi-arch index digests (arm64 checked), 2026-12-30
     cnpg_operator: {repository: ghcr.io/cloudnative-pg/cloudnative-pg, tag: 1.31.0, digest: sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e}
     barman_cloud_plugin: {registry: ghcr.io, repository: cloudnative-pg/plugin-barman-cloud, tag: v0.16.0, digest: sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882}
     barman_cloud_sidecar: {registry: ghcr.io, repository: cloudnative-pg/plugin-barman-cloud-sidecar, tag: v0.16.0, digest: sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0}
+    strimzi_operator: {registry: quay.io, repository: strimzi/operator, tag: 1.4.0, digest: sha256:e06a6319f408b919d357e3dda90c1d675171b984afae485c9c6688295c05e0d9}  # T21 D02, 2026-12-30
   containerd:                           # T12 D02: upstream release tarball; 2.4 supports Kubernetes 1.37 (RELEASES.md at v2.4.4)
     version: 2.4.4
     sha256:                             # each equals the release's .sha256sum (downloaded and hashed 2026-12-28)
@@ -189,12 +197,12 @@ versions:
   cnpg: 1.31.0                          # S2
   barman_cloud_plugin: v0.16.0          # S2
   cert_manager: v1.22.0                 # S2
-  strimzi: 1.4.0                        # S2
   etcd_image:                           # T15 D09: kubeadm v1.37.4's DefaultEtcdVersion 3.7.0-0 (constants.go:330); no shell in it
     image: registry.k8s.io/etcd:3.7.0-0
     digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
   kafka: 4.3.2                          # S2
-  kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3      # S2
+  kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2   # T21 D02: Strimzi's broker image for Kafka 4.3.2
+  kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3      # S2; quay.io/strimzi/kafka:1.4.0-kafka-4.3.2, checked again 2026-12-30
   postgres_image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie   # S2
   postgres_image_digest: sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0   # S2
 

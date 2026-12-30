@@ -1,0 +1,170 @@
+# T21 AC4 (D05): one KafkaTopic per value in the services' EventTopics classes (services/<svc>/.../events/EventTopics.java).
+# RF 3 and min.insync.replicas 2 (R5); auto-create is off, so a topic missing here cannot be produced to.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: auth-user-lifecycle
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: auth.user.lifecycle
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: auth-security-audit
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: auth.security.audit
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: auth-email-requested
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: auth.email.requested
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: chain-tx-seen
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: chain.tx.seen
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: chain-tx-confirmed
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: chain.tx.confirmed
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: chain-tx-finalized
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: chain.tx.finalized
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: chain-tx-reorged
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: chain.tx.reorged
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: chain-provider-degraded
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: chain.provider.degraded
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: payments-invoice-created
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: payments.invoice.created
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: payments-payment-seen
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: payments.payment.seen
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: payments-payment-finalized
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: payments.payment.finalized
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: payments-receipt-issued
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: themistra
+spec:
+  topicName: payments.receipt.issued
+  partitions: ${data_kafka_topic_partitions}
+  replicas: 3
+  config:
+    min.insync.replicas: 2

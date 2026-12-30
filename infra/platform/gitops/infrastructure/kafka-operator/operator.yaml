@@ -1,0 +1,49 @@
+# T21 AC1 (D01-D04): Strimzi's cluster operator, by digest, watching kafka only, under Strimzi's restricted
+# pod-security provider (R19), above the workloads (D03).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: strimzi-kafka-operator
+  namespace: strimzi-system
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: strimzi-kafka-operator
+      version: "${versions_data_charts_strimzi_kafka_operator}"
+      sourceRef:
+        kind: HelmRepository
+        name: strimzi
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  values:
+    watchNamespaces: [kafka]
+    # The operator would otherwise write NetworkPolicies opening each listener to every namespace, and allows add
+    # up: 9093 would be open to all. The CiliumNetworkPolicies here and in kafka/ are the only allows (D07).
+    generateNetworkPolicy: false
+    # One image for the operator, the topic and user operators and the init container. With name empty and a
+    # digest, _helpers.tpl:45-49 writes <registry>/<repository>@<digest>.
+    image: &image
+      registry: ${versions_data_images_strimzi_operator_registry}
+      repository: ${versions_data_images_strimzi_operator_repository}
+      name: ""
+      digest: "${versions_data_images_strimzi_operator_digest}"
+    topicOperator: {image: *image}
+    userOperator: {image: *image}
+    kafkaInit: {image: *image}
+    extraEnvs:
+      - name: STRIMZI_POD_SECURITY_PROVIDER_CLASS
+        value: restricted
+    priorityClassName: data-operators
+    resources:
+      requests:
+        cpu: "${data_kafka_operator_cpu_request}"
+        memory: ${data_kafka_operator_memory_mib}Mi
+      limits:
+        memory: ${data_kafka_operator_memory_mib}Mi

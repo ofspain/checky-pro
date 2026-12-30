@@ -1,4 +1,5 @@
-"""T20 D04: tools/postgres-passwords.py writes each role's SecureString once, under the platform key."""
+"""T20 D04, T21 D06: tools/platform-passwords.py writes each Postgres role's and Kafka user's SecureString once,
+under the platform key."""
 from __future__ import annotations
 
 import importlib.util
@@ -10,19 +11,21 @@ import boto3
 from botocore.stub import ANY, Stubber
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("postgres_passwords", os.path.join(HERE, "postgres-passwords.py"))
+spec = importlib.util.spec_from_file_location("platform_passwords", os.path.join(HERE, "platform-passwords.py"))
 pw = importlib.util.module_from_spec(spec)
 sys.path.insert(0, HERE)
 spec.loader.exec_module(pw)
 
-ROLES = [f"{s}_{k}" for s in ("auth", "crypto", "payment", "notification") for k in ("owner", "app")]
+SERVICES = ("auth", "crypto", "payment", "notification")  # typed here, not read from the manifests under test
+ROLES = [f"{s}_{k}" for s in SERVICES for k in ("owner", "app")]
 
 
 class PasswordsTest(unittest.TestCase):
     def test_the_names_key_and_region(self):
         region, key, names = pw.parameters("prod")
         self.assertEqual((region, key), ("eu-west-1", "alias/themistra-prod-platform"))
-        self.assertEqual(names, [f"/themistra/prod/postgres/{r}" for r in ROLES])
+        self.assertEqual(names, [f"/themistra/prod/postgres/{r}" for r in ROLES]
+                         + [f"/themistra/prod/kafka/{s}" for s in SERVICES])
 
     def test_creates_absent_ones_keeps_existing_ones_and_never_overwrites(self):
         ssm = boto3.client("ssm", region_name="eu-west-1", aws_access_key_id="x", aws_secret_access_key="x")

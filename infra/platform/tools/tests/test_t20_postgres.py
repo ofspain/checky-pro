@@ -24,7 +24,8 @@ class PostgresTest(unittest.TestCase):
         (cluster,) = of("Cluster")
         roles = {r["name"]: r["passwordSecret"]["name"] for r in cluster["spec"]["managed"]["roles"]}
         self.assertEqual(sorted(roles), sorted(f"{s}_{k}" for s in SERVICES for k in ("owner", "app")))
-        secrets = {(e["metadata"]["namespace"], e["spec"]["target"]["name"]): e for e in of("ExternalSecret")}
+        secrets = {(e["metadata"]["namespace"], e["spec"]["target"]["name"]): e for e in of("ExternalSecret")
+                   if e["spec"]["target"]["name"].startswith("pg-")}  # T21 adds Kafka's
         for role, secret in roles.items():
             for ns in ("postgres", role.split("_")[0]):
                 with self.subTest(role=role, namespace=ns):

@@ -45,7 +45,8 @@ class NamespaceTest(unittest.TestCase):
                   if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "default-deny"}
         self.assertEqual(sorted(namespaces), sorted(["cert-manager", "pod-identity", "external-secrets", "auth",
                                                      "crypto", "payment", "notification", "postgres",
-                                                     "cnpg-system"]))  # T20
+                                                     "cnpg-system",  # T20
+                                                     "strimzi-system", "kafka"]))  # T21
         for name, ns in namespaces.items():
             with self.subTest(name):
                 labels = ns["metadata"]["labels"]

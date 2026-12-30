@@ -1,0 +1,96 @@
+# T21 AC7 (R18, D07). Strimzi's own NetworkPolicies are off (kafka-operator/operator.yaml), so these are the only
+# allows in kafka.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: brokers
+  namespace: kafka
+spec:
+  endpointSelector:
+    matchLabels:
+      strimzi.io/name: themistra-kafka
+  ingress:
+    # The services: the TLS + SCRAM listener only.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: auth
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crypto
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: payment
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: notification
+      toPorts:
+        - ports:
+            - {port: "9093", protocol: TCP}
+    # The other nodes: the controller quorum and replication.
+    - fromEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-kafka
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}
+            - {port: "9091", protocol: TCP}
+    # Strimzi: the cluster operator (controller, replication, agent) and the entity operator (replication).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: strimzi-system
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}
+            - {port: "9091", protocol: TCP}
+            - {port: "8443", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-entity-operator
+      toPorts:
+        - ports:
+            - {port: "9091", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-kafka
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}
+            - {port: "9091", protocol: TCP}
+    # The init container reads its node's zone for rack awareness.
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: entity-operator
+  namespace: kafka
+spec:
+  endpointSelector:
+    matchLabels:
+      strimzi.io/name: themistra-entity-operator
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-kafka
+      toPorts:
+        - ports:
+            - {port: "9091", protocol: TCP}
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
