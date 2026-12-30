@@ -1,0 +1,35 @@
+---
+# One failover run (failover.sh's JSON). Rehearsal's node addresses, typed: VPC 10.21.0.0/16, a /20 per zone, offset 10.
+- name: Read the run
+  ansible.builtin.set_fact:
+    api_proxy_t_r: "{{ api_proxy_t_run.stdout | from_json }}"
+    api_proxy_t_all: ["10.21.0.10", "10.21.16.10", "10.21.32.10"]
+
+- name: Show the run
+  ansible.builtin.debug:
+    var: api_proxy_t_r
+
+- name: "Check: nginx -t passes with the pinned image, as the pod runs it"
+  ansible.builtin.assert:
+    that: >-
+      api_proxy_t_r.syntax == 'nginx: configuration file /etc/nginx/nginx.conf test is successful'
+    quiet: true
+
+- name: "Check: before the stop, every API server is used"
+  ansible.builtin.assert:
+    that: api_proxy_t_r.before | unique | sort == api_proxy_t_all
+    quiet: true
+
+- name: "Check: after one stops, ten new connections all reach a live one within 10 s (R50)"
+  ansible.builtin.assert:
+    that:
+      - api_proxy_t_r.stopped == api_proxy_t_all[api_proxy_t_run.item]
+      - api_proxy_t_r.after | length == 10
+      - >-
+        api_proxy_t_r.after | select('in', api_proxy_t_all | reject('eq', api_proxy_t_r.stopped) | list) | list
+        | length == 10
+      - api_proxy_t_r.elapsed_ms | int < 10000
+      # The dead server costs one connection the 2 s connect timeout, then a retry on a live one; docker exec
+      # adds under 0.5 s (measured). With nginx's default 60 s it would be the client's 5 s timeout, and empty.
+      - api_proxy_t_r.each_ms | max < 4000
+    quiet: true

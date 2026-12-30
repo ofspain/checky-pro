@@ -72,6 +72,10 @@
     that:
       - >-
           api_proxy_t_c.livenessProbe.tcpSocket == {'host': '127.0.0.1', 'port': 7443}
+      # Kimi T13-IR03: three misses ten seconds apart before kubelet restarts it.
+      - api_proxy_t_c.livenessProbe.initialDelaySeconds == 5
+      - api_proxy_t_c.livenessProbe.periodSeconds == 10
+      - api_proxy_t_c.livenessProbe.failureThreshold == 3
       - api_proxy_t_c.readinessProbe is not defined
     quiet: true
 

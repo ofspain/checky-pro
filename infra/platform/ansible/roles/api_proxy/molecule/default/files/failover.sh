@@ -1,9 +1,9 @@
 #!/bin/sh
 # T13 D01, R50 offline: run the role's configuration, unchanged, against three stand-in API servers (HTTP) at its own
 # upstream addresses; stop one; time ten new connections. Prints one JSON object. Needs the docker CLI and GNU date.
-#   failover.sh <nginx.conf> <image@digest>
+#   failover.sh <nginx.conf> <image@digest> [index of the server to stop, default 1]
 set -eu
-conf=$1; image=$2; id=t13-failover-$$
+conf=$1; image=$2; k=${3:-1}; id=t13-failover-$$
 net=$id-net; vol=$id-conf
 cleanup() {
   docker rm -f $(docker ps -aq --filter "name=^$id-") >/dev/null 2>&1 || true
@@ -13,7 +13,7 @@ cleanup() {
 trap cleanup EXIT
 addresses=$(sed -n 's/^ *server \([0-9.]*\):6443 .*/\1/p' "$conf")
 first=$(echo "$addresses" | head -1)
-stopped=$(echo "$addresses" | sed -n 2p)
+stopped=$(echo "$addresses" | sed -n "$((k + 1))p")
 
 docker volume create "$vol" >/dev/null
 docker run --rm -i -v "$vol:/c" --entrypoint sh "$image" -c 'cat > /c/nginx.conf' < "$conf"
@@ -38,7 +38,7 @@ connect() { docker exec "$id-proxy" wget -qO- -T 5 http://127.0.0.1:7443/ 2>/dev
 n=0; until [ -n "$(connect)" ] || [ $n -ge 30 ]; do sleep 0.5; n=$((n + 1)); done
 
 before=""; for _ in 1 2 3 4 5 6 7 8 9; do before="$before\"$(connect)\","; done
-docker rm -f "$id-b1" >/dev/null
+docker rm -f "$id-b$k" >/dev/null
 t0=$(date +%s%3N)
 after=""; each=""
 for _ in 1 2 3 4 5 6 7 8 9 10; do
