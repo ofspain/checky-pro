@@ -58,9 +58,6 @@ spec:
   ingress:
     - fromEndpoints: [{matchLabels: {app.kubernetes.io/instance: vmagent}}]
       toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
-  egress:   # T23 SR02: it lists and watches every object it reports
-    - toEntities: [kube-apiserver]
-      toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]
   egress:
     - toEntities: [kube-apiserver]
       toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]
