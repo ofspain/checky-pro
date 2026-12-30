@@ -51,8 +51,9 @@ class SubstitutionTest(unittest.TestCase):
             with self.subTest(env):
                 self.assertEqual(sorted(used - set(values["data"]) - OUTPUTS - APPS_VALUES - images - ROUTING_VALUES), [])
         for v in APPS_VALUES | {u for u in used if u.startswith("images_")}:
-            with self.subTest(apps_value=v):
-                self.assertTrue(all(w.startswith("gitops/apps/") for w in where.get(v, ())), where.get(v))
+            with self.subTest(apps_value=v):  # T19: the edge's Gateway and routes name Q6's hostnames too
+                self.assertTrue(all(w.startswith(("gitops/apps/", "gitops/infrastructure/edge-routes/"))
+                                    for w in where.get(v, ())), where.get(v))
         for v in ROUTING_VALUES:
             with self.subTest(routing_value=v):
                 self.assertEqual(where.get(v), {"gitops/infrastructure/observability-routing/routing.yaml"})
@@ -68,7 +69,8 @@ class NamespaceTest(unittest.TestCase):
                                                      "cnpg-system",  # T20
                                                      "strimzi-system", "kafka",  # T21
                                                      "web",  # T22
-                                                     "observability", "observability-agents"]))  # T23
+                                                     "observability", "observability-agents",  # T23
+                                                     "nginx-gateway", "gateway", "cloudflared"]))  # T19
         for name, ns in namespaces.items():
             with self.subTest(name):
                 labels = ns["metadata"]["labels"]

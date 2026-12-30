@@ -292,7 +292,7 @@ the exemption fails if either is left half done.
 - `PublicProbeFailing` fires at the external checker (OQ-T23-1).
 - `OutboxBacklogAge` and `HeldPaymentsOpen` read CNPG's custom queries (`postgres/monitoring.yaml`).
 - The Kafka rules read Strimzi's Kafka Exporter.
-- The etcd, cloudflared and NGINX rules stay inert until tasks 14, 18 and 19 bring their metrics.
+- The etcd rules stay inert until task 14 brings their metrics. cloudflared is scraped since T19; its connectors run once T18 writes the tunnel token.
 
 **Q7, routing.** Until both values are given, Alertmanager runs with no destination: its `url_file` is missing, and it keeps the alerts. Then:
 1. The owner stores the chat webhook's URL:
@@ -305,3 +305,19 @@ the exemption fails if either is left half done.
 - **FU-T23-1.** crypto's `crypto.watcher.lag.seconds` is the time since the last transaction seen at a watched address, not lag behind the chain head. `WatcherLag` would page for every quiet address. crypto needs a head-lag meter before it runs in prod; it is suspended until then anyway (FU-T22-1/2).
 - **OQ-T23-1:** the external uptime checker (provider and account are the owner's).
 - **OQ-T23-2:** the audit volume's size, measured once task 14's audit policy is on.
+
+## The edge (T19)
+
+| Layer | Holds | After |
+|---|---|---|
+| `edge-gateway` | the Gateway API CRDs v1.7.0 (`vendored/`, byte for byte, pinned by `versions.gateway_api_sha256`) and NGINX Gateway Fabric's controller; namespace `nginx-gateway` | `infra-base` |
+| `edge-routes` | the Gateway `edge` (one listener per Q6 host), the routes and limits (`generated/routes.yaml`, written by `tools/edge.py` from design §4c and `edge.gateway_limits`), the ReferenceGrants; namespace `gateway`, where NGF runs the data plane | `edge-gateway`, `apps-web` |
+| `edge-cloudflared` | the tunnel connectors, the token from SSM `<ssm_parameter_path>cloudflare/tunnel-token`; namespace `cloudflared` | `edge-routes`, `infra-secret-store` |
+
+**The path.** Cloudflare → tunnel → cloudflared → `http://edge-nginx.gateway.svc:80` (the origin T18 writes into the tunnel's ingress) → the service. The data-plane Service is ClusterIP; only cloudflared may reach it (its CNP). R27: no route reaches `/actuator` or `/internal`.
+
+**Limits (R26).** Each NGINX copy keeps its own buckets, so `edge.gateway_limits` holds the total per client and render divides it by `edge.gateway_copies`. Render refuses a division that is not exact. The client is the last X-Forwarded-For address outside the pod CIDR, which is what Cloudflare appended; NGF hands it to the services as `X-Real-IP`. A limited path also limits its `/…` twin, and on every host it is listed for (OQ-T19-2: the verifications limit also holds on the app host). A change to the key renames the policy (`-k<hash>`), because NGINX refuses an in-place zone change.
+
+**Changing a limit.** Edit `edge.gateway_limits` in both environments, run `python3 tools/render.py` and commit. `tools/tests/test_t19_edge.py` checks the routes against design §4c and the policies against config.
+
+**Checked in kind** (`KIND_STAGES=edge`): routes and 404s on both hosts, limits and their buckets, X-Real-IP, body limits, streaming, the network boundary and `nginx -t`. **[L], only on the first live run:** the tunnel's connections (cloudflared needs Cloudflare), and Cloudflare's own X-Forwarded-For.

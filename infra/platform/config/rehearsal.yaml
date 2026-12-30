@@ -15,6 +15,7 @@ aws:
   availability_zones: [eu-west-1a, eu-west-1b, eu-west-1c]   # L2: one node per AZ
 
 network:                                # T6, L5
+  pod_cidr: 10.244.0.0/16                # T19 D06: kubeadm podSubnet and Cilium IPAM (task 14 must use it); NGF trusts XFF from it
   vpc_cidr: 10.21.0.0/16                 # T6 D01: prod 10.20, rehearsal 10.21, never overlapping
   subnet_prefix: 20                     # one public /20 per AZ, in availability_zones order
   flow_log_retention_days: 14           # T6 D03: REJECT-only flow logs
@@ -63,7 +64,15 @@ kubernetes:
 edge:
   gateway_copies: 2                     # S1 AC2b; R26 divides each intended rate by this
   cloudflared_copies: 2                 # R28, L9
-  gateway_limits: {}                    # R26: per-route intended rates; T19 fills (spec gives none yet, OQ-T02-3)
+  # R26 (T19 D03, OQ-T02-3 frozen a): intended rate per client address across all copies; render divides by
+  # gateway_copies. A limit covers every method on its path and the path's trailing-slash twin (S1).
+  gateway_limits:
+    verifications: {hosts: [verify, app], path: /api/v1/verifications, requests_per_minute: 10, burst: 0, body_kib: 64}   # = R25
+    login: {hosts: [app], path: /login, requests_per_minute: 30, burst: 0, body_kib: 64}            # S1's figure
+    token: {hosts: [app], path: /oauth2/token, requests_per_minute: 60, burst: 0, body_kib: 64}     # API-key exchanges
+  notifications_read_timeout_seconds: 3600   # design 4c: no read timeout under 1 h on /notifications/*
+  memory_mib: {controller: 128, dataplane: 96, cloudflared: 64}   # T19: first figures; S1 measured 34-37 MB each
+  cpu_request: 25m
   cloudflare:
     verifications_rule:                 # R25: POST /api/v1/verifications
       requests_per_minute: 10
@@ -252,6 +261,11 @@ versions:
   ngf: 2.9.2                            # S1
   ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d   # S1
   ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389    # S1
+  ngf_chart_digest: sha256:d3d065faf571ca34f410de7857969ecbdfa0c129f0704dd99b2fd5b24747fcd3        # T19: oci://ghcr.io/nginx/charts/nginx-gateway-fabric 2.9.2
+  gateway_api: v1.7.0                   # T19: what NGF 2.9.2's config/crd/gateway-api/standard pins
+  gateway_api_sha256: 4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1   # standard-install.yaml, vendored
+  cloudflared: 2026.12.2                # T19: newest release 2026-12-17, multi-arch (arm64)
+  cloudflared_digest: sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
   cnpg: 1.31.0                          # S2
   barman_cloud_plugin: v0.16.0          # S2
   cert_manager: v1.22.0                 # S2

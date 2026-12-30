@@ -72,9 +72,32 @@ data:
   edge_cloudflare_verifications_rule_block_seconds: '60'
   edge_cloudflare_verifications_rule_requests_per_minute: '10'
   edge_cloudflared_copies: '2'
+  edge_cpu_request: 25m
   edge_gateway_copies: '2'
-  edge_gateway_limits: '{}'
+  edge_gateway_limits_login_body_kib: '64'
+  edge_gateway_limits_login_burst: '0'
+  edge_gateway_limits_login_hosts: '["app"]'
+  edge_gateway_limits_login_path: /login
+  edge_gateway_limits_login_per_copy_requests_per_minute: '15'
+  edge_gateway_limits_login_requests_per_minute: '30'
+  edge_gateway_limits_token_body_kib: '64'
+  edge_gateway_limits_token_burst: '0'
+  edge_gateway_limits_token_hosts: '["app"]'
+  edge_gateway_limits_token_path: /oauth2/token
+  edge_gateway_limits_token_per_copy_requests_per_minute: '30'
+  edge_gateway_limits_token_requests_per_minute: '60'
+  edge_gateway_limits_verifications_body_kib: '64'
+  edge_gateway_limits_verifications_burst: '0'
+  edge_gateway_limits_verifications_hosts: '["verify", "app"]'
+  edge_gateway_limits_verifications_path: /api/v1/verifications
+  edge_gateway_limits_verifications_per_copy_requests_per_minute: '5'
+  edge_gateway_limits_verifications_requests_per_minute: '10'
+  edge_memory_mib_cloudflared: '64'
+  edge_memory_mib_controller: '128'
+  edge_memory_mib_dataplane: '96'
+  edge_notifications_read_timeout_seconds: '3600'
   environment_name: rehearsal
+  network_pod_cidr: 10.244.0.0/16
   observability_alerts_base_backup_age_hours: '26'
   observability_alerts_certificate_expiry_days: '14'
   observability_alerts_clock_offset_ms: '100'
@@ -169,6 +192,8 @@ data:
   versions_base_images_pod_identity_webhook_repository: public.ecr.aws/eks/amazon-eks-pod-identity-webhook
   versions_base_images_pod_identity_webhook_tag: v0.6.20
   versions_cert_manager: v1.22.0
+  versions_cloudflared: 2026.12.2
+  versions_cloudflared_digest: sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
   versions_cnpg: 1.31.0
   versions_containerd_sha256_amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
   versions_containerd_sha256_arm64: e103a31bb430f621cab5491fae107446de4692ca4e4324e12f316a6169c63ed1
@@ -196,6 +221,8 @@ data:
   versions_flux: v2.10.2
   versions_flyway_image: flyway/flyway:11.7.2-alpine
   versions_flyway_image_digest: sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656
+  versions_gateway_api: v1.7.0
+  versions_gateway_api_sha256: 4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1
   versions_kafka: 4.3.2
   versions_kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
@@ -203,6 +230,7 @@ data:
   versions_kind_node_image: kindest/node:v1.37.0
   versions_kubernetes: 1.37.4
   versions_ngf: 2.9.2
+  versions_ngf_chart_digest: sha256:d3d065faf571ca34f410de7857969ecbdfa0c129f0704dd99b2fd5b24747fcd3
   versions_ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d
   versions_ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389
   versions_observability_charts_alertmanager: 2.6.1

@@ -1,0 +1,27 @@
+# T19 D07 (R18, R26, design 4c): only cloudflared reaches the data plane, so a pod that forges X-Forwarded-For is
+# refused at the network. It reaches exactly the backends, DNS (the controller's name) and the controller's agent.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: data-plane
+  namespace: gateway
+spec:
+  endpointSelector: {matchLabels: {gateway.networking.k8s.io/gateway-name: edge}}
+  ingress:
+    - fromEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: cloudflared, app.kubernetes.io/name: cloudflared}}]
+      toPorts: [{ports: [{port: "80", protocol: TCP}]}]
+  egress:
+    - toEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: auth, app.kubernetes.io/name: auth}
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: crypto, app.kubernetes.io/name: crypto}   # the keys route (T19 G1)
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: web, app.kubernetes.io/name: frontend}
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: web, app.kubernetes.io/name: landing}
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: payment, app.kubernetes.io/name: payment}}]
+      toPorts: [{ports: [{port: "8083", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: notification, app.kubernetes.io/name: notification}}]
+      toPorts: [{ports: [{port: "8082", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: nginx-gateway}}]
+      toPorts: [{ports: [{port: "8443", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}], rules: {dns: [{matchPattern: "*"}]}}]

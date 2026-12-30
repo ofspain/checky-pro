@@ -218,14 +218,14 @@ class RenderTest(ConfigSandbox):
 
     def test_gateway_rates_are_divided_by_the_copies_not_typed(self):
         self.edit("prod", lambda c: c["edge"].__setitem__("gateway_limits", {
-            "verifications": {"path": "/api/v1/verifications", "method": "POST", "requests_per_minute": 10, "burst": 0}}))
+            "verifications": {"path": "/api/v1/verifications", "hosts": ["verify"], "requests_per_minute": 10, "burst": 0}}))
         cm = yaml.safe_load(render.render("prod")["gitops/clusters/prod/generated/platform-values.yaml"])
         limits = json.loads(cm["data"]["edge_gateway_limits_verifications_per_copy_requests_per_minute"])
         self.assertEqual(limits, 5)
 
     def test_deriving_for_flux_leaves_the_loaded_config_alone(self):
         self.edit("prod", lambda c: c["edge"].__setitem__("gateway_limits", {
-            "verifications": {"path": "/api/v1/verifications", "method": "POST", "requests_per_minute": 10, "burst": 0}}))
+            "verifications": {"path": "/api/v1/verifications", "hosts": ["verify"], "requests_per_minute": 10, "burst": 0}}))
         cfg = render.load("prod")
         flux = render.subset(cfg, render.TARGETS["flux"])
         flux["edge"]["gateway_limits"] = render.derive(cfg)
@@ -238,7 +238,7 @@ class RenderTest(ConfigSandbox):
 
     def test_every_configmap_value_round_trips_to_its_config_value(self):
         self.edit("prod", lambda c: c["edge"].__setitem__("gateway_limits", {
-            "verifications": {"path": "/api/v1/verifications", "method": "POST", "requests_per_minute": 10, "burst": 0}}))
+            "verifications": {"path": "/api/v1/verifications", "hosts": ["verify"], "requests_per_minute": 10, "burst": 0}}))
         # Today's Flux paths hold no boolean or list, so two are added for this test: the encoding must hold for them.
         orig = list(render.TARGETS["flux"])
         render.TARGETS["flux"] = orig + ["nodes.spot_allowed", "aws.availability_zones"]

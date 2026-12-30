@@ -34,6 +34,13 @@
 #     Alertmanager, with the URL ESO delivered;
 #   - the metrics the rules and dashboards read are scraped; Grafana has its datasource and five dashboards;
 #   - each component's peak working set, printed as "measure:" lines.
+# T19 D11, the edge (stage edge, on its own): NGF and the Gateway from Flux; echo stand-ins for the backends
+# behind T22's real CNPs; a client with cloudflared's identity behind cloudflared's real CNP:
+#   - routes and 404s per design 4c, on both hosts; limits per copy, keyed on the rewritten client (twin, app
+#     host, every method, no XFF, a spoofed prefix); X-Real-IP; body limits; streaming (tools/kind-edge-check.py);
+#   - a pod outside cloudflared is refused at the network; `nginx -t` on each copy, no [emerg];
+#   - the data plane runs under restricted Pod Security; cloudflared's layer is admitted (server dry-run; it
+#     cannot reach Cloudflare from here: [L]); memory.
 # Stand-ins, in the staged copy only: ESO's fake provider for SSM, LocalStack for S3 (static keys, its endpoint),
 # kind's `standard` class for gp3. Needs docker, kind, helm and kubectl.
 #
@@ -41,6 +48,7 @@
 #   KIND_STAGES=kafka tools/kind-base-layer.sh     # the base and one data stage (postgres, kafka; default both)
 #   KIND_STAGES=apps tools/kind-base-layer.sh      # the base, Postgres at one instance, auth and payment (T22)
 #   KIND_STAGES=observability tools/kind-base-layer.sh   # stage apps, and T23's layers over it
+#   KIND_STAGES=edge tools/kind-base-layer.sh       # T19's gateway and routes over stand-in backends
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -146,6 +154,9 @@ keep = {"apps-auth-migrate", "apps-auth", "apps-payment-migrate", "apps-payment"
 drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("apps-")} - keep  # T22 D11
 if "observability" not in stages:
     drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("observability")}
+drop |= {"edge-cloudflared"}  # T19: it cannot reach Cloudflare from kind; its layer gets a server dry-run
+if "edge" not in stages:
+    drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("edge-")}
 docs = [d for d in docs if d["metadata"]["name"] not in drop]
 if "observability" in stages:  # T23 D09: render's routing target, given Q7 values (the stand-in receiver's)
     import os
@@ -288,6 +299,17 @@ kc -n flux-system create configmap platform-outputs --from-literal=aws_account_i
   --from-literal=receipts_bucket="themistra-rehearsal-receipts-$ACCOUNT" \
   --from-literal=observations_bucket="themistra-rehearsal-observations-$ACCOUNT" \
   --from-literal=ecr_registry="$REG:5000" >/dev/null
+if has edge && ! has apps; then  # T19: Q6's hostnames, which edge-routes substitutes; web, which it grants into
+  kc -n flux-system create configmap apps-values --from-literal=owner_app_hostname=app.t19.invalid \
+    --from-literal=owner_verification_hostname=verify.t19.invalid >/dev/null
+  kc apply -f - >/dev/null <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: web
+  labels: {pod-security.kubernetes.io/enforce: restricted, pod-security.kubernetes.io/audit: restricted, pod-security.kubernetes.io/warn: restricted}
+EOF
+fi
 if has apps; then  # T22 D02: what render's apps target emits once Q6 and the digests are given
   kc -n flux-system create configmap apps-values --from-literal=owner_app_hostname=app.t22.invalid \
     --from-literal=owner_verification_hostname=verify.t22.invalid --from-literal=owner_email_domain=t22.invalid \
@@ -957,6 +979,153 @@ import json, sys
 for r in sorted(json.load(sys.stdin)["data"]["result"], key=lambda r: r["metric"]["pod"]):
     m = r["metric"]
     print("measure:", m["pod"], m["container"], int(float(r["value"][1]) / 1048576), "MiB peak working set")'
+fi
+
+if has edge; then
+log "T19: stand-in backends behind T22's own network policies"
+kc -n flux-system get cm platform-values platform-outputs apps-values -o json | "$PY" -c '
+import json, sys
+for c in json.load(sys.stdin)["items"]:
+    for k, v in c["data"].items():
+        print(f"{k}={v}")' > "$W/edge.env"   # what the edge layers substitute, apps-values included
+ECHO=mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829   # S1's
+PYIMG=python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e        # S1's
+standin() {  # standin <namespace> <name> <port> <image> [command...]: a restricted pod and its Service
+  local ns=$1 name=$2 port=$3 image=$4; shift 4
+  "$PY" - "$ns" "$name" "$port" "$image" "$@" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+ns, name, port, image, *cmd = sys.argv[1:]
+c = {"name": name, "image": image, "ports": [{"containerPort": int(port)}],
+     "env": [{"name": "HTTP_PORT", "value": port}, {"name": "HTTPS_PORT", "value": str(int(port) + 1)}],
+     "readinessProbe": {"tcpSocket": {"port": int(port)}, "periodSeconds": 2},
+     "resources": {"requests": {"cpu": "10m", "memory": "96Mi"}, "limits": {"memory": "96Mi"}},
+     "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}
+if cmd:
+    c["command"] = cmd
+    c["volumeMounts"] = [{"name": "sse", "mountPath": "/sse"}]
+labels = {"app.kubernetes.io/name": name}
+dep = {"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": name, "namespace": ns},
+       "spec": {"replicas": 1, "selector": {"matchLabels": labels},
+                "template": {"metadata": {"labels": labels},
+                             "spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 1000,
+                                                          "seccompProfile": {"type": "RuntimeDefault"}},
+                                      "containers": [c],
+                                      "volumes": [{"name": "sse", "configMap": {"name": "t19-sse"}}] if cmd else []}}}}
+svc = {"apiVersion": "v1", "kind": "Service", "metadata": {"name": name, "namespace": ns},
+       "spec": {"selector": labels, "ports": [{"port": int(port), "targetPort": int(port)}]}}
+print(json.dumps({"apiVersion": "v1", "kind": "List", "items": [dep, svc]}))
+EOF
+}
+# notification: chunked text/event-stream, the framing Spring's SseEmitter uses (S1's stand-in was unframed).
+kc -n notification create configmap t19-sse --from-literal=sse.py='
+import json, time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+class H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def do_GET(self):
+        q = {k: float(v[0]) for k, v in parse_qs(urlparse(self.path).query).items()}
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        def chunk(b):
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(b), b)); self.wfile.flush()
+        for i in range(int(q.get("n", 5))):
+            chunk(("data: " + json.dumps({"i": i, "sent": time.time()}) + "\n\n").encode())
+            time.sleep(q.get("gap", 1))
+        chunk(b"data: end\n\n"); self.wfile.write(b"0\r\n\r\n"); self.wfile.flush()
+    def log_message(self, *a): pass
+ThreadingHTTPServer(("", 8082), H).serve_forever()
+' >/dev/null
+standin auth auth 8080 "$ECHO"; standin crypto crypto 8080 "$ECHO"; standin payment payment 8083 "$ECHO"
+standin web frontend 8080 "$ECHO"; standin web landing 8080 "$ECHO"
+standin notification notification 8082 "$PYIMG" python3 /sse/sse.py
+# T22's policies for the services, and web's, as Flux would substitute them (the stand-ins carry their labels).
+for f in gitops/apps/auth/network.yaml gitops/apps/crypto/network.yaml gitops/apps/payment/network.yaml \
+         gitops/apps/notification/network.yaml gitops/apps/web/web.yaml; do
+  docker run --rm -i --env-file "$W/edge.env" "$FLUX_CLI_IMAGE" envsubst < "$f" | "$PY" -c '
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")]
+print(yaml.safe_dump_all(docs))' | kc apply -f - >/dev/null
+done
+for ns_dep in auth/auth crypto/crypto payment/payment notification/notification web/frontend web/landing; do
+  kc -n "${ns_dep%/*}" rollout status "deployment/${ns_dep#*/}" --timeout=5m >/dev/null || fail "stand-in $ns_dep is not Ready"
+done
+echo "ok: six stand-ins Ready, behind their own CNPs"
+
+log "T19: the edge layers Ready (NGF, the Gateway, routes and policies)"
+for k in edge-gateway edge-routes; do
+  kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=15m >/dev/null \
+    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n gateway get pods,events 2>/dev/null | tail -20; fail "$k is not Ready"; }
+  echo "ok: $k Ready"
+done
+kc -n gateway wait gateway/edge --for=condition=Programmed --timeout=5m >/dev/null || { kc -n gateway describe gateway edge | tail -20; fail "the Gateway is not Programmed"; }
+for pol in $(kc -n gateway get ratelimitpolicies,clientsettingspolicies,proxysettingspolicies -o name); do
+  st=$(kc -n gateway get "$pol" -o jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")].status}')
+  [ "$st" = True ] || fail "$pol is not Accepted: $(kc -n gateway get "$pol" -o jsonpath='{.status}')"
+done
+echo "ok: every policy Accepted"
+DP=$(kc -n gateway get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[*].metadata.name}')
+DPIPS=$(kc -n gateway get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[*].status.podIP}')
+[ "$(wc -w <<<"$DP" | tr -d ' ')" = "$(get edge.gateway_copies)" ] || fail "data-plane copies: $DP"
+nodes=$(kc -n gateway get pods -l gateway.networking.k8s.io/gateway-name=edge -o jsonpath='{.items[*].spec.nodeName}' | tr ' ' '\n' | sort -u | wc -l | tr -d ' ')
+[ "$nodes" = "$(get edge.gateway_copies)" ] || fail "the data-plane copies share a node"
+echo "ok: $(get edge.gateway_copies) data-plane copies on separate nodes, under restricted Pod Security"
+
+log "T19: package.md 8, nginx -t on each copy; no [emerg]"
+for p in $DP; do
+  out=$(kc -n gateway exec "$p" -c nginx -- nginx -t 2>&1) || fail "nginx -t failed on $p: $out"
+  grep -q "syntax is ok" <<<"$out" || fail "nginx -t on $p: $out"
+  ! grep -q '\[emerg\]' <<<"$(kc -n gateway logs "$p" -c nginx 2>&1)" || fail "$p logged [emerg]"
+done
+echo "ok: nginx -t passes on each copy, and none logged [emerg]"
+
+log "T19: the checks, from a pod with cloudflared's identity behind cloudflared's own policy"
+for f in gitops/infrastructure/edge-cloudflared/namespace.yaml gitops/infrastructure/edge-cloudflared/network.yaml; do
+  docker run --rm -i --env-file "$W/edge.env" "$FLUX_CLI_IMAGE" envsubst < "$f" | kc apply -f - >/dev/null
+done
+kc -n cloudflared create configmap t19-check --from-file=check.py=tools/kind-edge-check.py >/dev/null
+GW_SVC=edge-nginx.gateway.svc.cluster.local
+kc -n cloudflared apply -f - >/dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: t19-client, labels: {app.kubernetes.io/name: cloudflared}}
+spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: client
+      image: $PYIMG
+      command: [sleep, "3600"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 64Mi}}
+      volumeMounts: [{name: check, mountPath: /check}]
+  volumes: [{name: check, configMap: {name: t19-check}}]
+EOF
+kc -n cloudflared wait pod/t19-client --for=condition=Ready --timeout=3m >/dev/null
+kc -n cloudflared exec t19-client -- env GW_SVC="$GW_SVC" GW_POD="${DPIPS%% *}" GW_PODS="$DPIPS" \
+  APP=app.t19.invalid VERIFY=verify.t19.invalid BODY_KIB="$(get edge.gateway_limits.verifications.body_kib)" \
+  python3 /check/check.py || fail "the edge checks failed (above)"
+
+log "T19 R26: a pod outside cloudflared is refused at the network, whatever header it sends"
+kc create namespace t19-untrusted >/dev/null
+kc -n t19-untrusted run t19-other --image="$PYIMG" --restart=Never --command -- sleep 3600 >/dev/null
+kc -n t19-untrusted wait pod/t19-other --for=condition=Ready --timeout=3m >/dev/null
+kc -n t19-untrusted exec t19-other -- python3 -c "import http.client as h; c=h.HTTPConnection('$GW_SVC', 80, timeout=5); c.request('GET', '/', headers={'Host': 'app.t19.invalid', 'X-Forwarded-For': '203.0.113.99'}); print(c.getresponse().status)" >/dev/null 2>&1 \
+  && fail "a pod outside cloudflared reached the gateway"
+echo "ok: refused"
+
+log "T19: cloudflared's layer is admitted (server dry-run; it cannot reach Cloudflare here)"
+kubectl kustomize gitops/infrastructure/edge-cloudflared \
+  | docker run --rm -i --env-file "$W/edge.env" "$FLUX_CLI_IMAGE" envsubst --strict \
+  | "$PY" -c 'import sys, yaml; print(yaml.safe_dump_all([d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] != "ExternalSecret"]))' \
+  | kc apply --dry-run=server -f - >/dev/null || fail "cloudflared's layer was refused"
+echo "ok: admitted under restricted Pod Security"
+
+log "T19: memory"
+for p in $DP; do echo "measure: data plane $p $(peak gateway "$p" nginx) MiB peak (limit $(get edge.memory_mib.dataplane))"; done
+CP=$(kc -n nginx-gateway get pods -l app.kubernetes.io/name=nginx-gateway-fabric -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+[ -n "$CP" ] && echo "measure: controller $(kc -n nginx-gateway top pod "$CP" --no-headers 2>/dev/null | awk '{print $3}') working set (limit $(get edge.memory_mib.controller) MiB; distroless, no cgroup read)"
 fi
 
 log "PASS"

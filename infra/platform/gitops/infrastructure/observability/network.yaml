@@ -42,6 +42,8 @@ spec:
       toPorts: [{ports: [{port: "9402", protocol: TCP}]}]
     - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: observability-agents, app.kubernetes.io/name: vector}}]
       toPorts: [{ports: [{port: "9598", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: cloudflared, app.kubernetes.io/name: cloudflared}}]   # T19 D09
+      toPorts: [{ports: [{port: "2000", protocol: TCP}]}]
     - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: kube-state-metrics}}]
       toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
     - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: victoria-metrics}}]

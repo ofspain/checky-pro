@@ -155,7 +155,10 @@
         "cloudflare",
         "cloudflared_copies",
         "gateway_copies",
-        "gateway_limits"
+        "gateway_limits",
+        "notifications_read_timeout_seconds",
+        "memory_mib",
+        "cpu_request"
       ],
       "properties": {
         "gateway_copies": {
@@ -170,7 +173,7 @@
         },
         "gateway_limits": {
           "type": "object",
-          "description": "R26: route name -> intended rate across all copies; the renderer divides by gateway_copies",
+          "description": "R26 (T19 D03): name -> intended rate per client across all copies; render divides by gateway_copies",
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9_]*$"
           },
@@ -178,24 +181,26 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "burst",
-              "method",
+              "hosts",
               "path",
-              "requests_per_minute"
+              "requests_per_minute",
+              "burst"
             ],
             "properties": {
+              "hosts": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "app",
+                    "verify"
+                  ]
+                }
+              },
               "path": {
                 "type": "string",
-                "pattern": "^/"
-              },
-              "method": {
-                "enum": [
-                  "GET",
-                  "POST",
-                  "PUT",
-                  "PATCH",
-                  "DELETE"
-                ]
+                "pattern": "^/[a-z0-9/._-]*[a-z0-9]$"
               },
               "requests_per_minute": {
                 "type": "integer",
@@ -206,6 +211,15 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 10000
+              },
+              "body_kib": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 102400,
+                "not": {
+                  "const": 1024
+                },
+                "description": "never 1024: NGINX's own default (S1)"
               }
             }
           }
@@ -238,6 +252,41 @@
               }
             }
           }
+        },
+        "notifications_read_timeout_seconds": {
+          "type": "integer",
+          "minimum": 3600,
+          "maximum": 86400
+        },
+        "memory_mib": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "controller",
+            "dataplane",
+            "cloudflared"
+          ],
+          "properties": {
+            "controller": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 4096
+            },
+            "dataplane": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 4096
+            },
+            "cloudflared": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 4096
+            }
+          }
+        },
+        "cpu_request": {
+          "type": "string",
+          "pattern": "^[0-9]+m$"
         }
       }
     },
@@ -828,7 +877,12 @@
         "flyway_image",
         "flyway_image_digest",
         "observability_charts",
-        "observability_images"
+        "observability_images",
+        "ngf_chart_digest",
+        "gateway_api",
+        "gateway_api_sha256",
+        "cloudflared",
+        "cloudflared_digest"
       ],
       "properties": {
         "kubernetes": {
@@ -1937,6 +1991,26 @@
               }
             }
           }
+        },
+        "ngf_chart_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "gateway_api": {
+          "type": "string",
+          "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+        },
+        "gateway_api_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "cloudflared": {
+          "type": "string",
+          "pattern": "^\\d{4}\\.\\d+\\.\\d+$"
+        },
+        "cloudflared_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
     },
@@ -2067,7 +2141,8 @@
         "vpc_cidr",
         "subnet_prefix",
         "flow_log_retention_days",
-        "s3_endpoint_aws_buckets"
+        "s3_endpoint_aws_buckets",
+        "pod_cidr"
       ],
       "properties": {
         "vpc_cidr": {
@@ -2103,6 +2178,10 @@
             "type": "string",
             "pattern": "^[a-z0-9.-]*\\{region\\}[a-z0-9.-]*$"
           }
+        },
+        "pod_cidr": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+\\.\\d+/\\d+$"
         }
       }
     },

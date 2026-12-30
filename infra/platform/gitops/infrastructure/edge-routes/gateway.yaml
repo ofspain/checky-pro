@@ -1,0 +1,12 @@
+# T19 D02 (R27): one Gateway, one plain-HTTP listener per public host (Q6). TLS ends at Cloudflare and inside the
+# tunnel (L9); the Service NGF creates for it, edge-nginx.gateway.svc:80, is the tunnel's origin (T18's contract).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: gateway
+spec:
+  gatewayClassName: nginx
+  listeners:
+    - {name: app, port: 80, protocol: HTTP, hostname: "${owner_app_hostname}"}
+    - {name: verify, port: 80, protocol: HTTP, hostname: "${owner_verification_hostname}"}

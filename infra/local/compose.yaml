@@ -201,7 +201,8 @@ services:
       THEMISTRA_PAYMENT_CHAINVERIFY_TOKENS_0_SYMBOL: USDC
       THEMISTRA_PAYMENT_CHAINVERIFY_TOKENS_0_DECIMALS: "6"
       RECEIPT_BUCKET: themistra-local-receipts
-      KMS_PUBLIC_KEYS_URL: http://crypto:8080/.well-known/themistra-verification-keys
+      # T19: the public site's URL (edge :8080 on the host), as prod embeds https://<verification host>/...
+      KMS_PUBLIC_KEYS_URL: http://localhost:8080/.well-known/themistra-verification-keys
     ports: ["18083:8083"]
     depends_on:
       migrate-payment: { condition: service_completed_successfully }

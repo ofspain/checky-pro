@@ -1,0 +1,21 @@
+# T19 D07 (R18, design 4c): Cloudflare's edge on the tunnel port (7844, TCP and QUIC over UDP; [L]: measured on the
+# first live run), its API for the remote-managed configuration, and the gateway. vmagent reads the metrics.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/name: cloudflared}}
+  ingress:
+    - fromEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: observability, app.kubernetes.io/instance: vmagent}}]
+      toPorts: [{ports: [{port: "2000", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}], rules: {dns: [{matchPattern: "*"}]}}]
+    - toFQDNs: [{matchName: region1.v2.argotunnel.com}, {matchName: region2.v2.argotunnel.com}]
+      toPorts: [{ports: [{port: "7844", protocol: TCP}, {port: "7844", protocol: UDP}]}]
+    - toFQDNs: [{matchName: api.cloudflare.com}]
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: gateway, gateway.networking.k8s.io/gateway-name: edge}}]
+      toPorts: [{ports: [{port: "80", protocol: TCP}]}]

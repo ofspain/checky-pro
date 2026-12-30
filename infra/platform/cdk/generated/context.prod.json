@@ -17,6 +17,7 @@
       ]
     },
     "network": {
+      "pod_cidr": "10.244.0.0/16",
       "vpc_cidr": "10.20.0.0/16",
       "subnet_prefix": 20,
       "flow_log_retention_days": 14,

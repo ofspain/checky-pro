@@ -124,7 +124,7 @@ data:
             labels: {severity: page}
             annotations: {summary: "{{ $labels.namespace }}/{{ $labels.name }} expires within ${observability_alerts_certificate_expiry_days}d", runbook_url: runbooks/CertificateExpiry.md}
           - alert: TunnelConnectorsDown
-            # cloudflared (T19) exposes its HA connections; inert until T19 adds its scrape job.
+            # cloudflared's HA connections, scraped since T19 (job cloudflared).
             expr: sum(cloudflared_tunnel_ha_connections) < ${observability_alerts_tunnel_connectors_min}
             for: 2m
             labels: {severity: page}

@@ -531,3 +531,81 @@ spec:
         name: platform-values
       - kind: ConfigMap
         name: platform-outputs
+# T19 D01: the edge. NGF and the Gateway API CRDs; then the Gateway, routes and policies (they name Q6's
+# hostnames, and grant into web, which apps-web creates); then the tunnel connectors.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: edge-gateway
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/edge-gateway
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-base
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: edge-routes
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/edge-routes
+  prune: true
+  wait: true
+  dependsOn:
+    - name: edge-gateway
+    - name: apps-web
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: Q6's hostnames
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: edge-cloudflared
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/edge-cloudflared
+  prune: true
+  wait: true
+  dependsOn:
+    - name: edge-routes
+    - name: infra-secret-store
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs

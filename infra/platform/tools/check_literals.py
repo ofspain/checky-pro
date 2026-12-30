@@ -2,7 +2,7 @@
 """Fail if a value that lives in config is typed again in a hand-written source file (R35; Kimi T2-D02).
 
 The registry is tools/generated/config-literals.<env>.json, written by render.py. Scanned: cdk/, ansible/, gitops/,
-cloudflare/, policy/ (sources only: generated/ and test fixtures are exempt). Comments are stripped before matching,
+cloudflare/, policy/ (sources only: generated/, vendored/ and test fixtures are exempt). Comments are stripped before matching,
 because the check is about what a file does, not what it says (a comment may cite a version).
 
     python3 check_literals.py [--root DIR]
@@ -18,7 +18,8 @@ import sys
 
 PLATFORM = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE_DIRS = ["cdk", "ansible", "gitops", "cloudflare", "policy"]
-EXEMPT_PARTS = {"generated", "fixtures", "cdk.out", "node_modules", ".venv", "__pycache__"}
+# vendored/: third-party files kept byte for byte, pinned by a sha256 in config (T19: Gateway API CRDs).
+EXEMPT_PARTS = {"generated", "vendored", "fixtures", "cdk.out", "node_modules", ".venv", "__pycache__"}
 COMMENT = {".py": "#", ".yaml": "#", ".yml": "#", ".toml": "#", ".cfg": "#", ".rego": "#", ".sh": "#",
            ".conf": "#", ".json": None, ".j2": "#", ".tf": "#"}
 

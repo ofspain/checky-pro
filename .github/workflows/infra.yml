@@ -114,7 +114,7 @@ jobs:
           # in git); kustomization.yaml is kustomize's own file, not a manifest (T17).
           python3 tools/flux-substitute.py prod .substituted
           { find .substituted -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
-          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore,ExternalSecret,Cluster,Database,ObjectStore,ScheduledBackup,Kafka,KafkaNodePool,KafkaTopic,KafkaUser" >> "$GITHUB_ENV"
+          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore,ExternalSecret,Cluster,Database,ObjectStore,ScheduledBackup,Kafka,KafkaNodePool,KafkaTopic,KafkaUser,Gateway,HTTPRoute,ReferenceGrant,RateLimitPolicy,ClientSettingsPolicy,ProxySettingsPolicy,CustomResourceDefinition" >> "$GITHUB_ENV"
           cat /tmp/manifests
       - name: kubeconform, strict
         run: |
@@ -180,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [postgres, kafka, apps, observability]   # T22: apps on its own (T20 expects auth_app refused before any grant); T23 brings apps
+        stage: [postgres, kafka, apps, observability, edge]   # T19: edge on its own; T22: apps on its own (T20 expects auth_app refused before any grant); T23 brings apps
     env:
       KIND_STAGES: ${{ matrix.stage }}
     steps:

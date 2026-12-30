@@ -1,0 +1,61 @@
+# T19 D06 (L9, R26): NGINX Gateway Fabric. The controller runs here; it creates each Gateway's NGINX data plane in
+# the Gateway's namespace (gateway), configured by the NginxProxy the chart writes from `nginx.config`.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: nginx-gateway-fabric
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/nginx/charts/nginx-gateway-fabric
+  ref:
+    digest: ${versions_ngf_chart_digest}   # chart ${versions_ngf}
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nginx-gateway-fabric
+  namespace: nginx-gateway
+spec:
+  interval: 1h
+  timeout: 10m
+  chartRef: {kind: OCIRepository, name: nginx-gateway-fabric, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    nginxGateway:
+      image:
+        repository: ghcr.io/nginx/nginx-gateway-fabric
+        tag: ${versions_ngf}@${versions_ngf_controller_digest}
+      productTelemetry: {enable: false}   # no internet egress from the controller
+      resources:
+        requests: {cpu: "${edge_cpu_request}", memory: "${edge_memory_mib_controller}Mi"}
+        limits: {memory: "${edge_memory_mib_controller}Mi"}
+    nginx:
+      image:
+        repository: ghcr.io/nginx/nginx-gateway-fabric/nginx
+        tag: ${versions_ngf}@${versions_ngf_dataplane_digest}
+      replicas: ${edge_gateway_copies}   # R26: limits are per copy, so config's rates are divided by this
+      service: {type: ClusterIP}         # L9: cloudflared is the only way in (R15)
+      podDisruptionBudget: {enable: true, minAvailable: 1}
+      config:
+        # R26 (owner 2026-12-26, S1 variant b): the client is the last X-Forwarded-For address not in the pod CIDR,
+        # i.e. what Cloudflare appended. Every pod is "trusted" here; the CNP lets only cloudflared reach the data
+        # plane, so that is the boundary.
+        rewriteClientIP:
+          mode: XForwardedFor
+          setIPRecursively: true
+          trustedAddresses: [{type: CIDR, value: "${network_pod_cidr}"}]
+      pod:
+        topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: DoNotSchedule
+            labelSelector: {matchLabels: {gateway.networking.k8s.io/gateway-name: edge}}
+      container:
+        resources:
+          requests: {cpu: "${edge_cpu_request}", memory: "${edge_memory_mib_dataplane}Mi"}
+          limits: {memory: "${edge_memory_mib_dataplane}Mi"}

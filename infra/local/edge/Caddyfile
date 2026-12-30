@@ -9,6 +9,13 @@
 # :5173 as well, so a container sharing the edge's network (Playwright, see KIMI-LOCAL-STACK.md)
 # reaches the same http://localhost:5173 origin the browser and the OIDC redirects use.
 :80, :5173 {
+	# T19: the receipt-verification keys are crypto's (spec/infra design 4c), on both sites. Order matters, and
+	# was measured: Caddy keeps handle blocks with named matchers in written order, so after @auth below this
+	# path would go to auth. Keep it first.
+	handle /.well-known/themistra-verification-keys {
+		reverse_proxy crypto:8080
+	}
+
 	@auth path /oauth2/* /login /login/* /logout /connect/* /.well-known/* /userinfo /error /default-ui.css /accounts /accounts/* /admin /admin/* /api-keys /api-keys/*
 	handle @auth {
 		reverse_proxy auth:8080
@@ -72,6 +79,13 @@
 # the edge above; it has to be written in again, below.
 # ---------------------------------------------------------------------------
 :8080 {
+	# T19: the receipt-verification keys are crypto's (spec/infra design 4c), on both sites. Order matters, and
+	# was measured: Caddy keeps handle blocks with named matchers in written order, so after @auth below this
+	# path would go to auth. Keep it first.
+	handle /.well-known/themistra-verification-keys {
+		reverse_proxy crypto:8080
+	}
+
 	handle /api/v1/verifications {
 		reverse_proxy payment:8083
 	}

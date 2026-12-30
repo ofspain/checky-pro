@@ -49,7 +49,7 @@ TARGETS: dict[str, list[str]] = {
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots",
                 "hosts", "versions.containerd", "versions.runc", "versions.pause_image", "versions.api_proxy_image",
                 "api_proxy", "versions.etcd_image", "versions.aws_cli_image"],
-    "flux": ["environment.name", "aws.region", "edge", "data", "observability", "versions", "apps"],
+    "flux": ["environment.name", "aws.region", "network.pod_cidr", "edge", "data", "observability", "versions", "apps"],
     # T22 D02: what only the workloads need, owner values and image digests included. It renders on its own, so a
     # value still missing here holds back the apps layers only, never the layers below.
     "apps": ["owner.app_hostname", "owner.verification_hostname", "owner.email_domain", "images"],
@@ -364,7 +364,25 @@ def render_all() -> dict[str, str]:
     for env in envs():
         out.update(render(env))
     out.update(migrations(load(envs()[0])))  # the same SQL in every environment
+    out.update(edge_routes([load(e) for e in envs()]))
     return out
+
+
+def edge_routes(cfgs: list[dict]) -> dict[str, str]:
+    """T19 D02-D04: the routes and policies (tools/edge.py). One gitops tree serves every environment."""
+    import edge
+    first = cfgs[0]["edge"]
+    for c in cfgs[1:]:
+        for k in ("gateway_copies", "gateway_limits", "notifications_read_timeout_seconds"):
+            if c["edge"][k] != first[k]:
+                raise RenderError(f"edge.{k} differs between environments; the routes are one file in the gitops tree")
+    try:
+        docs = edge.documents(first)
+    except edge.EdgeError as e:
+        raise RenderError(str(e)) from None
+    return {"gitops/infrastructure/edge-routes/generated/routes.yaml":
+            "# " + HEADER.format(env="<every env>") + "\n# T19: tools/edge.py from design 4c and edge.gateway_limits\n"
+            + yaml.safe_dump_all(docs, sort_keys=False, default_flow_style=False)}
 
 
 def existing_generated() -> set[str]:
