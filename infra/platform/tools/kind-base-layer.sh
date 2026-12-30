@@ -928,6 +928,12 @@ print(r[0]["value"][1] if r else "")')
   echo "ok: $m = $v"
 done
 
+# OutboxBacklogAge groups and names by datname, which CNPG adds to a target_databases query.
+d=$(promq 'max by (datname) (cnpg_themistra_outbox_auth_oldest_unpublished_seconds)' | "$PY" -c 'import json,sys
+print(",".join(r["metric"].get("datname", "") for r in json.load(sys.stdin)["data"]["result"]))' 2>/dev/null || true)
+[ "$d" = auth ] || fail "the outbox metric carries datname '$d', not auth"
+echo "ok: the outbox metric carries datname=auth"
+
 log "Grafana: its datasource and the five dashboards"
 gc() { curl -s -u admin:t23-grafana-pw "http://127.0.0.1:13000$1"; }
 grep -q '"uid":"victoria-metrics"' <<<"$(gc /api/datasources/uid/victoria-metrics)" || fail "no victoria-metrics datasource"

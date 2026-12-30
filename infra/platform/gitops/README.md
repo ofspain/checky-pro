@@ -265,3 +265,43 @@ the exemption fails if either is left half done.
 - R30–R33 on AWS: rollout with no failed request, drain, and node loss;
 - SES and KMS calls from the pods (T19's egress);
 - the gateway (T18), the real source of ingress.
+
+## Observability (T23)
+
+| Layer | Holds | After |
+|---|---|---|
+| `observability` | VictoriaMetrics, VictoriaLogs (logs) and VictoriaLogs (audit), vmagent and its scrape jobs, kube-state-metrics, Alertmanager, Grafana and its dashboards | `infra-secret-store`, `infra-storage` |
+| `observability-agents` | Vector (pod logs, the journal, the API server's audit log) and node-exporter on every node; namespace `observability-agents`, privileged, since they read the host | `observability` |
+| `observability-rules` | vmalert and the 27 rules (`rules.yaml`) | `observability` |
+| `observability-routing` | the webhook Secret and Alertmanager's one internet egress; **written by render.py once Q7 is given** | `observability` |
+
+**Access** (R27: no route). Use port-forwards, for example:
+- `kubectl -n observability port-forward svc/grafana 3000:80`. The user is `admin`, and the password is SSM `<ssm_parameter_path>grafana/admin` (`tools/platform-passwords.py`).
+- `svc/victoria-metrics-server 8428`
+- `svc/victoria-logs-server 9428`
+- `svc/victoria-logs-audit-server 9428`
+- `svc/vmalert-server 8880`
+- `svc/alertmanager 9093`
+
+**Retention and volumes.** Metrics and logs keep `observability.retention_days`; audit keeps `audit_retention_days` (R23). Each store has its own volume; render refuses a split that does not add up to `volume_gb`.
+
+**Rules.**
+- Thresholds are `observability.alerts` (R35). Each rule's `runbook_url` is `infra/platform/runbooks/<Alert>.md`.
+- `tools/tests/test_t23_observability.py` checks rules, runbooks and config against design §4c's list.
+- `BudgetForecast` fires in AWS Budgets (T10's topic).
+- `PublicProbeFailing` fires at the external checker (OQ-T23-1).
+- `OutboxBacklogAge` and `HeldPaymentsOpen` read CNPG's custom queries (`postgres/monitoring.yaml`).
+- The Kafka rules read Strimzi's Kafka Exporter.
+- The etcd, cloudflared and NGINX rules stay inert until tasks 14, 18 and 19 bring their metrics.
+
+**Q7, routing.** Until both values are given, Alertmanager runs with no destination: its `url_file` is missing, and it keeps the alerts. Then:
+1. The owner stores the chat webhook's URL:
+   `aws ssm put-parameter --type SecureString --key-id alias/themistra-<env>-platform --name /themistra/<env>/alerts/webhook --value '<url>'`.
+   The URL carries the chat's token, so it never goes in git.
+2. Set `owner.alert_webhook_ssm_parameter` to that name, and `owner.alert_webhook_host` to the URL's host name.
+3. Run `python3 tools/render.py` and commit. `generated/routing-values.yaml` then holds the values and the layer.
+
+**Held back:**
+- **FU-T23-1.** crypto's `crypto.watcher.lag.seconds` is the time since the last transaction seen at a watched address, not lag behind the chain head. `WatcherLag` would page for every quiet address. crypto needs a head-lag meter before it runs in prod; it is suspended until then anyway (FU-T22-1/2).
+- **OQ-T23-1:** the external uptime checker (provider and account are the owner's).
+- **OQ-T23-2:** the audit volume's size, measured once task 14's audit policy is on.

@@ -79,7 +79,7 @@ data:
       - name: postgres
         rules:
           - alert: PostgresPrimaryUnavailable
-            expr: count(cnpg_pg_replication_in_recovery == 0) < 1 or absent(cnpg_pg_replication_in_recovery)
+            expr: absent(cnpg_pg_replication_in_recovery == 0)   # T23 SR01: count() of nothing is empty, not 0
             for: 1m
             labels: {severity: page}
             annotations: {summary: "no Postgres primary", runbook_url: runbooks/PostgresPrimaryUnavailable.md}
@@ -140,6 +140,8 @@ data:
             labels: {severity: page}
             annotations: {summary: "{{ $labels.datname }}'s outbox has an event unpublished for ${observability_alerts_outbox_backlog_age_minutes}m", runbook_url: runbooks/OutboxBacklogAge.md}
           - alert: WatcherLag
+            # FU-T23-1: crypto's gauge is time since the address's last transaction, not head lag; crypto needs
+            # a head-lag meter before it runs (it is suspended until then, FU-T22-1/2).
             expr: max by (chain) (crypto_watcher_lag_seconds) > ${observability_alerts_watcher_lag_seconds}
             for: 5m
             labels: {severity: page}
