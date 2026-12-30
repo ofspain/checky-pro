@@ -10,3 +10,4 @@
     - role: baseline
     - role: containerd
     - role: api_proxy  # T13 D05: its manifest exists before task 14's kubeadm init
+    - role: etcd_snapshot  # T15 D01: writes the CronJob; task 14 applies it after kubeadm init

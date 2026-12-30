@@ -20,6 +20,7 @@ ADDRESSES = ["10.21.0.10", "10.21.16.10", "10.21.32.10"]
 ZONES = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
 IDS = ["i-0123456789abcdef0", "i-0123456789abcdef1", "i-0123456789abcdef2"]
 BUCKET = "themistra-rehearsal-ssm-transfer-123456789012"
+ETCD_BUCKET = "themistra-rehearsal-etcd-snapshots-123456789012"  # T15 D03
 
 
 def outputs():
@@ -28,7 +29,8 @@ def outputs():
         cluster.update({f"Node{i}InstanceId": IDS[i], f"Node{i}AvailabilityZone": ZONES[i],
                         f"Node{i}PrivateIp": ADDRESSES[i]})
     return {"themistra-rehearsal-cluster": {**cluster, "ServiceAccountIssuer": "https://example"},
-            "themistra-rehearsal-data": {"SsmTransferBucketName": BUCKET, "EcrRegistry": "x"},
+            "themistra-rehearsal-data": {"SsmTransferBucketName": BUCKET, "EtcdSnapshotsBucketName": ETCD_BUCKET,
+                                         "EcrRegistry": "x"},
             "themistra-rehearsal-network": {}}
 
 
@@ -44,7 +46,8 @@ class InventoryTest(unittest.TestCase):
     def test_three_nodes_over_ssm_with_the_transfer_bucket(self):
         self.assertEqual(self.build(outputs()), {"all": {
             "vars": {"ansible_connection": "amazon.aws.aws_ssm", "ansible_aws_ssm_region": "eu-west-1",
-                     "ansible_aws_ssm_bucket_name": BUCKET, "ansible_python_interpreter": "/usr/bin/python3"},
+                     "ansible_aws_ssm_bucket_name": BUCKET, "ansible_python_interpreter": "/usr/bin/python3",
+                     "etcd_snapshot_bucket": ETCD_BUCKET},
             "hosts": {f"node-{i}": {"ansible_aws_ssm_instance_id": IDS[i], "node_availability_zone": ZONES[i],
                                     "node_private_ip": ADDRESSES[i]} for i in range(3)}}})
 
@@ -69,7 +72,18 @@ class InventoryTest(unittest.TestCase):
             "a short account id": (change(lambda o: o["themistra-rehearsal-data"].update(  # Kimi T12-T04
                 SsmTransferBucketName="themistra-rehearsal-ssm-transfer-123")), "is not this environment's"),
             "another bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
-                SsmTransferBucketName="themistra-rehearsal-etcd-snapshots-123456789012")), "is not this environment's"),
+                SsmTransferBucketName=ETCD_BUCKET)), "is not this environment's ssm-transfer bucket"),
+            # T15 D03: the snapshot job's bucket, refused the same ways.
+            "no etcd bucket": (change(lambda o: o["themistra-rehearsal-data"].pop("EtcdSnapshotsBucketName")),
+                               "EtcdSnapshotsBucketName None"),
+            "prod's etcd bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
+                EtcdSnapshotsBucketName=ETCD_BUCKET.replace("rehearsal", "prod"))),
+                "is not this environment's etcd-snapshots bucket"),
+            "the transfer bucket as the etcd bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
+                EtcdSnapshotsBucketName=BUCKET)), "is not this environment's etcd-snapshots bucket"),
+            "a short account id in the etcd bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
+                EtcdSnapshotsBucketName="themistra-rehearsal-etcd-snapshots-1234")),
+                "is not this environment's etcd-snapshots bucket"),
         }
         for name, (out, message) in cases.items():
             with self.subTest(name), self.assertRaisesRegex(inventory.InventoryError, re.escape(message)):

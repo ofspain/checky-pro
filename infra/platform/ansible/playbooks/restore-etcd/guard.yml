@@ -1,0 +1,12 @@
+---
+# T15 D07 step 2: the members found must be the nodes in config, one each.
+- name: Refuse unless the members are the nodes
+  ansible.builtin.assert:
+    that:
+      - restore_etcd_members | length == nodes_count | int
+      - restore_etcd_members | map(attribute='name') | unique | list | length == nodes_count | int
+      - >-
+        restore_etcd_members | map(attribute='peer_url') | map('regex_replace', '^https://(.+):2380$', '\\1')
+        | sort == nodes_private_addresses | sort
+    fail_msg: "the etcd members {{ restore_etcd_members }} are not the nodes {{ nodes_private_addresses }}"
+    quiet: true

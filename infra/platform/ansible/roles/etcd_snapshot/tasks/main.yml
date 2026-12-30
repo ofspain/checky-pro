@@ -1,0 +1,27 @@
+---
+# R10, T15: the CronJob that snapshots etcd every interval and uploads it (D01, D02). It is only written here;
+# task 14 applies it once the API server exists.
+- name: Refuse a missing or malformed snapshot bucket
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_bucket is defined
+      - etcd_snapshot_bucket is string
+      - etcd_snapshot_bucket is match(etcd_snapshot_bucket_pattern)
+    fail_msg: "etcd_snapshot_bucket comes from the inventory (tools/inventory.py, the data stack's EtcdSnapshotsBucketName)"
+    quiet: true
+
+- name: Create the snapshot job's directory
+  ansible.builtin.file:
+    path: "{{ etcd_snapshot_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the snapshot CronJob
+  ansible.builtin.template:
+    src: cronjob.yaml.j2
+    dest: "{{ etcd_snapshot_dir }}/cronjob.yaml"
+    owner: root
+    group: root
+    mode: "0644"

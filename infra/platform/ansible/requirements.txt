@@ -8,3 +8,6 @@ ansible-lint==26.11.1
 molecule==26.12.0
 # Molecule's Docker driver (T12 D01).
 molecule-plugins[docker]==26.11.0
+# T15: amazon.aws's S3 module (restore-etcd.yml) and its aws_ssm connection need boto3 on the controller;
+# PyPI 2026-12-30, requires Python >= 3.10.
+boto3==1.45.10

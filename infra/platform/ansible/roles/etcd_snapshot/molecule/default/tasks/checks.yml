@@ -1,0 +1,142 @@
+---
+# Expected values are typed here, or come from the rendered config's versions and resources, never from the role.
+- name: Read the CronJob
+  ansible.builtin.slurp:
+    src: /etc/kubernetes/etcd-snapshot/cronjob.yaml
+  register: etcd_snapshot_t_file
+
+- name: Read its mode and its directory's
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/kubernetes/etcd-snapshot/cronjob.yaml
+    - /etc/kubernetes/etcd-snapshot
+  register: etcd_snapshot_t_modes
+
+- name: Parse it
+  ansible.builtin.set_fact:
+    etcd_snapshot_t_cj: "{{ etcd_snapshot_t_file.content | b64decode | from_yaml }}"
+
+- name: Name its parts
+  ansible.builtin.set_fact:
+    etcd_snapshot_t_job: "{{ etcd_snapshot_t_cj.spec.jobTemplate.spec }}"
+    etcd_snapshot_t_pod: "{{ etcd_snapshot_t_cj.spec.jobTemplate.spec.template.spec }}"
+    etcd_snapshot_t_etcd: "{{ versions_etcd_image_image ~ '@' ~ versions_etcd_image_digest }}"
+    etcd_snapshot_t_cli: "{{ versions_aws_cli_image_image ~ '@' ~ versions_aws_cli_image_digest }}"
+    etcd_snapshot_t_restricted:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: [ALL]}
+    etcd_snapshot_t_resources:
+      requests: {cpu: "{{ data_etcd_snapshots_cpu_request }}", memory: "{{ data_etcd_snapshots_memory_request }}"}
+      limits: {memory: "{{ data_etcd_snapshots_memory_limit }}"}
+
+- name: "Check: one CronJob in kube-system, every hour on the hour, one run at a time"
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_t_cj.apiVersion == 'batch/v1' and etcd_snapshot_t_cj.kind == 'CronJob'
+      - etcd_snapshot_t_cj.metadata.name == 'etcd-snapshot' and etcd_snapshot_t_cj.metadata.namespace == 'kube-system'
+      - etcd_snapshot_t_cj.spec.schedule == '0 * * * *'
+      - etcd_snapshot_t_cj.spec.timeZone == 'Etc/UTC'
+      - etcd_snapshot_t_cj.spec.concurrencyPolicy == 'Forbid'
+      - etcd_snapshot_t_cj.spec.startingDeadlineSeconds == 600
+      - etcd_snapshot_t_cj.spec.successfulJobsHistoryLimit == 3 and etcd_snapshot_t_cj.spec.failedJobsHistoryLimit == 3
+      - etcd_snapshot_t_job.backoffLimit == 2 and etcd_snapshot_t_job.activeDeadlineSeconds == 900
+    quiet: true
+
+- name: "Check: L8's labels on the CronJob, the Job and the pod"
+  ansible.builtin.assert:
+    that:
+      - >-
+        etcd_snapshot_t_cj.metadata.labels == {'app.kubernetes.io/name': 'etcd-snapshot'}
+      - >-
+        etcd_snapshot_t_cj.spec.jobTemplate.metadata.labels == {'app.kubernetes.io/name': 'etcd-snapshot'}
+      - >-
+        etcd_snapshot_t_cj.spec.jobTemplate.spec.template.metadata.labels == {'app.kubernetes.io/name': 'etcd-snapshot'}
+    quiet: true
+
+- name: "Check: it runs on a control-plane node's network, with no API token"
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_t_pod.restartPolicy == 'OnFailure'
+      - etcd_snapshot_t_pod.hostNetwork is true
+      - etcd_snapshot_t_pod.dnsPolicy == 'Default'
+      - etcd_snapshot_t_pod.automountServiceAccountToken is false
+      - etcd_snapshot_t_pod.priorityClassName == 'system-cluster-critical'
+      - >-
+        etcd_snapshot_t_pod.nodeSelector == {'node-role.kubernetes.io/control-plane': ''}
+      - >-
+        etcd_snapshot_t_pod.tolerations == [{'key': 'node-role.kubernetes.io/control-plane', 'operator': 'Exists',
+        'effect': 'NoSchedule'}]
+    quiet: true
+
+- name: "Check: it takes the snapshot from the local member with kubeadm's tool certificate, then checks it"
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_t_pod.initContainers | map(attribute='name') | list == ['snapshot', 'check']
+      - etcd_snapshot_t_pod.initContainers | map(attribute='image') | unique | list == [etcd_snapshot_t_etcd]
+      - >-
+        etcd_snapshot_t_pod.initContainers[0].command == ['etcdctl', '--endpoints=https://127.0.0.1:2379',
+        '--cacert=/pki/ca.crt', '--cert=/pki/healthcheck-client.crt', '--key=/pki/healthcheck-client.key',
+        'snapshot', 'save', '/snap/etcd.db']
+      - etcd_snapshot_t_pod.initContainers[1].command == ['etcdutl', 'snapshot', 'status', '/snap/etcd.db']
+    quiet: true
+
+- name: "Check: it uploads to the inventory's bucket under a UTC key"
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_t_pod.containers | map(attribute='name') | list == ['upload']
+      - etcd_snapshot_t_pod.containers[0].image == etcd_snapshot_t_cli
+      - >-
+        etcd_snapshot_t_pod.containers[0].command == ['sh', '-c', 'aws s3 cp /snap/etcd.db
+        "s3://$BUCKET/etcd-snapshot-$(date -u +%Y%m%dT%H%M%SZ).db" --only-show-errors']
+      - >-
+        etcd_snapshot_t_pod.containers[0].env == [
+          {'name': 'BUCKET', 'value': 'themistra-rehearsal-etcd-snapshots-123456789012'},
+          {'name': 'AWS_REGION', 'value': aws_region}, {'name': 'HOME', 'value': '/tmp'}]
+    quiet: true
+
+- name: "Check: every container is locked down, pinned, and sized from config"
+  ansible.builtin.assert:
+    that:
+      - >-
+        etcd_snapshot_t_pod.securityContext == {'runAsUser': 0, 'runAsGroup': 0,
+        'seccompProfile': {'type': 'RuntimeDefault'}}
+      - (etcd_snapshot_t_pod.initContainers + etcd_snapshot_t_pod.containers) | length == 3
+      - >-
+        (etcd_snapshot_t_pod.initContainers + etcd_snapshot_t_pod.containers) | map(attribute='securityContext')
+        | unique | list == [etcd_snapshot_t_restricted]
+      - >-
+        (etcd_snapshot_t_pod.initContainers + etcd_snapshot_t_pod.containers) | map(attribute='resources')
+        | unique | list == [etcd_snapshot_t_resources]
+      - >-
+        (etcd_snapshot_t_pod.initContainers + etcd_snapshot_t_pod.containers) | map(attribute='imagePullPolicy')
+        | unique | list == ['IfNotPresent']
+    quiet: true
+
+- name: "Check: only the snapshot step sees the etcd keys, read-only"
+  ansible.builtin.assert:
+    that:
+      - >-
+        etcd_snapshot_t_pod.initContainers[0].volumeMounts == [{'name': 'pki', 'mountPath': '/pki', 'readOnly': true},
+        {'name': 'snap', 'mountPath': '/snap'}]
+      - >-
+        etcd_snapshot_t_pod.initContainers[1].volumeMounts == [{'name': 'snap', 'mountPath': '/snap', 'readOnly': true}]
+      - >-
+        etcd_snapshot_t_pod.containers[0].volumeMounts == [{'name': 'snap', 'mountPath': '/snap', 'readOnly': true},
+        {'name': 'tmp', 'mountPath': '/tmp'}]
+      - >-
+        etcd_snapshot_t_pod.volumes == [
+          {'name': 'pki', 'hostPath': {'path': '/etc/kubernetes/pki/etcd', 'type': 'Directory'}},
+          {'name': 'snap', 'emptyDir': {'sizeLimit': '3Gi'}},
+          {'name': 'tmp', 'emptyDir': {'medium': 'Memory', 'sizeLimit': '16Mi'}}]
+    quiet: true
+
+- name: "Check: the file and its directory are root's"
+  ansible.builtin.assert:
+    that:
+      - etcd_snapshot_t_modes.results | map(attribute='stat.isdir') | list == [false, true]
+      - etcd_snapshot_t_modes.results | map(attribute='stat.mode') | list == ['0644', '0755']
+      - etcd_snapshot_t_modes.results | map(attribute='stat.pw_name') | unique | list == ['root']
+      - etcd_snapshot_t_modes.results | map(attribute='stat.gr_name') | unique | list == ['root']
+    quiet: true

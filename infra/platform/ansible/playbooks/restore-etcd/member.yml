@@ -1,0 +1,29 @@
+---
+# T15 D07 step 2: this member's name and peer URL, as kubeadm wrote them into its etcd manifest.
+- name: Read the etcd manifest
+  ansible.builtin.slurp:
+    src: "{{ restore_etcd_manifest }}"
+  register: restore_etcd_manifest_file
+
+- name: Read its flags
+  ansible.builtin.set_fact:
+    restore_etcd_flags: >-
+      {{ ((restore_etcd_manifest_file.content | b64decode | from_yaml).spec.containers
+          | selectattr('name', 'eq', 'etcd') | first).command
+         | select('match', '^--(name|initial-advertise-peer-urls)=') | list }}
+
+- name: Refuse a manifest without exactly one name and one peer URL
+  ansible.builtin.assert:
+    that:
+      - restore_etcd_flags | select('match', '^--name=.+') | list | length == 1
+      - restore_etcd_flags | select('match', '^--initial-advertise-peer-urls=https://[^,]+:2380$') | list | length == 1
+    fail_msg: "{{ restore_etcd_manifest }}: {{ restore_etcd_flags }}"
+    quiet: true
+
+- name: Name the member
+  ansible.builtin.set_fact:
+    restore_etcd_member:
+      name: "{{ restore_etcd_flags | select('match', '^--name=') | first | regex_replace('^--name=', '') }}"
+      peer_url: >-
+        {{ restore_etcd_flags | select('match', '^--initial-advertise-peer-urls=') | first
+           | regex_replace('^--initial-advertise-peer-urls=', '') }}

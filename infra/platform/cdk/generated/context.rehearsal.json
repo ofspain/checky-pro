@@ -63,6 +63,9 @@
         "oidc-discovery",
         "cloudtrail"
       ],
+      "etcd_snapshots": {
+        "retention_days": 7
+      },
       "object_lock": {
         "mode": "GOVERNANCE",
         "days": 1

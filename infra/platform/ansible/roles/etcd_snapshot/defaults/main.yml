@@ -1,0 +1,5 @@
+---
+# T15 D01: task 14 applies this file with kubectl after kubeadm init.
+etcd_snapshot_dir: /etc/kubernetes/etcd-snapshot
+# kubeadm's etcd PKI (constants.go at v1.37.4: etcd/ca.crt, etcd/healthcheck-client.{crt,key}).
+etcd_snapshot_pki_dir: /etc/kubernetes/pki/etcd

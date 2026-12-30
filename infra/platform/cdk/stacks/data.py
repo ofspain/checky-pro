@@ -20,6 +20,7 @@ from .base import PlatformStack
 SSE_S3 = {"oidc-discovery", "cloudtrail"}  # anonymous readers cannot decrypt SSE-KMS (L8); CloudTrail (D13)
 PUBLIC = "oidc-discovery"
 TRAIL = "cloudtrail"
+ETCD = "etcd-snapshots"
 CLOUDTRAIL = "cloudtrail.amazonaws.com"
 GITHUB_ISSUER = "token.actions.githubusercontent.com"
 STS_AUDIENCE = "sts.amazonaws.com"
@@ -77,6 +78,13 @@ class DataStack(PlatformStack):
                 bucket.add_lifecycle_rule(id="glacier-ir", transitions=[s3.Transition(
                     storage_class=s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
                     transition_after=cdk.Duration.days(data["trail_glacier_ir_after_days"]))])
+            if purpose == ETCD:
+                # T15 D05, R10: kept 7 days. S3 expires at the midnight UTC after the period, so a snapshot is kept at
+                # least retention_days and at most one day more. Not versioned, so expiry deletes; the job deletes
+                # nothing. An interrupted upload is cleaned up after a day.
+                bucket.add_lifecycle_rule(id="expire", expiration=cdk.Duration.days(
+                    data["etcd_snapshots"]["retention_days"]),
+                    abort_incomplete_multipart_upload_after=cdk.Duration.days(1))
             if purpose == PUBLIC:
                 bucket.add_to_resource_policy(iam.PolicyStatement(
                     sid="PublicIssuerDocuments", principals=[iam.AnyPrincipal()], actions=["s3:GetObject"],
@@ -111,6 +119,9 @@ class DataStack(PlatformStack):
         # T12 D07: the inventory needs the name, and the account id in it is in no other output.
         cdk.CfnOutput(self, "SsmTransferBucketName", value=self.buckets["ssm-transfer"].bucket_name,
                       description="Ansible's SSM transfer bucket (tools/inventory.py, T12)")
+        # T15 D03: the etcd snapshot CronJob's destination, through the inventory.
+        cdk.CfnOutput(self, "EtcdSnapshotsBucketName", value=self.buckets[ETCD].bucket_name,
+                      description="the etcd snapshot CronJob's bucket (tools/inventory.py, T15)")
 
     def lock(self, bucket: s3.Bucket, ctx: dict, purpose: str) -> None:
         """R12 and R16 on a receipts or observations bucket."""

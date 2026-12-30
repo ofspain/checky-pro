@@ -131,3 +131,64 @@ Expected values come from the rendered config or are typed in the check, never r
 - The first node's cold start, with two absent upstreams.
 - R50 against real API servers: stop one, time new connections from each node.
 - `emptyDir` and `hostPath` `type: File` in a static pod, at the pinned kubelet.
+
+## T15: `etcd_snapshot` and `restore-etcd.yml` (R10)
+
+**The snapshot** (`roles/etcd_snapshot`):
+- `bootstrap.yml` writes `/etc/kubernetes/etcd-snapshot/cronjob.yaml` (root, 0644) on every node.
+- **Task 14 applies it** (`kubectl apply -f`) after `kubeadm init`.
+- **The CronJob:** `kube-system/etcd-snapshot`, label `app.kubernetes.io/name: etcd-snapshot`.
+  - It runs every `data.etcd_snapshots.interval_minutes` (render derives `0 * * * *`), in UTC, one run at a time.
+  - It runs on a control-plane node's host network: IMDSv2's hop limit 1 admits nothing else, and etcd listens on
+    `127.0.0.1:2379`.
+  - It uses the node role, which may write only this bucket. No API token is mounted.
+- **Its three steps:**
+  1. `etcdctl snapshot save` with kubeadm's `healthcheck-client` certificate;
+  2. `etcdutl snapshot status`, so a corrupt file never reaches S3;
+  3. `aws s3 cp` to `s3://<bucket>/etcd-snapshot-<YYYYMMDDTHHMMSSZ>.db`.
+- **The bucket** comes from the data stack's `EtcdSnapshotsBucketName`, through `tools/inventory.py`.
+  - The bucket expires snapshots after `retention_days` (7): S3 deletes at the next midnight UTC, so each is kept
+    7 to 8 days.
+  - The job deletes nothing.
+- **Images:** etcd's from `versions.etcd_image`, the one kubeadm 1.37.4 runs (3.7.0; **task 14 must give kubeadm
+  this image**), and `versions.aws_cli_image`. Both are pinned by digest.
+
+**The restore** (`playbooks/restore-etcd.yml`), from the operator's machine:
+```
+AWS_PROFILE=<profile> ansible-playbook -i generated/<env> playbooks/restore-etcd.yml [-e snapshot_key=etcd-snapshot-<UTC>.db]
+```
+1. **Download:** the newest snapshot, or the one named, is downloaded and checksummed. Each node gets a copy,
+   which is checked against that checksum.
+2. **Check the members:** each member's name and peer URL are read from its own kubeadm etcd manifest. They must be
+   the nodes in config.
+3. **Stop:** the API server, the controllers and etcd, by moving their manifests to
+   `/etc/kubernetes/manifests-stopped/`.
+4. **Restore:** each member is restored from the same file as a new cluster, with
+   `--bump-revision 1000000000 --mark-compacted`. `etcdutl` comes from the pinned etcd image, through `ctr`.
+5. **Swap:** the old data is kept at `/var/lib/etcd.pre-restore-<UTC>`. **Remove it by hand** once the cluster is
+   right.
+6. **Start:** etcd first (three healthy members), then the rest, until `/readyz` is `ok`.
+
+Every command the restore runs is in `playbooks/restore-etcd/args.yml`.
+
+**The offline rehearsal** (the scenario's verify, on the Molecule host's Docker):
+- **Setup:** a three-member etcd 3.7.0 cluster with TLS, each member started with kubeadm's flags and given a
+  kubeadm-shaped manifest. Its certificates come from a throwaway CA (`files/pki.py`). Beside it, an S3 stand-in
+  (moto 5.2.7, test only).
+- **Snapshots:** the rendered CronJob's own containers (`files/run_pod.py` reads the manifest) take two snapshots,
+  with a write before each. Then comes a third write.
+- **Restore:**
+  - the restore playbook's own `fetch.yml` chooses and downloads the newer snapshot;
+  - its `member.yml` and `guard.yml` read the manifests;
+  - its `args.yml` commands restore, swap and check the cluster.
+- **Checks:** three healthy members; the second write back and the third lost; the revision past 10⁹; the old
+  data kept.
+
+**[L], task 14/26:**
+- the CronJob applied, its first hourly object, and the job's memory under its 256 Mi limit;
+- the expiry acting;
+- `ctr`, `crictl` and `kubectl` steps on real nodes;
+- the whole `restore-etcd.yml` on rehearsal, timed (R45);
+- task 17's IMDS policy, which this job does not need: it is on the host network, admitted only in `kube-system`;
+- task 23's alert on the newest object's age, and on failed jobs;
+- the first CI run of the rehearsal, where the controller is the runner, not a container.

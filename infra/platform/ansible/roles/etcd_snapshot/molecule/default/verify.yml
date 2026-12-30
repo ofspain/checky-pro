@@ -1,0 +1,352 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    etcd_snapshot_bucket: themistra-rehearsal-etcd-snapshots-123456789012
+  tasks:
+    - name: Every check passes
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+    - name: Each check finds its breach
+      ansible.builtin.include_tasks: tasks/breach.yml
+      loop:
+        - name: a snapshot every minute
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's/schedule: "0 \* \* \* \*"/schedule: "* * * * *"/' $F
+          restore: mv /root/c.ok $F
+          expect: one CronJob in kube-system, every hour on the hour, one run at a time
+        - name: two runs at once
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's/concurrencyPolicy: Forbid/concurrencyPolicy: Allow/' $F
+          restore: mv /root/c.ok $F
+          expect: one CronJob in kube-system, every hour on the hour, one run at a time
+        - name: another label, which L8's exception would not match
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's|app.kubernetes.io/name: etcd-snapshot|app.kubernetes.io/name: snapshot|' $F
+          restore: mv /root/c.ok $F
+          expect: L8's labels on the CronJob, the Job and the pod
+        - name: the pod network, where IMDS cannot be reached
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's/hostNetwork: true/hostNetwork: false/' $F
+          restore: mv /root/c.ok $F
+          expect: it runs on a control-plane node's network, with no API token
+        - name: an API token in the pod
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's/automountServiceAccountToken: false/automountServiceAccountToken: true/' $F
+          restore: mv /root/c.ok $F
+          expect: it runs on a control-plane node's network, with no API token
+        - name: etcd over the node's address
+          break: cp $F /root/c.ok && sed -i 's|https://127.0.0.1:2379|https://10.21.0.10:2379|' $F
+          restore: mv /root/c.ok $F
+          expect: it takes the snapshot from the local member with kubeadm's tool certificate, then checks it
+        - name: no check before upload
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's|\[etcdutl, snapshot, status, /snap/etcd.db\]|[etcdutl, version]|' $F
+          restore: mv /root/c.ok $F
+          expect: it takes the snapshot from the local member with kubeadm's tool certificate, then checks it
+        - name: unpinned images
+          break: cp $F /root/c.ok && sed -i 's/@sha256:[0-9a-f]*//' $F
+          restore: mv /root/c.ok $F
+          expect: it takes the snapshot from the local member with kubeadm's tool certificate, then checks it
+        - name: another bucket
+          break: cp $F /root/c.ok && sed -i 's/themistra-rehearsal-etcd-snapshots-123456789012/elsewhere/' $F
+          restore: mv /root/c.ok $F
+          expect: it uploads to the inventory's bucket under a UTC key
+        - name: a key in local time
+          break: cp $F /root/c.ok && sed -i 's/date -u /date /' $F
+          restore: mv /root/c.ok $F
+          expect: it uploads to the inventory's bucket under a UTC key
+        - name: a writable root
+          break: >-
+            cp $F /root/c.ok
+            && sed -i 's/readOnlyRootFilesystem: true/readOnlyRootFilesystem: false/' $F
+          restore: mv /root/c.ok $F
+          expect: every container is locked down, pinned, and sized from config
+        - name: the etcd keys writable
+          break: >-
+            cp $F /root/c.ok && sed -i '/mountPath: \/pki/{n;d}' $F
+          restore: mv /root/c.ok $F
+          expect: only the snapshot step sees the etcd keys, read-only
+        - name: no size limit on the scratch space
+          break: >-
+            cp $F /root/c.ok && sed -i '/sizeLimit: 3Gi/d' $F
+          restore: mv /root/c.ok $F
+          expect: only the snapshot step sees the etcd keys, read-only
+        - name: a file anyone may write
+          break: chmod 0666 $F
+          restore: chmod 0644 $F
+          expect: the file and its directory are root's
+        - name: a directory anyone may write
+          break: chmod 0777 /etc/kubernetes/etcd-snapshot
+          restore: chmod 0755 /etc/kubernetes/etcd-snapshot
+          expect: the file and its directory are root's
+      loop_control:
+        loop_var: etcd_snapshot_breach
+        label: "{{ etcd_snapshot_breach.name }}"
+
+    - name: The role refuses a bucket name that is not one
+      ansible.builtin.include_tasks: tasks/refuse.yml
+      loop: ["", "Themistra-Rehearsal", "ab", "a bucket", 123456789012]
+      loop_control:
+        loop_var: etcd_snapshot_bad
+
+    - name: Every check passes again after the breaches
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+- name: Copy the rendered CronJob for the rehearsal
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fetch the CronJob
+      ansible.builtin.fetch:
+        src: /etc/kubernetes/etcd-snapshot/cronjob.yaml
+        dest: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/cronjob.yaml"
+        flat: true
+
+# T15 D08: snapshot and restore, offline, with the CronJob's own containers and restore-etcd.yml's own task
+# files and command lines, against a real three-member etcd 3.7.0 with TLS. Steps 3 (stop) and 6 (start) are
+# kubelet's here: the members are removed and started again with their manifest's flags.
+- name: Rehearse a snapshot and a restore (R10, R6)
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../../../playbooks/restore-etcd/args.yml
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    etcd_snapshot_bucket: themistra-rehearsal-etcd-snapshots-123456789012
+    restore_etcd_s3_endpoint: http://10.98.0.20:5000
+    etcd_snapshot_t_dir: "{{ lookup('env', 'MOLECULE_SCENARIO_DIRECTORY') }}/.rehearsal"
+    etcd_snapshot_t_files: "{{ lookup('env', 'MOLECULE_SCENARIO_DIRECTORY') }}/files"
+    etcd_snapshot_t_etcd: "{{ versions_etcd_image_image }}@{{ versions_etcd_image_digest }}"
+    etcd_snapshot_t_cli: "{{ versions_aws_cli_image_image }}@{{ versions_aws_cli_image_digest }}"
+    # Test only: the S3 stand-in, moto 5.2.7 (equal to latest on 2026-12-30), arm64 and amd64.
+    etcd_snapshot_t_moto: motoserver/moto:5.2.7@sha256:9d6a02f85c40484818cece7a5f54cb27ca4a5eabcfe395c8da1462dcd4997219
+    etcd_snapshot_t_rehearse: >-
+      {{ ['sh', etcd_snapshot_t_files ~ '/rehearse.sh', etcd_snapshot_t_dir, etcd_snapshot_t_etcd,
+          etcd_snapshot_t_cli, etcd_snapshot_t_moto] }}
+    etcd_snapshot_t_addresses: ["10.98.0.10", "10.98.0.11", "10.98.0.12"]
+    etcd_snapshot_t_pki: /etc/kubernetes/pki/etcd
+    restore_etcd_stamp: rehearsal
+    restore_etcd_token: restore-rehearsal
+  environment:
+    BUCKET: "{{ etcd_snapshot_bucket }}"
+    AWS_REGION: "{{ aws_region }}"
+    # The stand-in's dummy keys, for boto3 (fetch.yml); moto accepts any.
+    AWS_ACCESS_KEY_ID: rehearsal
+    AWS_SECRET_ACCESS_KEY: rehearsal
+  tasks:
+    - name: Rehearse, then remove everything
+      block:
+        - name: Remove a previous run's leftovers
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['down'] }}"
+          timeout: 300
+          changed_when: false
+
+        - name: Make the work directory
+          ansible.builtin.file:
+            path: "{{ etcd_snapshot_t_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Make a throwaway CA and kubeadm-shaped certificates
+          ansible.builtin.command:
+            argv: "{{ [ansible_playbook_python, etcd_snapshot_t_files ~ '/pki.py', etcd_snapshot_t_dir ~ '/pki']
+                      + etcd_snapshot_t_addresses }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Start three etcd members and the S3 stand-in
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['up'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Write a key before the first snapshot
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['put', '/registry/t15', 'first'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Run the CronJob's pod
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - "{{ etcd_snapshot_t_files }}/run_pod.py"
+              - "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/cronjob.yaml"
+              - "{{ etcd_snapshot_t_dir }}/pki/0"
+              - "{{ restore_etcd_s3_endpoint }}"
+          timeout: 300
+          register: etcd_snapshot_t_run1
+          changed_when: true
+
+        - name: "Check: the first run took, checked and uploaded a snapshot"
+          ansible.builtin.assert:
+            that: >-
+              etcd_snapshot_t_run1.stdout | from_json | map(attribute='name') | list == ['snapshot', 'check', 'upload']
+              and etcd_snapshot_t_run1.stdout | from_json | map(attribute='rc') | unique | list == [0]
+            fail_msg: "{{ etcd_snapshot_t_run1.stdout }}"
+            quiet: true
+
+        - name: Change the key, then wait a second so the next key's timestamp differs
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['put', '/registry/t15', 'second'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Wait a second
+          ansible.builtin.pause:
+            seconds: 2
+
+        - name: Run the CronJob's pod again
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - "{{ etcd_snapshot_t_files }}/run_pod.py"
+              - "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/cronjob.yaml"
+              - "{{ etcd_snapshot_t_dir }}/pki/0"
+              - "{{ restore_etcd_s3_endpoint }}"
+          timeout: 300
+          register: etcd_snapshot_t_run2
+          changed_when: true
+
+        - name: "Check: the second run uploaded too"
+          ansible.builtin.assert:
+            that: etcd_snapshot_t_run2.stdout | from_json | map(attribute='rc') | list == [0, 0, 0]
+            fail_msg: "{{ etcd_snapshot_t_run2.stdout }}"
+            quiet: true
+
+        - name: Change the key after the last snapshot, a write the restore must lose
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['put', '/registry/t15', 'lost'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Fetch the newest snapshot, as restore-etcd.yml does
+          ansible.builtin.include_tasks: ../../../../playbooks/restore-etcd/fetch.yml
+
+        - name: "Check: two snapshots under UTC keys, and the newer one chosen"
+          ansible.builtin.assert:
+            that:
+              - restore_etcd_listed.s3_keys | length == 2
+              - restore_etcd_listed.s3_keys | select('match', '^etcd-snapshot-[0-9]{8}T[0-9]{6}Z\.db$') | list | length == 2
+              - restore_etcd_key == restore_etcd_listed.s3_keys | max
+              - restore_etcd_key != restore_etcd_listed.s3_keys | min
+            fail_msg: "{{ restore_etcd_listed.s3_keys }}, chose {{ restore_etcd_key }}"
+            quiet: true
+
+        - name: Read each member from its manifest, as restore-etcd.yml does
+          ansible.builtin.include_tasks: tasks/member_of.yml
+          loop: [0, 1, 2]
+          loop_control:
+            loop_var: etcd_snapshot_t_i
+
+        - name: Check the members, as restore-etcd.yml does
+          ansible.builtin.include_tasks: ../../../../playbooks/restore-etcd/guard.yml
+          vars:
+            nodes_private_addresses: "{{ etcd_snapshot_t_addresses }}"  # noqa: var-naming[no-role-prefix]
+
+        - name: Stop the members (kubelet, once the manifests are moved away)
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['stop'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Put the snapshot where a node's copy would be
+          ansible.builtin.copy:
+            src: "{{ restore_etcd_local }}"
+            dest: "{{ etcd_snapshot_t_dir }}/snapshot.db"
+            mode: "0600"
+
+        - name: Restore each member with restore-etcd.yml's commands
+          ansible.builtin.include_tasks: tasks/restore_member.yml
+          loop: [0, 1, 2]
+          loop_control:
+            loop_var: etcd_snapshot_t_i
+
+        - name: Start the members again (kubelet, once etcd.yaml is back)
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['start'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Ask for health with restore-etcd.yml's command
+          ansible.builtin.command:
+            argv: >-
+              {{ ['docker', 'run', '--rm', '--network', 'container:t15-rehearsal-e0',
+                  '-v', etcd_snapshot_t_dir ~ '/pki/0:' ~ etcd_snapshot_t_pki ~ ':ro',
+                  '--entrypoint', restore_etcd_health_argv[0], etcd_snapshot_t_etcd] + restore_etcd_health_argv[1:] }}
+          timeout: 300
+          register: etcd_snapshot_t_health
+          changed_when: false
+
+        - name: List the members with restore-etcd.yml's command
+          ansible.builtin.command:
+            argv: >-
+              {{ ['docker', 'run', '--rm', '--network', 'container:t15-rehearsal-e0',
+                  '-v', etcd_snapshot_t_dir ~ '/pki/0:' ~ etcd_snapshot_t_pki ~ ':ro',
+                  '--entrypoint', restore_etcd_members_argv[0], etcd_snapshot_t_etcd] + restore_etcd_members_argv[1:] }}
+          timeout: 300
+          register: etcd_snapshot_t_members
+          changed_when: false
+
+        - name: Read the key back
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['get', '/registry/t15'] }}"
+          timeout: 300
+          register: etcd_snapshot_t_value
+          changed_when: false
+
+        - name: Read its revision
+          ansible.builtin.command:
+            argv: >-
+              {{ ['docker', 'run', '--rm', '--network', 'container:t15-rehearsal-e0',
+                  '-v', etcd_snapshot_t_dir ~ '/pki/0:' ~ etcd_snapshot_t_pki ~ ':ro',
+                  '--entrypoint', 'etcdctl', etcd_snapshot_t_etcd] + restore_etcd_etcdctl[1:]
+                 + ['get', '/registry/t15', '-w', 'json'] }}
+          timeout: 300
+          register: etcd_snapshot_t_rev
+          changed_when: false
+
+        - name: Look for the old data
+          ansible.builtin.command:
+            argv: [docker, run, --rm, -v, "t15-rehearsal-lib1:/var/lib", --entrypoint, ls, "{{ etcd_snapshot_t_cli }}", /var/lib]
+          timeout: 300
+          register: etcd_snapshot_t_lib
+          changed_when: false
+
+        - name: "Check: the restored cluster is the three members, healthy, at the newer snapshot"
+          ansible.builtin.assert:
+            that:
+              - etcd_snapshot_t_health.stdout | from_json | selectattr('health', 'eq', true) | list | length == 3
+              - (etcd_snapshot_t_members.stdout | from_json).members | map(attribute='name') | sort == ['m0', 'm1', 'm2']
+              - etcd_snapshot_t_value.stdout == 'second'
+              # --bump-revision: past every revision a watcher saw before the restore
+              - (etcd_snapshot_t_rev.stdout | from_json).header.revision > 1000000000
+              # The restored data in etcd's place, the old kept beside it (Docker seeds a new volume with the
+              # image's own /var/lib, so other entries are the image's).
+              - "['etcd', 'etcd-restore', 'etcd.pre-restore-rehearsal'] is subset(etcd_snapshot_t_lib.stdout_lines)"
+            fail_msg: >-
+              {{ etcd_snapshot_t_health.stdout }} {{ etcd_snapshot_t_members.stdout }} {{ etcd_snapshot_t_value.stdout }}
+              {{ etcd_snapshot_t_lib.stdout_lines }}
+            quiet: true
+      always:
+        - name: Remove the containers, network and volumes
+          ansible.builtin.command:
+            argv: "{{ etcd_snapshot_t_rehearse + ['down'] }}"
+          timeout: 300
+          changed_when: true
+
+        - name: Remove the work directory
+          ansible.builtin.file:
+            path: "{{ etcd_snapshot_t_dir }}"
+            state: absent

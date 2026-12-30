@@ -1,0 +1,19 @@
+---
+# The role's bucket guard: this name must be refused by it, and by nothing else.
+- name: "Refuse: {{ etcd_snapshot_bad }}"
+  block:
+    - name: Run the role with this bucket
+      ansible.builtin.include_role:
+        name: etcd_snapshot
+      vars:
+        etcd_snapshot_bucket: "{{ etcd_snapshot_bad }}"
+
+    - name: The role should have refused
+      ansible.builtin.fail:
+        msg: "the role accepted {{ etcd_snapshot_bad }}"
+  rescue:
+    - name: "Check: it was the bucket guard that refused"
+      ansible.builtin.assert:
+        that: ansible_failed_task.name is search("Refuse a missing or malformed snapshot bucket")
+        fail_msg: "{{ etcd_snapshot_bad }} failed at '{{ ansible_failed_task.name }}'"
+        quiet: true

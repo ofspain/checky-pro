@@ -166,6 +166,9 @@ class ObjectLockTest(unittest.TestCase):
                             {"StorageClass": "GLACIER_IR",
                              "TransitionInDays": ctx("prod")["data"]["trail_glacier_ir_after_days"]}]}]})
                     self.assertNotIn("VersioningConfiguration", b["Properties"])
+                elif purpose == "etcd-snapshots":  # T15 D05, its own test (test_t15_etcd_snapshots.py)
+                    self.assertEqual([r["Id"] for r in rules["Rules"]], ["expire"])
+                    self.assertNotIn("VersioningConfiguration", b["Properties"])
                 elif purpose in LOCKED:
                     self.assertEqual(rules, {"Rules": [{
                         "Id": "glacier-ir", "Status": "Enabled",
@@ -326,7 +329,8 @@ class OutputsTest(unittest.TestCase):
         # The cluster stack's imports (T9) are CDK's ExportsOutput* exports, which ExportsTest pins.
         outputs = {k: o for k, o in harness.template("prod", "data")["Outputs"].items()
                    if not k.startswith("ExportsOutput")}
-        self.assertEqual(sorted(outputs), ["EcrRegistry", "ImagesRoleArn", "SsmTransferBucketName"])  # T12 D07
+        self.assertEqual(sorted(outputs), ["EcrRegistry", "EtcdSnapshotsBucketName", "ImagesRoleArn",
+                                           "SsmTransferBucketName"])  # T12 D07, T15 D03
         self.assertTrue(all("Export" not in o for o in outputs.values()))  # D08: task 11 reads them
         self.assertEqual(rendered(outputs["EcrRegistry"]["Value"]),
                          "<AWS::AccountId>.dkr.ecr.<AWS::Region>.<AWS::URLSuffix>")

@@ -1,0 +1,122 @@
+# {{ ansible_managed }}
+# R10, T15 D01-D04: one etcd snapshot every {{ data_etcd_snapshots_interval_minutes }} minutes, checked, then written to
+# s3://{{ etcd_snapshot_bucket }}/etcd-snapshot-<UTC>.db (D06). The bucket expires it after
+# {{ data_etcd_snapshots_retention_days }} days (D05). Host network: IMDSv2's hop limit 1 admits nothing else (R17),
+# and etcd listens on 127.0.0.1:2379.
+{% macro restricted() %}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: {{ data_etcd_snapshots_cpu_request }}
+                  memory: {{ data_etcd_snapshots_memory_request }}
+                limits:
+                  memory: {{ data_etcd_snapshots_memory_limit }}
+{% endmacro %}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-snapshot
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: etcd-snapshot
+spec:
+  schedule: "{{ data_etcd_snapshots_schedule }}"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: {{ data_etcd_snapshots_starting_deadline_s }}
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: etcd-snapshot
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: {{ data_etcd_snapshots_active_deadline_s }}
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: etcd-snapshot
+        spec:
+          restartPolicy: OnFailure
+          hostNetwork: true
+          dnsPolicy: Default
+          automountServiceAccountToken: false
+          priorityClassName: system-cluster-critical
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          securityContext:
+            # The etcd client key is root's, mode 0600.
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: "{{ versions_etcd_image_image }}@{{ versions_etcd_image_digest }}"
+              imagePullPolicy: IfNotPresent
+              command:
+                - etcdctl
+                - --endpoints=https://127.0.0.1:2379
+                - --cacert=/pki/ca.crt
+                - --cert=/pki/healthcheck-client.crt
+                - --key=/pki/healthcheck-client.key
+                - snapshot
+                - save
+                - /snap/etcd.db
+{{ restricted() }}              volumeMounts:
+                - name: pki
+                  mountPath: /pki
+                  readOnly: true
+                - name: snap
+                  mountPath: /snap
+            # A truncated or corrupt file fails the job here, before it is uploaded.
+            - name: check
+              image: "{{ versions_etcd_image_image }}@{{ versions_etcd_image_digest }}"
+              imagePullPolicy: IfNotPresent
+              command: [etcdutl, snapshot, status, /snap/etcd.db]
+{{ restricted() }}              volumeMounts:
+                - name: snap
+                  mountPath: /snap
+                  readOnly: true
+          containers:
+            - name: upload
+              image: "{{ versions_aws_cli_image_image }}@{{ versions_aws_cli_image_digest }}"
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -c
+                - aws s3 cp /snap/etcd.db "s3://$BUCKET/etcd-snapshot-$(date -u +%Y%m%dT%H%M%SZ).db" --only-show-errors
+              env:
+                - name: BUCKET
+                  value: "{{ etcd_snapshot_bucket }}"
+                - name: AWS_REGION
+                  value: "{{ aws_region }}"
+                - name: HOME
+                  value: /tmp
+{{ restricted() }}              volumeMounts:
+                - name: snap
+                  mountPath: /snap
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: pki
+              hostPath:
+                path: {{ etcd_snapshot_pki_dir }}
+                type: Directory
+            - name: snap
+              emptyDir:
+                sizeLimit: {{ data_etcd_snapshots_scratch_limit }}
+            - name: tmp
+              emptyDir:
+                medium: Memory
+                sizeLimit: 16Mi

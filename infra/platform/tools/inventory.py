@@ -56,10 +56,8 @@ def build(env: str, outputs: dict, cfg: dict) -> dict:
             raise InventoryError(f"node {i}: address {address!r}, config gives {addresses[i]!r}")
         hosts[f"node-{i}"] = {"ansible_aws_ssm_instance_id": instance, "node_availability_zone": zone,
                               "node_private_ip": address}
-    bucket = data.get("SsmTransferBucketName")
-    want = rf"{re.escape(cfg['tags']['project'])}-{re.escape(env)}-ssm-transfer-[0-9]{{12}}"
-    if not isinstance(bucket, str) or not re.fullmatch(want, bucket):
-        raise InventoryError(f"SsmTransferBucketName {bucket!r} is not this environment's transfer bucket")
+    bucket = own_bucket(data, cfg, env, "SsmTransferBucketName", "ssm-transfer")
+    etcd_bucket = own_bucket(data, cfg, env, "EtcdSnapshotsBucketName", "etcd-snapshots")  # T15 D03
     return {"all": {
         "vars": {
             # amazon.aws owns the plugin; community.aws.aws_ssm only redirects to it (community.aws 12.0.0).
@@ -68,9 +66,19 @@ def build(env: str, outputs: dict, cfg: dict) -> dict:
             "ansible_aws_ssm_bucket_name": bucket,
             # Kimi T12-IR02: named rather than discovered over SSM; Ubuntu 24.04 has python3 only.
             "ansible_python_interpreter": "/usr/bin/python3",
+            "etcd_snapshot_bucket": etcd_bucket,
         },
         "hosts": hosts,
     }}
+
+
+def own_bucket(data: dict, cfg: dict, env: str, output: str, purpose: str) -> str:
+    """The bucket an output names, refused unless it is this environment's bucket for that purpose."""
+    bucket = data.get(output)
+    want = rf"{re.escape(cfg['tags']['project'])}-{re.escape(env)}-{re.escape(purpose)}-[0-9]{{12}}"
+    if not isinstance(bucket, str) or not re.fullmatch(want, bucket):
+        raise InventoryError(f"{output} {bucket!r} is not this environment's {purpose} bucket")
+    return bucket
 
 
 def main(argv: list[str] | None = None) -> int:

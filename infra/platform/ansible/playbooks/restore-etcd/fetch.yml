@@ -1,0 +1,48 @@
+---
+# T15 D07 step 1, on the operator's machine: the chosen or the newest snapshot, downloaded and checksummed.
+- name: List the snapshots
+  amazon.aws.s3_object_info:
+    bucket_name: "{{ etcd_snapshot_bucket }}"
+    prefix: etcd-snapshot-
+    region: "{{ aws_region }}"
+    endpoint_url: "{{ restore_etcd_s3_endpoint | default(omit) }}"
+  register: restore_etcd_listed
+
+- name: Choose the snapshot
+  ansible.builtin.set_fact:
+    # D06: UTC keys sort in time order, so the newest is the greatest.
+    restore_etcd_key: >-
+      {{ (restore_etcd_listed.s3_keys | select('match', '^etcd-snapshot-[0-9]{8}T[0-9]{6}Z\.db$') | max)
+         if snapshot_key | default('latest') == 'latest' else snapshot_key }}
+
+- name: Refuse a snapshot that is not in the bucket
+  ansible.builtin.assert:
+    that: restore_etcd_key in restore_etcd_listed.s3_keys
+    fail_msg: "{{ restore_etcd_key }} is not in {{ etcd_snapshot_bucket }}"
+    quiet: true
+
+- name: Make a directory for it
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: -etcd-restore
+  register: restore_etcd_tmp
+
+- name: Download it
+  amazon.aws.s3_object:
+    bucket: "{{ etcd_snapshot_bucket }}"
+    object: "{{ restore_etcd_key }}"
+    mode: get
+    dest: "{{ restore_etcd_tmp.path }}/snapshot.db"
+    region: "{{ aws_region }}"
+    endpoint_url: "{{ restore_etcd_s3_endpoint | default(omit) }}"
+
+- name: Checksum it
+  ansible.builtin.stat:
+    path: "{{ restore_etcd_tmp.path }}/snapshot.db"
+    checksum_algorithm: sha256
+  register: restore_etcd_file
+
+- name: Remember where it is
+  ansible.builtin.set_fact:
+    restore_etcd_local: "{{ restore_etcd_tmp.path }}/snapshot.db"
+    restore_etcd_sha256: "{{ restore_etcd_file.stat.checksum }}"

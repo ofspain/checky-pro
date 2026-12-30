@@ -1,0 +1,11 @@
+---
+# member.yml (restore-etcd.yml's own) on rehearsal member <i>'s manifest; the members gathered as the playbook does.
+- name: "Read member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.include_tasks: ../../../../playbooks/restore-etcd/member.yml
+  vars:
+    restore_etcd_manifest: "{{ etcd_snapshot_t_dir }}/m{{ etcd_snapshot_t_i }}/etcd.yaml"
+
+# noqa below: restore-etcd.yml's own variable, set on purpose so its guard.yml and args.yml read it.
+- name: "Gather member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.set_fact:  # noqa: var-naming[no-role-prefix]
+    restore_etcd_members: "{{ (restore_etcd_members | default([])) + [restore_etcd_member] }}"

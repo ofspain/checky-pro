@@ -335,8 +335,14 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "active_deadline_s",
+            "cpu_request",
             "interval_minutes",
-            "retention_days"
+            "memory_limit",
+            "memory_request",
+            "retention_days",
+            "scratch_limit",
+            "starting_deadline_s"
           ],
           "properties": {
             "interval_minutes": {
@@ -350,6 +356,33 @@
               "minimum": 7,
               "maximum": 365,
               "description": "R10: kept 7 days"
+            },
+            "scratch_limit": {
+              "type": "string",
+              "pattern": "^[0-9]+Gi$",
+              "description": "T15 D09: the snapshot's emptyDir; etcd's default quota is 2.1 GB"
+            },
+            "starting_deadline_s": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 3600
+            },
+            "active_deadline_s": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 3600
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m$"
+            },
+            "memory_request": {
+              "type": "string",
+              "pattern": "^[0-9]+Mi$"
+            },
+            "memory_limit": {
+              "type": "string",
+              "pattern": "^[0-9]+Mi$"
             }
           }
         },
@@ -496,10 +529,12 @@
       "additionalProperties": false,
       "required": [
         "api_proxy_image",
+        "aws_cli_image",
         "barman_cloud_plugin",
         "cert_manager",
         "cnpg",
         "containerd",
+        "etcd_image",
         "kafka",
         "kafka_image_digest",
         "kind_node",
@@ -681,6 +716,44 @@
               "pattern": "^sha256:[0-9a-f]{64}$"
             }
           }
+        },
+        "etcd_image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^registry\\.k8s\\.io/etcd:[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "description": "T15 D09: kubeadm's etcd image (task 14 gives kubeadm the same); the snapshot job and the restore use its etcdctl and etcdutl"
+        },
+        "aws_cli_image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^public\\.ecr\\.aws/aws-cli/aws-cli:[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "description": "T15 D02: uploads the etcd snapshot"
         }
       }
     },

@@ -1,0 +1,41 @@
+---
+# restore-etcd.yml's restore and swap commands for rehearsal member <i>, in a container holding its /var/lib.
+# set_fact, not include vars: member.yml's set_fact (the last member read) would outrank them.
+# noqa below: restore-etcd.yml's own variable, which args.yml reads.
+- name: "Take member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.set_fact:  # noqa: var-naming[no-role-prefix]
+    restore_etcd_member: "{{ restore_etcd_members[etcd_snapshot_t_i] }}"
+
+- name: "Copy the snapshot into the restore directory of member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - -v
+      - "{{ etcd_snapshot_t_dir }}:/in:ro"
+      - -v
+      - "t15-rehearsal-lib{{ etcd_snapshot_t_i }}:/var/lib"
+      - --entrypoint
+      - sh
+      - "{{ etcd_snapshot_t_cli }}"
+      - -c
+      - "mkdir -p {{ restore_etcd_work }} && cp /in/snapshot.db {{ restore_etcd_work }}/snapshot.db"
+  changed_when: true
+  timeout: 180
+
+- name: "Restore member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['docker', 'run', '--rm', '-v', 't15-rehearsal-lib' ~ etcd_snapshot_t_i ~ ':/var/lib',
+          '--entrypoint', restore_etcd_restore_argv[0], etcd_snapshot_t_etcd] + restore_etcd_restore_argv[1:] }}
+  changed_when: true
+  timeout: 180
+
+- name: "Swap the data of member {{ etcd_snapshot_t_i }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['docker', 'run', '--rm', '-v', 't15-rehearsal-lib' ~ etcd_snapshot_t_i ~ ':/var/lib',
+          '--entrypoint', restore_etcd_swap_argv[0], etcd_snapshot_t_cli] + restore_etcd_swap_argv[1:] }}
+  changed_when: true
+  timeout: 180

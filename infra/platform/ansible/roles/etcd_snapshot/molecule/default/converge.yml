@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    # The inventory's value (tools/inventory.py); a rehearsal-shaped name with a made-up account id.
+    etcd_snapshot_bucket: themistra-rehearsal-etcd-snapshots-123456789012
+  roles:
+    - role: etcd_snapshot

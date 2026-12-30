@@ -1,0 +1,169 @@
+---
+# T15 D07: restore etcd on all three control-plane nodes from a snapshot in S3 (R6, R10). Every member is
+# restored from the same file, as a new cluster; the API server is down from step 3 to step 6.
+#   ansible-playbook -i generated/<env> playbooks/restore-etcd.yml [-e snapshot_key=etcd-snapshot-<UTC>.db]
+# It runs from the operator's machine (AWS_PROFILE for the download); the nodes over SSM. Rehearsed offline by
+# etcd_snapshot's Molecule verify, which runs restore-etcd/*.yml and args.yml; live in task 26 [L].
+- name: Fetch the snapshot
+  hosts: localhost
+  gather_facts: false
+  vars:
+    # The inventory's connection and interpreter are the nodes'; this play is the operator's machine.
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Download the snapshot
+      ansible.builtin.include_tasks: restore-etcd/fetch.yml
+
+- name: Restore etcd on every node
+  hosts: all
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars_files:
+    - restore-etcd/args.yml
+  vars:
+    restore_etcd_manifests: /etc/kubernetes/manifests
+    restore_etcd_stopped: /etc/kubernetes/manifests-stopped
+    restore_etcd_manifest: "{{ restore_etcd_manifests }}/etcd.yaml"
+    restore_etcd_static_pods: [kube-apiserver, kube-controller-manager, kube-scheduler]
+    restore_etcd_image: >-
+      {{ versions_etcd_image_image | regex_replace(':[^:/]+$', '') }}@{{ versions_etcd_image_digest }}
+    restore_etcd_stamp: "{{ hostvars['localhost'].restore_etcd_started }}"
+    restore_etcd_token: "restore-{{ restore_etcd_stamp }}"
+    # ctr runs the pinned etcd image's tools with the host's paths, on the host's network.
+    restore_etcd_ctr: >-
+      {{ ['ctr', '-n', 'k8s.io', 'run', '--rm', '--net-host',
+          '--mount', 'type=bind,src=/var/lib,dst=/var/lib,options=rbind:rw',
+          '--mount', 'type=bind,src=' ~ restore_etcd_pki ~ ',dst=' ~ restore_etcd_pki ~ ',options=rbind:ro',
+          restore_etcd_image] }}
+  pre_tasks:
+    - name: Stamp this restore
+      ansible.builtin.set_fact:
+        restore_etcd_started: "{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}"
+      delegate_to: localhost
+      delegate_facts: true
+      run_once: true
+  tasks:
+    - name: Read this member
+      ansible.builtin.include_tasks: restore-etcd/member.yml
+
+    - name: Gather every member
+      ansible.builtin.set_fact:
+        restore_etcd_members: "{{ ansible_play_hosts | map('extract', hostvars, 'restore_etcd_member') | list }}"
+
+    - name: Check the members against config
+      ansible.builtin.include_tasks: restore-etcd/guard.yml
+
+    - name: Make the restore directory
+      ansible.builtin.file:
+        path: "{{ restore_etcd_work }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Refuse to restore over an earlier restore's data
+      ansible.builtin.stat:
+        path: "{{ restore_etcd_work }}/data"
+      register: restore_etcd_leftover
+      failed_when: restore_etcd_leftover.stat.exists
+
+    - name: Copy the snapshot to the node
+      ansible.builtin.copy:
+        src: "{{ hostvars['localhost'].restore_etcd_local }}"
+        dest: "{{ restore_etcd_work }}/snapshot.db"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Checksum the node's copy
+      ansible.builtin.stat:
+        path: "{{ restore_etcd_work }}/snapshot.db"
+        checksum_algorithm: sha256
+      register: restore_etcd_copy
+
+    - name: Refuse a copy that is not the downloaded snapshot
+      ansible.builtin.assert:
+        that: restore_etcd_copy.stat.checksum == hostvars['localhost'].restore_etcd_sha256
+        quiet: true
+
+    - name: Pull the etcd image, which kubelet may hold under another name
+      ansible.builtin.command:
+        argv: [ctr, -n, k8s.io, images, pull, "{{ restore_etcd_image }}"]
+      changed_when: false
+
+    - name: Stop the API server, the controllers and etcd (kubelet removes their pods)
+      ansible.builtin.shell: >-
+        mkdir -p {{ restore_etcd_stopped }} &&
+        for p in {{ (restore_etcd_static_pods + ['etcd']) | join(' ') }}; do
+        if [ -f {{ restore_etcd_manifests }}/$p.yaml ]; then mv {{ restore_etcd_manifests }}/$p.yaml {{ restore_etcd_stopped }}/; fi;
+        done
+      changed_when: true
+
+    - name: Wait until no etcd or API server container runs
+      ansible.builtin.command:
+        argv: [crictl, ps, -q, --name, "^(etcd|kube-apiserver)$"]
+      register: restore_etcd_running
+      until: restore_etcd_running.stdout == ''
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Restore this member from the snapshot
+      ansible.builtin.command:
+        argv: "{{ restore_etcd_ctr + ['restore-etcd-' ~ restore_etcd_stamp] + restore_etcd_restore_argv }}"
+      changed_when: true
+
+    - name: Put the restored data in etcd's place, keeping the old
+      ansible.builtin.command:
+        argv: "{{ restore_etcd_swap_argv }}"
+      changed_when: true
+
+    - name: Start etcd
+      ansible.builtin.command:
+        argv: [mv, "{{ restore_etcd_stopped }}/etcd.yaml", "{{ restore_etcd_manifests }}/etcd.yaml"]
+      changed_when: true
+
+    - name: Wait until every member is healthy
+      ansible.builtin.command:
+        argv: "{{ restore_etcd_ctr + ['restore-etcd-health-' ~ restore_etcd_stamp] + restore_etcd_health_argv }}"
+      register: restore_etcd_health
+      until: >-
+        restore_etcd_health.rc == 0
+        and restore_etcd_health.stdout | from_json | selectattr('health', 'eq', true) | list | length == nodes_count | int
+      retries: 30
+      delay: 10
+      changed_when: false
+      run_once: true
+
+    - name: Check the cluster has exactly the restored members
+      ansible.builtin.command:
+        argv: "{{ restore_etcd_ctr + ['restore-etcd-members-' ~ restore_etcd_stamp] + restore_etcd_members_argv }}"
+      register: restore_etcd_list
+      failed_when: >-
+        (restore_etcd_list.stdout | from_json).members | map(attribute='name') | sort
+        != restore_etcd_members | map(attribute='name') | sort
+      changed_when: false
+      run_once: true
+
+    - name: Start the API server and the controllers
+      ansible.builtin.shell: >-
+        for p in {{ restore_etcd_static_pods | join(' ') }}; do
+        mv {{ restore_etcd_stopped }}/$p.yaml {{ restore_etcd_manifests }}/; done
+      changed_when: true
+
+    - name: Wait until the API server is ready
+      ansible.builtin.command:
+        argv: [kubectl, --kubeconfig, /etc/kubernetes/admin.conf, get, --raw=/readyz]
+      register: restore_etcd_ready
+      until: restore_etcd_ready.rc == 0 and restore_etcd_ready.stdout == 'ok'
+      retries: 30
+      delay: 10
+      changed_when: false
+      run_once: true
+
+    - name: Remove the copied snapshot
+      ansible.builtin.file:
+        path: "{{ restore_etcd_work }}/snapshot.db"
+        state: absent

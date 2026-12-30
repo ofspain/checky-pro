@@ -1,0 +1,39 @@
+---
+# T15 D07: every command line the restore runs, in one place. The offline rehearsal (etcd_snapshot's Molecule
+# verify) runs these same lists against a real three-member etcd, so what is tested is what runs.
+restore_etcd_work: /var/lib/etcd-restore
+restore_etcd_data: /var/lib/etcd  # kubeadm's etcd data directory
+restore_etcd_pki: /etc/kubernetes/pki/etcd
+# kubeadm's names: an etcd member is named after its node, its peer URL is https://<address>:2380.
+restore_etcd_initial_cluster: >-
+  {{ restore_etcd_members | map(attribute='name') | zip(restore_etcd_members | map(attribute='peer_url'))
+     | map('join', '=') | join(',') }}
+# --bump-revision and --mark-compacted: watchers (the API server's caches, every informer) must not be served
+# revisions older than ones they have seen (etcd's restore guidance; both flags in etcdutl 3.7.0, measured).
+restore_etcd_restore_argv:
+  - etcdutl
+  - snapshot
+  - restore
+  - "{{ restore_etcd_work }}/snapshot.db"
+  - "--name={{ restore_etcd_member.name }}"
+  - "--initial-cluster={{ restore_etcd_initial_cluster }}"
+  - "--initial-advertise-peer-urls={{ restore_etcd_member.peer_url }}"
+  - "--initial-cluster-token={{ restore_etcd_token }}"
+  - --bump-revision=1000000000
+  - --mark-compacted
+  - "--data-dir={{ restore_etcd_work }}/data"
+# The old data is kept beside it for the operator to remove (D07 step 7).
+restore_etcd_swap_argv:
+  - sh
+  - -c
+  - >-
+    mv {{ restore_etcd_data }} {{ restore_etcd_data }}.pre-restore-{{ restore_etcd_stamp }}
+    && mv {{ restore_etcd_work }}/data {{ restore_etcd_data }}
+restore_etcd_etcdctl:
+  - etcdctl
+  - --endpoints=https://127.0.0.1:2379
+  - "--cacert={{ restore_etcd_pki }}/ca.crt"
+  - "--cert={{ restore_etcd_pki }}/healthcheck-client.crt"
+  - "--key={{ restore_etcd_pki }}/healthcheck-client.key"
+restore_etcd_health_argv: "{{ restore_etcd_etcdctl + ['endpoint', 'health', '--cluster', '-w', 'json'] }}"
+restore_etcd_members_argv: "{{ restore_etcd_etcdctl + ['member', 'list', '-w', 'json'] }}"
