@@ -93,6 +93,27 @@ Never set one instance while `synchronous` is set (S2): remove it first.
 - a daily `ScheduledBackup`;
 - retention from config.
 
+**The webhook allows admit `remote-node` and `host`** (Kimi T20-IR03).
+- On more than one node, Cilium labels the API server's calls to a pod on another node `remote-node`; the T20
+  multi-node run measured it.
+- So a webhook's port, and only that port, is open to every node's host network, including the EBS controller and
+  the etcd job. Everything else in those namespaces stays denied.
+- Accepted: the webhooks answer only admission requests, over TLS.
+
+**For task 22** (Kimi T20-IR02): `postgres` admits 5432 from any pod in the four service namespaces. Those
+namespaces deny by default, so only allowed pods run there. Once the services' pods carry a stable label, the
+allow should name it too.
+
+**Rotating a password** (Kimi T20-IR13):
+1. put a new value in SSM;
+2. ESO copies it within its `refreshInterval` (1h);
+3. CNPG sets the role's new password from the Secret;
+4. restart the service.
+
+Steps 2–4 are [L]: measure them on the first rehearsal.
+
+**For task 23** (Kimi T20-IR14): allow the metrics scraper into `postgres` on 9187 (CNPG's exporter).
+
 **Alerts for task 23** (design §6, R8):
 
 ```

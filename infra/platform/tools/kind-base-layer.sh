@@ -285,7 +285,7 @@ echo "ok: the host network reaches it"
 log "every operator image is pinned by digest (the charts take tag@digest; Kimi T17-IR06)"
 bad=$(kc get pods -A -o json | "$PY" -c '
 import json, sys
-ns = {"cert-manager", "external-secrets", "pod-identity"}
+ns = {"cert-manager", "external-secrets", "pod-identity", "cnpg-system", "postgres"}  # Kimi T20-IR04
 for p in json.load(sys.stdin)["items"]:
     m = p["metadata"]
     if m["namespace"] in ns or m["name"].startswith("metrics-server"):
@@ -350,6 +350,12 @@ out=$(pq 'dbname=auth sslmode=disable'); grep -q 'no pg_hba.conf entry\|rejects 
 echo "ok: refused without TLS"
 out=$(pq 'dbname=payment sslmode=require'); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "auth_owner at payment was not refused by pg_hba: $out"
 echo "ok: refused at payment"
+# Kimi T20-IR01: auth_app gets CONNECT only from task 22's migration; until then it is refused.
+kc -n auth exec t20-probe -- env PGPASSWORD="$(kc -n auth get secret pg-auth-app -o jsonpath='{.data.password}' | base64 -d)" \
+  psql "host=themistra-pg-rw.postgres.svc user=auth_app dbname=auth sslmode=require connect_timeout=10" -qAt -c 'select 1' \
+  > "$W/app.out" 2>&1 && fail "auth_app connected before any grant"
+grep -q 'permission denied for database "auth"' "$W/app.out" || fail "auth_app refused, but not for CONNECT: $(cat "$W/app.out")"
+echo "ok: auth_app refused until task 22 grants CONNECT"
 
 log "R8: WAL reaches the stand-in; R9: an on-demand base backup completes"
 psql_primary "create table if not exists t20 (x int); insert into t20 values (1); select pg_switch_wal()" >/dev/null
