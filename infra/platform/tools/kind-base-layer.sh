@@ -496,7 +496,12 @@ for k in data-kafka-operator data-kafka; do
     || { kc -n flux-system get kustomizations,helmreleases -A; kc -n kafka get kafka,kafkanodepools,kafkatopics,kafkausers,pods,externalsecrets; fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
-kc -n kafka wait kafka/themistra --for=condition=Ready --timeout=15m >/dev/null || fail "Kafka themistra is not Ready"
+kc -n kafka wait kafka/themistra --for=condition=Ready --timeout=15m >/dev/null || {
+  # Run 3: Flux saw it Ready, then it stayed not Ready for 15 min, and the run said nothing more.
+  kc -n kafka get kafka themistra -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
+  kc -n kafka get pods -o wide; kc -n kafka get events --sort-by=.lastTimestamp | tail -20
+  kc -n strimzi-system logs deploy/strimzi-cluster-operator --tail=60 | grep -iE "warn|error|exception" | tail -25
+  fail "Kafka themistra is not Ready"; }
 
 log "L7: three dual-role KRaft nodes on three zones"
 NODES=$(kc -n kafka get pods -l strimzi.io/cluster=themistra,strimzi.io/pool-name=dual -o jsonpath='{.items[*].metadata.name}')

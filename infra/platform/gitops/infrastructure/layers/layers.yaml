@@ -301,6 +301,10 @@ metadata:
   name: apps-crypto
   namespace: flux-system
 spec:
+  # FU-T22-1/2 (owner): crypto would seed its placeholder token allowlist into chain.token_allowlist (rows that
+  # persist) and poll placeholder RPC providers. It stays suspended until Q9's providers and the real allowlist
+  # are in its config; then the owner sets this false. Its migrations (DDL only) run regardless.
+  suspend: true
   interval: 10m
   retryInterval: 1m
   timeout: 10m

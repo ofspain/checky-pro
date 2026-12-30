@@ -91,6 +91,15 @@ class EnvTest(unittest.TestCase):
                 self.assertEqual(c["ports"][0]["containerPort"], int(port))
 
 
+class LayerTest(unittest.TestCase):
+    def test_crypto_waits_for_its_owner_values(self):  # T22 IR01: placeholder allowlist rows would persist
+        with open(os.path.join(PLATFORM, "gitops", "infrastructure", "layers", "layers.yaml"), encoding="utf-8") as f:
+            layers = {d["metadata"]["name"]: d["spec"] for d in yaml.safe_load_all(f) if d}
+        self.assertTrue(layers["apps-crypto"].get("suspend"))
+        self.assertTrue(all(not layers[f"apps-{s}"].get("suspend") for s in ("auth", "payment", "notification")))
+        self.assertTrue(all(not layers[f"apps-{s}-migrate"].get("suspend") for s in SERVICES))
+
+
 class MigrationTest(unittest.TestCase):
     def test_the_migrations_are_the_service_s_and_flux_leaves_them_alone(self):
         for svc in SERVICES:
