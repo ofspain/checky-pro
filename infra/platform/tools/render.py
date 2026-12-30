@@ -44,7 +44,7 @@ TARGETS: dict[str, list[str]] = {
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots",
                 "hosts", "versions.containerd", "versions.runc", "versions.pause_image", "versions.api_proxy_image",
                 "api_proxy", "versions.etcd_image", "versions.aws_cli_image"],
-    "flux": ["environment.name", "edge", "data", "observability.retention_days", "versions"],
+    "flux": ["environment.name", "aws.region", "edge", "data", "observability.retention_days", "versions"],
 }
 # Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and
 # the distinctive platform strings. Short numbers (volume sizes, counts) are not hunted: they collide everywhere.
@@ -177,6 +177,13 @@ def derive(cfg: dict) -> dict:
             for name, lim in cfg["edge"]["gateway_limits"].items()}
 
 
+def role_names(cfg: dict) -> dict:
+    """T17 D07: each identity's workload role name, <project>-<env>-<identity> (cdk/stacks/naming.role_name; a cdk
+    test checks the two agree). Keyed with underscores, so each flattens to roles_<identity>."""
+    base = f"{cfg['tags']['project']}-{cfg['environment']['name']}"
+    return {who.replace("-", "_"): f"{base}-{who}" for who in cfg["identities"]}
+
+
 def flat_key(path: tuple) -> str:
     key = "_".join(path)
     if not re.fullmatch(r"[a-z][a-z0-9_]*", key):
@@ -207,6 +214,7 @@ def render(env: str) -> dict[str, str]:
 
     flux = subset(cfg, TARGETS["flux"])
     flux["edge"]["gateway_limits"] = derive(cfg)
+    flux["roles"] = role_names(cfg)  # T17 D07
     refuse_nulls("flux", flux, env)
     data = {}
     for p, v in leaves(flux):

@@ -1,0 +1,120 @@
+# T17 D02 (L14): one Flux Kustomization per layer, in dependency order. Every value comes from platform-values
+# (render.py, from config) or platform-outputs (inventory.py, from the deploy; task 14 applies it).
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-base
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/base
+  prune: true
+  wait: true
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-identity
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/identity
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-base
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-secrets
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/secrets
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-identity
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-secret-store
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/secret-store
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-secrets
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-storage
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/storage
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-base
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs

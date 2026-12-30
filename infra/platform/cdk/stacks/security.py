@@ -93,3 +93,6 @@ class SecurityStack(PlatformStack):
                 pending_window=cdk.Duration.days(sec["key_pending_window_days"]),
                 removal_policy=cdk.RemovalPolicy.RETAIN,
                 policy=platform_policy(ctx) if key == "platform" else restricted_policy(ctx, key))
+        # T17 D07: the gp3 StorageClass encrypts with it; tools/inventory.py carries it to the cluster.
+        cdk.CfnOutput(self, "PlatformKeyArn", value=self.keys["platform"].key_arn,
+                      description="the platform key; the cluster's gp3 StorageClass encrypts with it (T17)")

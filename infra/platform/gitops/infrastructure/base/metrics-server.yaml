@@ -1,0 +1,28 @@
+# T17 AC3: metrics-server, in kube-system beside the API server's aggregation.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: metrics-server
+  namespace: kube-system
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: metrics-server
+      version: "${versions_base_charts_metrics_server}"
+      sourceRef:
+        kind: HelmRepository
+        name: metrics-server
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  values:
+    image:
+      repository: ${versions_base_images_metrics_server_repository}
+      tag: ${versions_base_images_metrics_server_tag}@${versions_base_images_metrics_server_digest}
+    # Task 14 sets the kubelets' serverTLSBootstrap, so metrics-server verifies their serving certificates.

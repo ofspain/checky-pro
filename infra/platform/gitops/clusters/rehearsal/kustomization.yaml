@@ -1,0 +1,6 @@
+# This environment's Flux entry (T17 D01). Task 14's `flux bootstrap` adds its flux-system/ here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - generated/platform-values.yaml
+  - ../../infrastructure/layers

@@ -135,6 +135,27 @@ versions:
   aws_cli_image:                        # T15 D02: uploads the etcd snapshot; 2.44.10 was latest on 2026-12-30 (multi-arch index)
     image: public.ecr.aws/aws-cli/aws-cli:2.44.10
     digest: sha256:6666d51cf623c206e4539b35bcedffa80114c2440a0322bf268921e7565b8ec9
+  base_charts:                          # T17 D04: Helm chart versions, latest on 2026-12-30 (cert-manager's is cert_manager)
+    aws_ebs_csi_driver: 2.70.0
+    metrics_server: 3.14.0
+    external_secrets: 3.0.0
+    cilium: 1.20.6                      # task 14 installs it; CI's kind cluster uses it for NetworkPolicy
+  flux: v2.10.2                         # T17 D04: task 14 bootstraps it; CI's kind cluster too
+  base_images:                          # T17 D04: every image the base layer runs; multi-arch index digests (arm64 checked), 2026-12-30
+    cert_manager_acmesolver: {repository: quay.io/jetstack/cert-manager-acmesolver, tag: v1.22.0, digest: sha256:e2ee200a9dbff9adc03965c64177513412deae42f7a5b838f75567b58c5b9cbb}
+    cert_manager_cainjector: {repository: quay.io/jetstack/cert-manager-cainjector, tag: v1.22.0, digest: sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca}
+    cert_manager_controller: {repository: quay.io/jetstack/cert-manager-controller, tag: v1.22.0, digest: sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802}
+    cert_manager_startupapicheck: {repository: quay.io/jetstack/cert-manager-startupapicheck, tag: v1.22.0, digest: sha256:311055fc234654f6a1fa2d2ab3056e4e50c78bd5bad8874122da53ff19cb151b}
+    cert_manager_webhook: {repository: quay.io/jetstack/cert-manager-webhook, tag: v1.22.0, digest: sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b}
+    csi_attacher: {repository: public.ecr.aws/csi-components/csi-attacher, tag: v4.13.1-eksbuild.1, digest: sha256:f0bd3b5fe1a84d095bcd7e7b7f0fde6b90dacc5093313f3468aad9017664bc60}
+    csi_livenessprobe: {repository: public.ecr.aws/csi-components/livenessprobe, tag: v2.20.1-eksbuild.1, digest: sha256:348f1193736c10290b6dd2b27e00bd8e980241ec4e8c2bb22cff8891f6a5f5fa}
+    csi_node_driver_registrar: {repository: public.ecr.aws/csi-components/csi-node-driver-registrar, tag: v2.18.1-eksbuild.1, digest: sha256:a77fd0d8d7b57b5785ba38d694ad02793e3e3eaf6d1fdc96e9ebb2cc6b3540c4}
+    csi_provisioner: {repository: public.ecr.aws/csi-components/csi-provisioner, tag: v6.4.1-eksbuild.1, digest: sha256:232d8b847aa7739e597066f4d19c8266b56a082f0c0a6247a89ea912fdf69ec3}
+    csi_resizer: {repository: public.ecr.aws/csi-components/csi-resizer, tag: v2.3.1-eksbuild.1, digest: sha256:4ab439dc3f099e299c08705676766c8a93c67ae8178f92536e3e15a67f1d1288}
+    ebs_csi_driver: {repository: public.ecr.aws/ebs-csi-driver/aws-ebs-csi-driver, tag: v1.70.0, digest: sha256:fb946821ebe26fdcd7fb9a6adc4e38b2c636957c42bdd2cb06723e77f834fce9}
+    external_secrets: {repository: ghcr.io/external-secrets/external-secrets, tag: v3.0.0, digest: sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069}
+    metrics_server: {repository: registry.k8s.io/metrics-server/metrics-server, tag: v0.9.0, digest: sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0}
+    pod_identity_webhook: {repository: public.ecr.aws/eks/amazon-eks-pod-identity-webhook, tag: v0.6.20, digest: sha256:51fc22339d7aeb3b7d5cb9d4576089df17bbc3bec290146bd5d1339cbaee2374}
   containerd:                           # T12 D02: upstream release tarball; 2.4 supports Kubernetes 1.37 (RELEASES.md at v2.4.4)
     version: 2.4.4
     sha256:                             # each equals the release's .sha256sum (downloaded and hashed 2026-12-28)

@@ -401,7 +401,7 @@
           "required": [
             "mode"
           ],
-          "description": "R12, Q5 (design §4b)",
+          "description": "R12, Q5 (design \u00a74b)",
           "properties": {
             "mode": {
               "enum": [
@@ -531,10 +531,13 @@
         "api_proxy_image",
         "aws_cli_image",
         "barman_cloud_plugin",
+        "base_charts",
+        "base_images",
         "cert_manager",
         "cnpg",
         "containerd",
         "etcd_image",
+        "flux",
         "kafka",
         "kafka_image_digest",
         "kind_node",
@@ -754,6 +757,385 @@
             }
           },
           "description": "T15 D02: uploads the etcd snapshot"
+        },
+        "base_charts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "aws_ebs_csi_driver",
+            "metrics_server",
+            "external_secrets",
+            "cilium"
+          ],
+          "properties": {
+            "aws_ebs_csi_driver": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "metrics_server": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "external_secrets": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "cilium": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            }
+          },
+          "description": "T17 D04: the base layer's Helm chart versions"
+        },
+        "flux": {
+          "type": "string",
+          "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "T17 D04"
+        },
+        "base_images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cert_manager_acmesolver",
+            "cert_manager_cainjector",
+            "cert_manager_controller",
+            "cert_manager_startupapicheck",
+            "cert_manager_webhook",
+            "csi_attacher",
+            "csi_livenessprobe",
+            "csi_node_driver_registrar",
+            "csi_provisioner",
+            "csi_resizer",
+            "ebs_csi_driver",
+            "external_secrets",
+            "metrics_server",
+            "pod_identity_webhook"
+          ],
+          "properties": {
+            "cert_manager_acmesolver": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "cert_manager_cainjector": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "cert_manager_controller": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "cert_manager_startupapicheck": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "cert_manager_webhook": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "csi_attacher": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "csi_livenessprobe": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "csi_node_driver_registrar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "csi_provisioner": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "csi_resizer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "ebs_csi_driver": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "external_secrets": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "metrics_server": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            "pod_identity_webhook": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "description": "T17 D04: every image the base layer runs, by digest"
         }
       }
     },

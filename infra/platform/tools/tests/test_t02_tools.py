@@ -246,6 +246,7 @@ class RenderTest(ConfigSandbox):
             cfg = render.load("prod")
             flux = render.subset(cfg, render.TARGETS["flux"])
             flux["edge"]["gateway_limits"] = render.derive(cfg)
+            flux["roles"] = render.role_names(cfg)  # T17 D07; its values are typed in test_t17_render.py
             data = yaml.safe_load(render.render("prod")["gitops/clusters/prod/generated/platform-values.yaml"])["data"]
         finally:
             render.TARGETS["flux"] = orig

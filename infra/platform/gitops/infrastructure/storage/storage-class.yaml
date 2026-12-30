@@ -1,0 +1,13 @@
+# T17 AC2 (L6, R13): data volumes are gp3, encrypted with the platform key, and kept when their claim goes.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+  kmsKeyId: ${platform_key_arn}
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

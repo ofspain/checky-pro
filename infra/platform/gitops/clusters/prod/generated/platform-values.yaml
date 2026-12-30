@@ -3,6 +3,7 @@
 # objects are JSON ('[80, 100]'), so a consumer parses those keys (config/README.md).
 apiVersion: v1
 data:
+  aws_region: eu-west-1
   data_bucket_writers_observations: crypto
   data_bucket_writers_receipts: payment
   data_buckets: '["receipts", "observations", "backups", "etcd-snapshots", "ssm-transfer",
@@ -37,11 +38,63 @@ data:
   edge_gateway_limits: '{}'
   environment_name: prod
   observability_retention_days: '30'
+  roles_auth: themistra-prod-auth
+  roles_crypto: themistra-prod-crypto
+  roles_external_secrets: themistra-prod-external-secrets
+  roles_notification: themistra-prod-notification
+  roles_payment: themistra-prod-payment
+  roles_postgres_backup: themistra-prod-postgres-backup
   versions_api_proxy_image_digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
   versions_api_proxy_image_image: nginx:1.30.9-alpine
   versions_aws_cli_image_digest: sha256:6666d51cf623c206e4539b35bcedffa80114c2440a0322bf268921e7565b8ec9
   versions_aws_cli_image_image: public.ecr.aws/aws-cli/aws-cli:2.44.10
   versions_barman_cloud_plugin: v0.16.0
+  versions_base_charts_aws_ebs_csi_driver: 2.70.0
+  versions_base_charts_cilium: 1.20.6
+  versions_base_charts_external_secrets: 3.0.0
+  versions_base_charts_metrics_server: 3.14.0
+  versions_base_images_cert_manager_acmesolver_digest: sha256:e2ee200a9dbff9adc03965c64177513412deae42f7a5b838f75567b58c5b9cbb
+  versions_base_images_cert_manager_acmesolver_repository: quay.io/jetstack/cert-manager-acmesolver
+  versions_base_images_cert_manager_acmesolver_tag: v1.22.0
+  versions_base_images_cert_manager_cainjector_digest: sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca
+  versions_base_images_cert_manager_cainjector_repository: quay.io/jetstack/cert-manager-cainjector
+  versions_base_images_cert_manager_cainjector_tag: v1.22.0
+  versions_base_images_cert_manager_controller_digest: sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+  versions_base_images_cert_manager_controller_repository: quay.io/jetstack/cert-manager-controller
+  versions_base_images_cert_manager_controller_tag: v1.22.0
+  versions_base_images_cert_manager_startupapicheck_digest: sha256:311055fc234654f6a1fa2d2ab3056e4e50c78bd5bad8874122da53ff19cb151b
+  versions_base_images_cert_manager_startupapicheck_repository: quay.io/jetstack/cert-manager-startupapicheck
+  versions_base_images_cert_manager_startupapicheck_tag: v1.22.0
+  versions_base_images_cert_manager_webhook_digest: sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+  versions_base_images_cert_manager_webhook_repository: quay.io/jetstack/cert-manager-webhook
+  versions_base_images_cert_manager_webhook_tag: v1.22.0
+  versions_base_images_csi_attacher_digest: sha256:f0bd3b5fe1a84d095bcd7e7b7f0fde6b90dacc5093313f3468aad9017664bc60
+  versions_base_images_csi_attacher_repository: public.ecr.aws/csi-components/csi-attacher
+  versions_base_images_csi_attacher_tag: v4.13.1-eksbuild.1
+  versions_base_images_csi_livenessprobe_digest: sha256:348f1193736c10290b6dd2b27e00bd8e980241ec4e8c2bb22cff8891f6a5f5fa
+  versions_base_images_csi_livenessprobe_repository: public.ecr.aws/csi-components/livenessprobe
+  versions_base_images_csi_livenessprobe_tag: v2.20.1-eksbuild.1
+  versions_base_images_csi_node_driver_registrar_digest: sha256:a77fd0d8d7b57b5785ba38d694ad02793e3e3eaf6d1fdc96e9ebb2cc6b3540c4
+  versions_base_images_csi_node_driver_registrar_repository: public.ecr.aws/csi-components/csi-node-driver-registrar
+  versions_base_images_csi_node_driver_registrar_tag: v2.18.1-eksbuild.1
+  versions_base_images_csi_provisioner_digest: sha256:232d8b847aa7739e597066f4d19c8266b56a082f0c0a6247a89ea912fdf69ec3
+  versions_base_images_csi_provisioner_repository: public.ecr.aws/csi-components/csi-provisioner
+  versions_base_images_csi_provisioner_tag: v6.4.1-eksbuild.1
+  versions_base_images_csi_resizer_digest: sha256:4ab439dc3f099e299c08705676766c8a93c67ae8178f92536e3e15a67f1d1288
+  versions_base_images_csi_resizer_repository: public.ecr.aws/csi-components/csi-resizer
+  versions_base_images_csi_resizer_tag: v2.3.1-eksbuild.1
+  versions_base_images_ebs_csi_driver_digest: sha256:fb946821ebe26fdcd7fb9a6adc4e38b2c636957c42bdd2cb06723e77f834fce9
+  versions_base_images_ebs_csi_driver_repository: public.ecr.aws/ebs-csi-driver/aws-ebs-csi-driver
+  versions_base_images_ebs_csi_driver_tag: v1.70.0
+  versions_base_images_external_secrets_digest: sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069
+  versions_base_images_external_secrets_repository: ghcr.io/external-secrets/external-secrets
+  versions_base_images_external_secrets_tag: v3.0.0
+  versions_base_images_metrics_server_digest: sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0
+  versions_base_images_metrics_server_repository: registry.k8s.io/metrics-server/metrics-server
+  versions_base_images_metrics_server_tag: v0.9.0
+  versions_base_images_pod_identity_webhook_digest: sha256:51fc22339d7aeb3b7d5cb9d4576089df17bbc3bec290146bd5d1339cbaee2374
+  versions_base_images_pod_identity_webhook_repository: public.ecr.aws/eks/amazon-eks-pod-identity-webhook
+  versions_base_images_pod_identity_webhook_tag: v0.6.20
   versions_cert_manager: v1.22.0
   versions_cnpg: 1.31.0
   versions_containerd_sha256_amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
@@ -49,6 +102,7 @@ data:
   versions_containerd_version: 2.4.4
   versions_etcd_image_digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
   versions_etcd_image_image: registry.k8s.io/etcd:3.7.0-0
+  versions_flux: v2.10.2
   versions_kafka: 4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
   versions_kind_node_digest: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5

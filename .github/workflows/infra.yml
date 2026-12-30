@@ -110,12 +110,16 @@ jobs:
         run: |
           k8s=$(python3 tools/render.py --get prod versions.kubernetes)
           echo "K8S_MINOR_ZERO=${k8s%.*}.0" >> "$GITHUB_ENV"
-          { find gitops -name '*.yaml' | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
+          # kustomization.yaml is kustomize's own file, not a manifest (T17).
+          { find gitops -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
+          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,Certificate,Issuer,ClusterSecretStore" >> "$GITHUB_ENV"
           cat /tmp/manifests
       - name: kubeconform, strict
         run: |
           mapfile -t files < /tmp/manifests
-          docker run --rm -v "$PWD:/w" -w /w "$KUBECONFORM_IMAGE" -strict -summary -kubernetes-version "$K8S_MINOR_ZERO" "${files[@]}"
+          # T17: custom resources have no schema here; the base-layer job applies them to a cluster that has the CRDs.
+          docker run --rm -v "$PWD:/w" -w /w "$KUBECONFORM_IMAGE" -strict -summary -kubernetes-version "$K8S_MINOR_ZERO" \
+            -skip "$CUSTOM_KINDS" "${files[@]}"
       - name: (must fail) kubeconform fixture
         run: |
           tools/expect_fail.sh 'additional properties .notAField. not allowed' docker run --rm -v "$PWD:/w" -w /w "$KUBECONFORM_IMAGE" -strict -kubernetes-version "$K8S_MINOR_ZERO" tools/tests/fixtures/k8s/invalid-schema.yaml
@@ -157,13 +161,32 @@ jobs:
           kc() { docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
           kc create namespace flux-system
           for f in gitops/clusters/*/generated/*.yaml; do kc apply --dry-run=server -f - < "$f"; done
-          # T17 adds the Flux tree here: kustomize build, then kc apply --dry-run=server -f -
+          # The Flux tree (T17) is reconciled for real in the base-layer job, which needs Cilium and Flux.
       - name: (must fail) the API server rejects the invalid fixture
         run: |
           tools/expect_fail.sh 'replicas|cannot unmarshal|Invalid value' sh -c 'docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf apply --dry-run=server -f - < tools/tests/fixtures/k8s/invalid-schema.yaml'
       - name: Delete the cluster (so a rerun on a reused runner starts clean)
         if: always()
         run: kind delete cluster --name infra-ci
+
+  base-layer:
+    # T17 D09: Flux reconciles the base layer in kind with Cilium; then Pod Security, the default deny and the
+    # pod-identity webhook are checked for what they promise (tools/kind-base-layer.sh).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: Install kind (checksum verified)
+        run: |
+          curl -fsSLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_LINUX_AMD64_SHA256}  /tmp/kind" | sha256sum -c -
+          sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+      - name: The base layer in kind
+        run: tools/kind-base-layer.sh
 
   nginx:
     runs-on: ubuntu-24.04

@@ -44,6 +44,7 @@ frontend/playwright-report/
 
 # infra/platform T12 D07: the Ansible inventory and the deploy outputs it is made from change with every rebuild
 infra/platform/ansible/generated/*/hosts.yml
+infra/platform/ansible/generated/*/platform-outputs.yaml
 # T15: the etcd rehearsal's throwaway CA, keys and manifests (removed after each run)
 infra/platform/ansible/roles/*/molecule/*/.rehearsal/
 infra/platform/cdk/outputs.*.json

@@ -1,0 +1,49 @@
+# T17 AC4: cert-manager at versions.cert_manager (S2); every image by digest (D04).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cert-manager
+  namespace: cert-manager
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: cert-manager
+      version: "${versions_cert_manager}"
+      sourceRef:
+        kind: HelmRepository
+        name: jetstack
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  values:
+    crds: {enabled: true, keep: true}
+    image:
+      repository: ${versions_base_images_cert_manager_controller_repository}
+      tag: ${versions_base_images_cert_manager_controller_tag}
+      digest: ${versions_base_images_cert_manager_controller_digest}
+    webhook:
+      image:
+        repository: ${versions_base_images_cert_manager_webhook_repository}
+        tag: ${versions_base_images_cert_manager_webhook_tag}
+        digest: ${versions_base_images_cert_manager_webhook_digest}
+    cainjector:
+      image:
+        repository: ${versions_base_images_cert_manager_cainjector_repository}
+        tag: ${versions_base_images_cert_manager_cainjector_tag}
+        digest: ${versions_base_images_cert_manager_cainjector_digest}
+    startupapicheck:
+      image:
+        repository: ${versions_base_images_cert_manager_startupapicheck_repository}
+        tag: ${versions_base_images_cert_manager_startupapicheck_tag}
+        digest: ${versions_base_images_cert_manager_startupapicheck_digest}
+    acmesolver:
+      image:
+        repository: ${versions_base_images_cert_manager_acmesolver_repository}
+        tag: ${versions_base_images_cert_manager_acmesolver_tag}
+        digest: ${versions_base_images_cert_manager_acmesolver_digest}

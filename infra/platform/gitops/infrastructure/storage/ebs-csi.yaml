@@ -1,0 +1,75 @@
+# T17 AC2: the EBS CSI driver (D05).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aws-ebs-csi-driver
+  namespace: kube-system
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: aws-ebs-csi-driver
+      version: "${versions_base_charts_aws_ebs_csi_driver}"
+      sourceRef:
+        kind: HelmRepository
+        name: aws-ebs-csi-driver
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  # D05 (L8, R17): the controller uses the node role through IMDS, which answers only the host network at hop
+  # limit 1. The chart has no value for it, so it is patched in.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target: {kind: Deployment, name: ebs-csi-controller}
+            patch: |
+              - op: add
+                path: /spec/template/spec/hostNetwork
+                value: true
+              - op: add
+                path: /spec/template/spec/dnsPolicy
+                value: ClusterFirstWithHostNet
+  values:
+    image:
+      repository: ${versions_base_images_ebs_csi_driver_repository}
+      tag: ${versions_base_images_ebs_csi_driver_tag}@${versions_base_images_ebs_csi_driver_digest}
+    sidecars:
+      provisioner:
+        image:
+          repository: ${versions_base_images_csi_provisioner_repository}
+          tag: ${versions_base_images_csi_provisioner_tag}@${versions_base_images_csi_provisioner_digest}
+      attacher:
+        image:
+          repository: ${versions_base_images_csi_attacher_repository}
+          tag: ${versions_base_images_csi_attacher_tag}@${versions_base_images_csi_attacher_digest}
+      resizer:
+        image:
+          repository: ${versions_base_images_csi_resizer_repository}
+          tag: ${versions_base_images_csi_resizer_tag}@${versions_base_images_csi_resizer_digest}
+      livenessProbe:
+        image:
+          repository: ${versions_base_images_csi_livenessprobe_repository}
+          tag: ${versions_base_images_csi_livenessprobe_tag}@${versions_base_images_csi_livenessprobe_digest}
+      nodeDriverRegistrar:
+        image:
+          repository: ${versions_base_images_csi_node_driver_registrar_repository}
+          tag: ${versions_base_images_csi_node_driver_registrar_tag}@${versions_base_images_csi_node_driver_registrar_digest}
+    controller:
+      region: ${aws_region}
+      # D05: two copies on different nodes; on the host network their ports would clash on one node.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: ebs-csi-controller
+    node:
+      # L8: the node plugin reads its instance and zone from the Node object (task 14 sets --provider-id), not IMDS.
+      metadataSources: kubernetes
+      enableWindows: false
