@@ -171,6 +171,23 @@ AWS_PROFILE=<profile> ansible-playbook -i generated/<env> playbooks/restore-etcd
 
 Every command the restore runs is in `playbooks/restore-etcd/args.yml`.
 
+**If a restore stops part way** (Kimi T15-IR03): the playbook runs once, and refuses to start while
+`/var/lib/etcd-restore/data` or `/etc/kubernetes/manifests-stopped/` exists on any node. Put each node right by hand
+first:
+- if `/var/lib/etcd.pre-restore-<UTC>` exists and `/var/lib/etcd` does not, move it back;
+- remove `/var/lib/etcd-restore/data`;
+- move every manifest in `manifests-stopped/` back to `manifests/`, then remove the directory.
+
+Then run it again.
+
+**Not done, by choice (Kimi T15 phase 8):**
+- The snapshot travels operator → node over SSM (IR05). Snapshots are tens of MB, and the nodes have no S3
+  client.
+- No free-space pre-check (IR09).
+- No S3-side checksum (IR10): `etcdutl snapshot restore` checks the snapshot's own integrity hash unless given
+  `--skip-hash-check` (its help, 3.7.0).
+- The job runs as root (IR07): kubeadm's client key is root's, 0600.
+
 **The offline rehearsal** (the scenario's verify, on the Molecule host's Docker):
 - **Setup:** a three-member etcd 3.7.0 cluster with TLS, each member started with kubeadm's flags and given a
   kubeadm-shaped manifest. Its certificates come from a throwaway CA (`files/pki.py`). Beside it, an S3 stand-in
@@ -191,4 +208,5 @@ Every command the restore runs is in `playbooks/restore-etcd/args.yml`.
 - the whole `restore-etcd.yml` on rehearsal, timed (R45);
 - task 17's IMDS policy, which this job does not need: it is on the host network, admitted only in `kube-system`;
 - task 23's alert on the newest object's age, and on failed jobs;
-- the first CI run of the rehearsal, where the controller is the runner, not a container.
+- the first CI run of the rehearsal, where the controller is the runner, not a container;
+- the `snap` emptyDir's `sizeLimit`, which the rehearsal's Docker volume does not enforce (IR06; kubelet does).

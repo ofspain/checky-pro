@@ -255,6 +255,24 @@
           vars:
             nodes_private_addresses: "{{ etcd_snapshot_t_addresses }}"  # noqa: var-naming[no-role-prefix]
 
+        # Kimi T15-IR02: the guard refuses members that are not the nodes (here: one address wrong).
+        - name: Give the guard a node list one member does not match
+          block:
+            - name: Run the guard with a wrong address
+              ansible.builtin.include_tasks: ../../../../playbooks/restore-etcd/guard.yml
+              vars:
+                nodes_private_addresses: ["10.98.0.10", "10.98.0.11", "10.98.0.99"]  # noqa: var-naming[no-role-prefix]
+
+            - name: The guard should have refused
+              ansible.builtin.fail:
+                msg: the guard accepted members that are not the nodes
+          rescue:
+            - name: "Check: it was the member guard that refused"
+              ansible.builtin.assert:
+                that: ansible_failed_task.name == 'Refuse unless the members are the nodes'
+                fail_msg: "failed at '{{ ansible_failed_task.name }}'"
+                quiet: true
+
         - name: Stop the members (kubelet, once the manifests are moved away)
           ansible.builtin.command:
             argv: "{{ etcd_snapshot_t_rehearse + ['stop'] }}"

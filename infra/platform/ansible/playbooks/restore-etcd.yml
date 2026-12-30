@@ -2,6 +2,8 @@
 # T15 D07: restore etcd on all three control-plane nodes from a snapshot in S3 (R6, R10). Every member is
 # restored from the same file, as a new cluster; the API server is down from step 3 to step 6.
 #   ansible-playbook -i generated/<env> playbooks/restore-etcd.yml [-e snapshot_key=etcd-snapshot-<UTC>.db]
+# ONE-SHOT (Kimi T15-IR03): it moves manifests and data and is not rerunnable. If it stops part way, it refuses
+# to start again until the node is put right by hand (ansible/README.md, "If a restore stops part way").
 # It runs from the operator's machine (AWS_PROFILE for the download); the nodes over SSM. Rehearsed offline by
 # etcd_snapshot's Molecule verify, which runs restore-etcd/*.yml and args.yml; live in task 26 [L].
 - name: Fetch the snapshot
@@ -63,11 +65,21 @@
         group: root
         mode: "0700"
 
-    - name: Refuse to restore over an earlier restore's data
+    - name: Look for an interrupted restore's leftovers
       ansible.builtin.stat:
-        path: "{{ restore_etcd_work }}/data"
-      register: restore_etcd_leftover
-      failed_when: restore_etcd_leftover.stat.exists
+        path: "{{ item }}"
+      loop:
+        - "{{ restore_etcd_work }}/data"
+        - "{{ restore_etcd_stopped }}"
+      register: restore_etcd_leftovers
+
+    - name: Refuse to start over an interrupted restore (Kimi T15-IR03)
+      ansible.builtin.assert:
+        that: restore_etcd_leftovers.results | selectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          {{ restore_etcd_leftovers.results | selectattr('stat.exists') | map(attribute='item') | list }} exist:
+          an earlier restore stopped part way. See ansible/README.md, "If a restore stops part way".
+        quiet: true
 
     - name: Copy the snapshot to the node
       ansible.builtin.copy:

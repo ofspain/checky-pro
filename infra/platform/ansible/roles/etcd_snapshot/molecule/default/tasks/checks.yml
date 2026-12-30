@@ -36,7 +36,8 @@
     that:
       - etcd_snapshot_t_cj.apiVersion == 'batch/v1' and etcd_snapshot_t_cj.kind == 'CronJob'
       - etcd_snapshot_t_cj.metadata.name == 'etcd-snapshot' and etcd_snapshot_t_cj.metadata.namespace == 'kube-system'
-      - etcd_snapshot_t_cj.spec.schedule == '0 * * * *'
+      # Kimi T15-IR01: render's schedule (tested in tools/tests/test_t15_render.py), so any interval passes.
+      - etcd_snapshot_t_cj.spec.schedule == data_etcd_snapshots_schedule
       - etcd_snapshot_t_cj.spec.timeZone == 'Etc/UTC'
       - etcd_snapshot_t_cj.spec.concurrencyPolicy == 'Forbid'
       - etcd_snapshot_t_cj.spec.startingDeadlineSeconds == 600

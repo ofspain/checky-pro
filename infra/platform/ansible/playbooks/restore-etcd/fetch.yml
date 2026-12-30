@@ -8,6 +8,12 @@
     endpoint_url: "{{ restore_etcd_s3_endpoint | default(omit) }}"
   register: restore_etcd_listed
 
+- name: Refuse an empty bucket (Kimi T15-IR04)
+  ansible.builtin.assert:
+    that: restore_etcd_listed.s3_keys | select('match', '^etcd-snapshot-[0-9]{8}T[0-9]{6}Z\.db$') | list | length > 0
+    fail_msg: "no etcd snapshots in s3://{{ etcd_snapshot_bucket }}"
+    quiet: true
+
 - name: Choose the snapshot
   ansible.builtin.set_fact:
     # D06: UTC keys sort in time order, so the newest is the greatest.
