@@ -8,6 +8,7 @@
 - Kafka: one per SCRAM user (gitops/infrastructure/kafka/users.yaml), at <ssm_parameter_path>kafka/<user>.
 - auth (T22 D08): its JWT signing key (RSA 2048, PKCS#8 PEM, as SigningKeyMaterial reads it) and kid, and the
   OAuth client secret of each service client it registers, at <ssm_parameter_path>auth/....
+- Grafana (T23 D11): its admin password, at <ssm_parameter_path>grafana/admin.
 
 Each is a random SecureString under the environment's platform key (L13). A parameter that already exists is left
 alone, so a rerun or a cluster rebuild keeps every password. ESO reads them (postgres/passwords.yaml,
@@ -49,7 +50,7 @@ def parameters(env: str) -> tuple[str, str, list[str]]:
     base = f"{cfg['tags']['project']}-{cfg['environment']['name']}"
     path = f"/{cfg['tags']['project']}/{cfg['environment']['name']}/"
     names = ([f"{path}postgres/{r}" for r in roles()] + [f"{path}kafka/{u}" for u in kafka_users()]
-             + [f"{path}auth/{n}" for n in AUTH])
+             + [f"{path}auth/{n}" for n in AUTH] + [f"{path}grafana/admin"])  # T23 D11
     return cfg["aws"]["region"], f"alias/{base}-platform", names
 
 

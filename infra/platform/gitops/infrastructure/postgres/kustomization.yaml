@@ -6,3 +6,4 @@ resources:
   - cluster.yaml
   - databases.yaml
   - network.yaml
+  - monitoring.yaml   # T23 D06

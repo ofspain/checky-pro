@@ -24,6 +24,14 @@ spec:
       toPorts:
         - ports:
             - {port: "5432", protocol: TCP}
+    # T23 D05: vmagent scrapes the exporter.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: vmagent
+      toPorts:
+        - ports:
+            - {port: "9187", protocol: TCP}
     # The operator's status checks.
     - fromEndpoints:
         - matchLabels:

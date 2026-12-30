@@ -46,6 +46,7 @@ data:
   data_etcd_snapshots_starting_deadline_s: '600'
   data_kafka_cpu_request: 100m
   data_kafka_entity_operator_memory_mib: '384'
+  data_kafka_exporter_memory_mib: '128'
   data_kafka_heap_mib: '640'
   data_kafka_memory_mib: '1280'
   data_kafka_nodes: '3'
@@ -74,7 +75,39 @@ data:
   edge_gateway_copies: '2'
   edge_gateway_limits: '{}'
   environment_name: prod
+  observability_alerts_base_backup_age_hours: '26'
+  observability_alerts_certificate_expiry_days: '14'
+  observability_alerts_clock_offset_ms: '100'
+  observability_alerts_cnpg_operator_unavailable_minutes: '2'
+  observability_alerts_deployment_unavailable_minutes: '10'
+  observability_alerts_etcd_snapshot_age_hours: '2'
+  observability_alerts_kafka_under_replicated_minutes: '5'
+  observability_alerts_node_memory_available_percent: '10'
+  observability_alerts_node_not_ready_minutes: '2'
+  observability_alerts_outbox_backlog_age_minutes: '5'
+  observability_alerts_postgres_replication_lag_seconds: '60'
+  observability_alerts_provider_disagreements_per_15m: '3'
+  observability_alerts_tunnel_connectors_min: '2'
+  observability_alerts_volume_usage_percent: '80'
+  observability_alerts_wal_archive_age_minutes: '10'
+  observability_alerts_watcher_lag_seconds: '300'
+  observability_audit_gb: '2'
+  observability_audit_retention_days: '90'
+  observability_cpu_request: 25m
+  observability_logs_gb: '6'
+  observability_memory_mib_alertmanager: '64'
+  observability_memory_mib_grafana: '192'
+  observability_memory_mib_kube_state_metrics: '128'
+  observability_memory_mib_node_exporter: '64'
+  observability_memory_mib_vector: '192'
+  observability_memory_mib_victoria_logs: '256'
+  observability_memory_mib_victoria_logs_audit: '128'
+  observability_memory_mib_victoria_metrics: '384'
+  observability_memory_mib_vmagent: '256'
+  observability_memory_mib_vmalert: '64'
+  observability_metrics_gb: '12'
   observability_retention_days: '30'
+  observability_volume_gb: '20'
   roles_auth: themistra-prod-auth
   roles_crypto: themistra-prod-crypto
   roles_external_secrets: themistra-prod-external-secrets
@@ -170,6 +203,59 @@ data:
   versions_ngf: 2.9.2
   versions_ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d
   versions_ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389
+  versions_observability_charts_alertmanager: 2.6.1
+  versions_observability_charts_grafana: 15.7.1
+  versions_observability_charts_kube_state_metrics: 9.2.0
+  versions_observability_charts_prometheus_node_exporter: 6.0.1
+  versions_observability_charts_vector: 0.64.0
+  versions_observability_charts_victoria_logs_single: 0.13.16
+  versions_observability_charts_victoria_metrics_agent: 0.55.0
+  versions_observability_charts_victoria_metrics_alert: 0.56.0
+  versions_observability_charts_victoria_metrics_single: 0.54.0
+  versions_observability_images_alertmanager_digest: sha256:03d4e362b9948eee910802ddac55f9175b320862a2de1fdef5206c3213875a09
+  versions_observability_images_alertmanager_registry: quay.io
+  versions_observability_images_alertmanager_repository: prometheus/alertmanager
+  versions_observability_images_alertmanager_tag: v0.35.1
+  versions_observability_images_config_reloader_digest: sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d
+  versions_observability_images_config_reloader_registry: quay.io
+  versions_observability_images_config_reloader_repository: prometheus-operator/prometheus-config-reloader
+  versions_observability_images_config_reloader_tag: v0.96.0
+  versions_observability_images_grafana_digest: sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
+  versions_observability_images_grafana_registry: docker.io
+  versions_observability_images_grafana_repository: grafana/grafana
+  versions_observability_images_grafana_sidecar_digest: sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
+  versions_observability_images_grafana_sidecar_registry: quay.io
+  versions_observability_images_grafana_sidecar_repository: kiwigrid/k8s-sidecar
+  versions_observability_images_grafana_sidecar_tag: 2.20.1
+  versions_observability_images_grafana_tag: 13.4.1-distroless
+  versions_observability_images_kube_state_metrics_digest: sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  versions_observability_images_kube_state_metrics_registry: registry.k8s.io
+  versions_observability_images_kube_state_metrics_repository: kube-state-metrics/kube-state-metrics
+  versions_observability_images_kube_state_metrics_tag: v2.21.0
+  versions_observability_images_node_exporter_digest: sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
+  versions_observability_images_node_exporter_registry: quay.io
+  versions_observability_images_node_exporter_repository: prometheus/node-exporter
+  versions_observability_images_node_exporter_tag: v1.13.1
+  versions_observability_images_vector_digest: sha256:7082f74b3b403057f75fdde4233a61e91c665b3c94106cd1792b86c2a5042a63
+  versions_observability_images_vector_registry: docker.io
+  versions_observability_images_vector_repository: timberio/vector
+  versions_observability_images_vector_tag: 0.64.0-debian
+  versions_observability_images_victoria_logs_digest: sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
+  versions_observability_images_victoria_logs_registry: docker.io
+  versions_observability_images_victoria_logs_repository: victoriametrics/victoria-logs
+  versions_observability_images_victoria_logs_tag: v1.57.0
+  versions_observability_images_victoria_metrics_digest: sha256:96d3d5b7f49e031b9fab57f4972ac792486fa0efa562bcc3b3113dffb6e1ea14
+  versions_observability_images_victoria_metrics_registry: docker.io
+  versions_observability_images_victoria_metrics_repository: victoriametrics/victoria-metrics
+  versions_observability_images_victoria_metrics_tag: v1.159.0
+  versions_observability_images_vmagent_digest: sha256:0ee1ecd8af77abec18f81a3905ea92f8dca3480bdbc4d85f178bab3ad4ac621e
+  versions_observability_images_vmagent_registry: docker.io
+  versions_observability_images_vmagent_repository: victoriametrics/vmagent
+  versions_observability_images_vmagent_tag: v1.159.0
+  versions_observability_images_vmalert_digest: sha256:def50f99c54475118ef0d03f0f06e0675fed67a90e7eb5bcf9ead2f12a0c795c
+  versions_observability_images_vmalert_registry: docker.io
+  versions_observability_images_vmalert_repository: victoriametrics/vmalert
+  versions_observability_images_vmalert_tag: v1.159.0
   versions_pause_image_digest: sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
   versions_pause_image_image: registry.k8s.io/pause:3.10.2
   versions_postgres_image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie

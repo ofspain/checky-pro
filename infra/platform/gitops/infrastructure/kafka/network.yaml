@@ -31,6 +31,13 @@ spec:
         - ports:
             - {port: "9090", protocol: TCP}
             - {port: "9091", protocol: TCP}
+    # T23 D05: the Kafka Exporter reads partition state over replication.
+    - fromEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-kafka-exporter
+      toPorts:
+        - ports:
+            - {port: "9091", protocol: TCP}
     # Strimzi: the cluster operator (controller, replication, agent) and the entity operator (replication).
     - fromEndpoints:
         - matchLabels:
@@ -95,3 +102,36 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
+---
+# T23 D05: the Kafka Exporter reads the brokers and is scraped by vmagent.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kafka-exporter
+  namespace: kafka
+spec:
+  endpointSelector:
+    matchLabels:
+      strimzi.io/name: themistra-kafka-exporter
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: vmagent
+      toPorts:
+        - ports:
+            - {port: "9404", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            strimzi.io/name: themistra-kafka
+      toPorts:
+        - ports:
+            - {port: "9091", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}

@@ -8,6 +8,9 @@ spec:
   instances: ${data_postgres_instances}
   imageName: ${versions_postgres_image}@${versions_postgres_image_digest}
   enableSuperuserAccess: false
+  monitoring:   # T23 D06: the exporter's extra queries (outbox age, open holds)
+    customQueriesConfigMap:
+      - {name: themistra-monitoring, key: queries}
   serviceAccountTemplate:
     metadata:
       annotations:

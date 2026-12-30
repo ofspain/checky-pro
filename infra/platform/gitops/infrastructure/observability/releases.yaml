@@ -1,0 +1,261 @@
+# T23 D02-D04 (L15, R36, R23): metrics (VictoriaMetrics, vmagent), logs (VictoriaLogs `logs` 30 d and `audit` 90 d:
+# v1.57.0 has one global retention, measured), Alertmanager, Grafana, kube-state-metrics. Images by digest
+# (tag@digest), memory request = limit, data on gp3. vmalert and its rules are layer observability-rules.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: victoria-metrics-single
+      version: "${versions_observability_charts_victoria_metrics_single}"
+      sourceRef: {kind: HelmRepository, name: victoriametrics, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: victoria-metrics
+    server:
+      image:
+        registry: ${versions_observability_images_victoria_metrics_registry}
+        repository: ${versions_observability_images_victoria_metrics_repository}
+        tag: ${versions_observability_images_victoria_metrics_tag}@${versions_observability_images_victoria_metrics_digest}
+      retentionPeriod: ${observability_retention_days}d
+      persistentVolume:
+        enabled: true
+        storageClassName: gp3
+        size: ${observability_metrics_gb}Gi
+      resources:
+        requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_metrics}Mi"}
+        limits: {memory: "${observability_memory_mib_victoria_metrics}Mi"}
+      extraArgs:
+        memory.allowedPercent: "60"   # VictoriaMetrics sizes its caches from the cgroup limit
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: victoria-logs-single
+      version: "${versions_observability_charts_victoria_logs_single}"
+      sourceRef: {kind: HelmRepository, name: victoriametrics, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: victoria-logs
+    server:
+      image:
+        registry: ${versions_observability_images_victoria_logs_registry}
+        repository: ${versions_observability_images_victoria_logs_repository}
+        tag: ${versions_observability_images_victoria_logs_tag}@${versions_observability_images_victoria_logs_digest}
+      retentionPeriod: ${observability_retention_days}d
+      persistentVolume:
+        enabled: true
+        storageClassName: gp3
+        size: ${observability_logs_gb}Gi
+      resources:
+        requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_logs}Mi"}
+        limits: {memory: "${observability_memory_mib_victoria_logs}Mi"}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs-audit
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: victoria-logs-single
+      version: "${versions_observability_charts_victoria_logs_single}"
+      sourceRef: {kind: HelmRepository, name: victoriametrics, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: victoria-logs-audit
+    server:
+      image:
+        registry: ${versions_observability_images_victoria_logs_registry}
+        repository: ${versions_observability_images_victoria_logs_repository}
+        tag: ${versions_observability_images_victoria_logs_tag}@${versions_observability_images_victoria_logs_digest}
+      retentionPeriod: ${observability_audit_retention_days}d   # R23
+      persistentVolume:
+        enabled: true
+        storageClassName: gp3
+        size: ${observability_audit_gb}Gi
+      resources:
+        requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_logs_audit}Mi"}
+        limits: {memory: "${observability_memory_mib_victoria_logs_audit}Mi"}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: kube-state-metrics
+      version: "${versions_observability_charts_kube_state_metrics}"
+      sourceRef: {kind: HelmRepository, name: prometheus-community, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: kube-state-metrics
+    image:
+      registry: ${versions_observability_images_kube_state_metrics_registry}
+      repository: ${versions_observability_images_kube_state_metrics_repository}
+      tag: ${versions_observability_images_kube_state_metrics_tag}@${versions_observability_images_kube_state_metrics_digest}
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_kube_state_metrics}Mi"}
+      limits: {memory: "${observability_memory_mib_kube_state_metrics}Mi"}
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vmagent
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: victoria-metrics-agent
+      version: "${versions_observability_charts_victoria_metrics_agent}"
+      sourceRef: {kind: HelmRepository, name: victoriametrics, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: vmagent
+    image:
+      registry: ${versions_observability_images_vmagent_registry}
+      repository: ${versions_observability_images_vmagent_repository}
+      tag: ${versions_observability_images_vmagent_tag}@${versions_observability_images_vmagent_digest}
+    remoteWrite:
+      - url: http://victoria-metrics-server.observability.svc:8428/api/v1/write
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_vmagent}Mi"}
+      limits: {memory: "${observability_memory_mib_vmagent}Mi"}
+    # The scrape jobs are in scrape.yaml (ConfigMap vmagent-scrape, this layer): one job per source an alert or
+    # dashboard needs (T23 D05).
+    configMap: vmagent-scrape
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alertmanager
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: alertmanager
+      version: "${versions_observability_charts_alertmanager}"
+      sourceRef: {kind: HelmRepository, name: prometheus-community, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: alertmanager
+    image:
+      repository: ${versions_observability_images_alertmanager_registry}/${versions_observability_images_alertmanager_repository}
+      tag: ${versions_observability_images_alertmanager_tag}@${versions_observability_images_alertmanager_digest}
+    configmapReload:
+      image:
+        repository: ${versions_observability_images_config_reloader_registry}/${versions_observability_images_config_reloader_repository}
+        tag: ${versions_observability_images_config_reloader_tag}@${versions_observability_images_config_reloader_digest}
+    persistence: {enabled: false}   # silences and notification state only; alerts re-fire from vmalert
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_alertmanager}Mi"}
+      limits: {memory: "${observability_memory_mib_alertmanager}Mi"}
+    # T23 D09 (R36): one route to Q7's destination. The webhook URL is a secret (it carries the chat's token): ESO
+    # writes Secret alert-webhook from SSM in layer observability-routing, suspended until the owner gives Q7.
+    # Until then the file is absent; Alertmanager v0.35.1 starts and runs without it (measured) and reads it only
+    # when sending, so alerts still show in Alertmanager and Grafana.
+    extraSecretMounts:
+      - name: alert-webhook
+        mountPath: /etc/alertmanager/webhook
+        secretName: alert-webhook
+        optional: true
+        readOnly: true
+    config:
+      route:
+        receiver: ops
+        group_by: [alertname, namespace]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+        routes:
+          - matchers: ['severity="ticket"']   # design §4c: HeldPaymentsOpen is a ticket, not a page
+            receiver: ops
+            repeat_interval: 24h
+      receivers:
+        - name: ops
+          webhook_configs:
+            - url_file: /etc/alertmanager/webhook/url
+              send_resolved: true
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana
+  namespace: observability
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: grafana
+      version: "${versions_observability_charts_grafana}"
+      sourceRef: {kind: HelmRepository, name: grafana-community, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: grafana
+    image:
+      registry: ${versions_observability_images_grafana_registry}
+      repository: ${versions_observability_images_grafana_repository}
+      tag: ${versions_observability_images_grafana_tag}@${versions_observability_images_grafana_digest}
+    testFramework: {enabled: false}
+    # T23 D11: no route (R27 publishes nothing of this); reached by port-forward. Password from SSM via ESO.
+    admin:
+      existingSecret: grafana-admin
+      userKey: user
+      passwordKey: password
+    persistence: {enabled: false}   # dashboards and datasources come from git; nothing to keep
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_grafana}Mi"}
+      limits: {memory: "${observability_memory_mib_grafana}Mi"}
+    grafana.ini:
+      analytics: {reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false}
+      plugins: {preinstall_disabled: true}
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+          - name: VictoriaMetrics
+            type: prometheus
+            uid: victoria-metrics
+            url: http://victoria-metrics-server.observability.svc:8428
+            access: proxy
+            isDefault: true
+    sidecar:
+      image:
+        registry: ${versions_observability_images_grafana_sidecar_registry}
+        repository: ${versions_observability_images_grafana_sidecar_repository}
+        tag: ${versions_observability_images_grafana_sidecar_tag}@${versions_observability_images_grafana_sidecar_digest}
+      dashboards:
+        enabled: true
+        label: grafana_dashboard
+        searchNamespace: observability

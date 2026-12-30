@@ -49,10 +49,12 @@ TARGETS: dict[str, list[str]] = {
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots",
                 "hosts", "versions.containerd", "versions.runc", "versions.pause_image", "versions.api_proxy_image",
                 "api_proxy", "versions.etcd_image", "versions.aws_cli_image"],
-    "flux": ["environment.name", "aws.region", "edge", "data", "observability.retention_days", "versions", "apps"],
+    "flux": ["environment.name", "aws.region", "edge", "data", "observability", "versions", "apps"],
     # T22 D02: what only the workloads need, owner values and image digests included. It renders on its own, so a
     # value still missing here holds back the apps layers only, never the layers below.
     "apps": ["owner.app_hostname", "owner.verification_hostname", "owner.email_domain", "images"],
+    # T23 D09: Q7's webhook; held back like apps until given. Layer observability-routing reads it.
+    "routing": ["owner.alert_webhook_ssm_parameter", "owner.alert_webhook_host"],
 }
 # Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and
 # the distinctive platform strings. Short numbers (volume sizes, counts) are not hunted: they collide everywhere.
@@ -86,6 +88,9 @@ def load(env: str) -> dict:
 
 
 def check_cross_field(cfg: dict, env: str) -> None:
+    obs = cfg["observability"]  # T23 D04: design §4d's cost model counts volume_gb
+    if obs["metrics_gb"] + obs["logs_gb"] + obs["audit_gb"] != obs["volume_gb"]:
+        raise RenderError(f"{env}: observability metrics_gb + logs_gb + audit_gb is not volume_gb {obs['volume_gb']}")
     apps = cfg["apps"]  # T22 D06: the heap must leave the JVM its non-heap room inside the limit (design §4e)
     for w, a in apps.items():
         if isinstance(a, dict) and "heap_mib" in a and a["heap_mib"] > a["memory_mib"] - 192:
@@ -252,6 +257,29 @@ def render(env: str) -> dict[str, str]:
               "data": {flat_key(p): str(v) for p, v in leaves(apps)}}
         files[f"gitops/clusters/{env}/generated/apps-values.yaml"] = (
             f"# {header}\n" + yaml.safe_dump(cm, sort_keys=True, default_flow_style=False))
+    routing = subset(cfg, TARGETS["routing"])
+    missing = [".".join(p) for p, v in leaves(routing) if v is None]
+    if missing:
+        WAITING.append(f"routing for {env} waits for: {', '.join(missing)}")
+    else:
+        path = f"/{cfg['tags']['project']}/{cfg['environment']['name']}/"  # ESO's role reads only this path (T20 D04)
+        if not routing["owner"]["alert_webhook_ssm_parameter"].startswith(path):
+            raise RenderError(f"{env}: owner.alert_webhook_ssm_parameter must be under {path} (ESO reads only there)")
+        cm = {"apiVersion": "v1", "kind": "ConfigMap",
+              "metadata": {"name": "routing-values", "namespace": "flux-system",
+                           "labels": {"app.kubernetes.io/managed-by": "render.py"}},
+              "data": {flat_key(p): str(v) for p, v in leaves(routing)}}
+        # The layer itself is written here, not in layers.yaml: before Q7 it does not exist, so nothing waits on a
+        # ConfigMap that is not there (T23 D09).
+        layer = {"apiVersion": "kustomize.toolkit.fluxcd.io/v1", "kind": "Kustomization",
+                 "metadata": {"name": "observability-routing", "namespace": "flux-system"},
+                 "spec": {"interval": "10m", "retryInterval": "1m", "timeout": "5m",
+                          "sourceRef": {"kind": "GitRepository", "name": "flux-system"},
+                          "path": "./infra/platform/gitops/infrastructure/observability-routing",
+                          "prune": True, "wait": True, "dependsOn": [{"name": "observability"}],
+                          "postBuild": {"substituteFrom": [{"kind": "ConfigMap", "name": "routing-values"}]}}}
+        files[f"gitops/clusters/{env}/generated/routing-values.yaml"] = (
+            f"# {header}\n" + yaml.safe_dump_all([cm, layer], sort_keys=True, default_flow_style=False))
     # T22 D02: the cluster entry lists generated/, so apps-values reaches the cluster once it renders.
     listed = sorted(os.path.basename(k) for k in files if k.startswith(f"gitops/clusters/{env}/generated/"))
     files[f"gitops/clusters/{env}/generated/kustomization.yaml"] = (

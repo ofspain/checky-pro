@@ -23,6 +23,14 @@ spec:
     - ports:
       - port: '8080'
         protocol: TCP
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: observability
+        app.kubernetes.io/instance: vmagent
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
   egress:
   - toEndpoints:
     - matchLabels:

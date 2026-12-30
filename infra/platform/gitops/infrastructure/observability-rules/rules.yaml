@@ -1,0 +1,154 @@
+# T23 D07 (R36, R34, R35): design §4c "Paged alerts", evaluated by vmalert against VictoriaMetrics. Thresholds are
+# config (observability.alerts); each rule names its runbook. BudgetForecast (AWS Budgets -> T10's topic) and
+# PublicProbeFailing (the external checker pages itself) are not cluster rules; their runbooks say where they fire.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmalert-rules
+  namespace: observability
+data:
+  alert-rules.yaml: |   # the chart runs vmalert with --rule=/config/alert-rules.yaml
+    groups:
+      - name: nodes-and-control-plane
+        rules:
+          - alert: NodeNotReady
+            expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+            for: ${observability_alerts_node_not_ready_minutes}m
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.node }} is not Ready", runbook_url: runbooks/NodeNotReady.md}
+          - alert: APIServerDown
+            # Every node runs an API server; an endpoint vanishes with its server, so count the healthy ones.
+            expr: count(up{job="apiserver"} == 1) < count(kube_node_info) or absent(up{job="apiserver"} == 1)
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "fewer API servers up than nodes", runbook_url: runbooks/APIServerDown.md}
+          - alert: EtcdMemberDown
+            expr: up{job="etcd"} == 0
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "etcd on {{ $labels.node }} is down", runbook_url: runbooks/EtcdMemberDown.md}
+          - alert: EtcdNoLeader
+            expr: etcd_server_has_leader == 0
+            for: 1m
+            labels: {severity: page}
+            annotations: {summary: "etcd on {{ $labels.node }} has no leader", runbook_url: runbooks/EtcdNoLeader.md}
+          - alert: EtcdSnapshotAge
+            expr: time() - kube_cronjob_status_last_successful_time{namespace="kube-system",cronjob="etcd-snapshot"} > ${observability_alerts_etcd_snapshot_age_hours} * 3600
+            labels: {severity: page}
+            annotations: {summary: "no etcd snapshot for over ${observability_alerts_etcd_snapshot_age_hours}h", runbook_url: runbooks/EtcdSnapshotAge.md}
+          - alert: ClockOffset
+            expr: abs(node_chrony_system_time_offset_seconds) * 1000 > ${observability_alerts_clock_offset_ms} or node_chrony_synchronized == 0
+            for: 5m
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.node }}'s clock is off or unsynchronised", runbook_url: runbooks/ClockOffset.md}
+          - alert: NodeMemoryAvailable
+            expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < ${observability_alerts_node_memory_available_percent}
+            for: 5m
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.node }} has under ${observability_alerts_node_memory_available_percent}% memory available", runbook_url: runbooks/NodeMemoryAvailable.md}
+          - alert: VolumeUsage
+            expr: |
+              kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > ${observability_alerts_volume_usage_percent}
+              or (1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) * 100 > ${observability_alerts_volume_usage_percent}
+            for: 10m
+            labels: {severity: page}
+            annotations: {summary: "a volume is over ${observability_alerts_volume_usage_percent}% full", runbook_url: runbooks/VolumeUsage.md}
+      - name: workloads
+        rules:
+          - alert: PodCrashLooping
+            expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) >= 1
+            for: 5m
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.namespace }}/{{ $labels.pod }} is crash-looping", runbook_url: runbooks/PodCrashLooping.md}
+          - alert: DeploymentReplicasUnavailable
+            expr: kube_deployment_status_replicas_unavailable > 0
+            for: ${observability_alerts_deployment_unavailable_minutes}m
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.namespace }}/{{ $labels.deployment }} is missing replicas", runbook_url: runbooks/DeploymentReplicasUnavailable.md}
+          - alert: PodOOMKilled
+            expr: |
+              increase(kube_pod_container_status_restarts_total[10m]) > 0
+              and on (namespace, pod, container) kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.namespace }}/{{ $labels.pod }} was OOM-killed", runbook_url: runbooks/PodOOMKilled.md}
+          - alert: CNPGOperatorUnavailable
+            expr: kube_deployment_status_replicas_available{namespace="cnpg-system"} < 1
+            for: ${observability_alerts_cnpg_operator_unavailable_minutes}m
+            labels: {severity: page}
+            annotations: {summary: "the CNPG operator is down (failover needs it)", runbook_url: runbooks/CNPGOperatorUnavailable.md}
+      - name: postgres
+        rules:
+          - alert: PostgresPrimaryUnavailable
+            expr: count(cnpg_pg_replication_in_recovery == 0) < 1 or absent(cnpg_pg_replication_in_recovery)
+            for: 1m
+            labels: {severity: page}
+            annotations: {summary: "no Postgres primary", runbook_url: runbooks/PostgresPrimaryUnavailable.md}
+          - alert: PostgresReplicationLag
+            expr: max(cnpg_pg_replication_lag) > ${observability_alerts_postgres_replication_lag_seconds}
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "a standby is over ${observability_alerts_postgres_replication_lag_seconds}s behind", runbook_url: runbooks/PostgresReplicationLag.md}
+          - alert: PostgresNoSynchronousStandby
+            expr: max(cnpg_pg_replication_streaming_replicas) < 1
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "the primary has no streaming standby (quorum commit waits)", runbook_url: runbooks/PostgresNoSynchronousStandby.md}
+          - alert: WALArchiveAge
+            expr: min(cnpg_pg_stat_archiver_seconds_since_last_archival) > ${observability_alerts_wal_archive_age_minutes} * 60
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "no WAL archived for ${observability_alerts_wal_archive_age_minutes}m", runbook_url: runbooks/WALArchiveAge.md}
+          - alert: WALArchiveFailing
+            expr: increase(cnpg_pg_stat_archiver_failed_count[10m]) > 0
+            labels: {severity: page}
+            annotations: {summary: "WAL archiving is failing", runbook_url: runbooks/WALArchiveFailing.md}
+          - alert: BaseBackupAge
+            expr: time() - max(cnpg_collector_last_available_backup_timestamp) > ${observability_alerts_base_backup_age_hours} * 3600
+            labels: {severity: page}
+            annotations: {summary: "no base backup for ${observability_alerts_base_backup_age_hours}h", runbook_url: runbooks/BaseBackupAge.md}
+      - name: kafka
+        rules:
+          - alert: KafkaUnderReplicatedPartitions
+            expr: sum(kafka_topic_partition_under_replicated_partition) > 0
+            for: ${observability_alerts_kafka_under_replicated_minutes}m
+            labels: {severity: page}
+            annotations: {summary: "Kafka has under-replicated partitions", runbook_url: runbooks/KafkaUnderReplicatedPartitions.md}
+          - alert: KafkaOfflinePartitions
+            expr: count(kafka_topic_partition_leader == -1) > 0
+            labels: {severity: page}
+            annotations: {summary: "Kafka has partitions without a leader", runbook_url: runbooks/KafkaOfflinePartitions.md}
+      - name: edge
+        rules:
+          - alert: CertificateExpiry
+            expr: certmanager_certificate_expiration_timestamp_seconds - time() < ${observability_alerts_certificate_expiry_days} * 86400
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.namespace }}/{{ $labels.name }} expires within ${observability_alerts_certificate_expiry_days}d", runbook_url: runbooks/CertificateExpiry.md}
+          - alert: TunnelConnectorsDown
+            # cloudflared (T19) exposes its HA connections; inert until T19 adds its scrape job.
+            expr: sum(cloudflared_tunnel_ha_connections) < ${observability_alerts_tunnel_connectors_min}
+            for: 2m
+            labels: {severity: page}
+            annotations: {summary: "fewer than ${observability_alerts_tunnel_connectors_min} tunnel connections", runbook_url: runbooks/TunnelConnectorsDown.md}
+          - alert: NginxReloadFailed
+            expr: increase(themistra_nginx_emerg_lines_total[10m]) > 0
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.pod }} logged [emerg]", runbook_url: runbooks/NginxReloadFailed.md}
+      - name: services
+        rules:
+          - alert: OutboxBacklogAge
+            expr: max by (datname) ({__name__=~"cnpg_themistra_outbox_[a-z]+_oldest_unpublished_seconds"}) > ${observability_alerts_outbox_backlog_age_minutes} * 60
+            labels: {severity: page}
+            annotations: {summary: "{{ $labels.datname }}'s outbox has an event unpublished for ${observability_alerts_outbox_backlog_age_minutes}m", runbook_url: runbooks/OutboxBacklogAge.md}
+          - alert: WatcherLag
+            expr: max by (chain) (crypto_watcher_lag_seconds) > ${observability_alerts_watcher_lag_seconds}
+            for: 5m
+            labels: {severity: page}
+            annotations: {summary: "crypto's {{ $labels.chain }} watcher is behind", runbook_url: runbooks/WatcherLag.md}
+          - alert: ProviderDisagreementRate
+            expr: sum by (chain) (increase(crypto_provider_disagreements_total[15m])) > ${observability_alerts_provider_disagreements_per_15m}
+            labels: {severity: page}
+            annotations: {summary: "crypto's {{ $labels.chain }} providers disagree", runbook_url: runbooks/ProviderDisagreementRate.md}
+          - alert: HeldPaymentsOpen
+            expr: max(cnpg_themistra_payments_held_open) > 0
+            labels: {severity: ticket}   # design §4c: a ticket, not a page
+            annotations: {summary: "{{ $value }} payment(s) held", runbook_url: runbooks/HeldPaymentsOpen.md}

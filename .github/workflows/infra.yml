@@ -180,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [postgres, kafka, apps]   # T22: apps on its own (T20 expects auth_app refused before any grant)
+        stage: [postgres, kafka, apps, observability]   # T22: apps on its own (T20 expects auth_app refused before any grant); T23 brings apps
     env:
       KIND_STAGES: ${{ matrix.stage }}
     steps:

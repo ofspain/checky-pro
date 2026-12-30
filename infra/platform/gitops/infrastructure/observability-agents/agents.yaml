@@ -1,0 +1,134 @@
+# T23 D08 (R23, R36): the node agents, one per node, in observability-agents (privileged: they read the host).
+#   Vector: pod logs and the node journal to VictoriaLogs `logs`, the API server's audit file to `audit`, and a
+#   count of the gateway's [emerg] lines for NginxReloadFailed (C4). debian image: journald needs journalctl.
+#   node-exporter: the host's metrics, and chrony's offset from T12's textfile collector (R34, ClockOffset).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vector
+  namespace: observability-agents
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: vector
+      version: "${versions_observability_charts_vector}"
+      sourceRef: {kind: HelmRepository, name: vector, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: vector
+    role: Agent
+    image:
+      repository: ${versions_observability_images_vector_registry}/${versions_observability_images_vector_repository}
+      tag: ${versions_observability_images_vector_tag}@${versions_observability_images_vector_digest}
+    podAnnotations:
+      ignore-check.kube-linter.io/run-as-non-root: "reads root-owned /var/log/pods and the journal (T23 C13)"
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: [ALL], add: [DAC_READ_SEARCH]}
+    tolerations:
+      - {operator: Exists, effect: NoSchedule}   # every node, control plane included (all three are)
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_vector}Mi"}
+      limits: {memory: "${observability_memory_mib_vector}Mi"}
+    service:
+      ports: [{name: metrics, port: 9598, protocol: TCP}]
+    extraVolumes:
+      - {name: run-journal, hostPath: {path: /run/log/journal}}
+      - {name: machine-id, hostPath: {path: /etc/machine-id, type: File}}
+    extraVolumeMounts:
+      - {name: run-journal, mountPath: /run/log/journal, readOnly: true}
+      - {name: machine-id, mountPath: /etc/machine-id, readOnly: true}
+    customConfig:
+      data_dir: /vector-data-dir
+      api: {enabled: false}
+      sources:
+        pods: {type: kubernetes_logs}
+        journal: {type: journald, current_boot_only: false}
+        # Task 14's audit policy writes here (handoff: kube-apiserver --audit-log-path).
+        audit:
+          type: file
+          include: [/var/log/kubernetes/audit/audit.log]
+          read_from: end
+        internal: {type: internal_metrics}
+      transforms:
+        journal_fields:
+          type: remap
+          inputs: [journal]
+          source: |
+            .unit = ._SYSTEMD_UNIT
+        audit_fields:
+          type: remap
+          inputs: [audit]
+          source: |
+            event, err = parse_json(.message)
+            if err == null { .verb = event.verb; .user = event.user.username; .resource = event.objectRef.resource }
+        emerg:
+          type: filter
+          inputs: [pods]
+          condition: '.kubernetes.pod_namespace == "gateway" && contains(string!(.message), "[emerg]")'
+        emerg_count:
+          type: log_to_metric
+          inputs: [emerg]
+          metrics:
+            - {type: counter, field: message, name: nginx_emerg_lines_total, namespace: themistra, tags: {pod: '{{ "{{" }} kubernetes.pod_name {{ "}}" }}'}}   # escaped: the chart passes customConfig through tpl
+      sinks:
+        logs_store:
+          type: elasticsearch
+          inputs: [pods, journal_fields]
+          endpoints: [http://victoria-logs-server.observability.svc:9428/insert/elasticsearch/]
+          api_version: v8
+          compression: gzip
+          healthcheck: {enabled: false}
+          query:
+            _msg_field: message
+            _time_field: timestamp
+            _stream_fields: kubernetes.pod_namespace,kubernetes.container_name,host,unit
+        audit_store:
+          type: elasticsearch
+          inputs: [audit_fields]
+          endpoints: [http://victoria-logs-audit-server.observability.svc:9428/insert/elasticsearch/]
+          api_version: v8
+          compression: gzip
+          healthcheck: {enabled: false}
+          query:
+            _msg_field: message
+            _time_field: timestamp
+            _stream_fields: host,verb
+        metrics:
+          type: prometheus_exporter
+          inputs: [internal, emerg_count]
+          address: 0.0.0.0:9598
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: node-exporter
+  namespace: observability-agents
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: prometheus-node-exporter
+      version: "${versions_observability_charts_prometheus_node_exporter}"
+      sourceRef: {kind: HelmRepository, name: prometheus-community, namespace: flux-system}
+  install: {remediation: {retries: 3}}
+  upgrade: {remediation: {retries: 3}}
+  values:
+    fullnameOverride: node-exporter
+    image:
+      registry: ${versions_observability_images_node_exporter_registry}
+      repository: ${versions_observability_images_node_exporter_repository}
+      tag: ${versions_observability_images_node_exporter_tag}@${versions_observability_images_node_exporter_digest}
+    resources:
+      requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_node_exporter}Mi"}
+      limits: {memory: "${observability_memory_mib_node_exporter}Mi"}
+    # T12 D03: chrony's offset, written by themistra-chrony-metrics.timer (ansible/roles/baseline).
+    extraArgs:
+      - --collector.textfile.directory=/host/textfile
+    extraHostVolumeMounts:
+      - {name: textfile, hostPath: /var/lib/node_exporter/textfile, mountPath: /host/textfile, readOnly: true, type: DirectoryOrCreate}

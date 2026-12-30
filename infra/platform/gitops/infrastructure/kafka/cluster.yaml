@@ -62,6 +62,17 @@ spec:
       transaction.state.log.replication.factor: 3
       transaction.state.log.min.isr: 2
       auto.create.topics.enable: false
+  # T23 D05: partition health for KafkaUnderReplicatedPartitions and KafkaOfflinePartitions, one small pod (no JMX
+  # agent in the brokers, which peaked at 864 of 1280 MiB in T21). It reads the brokers over replication (9091).
+  kafkaExporter:
+    template:
+      pod:
+        priorityClassName: data-operators
+    resources:
+      requests:
+        memory: ${data_kafka_exporter_memory_mib}Mi
+      limits:
+        memory: ${data_kafka_exporter_memory_mib}Mi
   entityOperator:
     template:
       pod:

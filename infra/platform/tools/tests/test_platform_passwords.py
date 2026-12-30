@@ -27,7 +27,8 @@ class PasswordsTest(unittest.TestCase):
         self.assertEqual(names, [f"/themistra/prod/postgres/{r}" for r in ROLES]
                          + [f"/themistra/prod/kafka/{s}" for s in SERVICES]
                          + [f"/themistra/prod/auth/{n}" for n in ("jwt-kid", "jwt-private-key", "client/crypto",
-                                                                  "client/payment", "client/notification")])
+                                                                  "client/payment", "client/notification")]
+                         + ["/themistra/prod/grafana/admin"])
 
     def test_the_jwt_key_is_what_auth_reads(self):  # T22 D08: SigningKeyMaterial wants an RSA PKCS#8 PEM with CRT
         from cryptography.hazmat.primitives import serialization

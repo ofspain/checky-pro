@@ -1,0 +1,22 @@
+# T23 (R18): Vector reads the API (pod metadata) and writes to the two log stores; vmagent scrapes it. node-exporter
+# runs on the host network, so its policy is the host's; nothing here applies to it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vector
+  namespace: observability-agents
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/name: vector}}
+  ingress:
+    - fromEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: observability, app.kubernetes.io/instance: vmagent}}]
+      toPorts: [{ports: [{port: "9598", protocol: TCP}]}]
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}]}]
+    - toEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]
+    - toEndpoints:
+        - matchExpressions:
+            - {key: k8s:io.kubernetes.pod.namespace, operator: In, values: [observability]}
+            - {key: app.kubernetes.io/instance, operator: In, values: [victoria-logs, victoria-logs-audit]}
+      toPorts: [{ports: [{port: "9428", protocol: TCP}]}]

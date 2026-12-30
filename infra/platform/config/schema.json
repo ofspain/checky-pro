@@ -335,7 +335,8 @@
             "operator_cpu_request",
             "operator_memory_mib",
             "topic_partitions",
-            "volume_gb"
+            "volume_gb",
+            "exporter_memory_mib"
           ],
           "properties": {
             "nodes": {
@@ -380,6 +381,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            },
+            "exporter_memory_mib": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 4096
             }
           }
         },
@@ -529,6 +535,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "alerts",
+        "audit_gb",
+        "audit_retention_days",
+        "cpu_request",
+        "logs_gb",
+        "memory_mib",
+        "metrics_gb",
         "retention_days",
         "volume_gb"
       ],
@@ -543,6 +556,202 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 16000
+        },
+        "audit_retention_days": {
+          "type": "integer",
+          "minimum": 90,
+          "maximum": 3650
+        },
+        "metrics_gb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "logs_gb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "audit_gb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "memory_mib": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "victoria_metrics",
+            "victoria_logs",
+            "victoria_logs_audit",
+            "vmagent",
+            "vmalert",
+            "alertmanager",
+            "grafana",
+            "kube_state_metrics",
+            "vector",
+            "node_exporter"
+          ],
+          "properties": {
+            "victoria_metrics": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "victoria_logs": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "victoria_logs_audit": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "vmagent": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "vmalert": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "alertmanager": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "grafana": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "kube_state_metrics": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "vector": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            },
+            "node_exporter": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 8192
+            }
+          }
+        },
+        "cpu_request": {
+          "type": "string",
+          "pattern": "^[0-9]+m?$"
+        },
+        "alerts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "node_not_ready_minutes",
+            "postgres_replication_lag_seconds",
+            "wal_archive_age_minutes",
+            "base_backup_age_hours",
+            "etcd_snapshot_age_hours",
+            "kafka_under_replicated_minutes",
+            "deployment_unavailable_minutes",
+            "volume_usage_percent",
+            "node_memory_available_percent",
+            "clock_offset_ms",
+            "certificate_expiry_days",
+            "tunnel_connectors_min",
+            "outbox_backlog_age_minutes",
+            "watcher_lag_seconds",
+            "provider_disagreements_per_15m",
+            "cnpg_operator_unavailable_minutes"
+          ],
+          "properties": {
+            "node_not_ready_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "postgres_replication_lag_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "wal_archive_age_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "base_backup_age_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "etcd_snapshot_age_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "kafka_under_replicated_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "deployment_unavailable_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "volume_usage_percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "node_memory_available_percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "clock_offset_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "certificate_expiry_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "tunnel_connectors_min": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "outbox_backlog_age_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "watcher_lag_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "provider_disagreements_per_15m": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "cnpg_operator_unavailable_minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
         }
       }
     },
@@ -605,7 +814,9 @@
         "runc",
         "kafka_image",
         "flyway_image",
-        "flyway_image_digest"
+        "flyway_image_digest",
+        "observability_charts",
+        "observability_images"
       ],
       "properties": {
         "kubernetes": {
@@ -1345,6 +1556,375 @@
         "flyway_image_digest": {
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "observability_charts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "victoria_metrics_single",
+            "victoria_logs_single",
+            "victoria_metrics_agent",
+            "victoria_metrics_alert",
+            "grafana",
+            "alertmanager",
+            "prometheus_node_exporter",
+            "kube_state_metrics",
+            "vector"
+          ],
+          "properties": {
+            "victoria_metrics_single": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "victoria_logs_single": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "victoria_metrics_agent": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "victoria_metrics_alert": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "grafana": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "alertmanager": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "prometheus_node_exporter": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "kube_state_metrics": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "vector": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            }
+          }
+        },
+        "observability_images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "victoria_metrics",
+            "victoria_logs",
+            "vmagent",
+            "vmalert",
+            "grafana",
+            "grafana_sidecar",
+            "alertmanager",
+            "config_reloader",
+            "node_exporter",
+            "kube_state_metrics",
+            "vector"
+          ],
+          "properties": {
+            "victoria_metrics": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "victoria_logs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "vmagent": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "vmalert": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "grafana": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "grafana_sidecar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "alertmanager": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "config_reloader": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "node_exporter": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "kube_state_metrics": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "vector": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)*$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1454,6 +2034,17 @@
             "T27"
           ],
           "minimum": 1
+        },
+        "alert_webhook_host": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Q7: the chat webhook's host name (the only internet host Alertmanager may reach)",
+          "x-required-by": [
+            "T23"
+          ],
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
         }
       }
     },

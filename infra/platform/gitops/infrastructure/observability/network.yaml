@@ -1,0 +1,122 @@
+# T23 (R18; design §4c "vmagent -> every pod's metrics port"): each component's own flows, nothing more.
+# DNS for every pod in the namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dns
+  namespace: observability
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}]}]
+---
+# vmagent scrapes every target in scrape.yaml and writes to VictoriaMetrics. It discovers targets through the
+# API server, which is also every API server's /metrics.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmagent
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: vmagent}}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]
+    # node-exporter (host network) and each kubelet
+    - toEntities: [host, remote-node]
+      toPorts: [{ports: [{port: "9100", protocol: TCP}, {port: "10250", protocol: TCP}]}]
+    - toEndpoints:
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: auth, app.kubernetes.io/name: auth}
+        - matchLabels: {k8s:io.kubernetes.pod.namespace: crypto, app.kubernetes.io/name: crypto}
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: payment, app.kubernetes.io/name: payment}}]
+      toPorts: [{ports: [{port: "8083", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: notification, app.kubernetes.io/name: notification}}]
+      toPorts: [{ports: [{port: "8082", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: postgres, cnpg.io/podRole: instance}}]
+      toPorts: [{ports: [{port: "9187", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kafka, strimzi.io/name: themistra-kafka-exporter}}]
+      toPorts: [{ports: [{port: "9404", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: cert-manager, app.kubernetes.io/component: controller}}]
+      toPorts: [{ports: [{port: "9402", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: observability-agents, app.kubernetes.io/name: vector}}]
+      toPorts: [{ports: [{port: "9598", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: kube-state-metrics}}]
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: victoria-metrics}}]
+      toPorts: [{ports: [{port: "8428", protocol: TCP}]}]
+---
+# kube-state-metrics reads the API and is scraped by vmagent.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-state-metrics
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: kube-state-metrics}}
+  ingress:
+    - fromEndpoints: [{matchLabels: {app.kubernetes.io/instance: vmagent}}]
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]
+---
+# VictoriaMetrics: written by vmagent and vmalert, read by vmalert and Grafana.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: victoria-metrics
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: victoria-metrics}}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/instance: vmagent}
+        - matchLabels: {app.kubernetes.io/instance: vmalert}
+        - matchLabels: {app.kubernetes.io/instance: grafana}
+      toPorts: [{ports: [{port: "8428", protocol: TCP}]}]
+---
+# The two log stores: written by Vector only. Read by port-forward (their own UI); no in-cluster reader.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: victoria-logs
+  namespace: observability
+spec:
+  endpointSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/instance, operator: In, values: [victoria-logs, victoria-logs-audit]}
+  ingress:
+    - fromEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: observability-agents, app.kubernetes.io/name: vector}}]
+      toPorts: [{ports: [{port: "9428", protocol: TCP}]}]
+---
+# Alertmanager: vmalert sends alerts in. Its webhook egress is layer observability-routing's (Q7's host).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: alertmanager}}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app.kubernetes.io/instance: vmalert}
+        - matchLabels: {app.kubernetes.io/instance: grafana}
+      toPorts: [{ports: [{port: "9093", protocol: TCP}]}]
+---
+# Grafana: reads VictoriaMetrics and Alertmanager; its dashboard sidecar watches ConfigMaps through the API.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: grafana}}
+  egress:
+    - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: victoria-metrics}}]
+      toPorts: [{ports: [{port: "8428", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {app.kubernetes.io/instance: alertmanager}}]
+      toPorts: [{ports: [{port: "9093", protocol: TCP}]}]
+    - toEntities: [kube-apiserver]
+      toPorts: [{ports: [{port: "6443", protocol: TCP}, {port: "443", protocol: TCP}]}]

@@ -1,0 +1,100 @@
+# T23 D05: what vmagent scrapes, one job per source an alert or dashboard reads (design §4c "Paged alerts").
+# Every target is reached directly (design §4c: vmagent -> every pod's metrics port); each target namespace's
+# policy admits vmagent on that port only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmagent-scrape
+  namespace: observability
+data:
+  scrape.yml: |
+    global:
+      scrape_interval: 30s
+      scrape_timeout: 10s
+    scrape_configs:
+      # The four services' Micrometer endpoint, on their app port (R27 never routes /actuator/**).
+      - job_name: services
+        metrics_path: /actuator/prometheus
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [auth, crypto, payment, notification]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_container_port_name], regex: http, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service}
+          - {source_labels: [__meta_kubernetes_namespace], target_label: namespace}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+      # CNPG's exporter, with T23 D06's custom queries (outbox backlog, open holds).
+      - job_name: postgres
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [postgres]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_cnpg_io_podRole], regex: instance, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_container_port_number], regex: "9187", action: keep}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+      # Strimzi's Kafka Exporter (T21's Kafka CR, kafkaExporter): partitions under-replicated and offline.
+      - job_name: kafka
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [kafka]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_strimzi_io_name], regex: themistra-kafka-exporter, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_container_port_number], regex: "9404", action: keep}
+      - job_name: cert-manager
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [cert-manager]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_component], regex: controller, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_container_port_number], regex: "9402", action: keep}
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: [kube-state-metrics.observability.svc:8080]
+      # Vector's own metrics: NginxReloadFailed is a counter of [emerg] lines it saw (T23 D08).
+      - job_name: vector
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [observability-agents]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], regex: vector, action: keep}
+          - {source_labels: [__meta_kubernetes_pod_container_port_number], regex: "9598", action: keep}
+          - {source_labels: [__meta_kubernetes_pod_node_name], target_label: node}
+      # node-exporter runs on the host network: the node's address, port 9100.
+      - job_name: node
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - {source_labels: [__address__], regex: '([^:]+)(?::\d+)?', replacement: '$1:9100', target_label: __address__}
+          - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+      # kubelet and cAdvisor, on each node's kubelet port, as vmagent (nodes/metrics). Task 14 signs the kubelets'
+      # certificates (serverTLSBootstrap), so they verify against the cluster CA.
+      - job_name: kubelet
+        scheme: https
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config: {ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt}
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+      - job_name: cadvisor
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config: {ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt}
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_node_name], target_label: node}
+      # Each API server, through the kubernetes Service's endpoints (one per control-plane node).
+      - job_name: apiserver
+        scheme: https
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config: {ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt}
+        kubernetes_sd_configs:
+          - role: endpoints
+            namespaces: {names: [default]}
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name], regex: kubernetes;https, action: keep}
+          - {source_labels: [__meta_kubernetes_endpoint_node_name], target_label: node}
+      # etcd: task 14 sets listen-metrics-urls on the node address (kubeadm's default is 127.0.0.1:2381, which no
+      # pod reaches). Handoff; until then this job has no target and EtcdMemberDown cannot fire ([L]).

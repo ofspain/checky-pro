@@ -1,0 +1,30 @@
+# T23 D09 (R36): Q7's destination. The webhook URL carries the chat's token, so it stays in SSM (the owner writes
+# it under owner.alert_webhook_ssm_parameter) and reaches Alertmanager as Secret alert-webhook, mounted at
+# /etc/alertmanager/webhook/url. This layer substitutes from routing-values, which render.py writes only once Q7
+# is given: until then it applies nothing and Alertmanager runs without a destination.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alert-webhook
+  namespace: observability
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: ClusterSecretStore, name: ssm}
+  target: {name: alert-webhook}
+  data:
+    - secretKey: url
+      remoteRef: {key: "${owner_alert_webhook_ssm_parameter}"}
+---
+# Alertmanager's one internet destination, by name (design §4c: no open-ended internet:443).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager-webhook
+  namespace: observability
+spec:
+  endpointSelector: {matchLabels: {app.kubernetes.io/instance: alertmanager}}
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}], rules: {dns: [{matchPattern: "*"}]}}]
+    - toFQDNs: [{matchName: "${owner_alert_webhook_host}"}]
+      toPorts: [{ports: [{port: "443", protocol: TCP}]}]

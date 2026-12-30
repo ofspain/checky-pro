@@ -26,12 +26,21 @@
 #     refuses default;
 #   - a migration that fails holds back its service: the layer is not Ready and the running version stays.
 #   Postgres runs one instance; Kafka is out of the stage (its Secrets are stand-ins; readiness does not need it).
+# T23 D12, observability (stage observability; it brings stage apps, whose services and Postgres it scrapes):
+#   - its layers are Ready, the routing layer as render.py writes it once Q7 is given;
+#   - a pod's log line reaches the logs store; a line in the API server's audit log reaches the audit store and
+#     not the logs store;
+#   - vmalert evaluates every rule without an error, and a firing rule reaches a webhook receiver through
+#     Alertmanager, with the URL ESO delivered;
+#   - the metrics the rules and dashboards read are scraped; Grafana has its datasource and five dashboards;
+#   - each component's peak working set, printed as "measure:" lines.
 # Stand-ins, in the staged copy only: ESO's fake provider for SSM, LocalStack for S3 (static keys, its endpoint),
 # kind's `standard` class for gp3. Needs docker, kind, helm and kubectl.
 #
 #   tools/kind-base-layer.sh                       # from infra/platform; leaves nothing behind
 #   KIND_STAGES=kafka tools/kind-base-layer.sh     # the base and one data stage (postgres, kafka; default both)
 #   KIND_STAGES=apps tools/kind-base-layer.sh      # the base, Postgres at one instance, auth and payment (T22)
+#   KIND_STAGES=observability tools/kind-base-layer.sh   # stage apps, and T23's layers over it
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -43,12 +52,15 @@ set +a
 get() { "$PY" tools/render.py --get rehearsal "$1"; }
 STAGES=${KIND_STAGES:-postgres kafka}
 has() { case " $STAGES " in *" $1 "*) return 0 ;; esac; return 1; }
+if has observability && ! has apps; then STAGES="$STAGES apps"; fi  # T23: it scrapes the services and Postgres
 
 NAME=t17-base
 REG=t17-registry
 IMDS=t17-imds
 W=$(mktemp -d)
+PF_PIDS=
 cleanup() {
+  for p in $PF_PIDS; do kill "$p" 2>/dev/null || true; done
   kind delete cluster --name "$NAME" >/dev/null 2>&1 || true
   docker rm -f "$REG" "$IMDS" >/dev/null 2>&1 || true
   rm -rf "$W"
@@ -81,6 +93,8 @@ for n in $(kind get nodes --name "$NAME"); do
   docker exec "$n" mkdir -p "/etc/containerd/certs.d/$REG:5000"
   printf '[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$REG" \
     | docker exec -i "$n" sh -c "cat > /etc/containerd/certs.d/$REG:5000/hosts.toml"
+  # T23: the audit log task 14's policy writes; it exists before Vector starts, as on a real node.
+  if has observability; then docker exec "$n" sh -c 'mkdir -p /var/log/kubernetes/audit && touch /var/log/kubernetes/audit/audit.log'; fi
 done
 
 log "Cilium $(get versions.base_charts.cilium) (NetworkPolicy enforcement)"
@@ -119,7 +133,7 @@ d = yaml.safe_load(open(p))
 d["spec"]["values"]["args"] = ["--kubelet-insecure-tls"]
 open(p, "w").write(yaml.safe_dump(d, sort_keys=False))
 EOF
-"$PY" - "$G/layers/layers.yaml" "$STAGES" <<'EOF'
+"$PY" - "$G/layers/layers.yaml" "$STAGES" "$W" <<'EOF'
 import sys, yaml
 p, stages = sys.argv[1], sys.argv[2].split()
 drop = {"infra-storage"}
@@ -130,7 +144,24 @@ if "kafka" not in stages:
 docs = [d for d in yaml.safe_load_all(open(p)) if d]
 keep = {"apps-auth-migrate", "apps-auth", "apps-payment-migrate", "apps-payment"} if "apps" in stages else set()
 drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("apps-")} - keep  # T22 D11
+if "observability" not in stages:
+    drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("observability")}
 docs = [d for d in docs if d["metadata"]["name"] not in drop]
+if "observability" in stages:  # T23 D09: render's routing target, given Q7 values (the stand-in receiver's)
+    import os
+    sys.path.insert(0, "tools")
+    import render
+    load = render.load
+    def given(env):
+        cfg = load(env)
+        cfg["owner"]["alert_webhook_ssm_parameter"] = "/themistra/rehearsal/alerts/webhook"
+        cfg["owner"]["alert_webhook_host"] = "hook.t23-hook.invalid"
+        return cfg
+    render.load = given
+    routing = list(yaml.safe_load_all(render.render("rehearsal")["gitops/clusters/rehearsal/generated/routing-values.yaml"]))
+    docs += [d for d in routing if d["kind"] == "Kustomization"]
+    with open(os.path.join(sys.argv[3], "routing-values.yaml"), "w") as f:
+        yaml.safe_dump([d for d in routing if d["kind"] == "ConfigMap"][0], f)
 for d in docs:
     d["spec"]["sourceRef"]["kind"] = "OCIRepository"
     d["spec"]["dependsOn"] = [x for x in d["spec"].get("dependsOn", []) if x["name"] not in drop]
@@ -152,14 +183,36 @@ def store(d):  # SSM -> ESO's fake provider, one value per Postgres role and Kaf
                                                for r in roles]
                                       + [{"key": f"/themistra/rehearsal/kafka/{u}", "value": f"t21-{u}-pw"}
                                          for u in users]
-                                      + auth}}
+                                      + auth + obs}}
 auth = []
 if "apps" in stages:  # T22 D08: what platform-passwords.py writes under auth/
     auth = [{"key": "/themistra/rehearsal/auth/jwt-kid", "value": "k-t22"},
             {"key": "/themistra/rehearsal/auth/jwt-private-key", "value": open(jwt).read()}]
     auth += [{"key": f"/themistra/rehearsal/auth/client/{c}", "value": f"t22-{c}-secret"}
              for c in ("crypto", "payment", "notification")]
+obs = []
+if "observability" in stages:  # T23: platform-passwords.py's grafana/admin; the owner's Q7 webhook URL
+    obs = [{"key": "/themistra/rehearsal/grafana/admin", "value": "t23-grafana-pw"},
+           {"key": "/themistra/rehearsal/alerts/webhook", "value": "http://hook.t23-hook.svc:8080/"}]
 rewrite("secret-store/cluster-secret-store.yaml", store)
+if "observability" in stages:
+    def standard(d):  # kind's class for gp3
+        for v in d.get("spec", {}).get("values", {}).values():
+            if isinstance(v, dict) and isinstance(v.get("persistentVolume"), dict) and "storageClassName" in v["persistentVolume"]:
+                v["persistentVolume"]["storageClassName"] = "standard"
+    rewrite("observability/releases.yaml", standard)
+    def watchdog(d):  # a rule that always fires, for the path to the receiver
+        rules = yaml.safe_load(d["data"]["alert-rules.yaml"])
+        rules["groups"].append({"name": "t23", "rules": [{"alert": "T23Watchdog", "expr": "vector(1)",
+                                "labels": {"severity": "page"}, "annotations": {"summary": "kind stage"}}]})
+        d["data"]["alert-rules.yaml"] = yaml.safe_dump(rules, sort_keys=False)
+    rewrite("observability-rules/rules.yaml", watchdog)
+    def receiver(d):  # the stand-in receiver is in the cluster (http, 8080), not an internet host
+        if d["kind"] == "CiliumNetworkPolicy":
+            d["spec"]["egress"] = [e for e in d["spec"]["egress"] if "toFQDNs" not in e] + [
+                {"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "t23-hook"}}],
+                 "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}]
+    rewrite("observability-routing/routing.yaml", receiver)
 def cluster(d):
     if d["kind"] == "Cluster":
         d["spec"]["storage"]["storageClass"] = "standard"
@@ -193,6 +246,31 @@ flux push artifact "oci://$REG:5000/gitops:t17" --path=/w/stage --insecure-regis
 log "the source, platform-values and dummy platform-outputs"
 kc apply -f gitops/clusters/rehearsal/generated/platform-values.yaml >/dev/null
 ACCOUNT=123456789012
+if has observability; then
+  kc apply -f "$W/routing-values.yaml" >/dev/null
+  log "T23: the stand-in webhook receiver (Vector: http in, console out)"
+  kc create namespace t23-hook >/dev/null
+  kc -n t23-hook create configmap hook --from-literal=vector.yaml='sources: {in: {type: http_server, address: "0.0.0.0:8080", decoding: {codec: json}}}
+sinks: {out: {type: console, inputs: [in], encoding: {codec: json}}}' >/dev/null
+  kc -n t23-hook apply -f - >/dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: hook, labels: {app: hook}}
+spec:
+  containers:
+    - name: vector
+      image: $(get versions.observability_images.vector.registry)/$(get versions.observability_images.vector.repository):$(get versions.observability_images.vector.tag)@$(get versions.observability_images.vector.digest)
+      args: [--config, /etc/hook/vector.yaml]
+      ports: [{containerPort: 8080}]
+      volumeMounts: [{name: hook, mountPath: /etc/hook}]
+  volumes: [{name: hook, configMap: {name: hook}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: hook}
+spec: {selector: {app: hook}, ports: [{port: 8080}]}
+EOF
+fi
 kc -n flux-system create configmap platform-outputs --from-literal=aws_account_id=$ACCOUNT \
   --from-literal=backups_bucket="themistra-rehearsal-backups-$ACCOUNT" \
   --from-literal=platform_key_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000000" \
@@ -623,6 +701,8 @@ peak() {  # peak <namespace> <pod> <container>: the container's peak memory in M
 for n in $NODES; do echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"; done
 EO=$(kc -n kafka get pods -l strimzi.io/name=themistra-entity-operator -o jsonpath='{.items[0].metadata.name}')
 for c in topic-operator user-operator; do echo "measure: entity operator $c $(peak kafka "$EO" "$c") MiB peak"; done
+KE=$(kc -n kafka get pods -l strimzi.io/name=themistra-kafka-exporter -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+[ -n "$KE" ] && echo "measure: kafka exporter $(peak kafka "$KE" "$(kc -n kafka get pod "$KE" -o jsonpath='{.spec.containers[0].name}')") MiB peak (limit $(get data.kafka.exporter_memory_mib))"
 CO=$(kc -n strimzi-system get pods -l name=strimzi-cluster-operator -o jsonpath='{.items[0].metadata.name}')
 echo "measure: cluster operator $(peak strimzi-system "$CO" strimzi-cluster-operator) MiB peak"
 oom=$(kc -n kafka get pods -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.lastState.terminated.reason}{"\n"}{end}{end}' | grep -c OOMKilled || true)
@@ -766,6 +846,102 @@ gen=$(kc -n payment get deployment payment -o jsonpath='{.metadata.generation}')
 ready=$(kc -n payment get deployment payment -o jsonpath='{.status.readyReplicas}')
 [ "$ready" = "$(get apps.payment.replicas)" ] || fail "payment lost its running copies: $ready Ready"
 echo "ok: payment held at generation $gen, $ready copies still Ready"
+fi
+
+if has observability; then
+log "T23: the observability layers Ready"
+for k in observability observability-agents observability-rules observability-routing; do
+  kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=20m >/dev/null \
+    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n observability get pods,pvc; kc -n observability-agents get pods; fail "$k is not Ready"; }
+  echo "ok: $k Ready"
+done
+pf() {  # pf <namespace> <service> <port> <local port>: an operator's port-forward (R27: no route)
+  kc -n "$1" port-forward "svc/$2" "$4:$3" >/dev/null 2>&1 &
+  PF_PIDS="$PF_PIDS $!"
+  for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$4/" && return 0; sleep 1; done
+  fail "no port-forward to $1/$2"
+}
+pf observability victoria-metrics-server 8428 18428
+pf observability victoria-logs-server 9428 19428
+pf observability victoria-logs-audit-server 9428 19429
+pf observability vmalert-server 8880 18880
+pf observability grafana 80 13000
+logq() { curl -s "http://127.0.0.1:$1/select/logsql/query" --data-urlencode "query=$2" --data-urlencode limit=5; }
+promq() { curl -s "http://127.0.0.1:18428/api/v1/query" --data-urlencode "query=$1"; }
+
+log "a pod's log line reaches the logs store"
+TOKEN="t23-log-$(date +%s)"
+kc -n t23-hook run t23-logger --image="$AGNHOST_IMAGE" --restart=Never --command -- sh -c "echo $TOKEN; sleep 3600" >/dev/null
+got=; for _ in $(seq 1 36); do out=$(logq 19428 "\"$TOKEN\""); grep -q "$TOKEN" <<<"$out" && { got=1; break; }; sleep 5; done
+[ -n "$got" ] || fail "the log line never reached victoria-logs"
+grep -q '"kubernetes.pod_namespace":"t23-hook"' <<<"$out" || fail "the line arrived without its namespace: $out"
+echo "ok: found with its namespace"
+
+log "an audit line reaches the audit store, and only it"
+ATOKEN="t23-audit-$(date +%s)"
+N1=$(kind get nodes --name "$NAME" | grep worker | head -1)
+docker exec "$N1" sh -c "printf '%s\n' '{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"$ATOKEN\",\"verb\":\"get\",\"requestURI\":\"/t23\"}' >> /var/log/kubernetes/audit/audit.log"
+got=; for _ in $(seq 1 36); do out=$(logq 19429 "\"$ATOKEN\""); grep -q "$ATOKEN" <<<"$out" && { got=1; break; }; sleep 5; done
+[ -n "$got" ] || fail "the audit line never reached victoria-logs-audit"
+grep -q "$ATOKEN" <<<"$(logq 19428 "\"$ATOKEN\"")" && fail "the audit line also reached the logs store"
+echo "ok: in the audit store, not the logs store"
+
+log "vmalert evaluates every rule; a firing rule reaches the receiver"
+got=; for _ in $(seq 1 60); do
+  grep -q '"alertname":"T23Watchdog"' <<<"$(kc -n t23-hook logs hook 2>/dev/null || true)" && { got=1; break; }; sleep 5; done
+[ -n "$got" ] || { kc -n observability logs statefulset/alertmanager --tail=20 || true; fail "T23Watchdog never reached the receiver"; }
+echo "ok: T23Watchdog delivered to the webhook URL from SSM"
+curl -s http://127.0.0.1:18880/api/v1/rules > "$W/rules.json"
+"$PY" - "$W/rules.json" <<'EOF'
+import json, sys
+groups = json.load(open(sys.argv[1]))["data"]["groups"]
+rules = [r for g in groups for r in g["rules"]]
+errors = [(r["name"], r["lastError"]) for r in rules if r.get("lastError")]
+assert not errors, errors
+assert len(rules) == 28, len(rules)  # 27 from design §4c (test_t23_observability.py) and T23Watchdog
+print(f"ok: {len(rules)} rules evaluated, none in error")
+EOF
+
+log "the metrics the rules and dashboards read are scraped"
+# Present in this stage. Absent by design here: etcd (task 14), Kafka (stage kafka), crypto (suspended), chrony's
+# textfile (T12 on real nodes), cert expiry (no Certificate), cloudflared and NGINX (T19), backups (none taken).
+for m in 'up{job="services",namespace="auth"}' 'up{job="services",namespace="payment"}' 'up{job="postgres"}' \
+         'up{job="kube-state-metrics"}' 'up{job="node"}' 'up{job="vector"}' 'up{job="kubelet"}' 'up{job="cadvisor"}' \
+         'up{job="apiserver"}' 'up{job="cert-manager"}' \
+         kube_node_status_condition kube_node_info kube_deployment_status_replicas_unavailable \
+         kube_deployment_status_replicas_available kube_pod_container_status_restarts_total \
+         node_memory_MemAvailable_bytes node_memory_MemTotal_bytes node_filesystem_avail_bytes node_cpu_seconds_total \
+         kubelet_volume_stats_used_bytes kubelet_volume_stats_capacity_bytes container_memory_working_set_bytes \
+         cnpg_pg_replication_in_recovery cnpg_pg_replication_lag cnpg_pg_replication_streaming_replicas \
+         cnpg_pg_stat_archiver_seconds_since_last_archival cnpg_pg_stat_archiver_failed_count \
+         cnpg_themistra_outbox_auth_oldest_unpublished_seconds cnpg_themistra_outbox_payment_oldest_unpublished_seconds \
+         cnpg_themistra_payments_held_open http_server_requests_seconds_count jvm_memory_used_bytes \
+         vector_component_received_events_total ALERTS; do
+  ok=; for _ in $(seq 1 24); do
+    v=$(promq "max($m)" | "$PY" -c 'import json,sys
+try: r = json.load(sys.stdin)["data"]["result"]
+except Exception: r = []
+print(r[0]["value"][1] if r else "")')
+    [ -n "$v" ] && { ok=1; break; }; sleep 5; done
+  [ -n "$ok" ] || fail "no series for $m"
+  case $m in up*) [ "$v" = 1 ] || fail "$m is $v" ;; esac
+  echo "ok: $m = $v"
+done
+
+log "Grafana: its datasource and the five dashboards"
+gc() { curl -s -u admin:t23-grafana-pw "http://127.0.0.1:13000$1"; }
+grep -q '"uid":"victoria-metrics"' <<<"$(gc /api/datasources/uid/victoria-metrics)" || fail "no victoria-metrics datasource"
+n=; for _ in $(seq 1 24); do n=$(gc '/api/search?tag=themistra' | "$PY" -c 'import json,sys; print(len(json.load(sys.stdin)))'); [ "$n" = 5 ] && break; sleep 5; done
+[ "$n" = 5 ] || fail "Grafana has $n themistra dashboards, not 5"
+echo "ok: the datasource, and 5 dashboards"
+
+log "T23: each component's peak working set (sampled at each scrape)"
+promq 'max by (namespace, pod, container) (max_over_time(container_memory_working_set_bytes{namespace=~"observability.*",container!="",container!="POD"}[1h]))' \
+  | "$PY" -c '
+import json, sys
+for r in sorted(json.load(sys.stdin)["data"]["result"], key=lambda r: r["metric"]["pod"]):
+    m = r["metric"]
+    print("measure:", m["pod"], m["container"], int(float(r["value"][1]) / 1048576), "MiB peak working set")'
 fi
 
 log "PASS"
