@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespaces/operators.yaml
   - namespaces/applications.yaml
+  - imds-deny.yaml
   - repositories.yaml
   - cert-manager.yaml
   - metrics-server.yaml

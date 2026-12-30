@@ -20,10 +20,11 @@ get() { "$PY" tools/render.py --get rehearsal "$1"; }
 
 NAME=t17-base
 REG=t17-registry
+IMDS=t17-imds
 W=$(mktemp -d)
 cleanup() {
   kind delete cluster --name "$NAME" >/dev/null 2>&1 || true
-  docker rm -f "$REG" >/dev/null 2>&1 || true
+  docker rm -f "$REG" "$IMDS" >/dev/null 2>&1 || true
   rm -rf "$W"
 }
 trap cleanup EXIT
@@ -60,7 +61,13 @@ mkdir -p "$W/stage/infra/platform"
 cp -R gitops "$W/stage/infra/platform/gitops"
 G="$W/stage/infra/platform/gitops/infrastructure"
 # kind's kubelets serve self-signed certificates; production's are signed (task 14: serverTLSBootstrap).
-printf '    args: [--kubelet-insecure-tls]\n' >> "$G/base/metrics-server.yaml"
+"$PY" - "$G/base/metrics-server.yaml" <<'EOF'
+import sys, yaml
+p = sys.argv[1]
+d = yaml.safe_load(open(p))
+d["spec"]["values"]["args"] = ["--kubelet-insecure-tls"]
+open(p, "w").write(yaml.safe_dump(d, sort_keys=False))
+EOF
 "$PY" - "$G/layers/layers.yaml" <<'EOF'
 import sys, yaml
 p = sys.argv[1]
@@ -175,5 +182,50 @@ eso=$(env_of external-secrets -l app.kubernetes.io/name=external-secrets)
 grep -q "AWS_ROLE_ARN=arn:aws:iam::$ACCOUNT:role/$(get tags.project)-rehearsal-external-secrets" <<<"$eso" \
   || fail "ESO's controller has no role: $eso"
 echo "ok: ESO's controller has its role"
+
+log "R17: no pod reaches the instance metadata address; the host network does"
+# kind has no IMDS. As on EC2, the address is off the node: a container on kind's network answers on
+# 169.254.169.254 and, as a control that nothing denies, on 169.254.169.253; the node routes both to it. (An
+# address on the node itself would be Cilium's host entity, which a CIDR rule never selects.)
+NODE="$NAME-control-plane"
+docker run -d --name "$IMDS" --network kind "$AGNHOST_IMAGE" netexec --http-port=8099 >/dev/null
+NODE_IMAGE="$(get versions.kind_node.image)@$(get versions.kind_node.digest)"
+for a in 169.254.169.254 169.254.169.253; do
+  docker run --rm --network "container:$IMDS" --cap-add NET_ADMIN --entrypoint ip "$NODE_IMAGE" addr add "$a/32" dev lo
+  docker exec "$NODE" ip route add "$a/32" via "$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$IMDS")"
+done
+kc apply -f - >/dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: t17-hostnet, namespace: default}
+spec:
+  hostNetwork: true
+  containers: [{name: c, image: "$AGNHOST_IMAGE", args: [pause]}]
+EOF
+pod default t17-plain default pause
+kc wait pod/t17-hostnet pod/t17-plain --for=condition=Ready --timeout=3m >/dev/null
+reach() { kc -n "$1" exec "$2" -- /agnhost connect "$3:8099" --timeout=5s >/dev/null 2>&1; }
+ok=; for _ in $(seq 1 15); do reach default t17-plain 169.254.169.253 && { ok=1; break; }; sleep 2; done
+[ -n "$ok" ] || fail "a pod cannot reach 169.254.169.253: the refusals below would prove nothing"
+echo "ok: a pod reaches 169.254.169.253 (control)"
+reach default t17-plain 169.254.169.254 && fail "a pod in default reached 169.254.169.254"
+reach auth t17-client 169.254.169.254 && fail "a pod in auth reached 169.254.169.254"
+echo "ok: pods in default and auth cannot reach 169.254.169.254"
+kc exec t17-hostnet -- /agnhost connect 169.254.169.254:8099 --timeout=5s >/dev/null 2>&1 \
+  || fail "the host network cannot reach 169.254.169.254 (the EBS controller and the etcd job need it)"
+echo "ok: the host network reaches it"
+
+log "every operator image is pinned by digest (the charts take tag@digest; Kimi T17-IR06)"
+bad=$(kc get pods -A -o json | "$PY" -c '
+import json, sys
+ns = {"cert-manager", "external-secrets", "pod-identity"}
+for p in json.load(sys.stdin)["items"]:
+    m = p["metadata"]
+    if m["namespace"] in ns or m["name"].startswith("metrics-server"):
+        for c in p["spec"].get("initContainers", []) + p["spec"]["containers"]:
+            if "@sha256:" not in c["image"]:
+                print(m["namespace"], m["name"], c["image"])')
+[ -z "$bad" ] || fail "images without a digest: $bad"
+echo "ok: every operator image has a digest"
 
 log "PASS"

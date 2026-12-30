@@ -24,8 +24,19 @@ Versions are never typed here (`tools/check_literals.py`).
   not committed, and task 14 applies it.
 
 **Every namespace created here** is Pod Security `restricted` and default-denies ingress and egress. The operators'
-namespaces allow exactly their own connections, as Cilium policies. `kube-system` and `flux-system` are left as
-kubeadm and Flux make them.
+namespaces allow exactly their own connections, as Cilium policies.
+
+**`kube-system` and `flux-system` are not default-denied here** (Kimi T17-IR01). Their components (CoreDNS, Cilium,
+the EBS node plugin, metrics-server, Flux's controllers) are installed by task 14 and this layer. Denying them needs
+per-component allows that task 14 owns, and a wrong one stops the cluster. Flux's install brings its own
+policies. **Open for the owner:** whether R18's "every namespace" includes these two.
+
+**R17:** a cluster-wide Cilium policy (`base/imds-deny.yaml`) denies every pod egress to 169.254.169.254.
+
+**The EBS CSI controller runs on the host network, by design** (L8; Kimi T17-IR03 asked):
+- the node role holds the EBS actions, and IMDSv2 at hop limit 1 answers only the host network;
+- the price is that the controller shares the node's network namespace and is outside Cilium's pod policies;
+- its two copies must sit on different nodes (required anti-affinity), or their ports clash.
 
 **Task 14 must:**
 - install Cilium (`versions.base_charts.cilium`) and Flux (`versions.flux`), then bootstrap from

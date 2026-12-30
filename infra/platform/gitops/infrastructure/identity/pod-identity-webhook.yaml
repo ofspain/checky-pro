@@ -177,4 +177,4 @@ webhooks:
         apiVersions: [v1]
         resources: [pods]
     sideEffects: None
-    admissionReviewVersions: [v1beta1]
+    admissionReviewVersions: [v1]             # Kimi T17-IR05: the handler decodes admission/v1 (v0.6.20)

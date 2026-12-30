@@ -112,7 +112,7 @@ jobs:
           echo "K8S_MINOR_ZERO=${k8s%.*}.0" >> "$GITHUB_ENV"
           # kustomization.yaml is kustomize's own file, not a manifest (T17).
           { find gitops -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
-          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,Certificate,Issuer,ClusterSecretStore" >> "$GITHUB_ENV"
+          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore" >> "$GITHUB_ENV"
           cat /tmp/manifests
       - name: kubeconform, strict
         run: |
