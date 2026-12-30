@@ -6,6 +6,8 @@
 - Postgres: one per role the Cluster manages (gitops/infrastructure/postgres/cluster.yaml), at
   <ssm_parameter_path>postgres/<role>.
 - Kafka: one per SCRAM user (gitops/infrastructure/kafka/users.yaml), at <ssm_parameter_path>kafka/<user>.
+- auth (T22 D08): its JWT signing key (RSA 2048, PKCS#8 PEM, as SigningKeyMaterial reads it) and kid, and the
+  OAuth client secret of each service client it registers, at <ssm_parameter_path>auth/....
 
 Each is a random SecureString under the environment's platform key (L13). A parameter that already exists is left
 alone, so a rerun or a cluster rebuild keeps every password. ESO reads them (postgres/passwords.yaml,
@@ -26,6 +28,8 @@ import render  # noqa: E402
 GITOPS = os.path.join(render.PLATFORM, "gitops", "infrastructure")
 CLUSTER = os.path.join(GITOPS, "postgres", "cluster.yaml")
 USERS = os.path.join(GITOPS, "kafka", "users.yaml")
+# T22 D08: auth's signing key and the clients auth registers (CRYPTO_/PAYMENT_/NOTIFICATION_SERVICE_CLIENT_SECRET).
+AUTH = ["jwt-kid", "jwt-private-key", "client/crypto", "client/payment", "client/notification"]
 
 
 def roles() -> list[str]:
@@ -44,15 +48,29 @@ def parameters(env: str) -> tuple[str, str, list[str]]:
     cfg = render.load(env)
     base = f"{cfg['tags']['project']}-{cfg['environment']['name']}"
     path = f"/{cfg['tags']['project']}/{cfg['environment']['name']}/"
-    names = [f"{path}postgres/{r}" for r in roles()] + [f"{path}kafka/{u}" for u in kafka_users()]
+    names = ([f"{path}postgres/{r}" for r in roles()] + [f"{path}kafka/{u}" for u in kafka_users()]
+             + [f"{path}auth/{n}" for n in AUTH])
     return cfg["aws"]["region"], f"alias/{base}-platform", names
+
+
+def value(name: str) -> str:
+    """A new value for one parameter: an RSA private key, a key id, or a random password."""
+    if name.endswith("/auth/jwt-private-key"):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        return k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                               serialization.NoEncryption()).decode()
+    if name.endswith("/auth/jwt-kid"):
+        return "k-" + secrets.token_hex(8)
+    return secrets.token_urlsafe(32)
 
 
 def write(ssm, key: str, names: list[str]) -> tuple[list[str], list[str]]:
     created, kept = [], []
     for name in names:
         try:
-            ssm.put_parameter(Name=name, Type="SecureString", KeyId=key, Value=secrets.token_urlsafe(32),
+            ssm.put_parameter(Name=name, Type="SecureString", KeyId=key, Value=value(name),
                               Overwrite=False, Tier="Standard")
             created.append(name)
         except ssm.exceptions.ParameterAlreadyExists:

@@ -161,16 +161,16 @@ Two layers:
 **The operator's NetworkPolicy generation is off.** It would open every listener to every namespace, and allows add
 up. `kafka/network.yaml` is the only allow.
 
-**For task 22, each service Deployment sets** (S2 D08's names):
+**For task 22, each service Deployment sets** (the names the prod profiles read; measured in
+`services/*/src/main/resources/application-prod.properties`, which set the protocol, the mechanism and the PEM
+truststore themselves). This corrects T21's first table, which recited S2's `SPRING_KAFKA_*` names.
 
 | Variable | Value |
 |---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `themistra-kafka-bootstrap.kafka.svc:9093` |
-| `SPRING_KAFKA_SECURITY_PROTOCOL` | `SASL_SSL` |
-| `SPRING_KAFKA_PROPERTIES_SASL_MECHANISM` | `SCRAM-SHA-512` |
-| `SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG` | Secret `kafka-<svc>`, key `sasl.jaas.config` |
-| `SPRING_KAFKA_SSL_TRUST_STORE_TYPE` | `PEM` |
-| `SPRING_KAFKA_SSL_TRUST_STORE_CERTIFICATES` | Secret `kafka-ca`, key `ca.crt` |
+| `KAFKA_SASL_JAAS_CONFIG` | Secret `kafka-<svc>`, key `sasl.jaas.config` |
+| `KAFKA_CA_PEM` | Secret `kafka-ca`, key `ca.crt` |
 
 Plus each service's egress to `kafka:9093`. `acks=all` and idempotence are already in the producers' code.
 
@@ -208,3 +208,60 @@ allow should name it too (as for Postgres).
 **[L]:**
 - R5's p99 stall (≤ 10 s) and consumer resume (≤ 30 s) on AWS;
 - WireGuard between nodes (T18).
+
+## Workloads (T22)
+
+`apps/<svc>/` for auth, crypto, payment and notification; `apps/web/` for the SPA and the landing page (namespace
+`web`, one image). Each service has two layers:
+
+| Layer | Holds | After |
+|---|---|---|
+| `apps-<svc>-migrate` | its Flyway migrations as a ConfigMap and the Job that runs them, as `<svc>_owner` | `data-postgres` |
+| `apps-<svc>` | ServiceAccount, Deployment, Service, PDB, CNPs, ExternalSecrets | its migrate layer, `data-kafka` (and `apps-auth`) |
+
+**R29, migrations first.** `tools/render.py` writes `apps/<svc>/migrate/generated/migrate.yaml` from
+`services/<svc>/src/main/resources/db/migration`. The Job is named by the SQL's hash, because a Job's template
+cannot change, so new SQL means a new Job and Flux prunes the old one. A failed migration (`backoffLimit 1`)
+leaves the migrate layer not Ready. The service's layer then never applies, and the running version keeps serving
+(the kind `apps` stage measures this). The ConfigMap carries `kustomize.toolkit.fluxcd.io/substitute: disabled`:
+the PL/pgSQL bodies use `$$`, which Flux's substitution would rewrite. Auth always migrated itself as the user it
+connects with. Here the Job does it, and `apps/auth/after-migrate.sql` (a Flyway callback, added by the
+renderer) gives `auth_app` CONNECT and read/write on auth's tables. The service runs with `SPRING_FLYWAY_ENABLED=false`.
+
+**Values.** Three sources are substituted:
+- `platform-values`: the sizes in `config.apps`; heap is checked to leave 192 MiB.
+- `platform-outputs` (`tools/inventory.py` from the deploy outputs): `attestation_key_arn`, `mfa_kek_arn`,
+  `receipts_bucket`, `observations_bucket`, `ecr_registry`.
+- `apps-values` (render's `apps` target): `owner_app_hostname`, `owner_verification_hostname` and
+  `owner_email_domain` (Q6), and `images_<w>`.
+
+Render holds `apps-values` back, and says so, until all of those are given. Without it the apps layers fail to
+substitute and apply nothing, while every layer below still runs. After images.yml pushes, record the digests
+with `python3 tools/images-pin.py <env> auth=sha256:… …`, then rerender and commit.
+
+**Secrets** (`tools/platform-passwords.py`, created once in SSM, never in git):
+- `auth/jwt-kid` and `auth/jwt-private-key` (RSA 2048, PKCS#8 PEM, as `SigningKeyMaterial` reads it);
+- `auth/client/{crypto,payment,notification}`, which auth registers and each service presents.
+
+A key rotation sets `JWT_PREVIOUS_*` by hand for the overlap; that is the one local value prod may lack.
+
+**Manifest checks.** CI's kubeconform, kube-linter and conftest read `tools/flux-substitute.py prod .substituted`,
+a copy with `platform-values` substituted, because a substituted number is a string in git. The kube-linter
+exceptions are annotated on each object with the reason:
+- latest-tag: the image is pinned by digest through `apps-values`;
+- no-anti-affinity: a hostname spread with DoNotSchedule is stricter;
+- Job TTL: Flux would re-create a Job that a TTL deleted.
+
+**Held back for the owner:**
+- **FU-T22-1 (Q9):** crypto's RPC providers (`themistra.crypto.providers.chains[*]`) and their egress FQDNs.
+- **FU-T22-2:** crypto's token allowlist. `application.properties` seeds placeholder contracts with
+  `local-only-unsigned-placeholder` signatures, and the services leave the real entries to deployment. Nothing
+  says what signs them.
+
+Crypto must not run in prod before both are done. `tools/tests/test_t22_apps.py` exempts exactly these keys, so
+the exemption fails if either is left half done.
+
+**[L]:**
+- R30–R33 on AWS: rollout with no failed request, drain, and node loss;
+- SES and KMS calls from the pods (T19's egress);
+- the gateway (T18), the real source of ingress.

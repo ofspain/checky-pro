@@ -9,7 +9,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import inventory  # noqa: E402
 import render  # noqa: E402
-from tests.test_t12_inventory import BACKUPS_BUCKET, KEY_ARN, outputs  # noqa: E402
+from tests.test_t12_inventory import (ATTESTATION_ARN, BACKUPS_BUCKET, KEY_ARN, MFA_KEK_ARN,  # noqa: E402
+                                      OBSERVATIONS_BUCKET, RECEIPTS_BUCKET, REGISTRY, outputs)
 
 
 class PlatformOutputsTest(unittest.TestCase):
@@ -21,7 +22,25 @@ class PlatformOutputsTest(unittest.TestCase):
         self.assertEqual((cm["kind"], cm["metadata"]["name"], cm["metadata"]["namespace"]),
                          ("ConfigMap", "platform-outputs", "flux-system"))
         self.assertEqual(cm["data"], {"platform_key_arn": KEY_ARN, "aws_account_id": "123456789012",
-                                      "backups_bucket": BACKUPS_BUCKET})
+                                      "backups_bucket": BACKUPS_BUCKET, "attestation_key_arn": ATTESTATION_ARN,
+                                      "mfa_kek_arn": MFA_KEK_ARN, "receipts_bucket": RECEIPTS_BUCKET,
+                                      "observations_bucket": OBSERVATIONS_BUCKET, "ecr_registry": REGISTRY})
+
+    def test_t22_keys_buckets_and_registry_must_be_this_account_s(self):  # T22 D09
+        bad = {("security", "AttestationKeyArn"): [None, ATTESTATION_ARN.replace("123456789012", "210987654321"),
+                                                   ATTESTATION_ARN.replace("eu-west-1", "us-east-1")],
+               ("security", "MfaKekArn"): [None, "arn:aws:kms:eu-west-1:123456789012:alias/x"],
+               ("data", "ReceiptsBucketName"): [None, OBSERVATIONS_BUCKET],
+               ("data", "ObservationsBucketName"): [None, RECEIPTS_BUCKET],
+               ("data", "EcrRegistry"): [None, "x", REGISTRY.replace("123456789012", "210987654321"),
+                                         REGISTRY.replace("eu-west-1", "us-east-1")]}
+        for (stack, output), values in bad.items():
+            for value in values:
+                with self.subTest(output=output, value=value):
+                    out = copy.deepcopy(outputs())
+                    out[f"themistra-rehearsal-{stack}"][output] = value
+                    with self.assertRaisesRegex(inventory.InventoryError, output):
+                        self.build(out)
 
     def test_the_backups_bucket_must_be_this_environment_s(self):  # T20 D05
         for bad in (None, "themistra-prod-backups-123456789012", "themistra-rehearsal-receipts-123456789012"):

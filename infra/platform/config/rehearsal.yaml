@@ -200,11 +200,30 @@ versions:
   etcd_image:                           # T15 D09: kubeadm v1.37.4's DefaultEtcdVersion 3.7.0-0 (constants.go:330); no shell in it
     image: registry.k8s.io/etcd:3.7.0-0
     digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
+  flyway_image: flyway/flyway:11.7.2-alpine   # T22 D04: the local migrate jobs' version (infra/local/compose.yaml)
+  flyway_image_digest: sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656   # 2026-12-30, multi-arch index
   kafka: 4.3.2                          # S2
   kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2   # T21 D02: Strimzi's broker image for Kafka 4.3.2
   kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3      # S2; quay.io/strimzi/kafka:1.4.0-kafka-4.3.2, checked again 2026-12-30
   postgres_image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie   # S2
   postgres_image_digest: sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0   # S2
+
+apps:                                   # T22 D06: each workload; memory = limit from design §4e (L17), heap explicit
+  pre_stop_seconds: 10                  # R32: routing stops before shutdown starts
+  termination_grace_seconds: 40         # R32: pre-stop 10 + the prod profiles' 20 s shutdown phase + 10 s margin
+  auth:         {replicas: 2, memory_mib: 768, heap_mib: 512, cpu_request: 100m, schema: auth}            # R31; schema: spring.flyway.schemas
+  crypto:       {replicas: 2, memory_mib: 768, heap_mib: 512, cpu_request: 100m, schema: chain}           # schema: infra/local/compose.yaml migrate-crypto
+  payment:      {replicas: 2, memory_mib: 768, heap_mib: 512, cpu_request: 100m, schema: payments}        # migrate-payment
+  notification: {replicas: 1, memory_mib: 640, heap_mib: 416, cpu_request: 100m, schema: notifications}   # R31: one copy (FU-INFRA-1); migrate-notification
+  frontend:     {replicas: 2, memory_mib: 32, cpu_request: 10m}    # R31
+  landing:      {replicas: 2, memory_mib: 32, cpu_request: 10m}    # design §4e
+
+images:                                 # T22 D03: digests of images.yml's pushes (tools/images-pin.py); null until the first push
+  auth: null
+  crypto: null
+  payment: null
+  notification: null
+  frontend: null                        # frontend and landing run this one image
 
 owner:                                  # values still to be given (design §4b); null until then, never guessed (OQ-T02-1)
   app_hostname: null                    # Q6

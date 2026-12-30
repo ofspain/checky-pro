@@ -2,5 +2,5 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - generated/platform-values.yaml
+  - generated   # render.py lists what it rendered: platform-values, and apps-values once given (T22)
   - ../../infrastructure/layers

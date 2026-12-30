@@ -330,6 +330,7 @@ class OutputsTest(unittest.TestCase):
         outputs = {k: o for k, o in harness.template("prod", "data")["Outputs"].items()
                    if not k.startswith("ExportsOutput")}
         self.assertEqual(sorted(outputs), ["BackupsBucketName", "EcrRegistry", "EtcdSnapshotsBucketName", "ImagesRoleArn",
+                                           "ObservationsBucketName", "ReceiptsBucketName",  # T22 D09
                                            "SsmTransferBucketName"])  # T12 D07, T15 D03
         self.assertTrue(all("Export" not in o for o in outputs.values()))  # D08: task 11 reads them
         self.assertEqual(rendered(outputs["EcrRegistry"]["Value"]),

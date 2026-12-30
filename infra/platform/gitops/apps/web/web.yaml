@@ -1,0 +1,331 @@
+# T22 AC8: the SPA (/app) and the landing page, one image (frontend/Dockerfile), in web.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: web
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: web
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontend
+  namespace: web
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: themistra
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: web
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    ignore-check.kube-linter.io/latest-tag: 'by digest: images_<w> is rendered into apps-values only as sha256:<64 hex> (config/schema.json)'
+    ignore-check.kube-linter.io/no-anti-affinity: 'topologySpreadConstraints on kubernetes.io/hostname, DoNotSchedule: stricter than anti-affinity (T22 D06)'
+spec:
+  replicas: ${apps_frontend_replicas}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/part-of: themistra
+    spec:
+      serviceAccountName: frontend
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: ${apps_termination_grace_seconds}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector: &id001
+          matchLabels:
+            app.kubernetes.io/name: frontend
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: *id001
+      containers:
+      - name: frontend
+        image: ${ecr_registry}/themistra/frontend@${images_frontend}
+        ports:
+        - name: http
+          containerPort: 8080
+        resources:
+          requests:
+            cpu: ${apps_frontend_cpu_request}
+            memory: ${apps_frontend_memory_mib}Mi
+          limits:
+            memory: ${apps_frontend_memory_mib}Mi
+        startupProbe:
+          httpGet:
+            path: /app/
+            port: http
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:
+          httpGet:
+            path: /app/
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /app/
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: ${apps_pre_stop_seconds}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: web
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: themistra
+spec:
+  selector:
+    app.kubernetes.io/name: frontend
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: web
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend
+  namespace: web
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: gateway
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: landing
+  namespace: web
+  labels:
+    app.kubernetes.io/name: landing
+    app.kubernetes.io/part-of: themistra
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: landing
+  namespace: web
+  labels:
+    app.kubernetes.io/name: landing
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    ignore-check.kube-linter.io/latest-tag: 'by digest: images_<w> is rendered into apps-values only as sha256:<64 hex> (config/schema.json)'
+    ignore-check.kube-linter.io/no-anti-affinity: 'topologySpreadConstraints on kubernetes.io/hostname, DoNotSchedule: stricter than anti-affinity (T22 D06)'
+spec:
+  replicas: ${apps_landing_replicas}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: landing
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: landing
+        app.kubernetes.io/part-of: themistra
+    spec:
+      serviceAccountName: landing
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: ${apps_termination_grace_seconds}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector: &id001
+          matchLabels:
+            app.kubernetes.io/name: landing
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: *id001
+      containers:
+      - name: landing
+        image: ${ecr_registry}/themistra/frontend@${images_frontend}
+        ports:
+        - name: http
+          containerPort: 8080
+        args:
+        - nginx
+        - -c
+        - /etc/nginx/landing.conf
+        - -g
+        - daemon off;
+        resources:
+          requests:
+            cpu: ${apps_landing_cpu_request}
+            memory: ${apps_landing_memory_mib}Mi
+          limits:
+            memory: ${apps_landing_memory_mib}Mi
+        startupProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: ${apps_pre_stop_seconds}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: landing
+  namespace: web
+  labels:
+    app.kubernetes.io/name: landing
+    app.kubernetes.io/part-of: themistra
+spec:
+  selector:
+    app.kubernetes.io/name: landing
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: landing
+  namespace: web
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: landing
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: landing
+  namespace: web
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: landing
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: gateway
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP

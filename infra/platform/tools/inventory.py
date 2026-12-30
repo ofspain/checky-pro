@@ -88,10 +88,27 @@ def platform_outputs(env: str, outputs: dict, cfg: dict) -> dict:
     if not isinstance(data, dict):
         raise InventoryError(f"the outputs file has no {STACK.format(env=env, name='data')} stack")
     backups = own_bucket(data, cfg, env, "BackupsBucketName", "backups")  # T20 D05
+    account = m.group(1)
+    keys = {}
+    for output in ("AttestationKeyArn", "MfaKekArn"):  # T22 D09: the same account and region as the platform key
+        value = security.get(output)
+        k = re.fullmatch(KEY_ARN.format(region=re.escape(cfg["aws"]["region"])), value) if isinstance(value, str) else None
+        if not k or k.group(1) != account:
+            raise InventoryError(f"{output} {value!r} is not a KMS key of account {account} in {cfg['aws']['region']}")
+        keys[output] = value
+    registry = data.get("EcrRegistry")
+    want = rf"{account}\.dkr\.ecr\.{re.escape(cfg['aws']['region'])}\.amazonaws\.com"
+    if not isinstance(registry, str) or not re.fullmatch(want, registry):
+        raise InventoryError(f"EcrRegistry {registry!r} is not account {account}'s registry in {cfg['aws']['region']}")
     return {"apiVersion": "v1", "kind": "ConfigMap",
             "metadata": {"name": "platform-outputs", "namespace": "flux-system",
                          "labels": {"app.kubernetes.io/managed-by": "inventory.py"}},
-            "data": {"platform_key_arn": arn, "aws_account_id": m.group(1), "backups_bucket": backups}}
+            "data": {"platform_key_arn": arn, "aws_account_id": account, "backups_bucket": backups,
+                     # T22 D09
+                     "attestation_key_arn": keys["AttestationKeyArn"], "mfa_kek_arn": keys["MfaKekArn"],
+                     "receipts_bucket": own_bucket(data, cfg, env, "ReceiptsBucketName", "receipts"),
+                     "observations_bucket": own_bucket(data, cfg, env, "ObservationsBucketName", "observations"),
+                     "ecr_registry": registry}}
 
 
 def own_bucket(data: dict, cfg: dict, env: str, output: str, purpose: str) -> str:

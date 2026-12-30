@@ -96,3 +96,8 @@ class SecurityStack(PlatformStack):
         # T17 D07: the gp3 StorageClass encrypts with it; tools/inventory.py carries it to the cluster.
         cdk.CfnOutput(self, "PlatformKeyArn", value=self.keys["platform"].key_arn,
                       description="the platform key; the cluster's gp3 StorageClass encrypts with it (T17)")
+        # T22 D09: crypto signs with the attestation key, auth wraps MFA seeds with the KEK (through the inventory).
+        cdk.CfnOutput(self, "AttestationKeyArn", value=self.keys["attestation"].key_arn,
+                      description="crypto's signing key (THEMISTRA_CRYPTO_KMS_KEYID, T22)")
+        cdk.CfnOutput(self, "MfaKekArn", value=self.keys["mfa-kek"].key_arn,
+                      description="auth's MFA seed KEK (MFA_SEED_KEK_ARN, T22)")

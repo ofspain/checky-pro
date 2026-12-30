@@ -48,3 +48,6 @@ infra/platform/ansible/generated/*/platform-outputs.yaml
 # T15: the etcd rehearsal's throwaway CA, keys and manifests (removed after each run)
 infra/platform/ansible/roles/*/molecule/*/.rehearsal/
 infra/platform/cdk/outputs.*.json
+
+# T22: tools/flux-substitute.py output, for the manifest checks
+.substituted/

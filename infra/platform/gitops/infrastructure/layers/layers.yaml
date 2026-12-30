@@ -217,3 +217,238 @@ spec:
         name: platform-values
       - kind: ConfigMap
         name: platform-outputs
+# T22 D01 (R29): each service's migrations, as their own layer, before the service. A failed migration leaves
+# the layer not Ready, so the service's layer never applies and the running version keeps serving.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-auth-migrate
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/auth/migrate
+  prune: true
+  wait: true
+  dependsOn:
+    - name: data-postgres
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-auth
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/auth
+  prune: true
+  wait: true
+  dependsOn:
+    - name: apps-auth-migrate
+    - name: data-kafka
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: rendered only once Q6 and the image digests are given
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-crypto-migrate
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/crypto/migrate
+  prune: true
+  wait: true
+  dependsOn:
+    - name: data-postgres
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-crypto
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/crypto
+  prune: true
+  wait: true
+  dependsOn:
+    - name: apps-crypto-migrate
+    - name: data-kafka
+    - name: apps-auth
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: rendered only once Q6 and the image digests are given
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-payment-migrate
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/payment/migrate
+  prune: true
+  wait: true
+  dependsOn:
+    - name: data-postgres
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-payment
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/payment
+  prune: true
+  wait: true
+  dependsOn:
+    - name: apps-payment-migrate
+    - name: data-kafka
+    - name: apps-auth
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: rendered only once Q6 and the image digests are given
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-notification-migrate
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/notification/migrate
+  prune: true
+  wait: true
+  dependsOn:
+    - name: data-postgres
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-notification
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/notification
+  prune: true
+  wait: true
+  dependsOn:
+    - name: apps-notification-migrate
+    - name: data-kafka
+    - name: apps-auth
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: rendered only once Q6 and the image digests are given
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-web
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/apps/web
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-base
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+      - kind: ConfigMap
+        name: apps-values   # T22 D02: rendered only once Q6 and the image digests are given

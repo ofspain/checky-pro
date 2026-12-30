@@ -1,3 +1,4 @@
 # Python tools for infra CI, pinned (2026-12-26, PyPI). The CDK app's own pins are in ../cdk/requirements.txt.
 -r ../cdk/requirements.txt
 -r ../ansible/requirements.txt
+cryptography==51.0.1                     # T22 D08: platform-passwords.py generates auth's RSA key (also pulled in by ansible-core)

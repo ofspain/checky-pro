@@ -3,6 +3,34 @@
 # objects are JSON ('[80, 100]'), so a consumer parses those keys (config/README.md).
 apiVersion: v1
 data:
+  apps_auth_cpu_request: 100m
+  apps_auth_heap_mib: '512'
+  apps_auth_memory_mib: '768'
+  apps_auth_replicas: '2'
+  apps_auth_schema: auth
+  apps_crypto_cpu_request: 100m
+  apps_crypto_heap_mib: '512'
+  apps_crypto_memory_mib: '768'
+  apps_crypto_replicas: '2'
+  apps_crypto_schema: chain
+  apps_frontend_cpu_request: 10m
+  apps_frontend_memory_mib: '32'
+  apps_frontend_replicas: '2'
+  apps_landing_cpu_request: 10m
+  apps_landing_memory_mib: '32'
+  apps_landing_replicas: '2'
+  apps_notification_cpu_request: 100m
+  apps_notification_heap_mib: '416'
+  apps_notification_memory_mib: '640'
+  apps_notification_replicas: '1'
+  apps_notification_schema: notifications
+  apps_payment_cpu_request: 100m
+  apps_payment_heap_mib: '512'
+  apps_payment_memory_mib: '768'
+  apps_payment_replicas: '2'
+  apps_payment_schema: payments
+  apps_pre_stop_seconds: '10'
+  apps_termination_grace_seconds: '40'
   aws_region: eu-west-1
   data_bucket_writers_observations: crypto
   data_bucket_writers_receipts: payment
@@ -131,6 +159,8 @@ data:
   versions_etcd_image_digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
   versions_etcd_image_image: registry.k8s.io/etcd:3.7.0-0
   versions_flux: v2.10.2
+  versions_flyway_image: flyway/flyway:11.7.2-alpine
+  versions_flyway_image_digest: sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656
   versions_kafka: 4.3.2
   versions_kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3

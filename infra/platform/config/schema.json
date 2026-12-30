@@ -23,7 +23,9 @@
     "tags",
     "versions",
     "hosts",
-    "api_proxy"
+    "api_proxy",
+    "apps",
+    "images"
   ],
   "properties": {
     "environment": {
@@ -601,7 +603,9 @@
         "postgres_image",
         "postgres_image_digest",
         "runc",
-        "kafka_image"
+        "kafka_image",
+        "flyway_image",
+        "flyway_image_digest"
       ],
       "properties": {
         "kubernetes": {
@@ -1333,6 +1337,14 @@
         "kafka_image": {
           "type": "string",
           "pattern": "^[a-z0-9./-]+:[A-Za-z0-9._-]+$"
+        },
+        "flyway_image": {
+          "type": "string",
+          "pattern": "^[a-z0-9./-]+:[A-Za-z0-9._-]+$"
+        },
+        "flyway_image_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
     },
@@ -1357,7 +1369,8 @@
           "description": "Q6: the application host",
           "x-required-by": [
             "T18",
-            "T19"
+            "T19",
+            "T22"
           ],
           "minLength": 1
         },
@@ -1381,7 +1394,8 @@
           ],
           "description": "Q6: SES domain identity",
           "x-required-by": [
-            "T08"
+            "T08",
+            "T22"
           ],
           "minLength": 1
         },
@@ -1643,6 +1657,276 @@
         }
       },
       "description": "T13 D04: the API proxy static pod's resources"
+    },
+    "apps": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "T22 D06",
+      "required": [
+        "pre_stop_seconds",
+        "termination_grace_seconds",
+        "auth",
+        "crypto",
+        "payment",
+        "notification",
+        "frontend",
+        "landing"
+      ],
+      "properties": {
+        "pre_stop_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "heap_mib",
+            "cpu_request",
+            "schema"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "heap_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            },
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          }
+        },
+        "crypto": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "heap_mib",
+            "cpu_request",
+            "schema"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "heap_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            },
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          }
+        },
+        "payment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "heap_mib",
+            "cpu_request",
+            "schema"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "heap_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            },
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          }
+        },
+        "notification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "heap_mib",
+            "cpu_request",
+            "schema"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "heap_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            },
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          }
+        },
+        "frontend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "cpu_request"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            }
+          }
+        },
+        "landing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "replicas",
+            "memory_mib",
+            "cpu_request"
+          ],
+          "properties": {
+            "replicas": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "memory_mib": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 65536
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m?$"
+            }
+          }
+        },
+        "termination_grace_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 300
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "T22 D03: null until the first push",
+      "required": [
+        "auth",
+        "crypto",
+        "payment",
+        "notification",
+        "frontend"
+      ],
+      "properties": {
+        "auth": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "crypto": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "payment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "notification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "frontend": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
     }
   },
   "allOf": [

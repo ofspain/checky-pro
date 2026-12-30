@@ -18,11 +18,20 @@
 #     and any pod outside the four service namespaces;
 #   - one node deleted during an acks=all stream: every acknowledged record is read back (R5);
 #   - each node's peak memory under load (D10), printed as "measure:" lines.
+# T22 D11, the workloads (stage apps; on its own, since T20's checks expect auth_app refused before any grant):
+#   - auth and payment, built here from their Dockerfiles and pulled by digest from a registry, as images.yml
+#     pushes them; their migration Jobs complete before each service's pods exist (R29), with the SQL unchanged by
+#     Flux; auth_app can use auth's tables and nothing more;
+#   - each service is Ready with its copies on separate nodes; auth serves its JWKS to the gateway namespace and
+#     refuses default;
+#   - a migration that fails holds back its service: the layer is not Ready and the running version stays.
+#   Postgres runs one instance; Kafka is out of the stage (its Secrets are stand-ins; readiness does not need it).
 # Stand-ins, in the staged copy only: ESO's fake provider for SSM, LocalStack for S3 (static keys, its endpoint),
 # kind's `standard` class for gp3. Needs docker, kind, helm and kubectl.
 #
 #   tools/kind-base-layer.sh                       # from infra/platform; leaves nothing behind
 #   KIND_STAGES=kafka tools/kind-base-layer.sh     # the base and one data stage (postgres, kafka; default both)
+#   KIND_STAGES=apps tools/kind-base-layer.sh      # the base, Postgres at one instance, auth and payment (T22)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -60,11 +69,19 @@ import json, sys
 nodes = [{"role": "control-plane"}] + [{"role": "worker", "labels": {"topology.kubernetes.io/zone": z}}
                                        for z in json.loads(sys.argv[1])]
 print(json.dumps({"kind": "Cluster", "apiVersion": "kind.x-k8s.io/v1alpha4",
-                  "networking": {"disableDefaultCNI": True}, "nodes": nodes}))
+                  "networking": {"disableDefaultCNI": True}, "nodes": nodes,
+                  # T22: nodes pull the services from the test registry (http), by digest
+                  "containerdConfigPatches": ['[plugins."io.containerd.grpc.v1.cri".registry]\n'
+                                              '  config_path = "/etc/containerd/certs.d"']}))
 EOF
 kind create cluster --name "$NAME" --config "$W/kind.yaml" \
   --image "$(get versions.kind_node.image)@$(get versions.kind_node.digest)" --wait 0s
 kind get kubeconfig --internal --name "$NAME" > "$W/kubeconfig"
+for n in $(kind get nodes --name "$NAME"); do
+  docker exec "$n" mkdir -p "/etc/containerd/certs.d/$REG:5000"
+  printf '[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$REG" \
+    | docker exec -i "$n" sh -c "cat > /etc/containerd/certs.d/$REG:5000/hosts.toml"
+done
 
 log "Cilium $(get versions.base_charts.cilium) (NetworkPolicy enforcement)"
 export HELM_CONFIG_HOME="$W/helm" HELM_CACHE_HOME="$W/helm/cache" HELM_DATA_HOME="$W/helm/data"
@@ -75,7 +92,22 @@ kc wait node --all --for=condition=Ready --timeout=5m
 
 log "Flux $(get versions.flux), and the tree as an OCI artifact"
 flux install --version "$(get versions.flux)" >/dev/null
-docker run -d --name "$REG" --network kind "$REGISTRY_IMAGE" >/dev/null
+if has apps; then
+  docker run -d --name "$REG" --network kind -p 127.0.0.1:15005:5000 "$REGISTRY_IMAGE" >/dev/null
+  log "T22: auth and payment from their Dockerfiles, pushed and pinned by digest"
+  for s in auth payment; do
+    docker build -q -f "../../services/$s/Dockerfile" -t "127.0.0.1:15005/themistra/$s:t22" ../.. >/dev/null
+    docker push -q "127.0.0.1:15005/themistra/$s:t22" >/dev/null
+    d=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "127.0.0.1:15005/themistra/$s:t22" \
+      | grep '^127.0.0.1:15005/' | head -1)
+    [ -n "$d" ] || fail "no digest for $s"
+    case $s in auth) DIGEST_auth=${d#*@} ;; payment) DIGEST_payment=${d#*@} ;; esac
+    echo "ok: $s ${d#*@}"
+  done
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$W/jwt.pem" 2>/dev/null
+else
+  docker run -d --name "$REG" --network kind "$REGISTRY_IMAGE" >/dev/null
+fi
 mkdir -p "$W/stage/infra/platform"
 cp -R gitops "$W/stage/infra/platform/gitops"
 G="$W/stage/infra/platform/gitops/infrastructure"
@@ -91,19 +123,22 @@ EOF
 import sys, yaml
 p, stages = sys.argv[1], sys.argv[2].split()
 drop = {"infra-storage"}
-if "postgres" not in stages:
+if "postgres" not in stages and "apps" not in stages:
     drop |= {"data-postgres"}  # its operator stays: it holds the PriorityClass Kafka's operator uses (T21 D03)
 if "kafka" not in stages:
     drop |= {"data-kafka-operator", "data-kafka"}
-docs = [d for d in yaml.safe_load_all(open(p)) if d and d["metadata"]["name"] not in drop]
+docs = [d for d in yaml.safe_load_all(open(p)) if d]
+keep = {"apps-auth-migrate", "apps-auth", "apps-payment-migrate", "apps-payment"} if "apps" in stages else set()
+drop |= {d["metadata"]["name"] for d in docs if d["metadata"]["name"].startswith("apps-")} - keep  # T22 D11
+docs = [d for d in docs if d["metadata"]["name"] not in drop]
 for d in docs:
     d["spec"]["sourceRef"]["kind"] = "OCIRepository"
     d["spec"]["dependsOn"] = [x for x in d["spec"].get("dependsOn", []) if x["name"] not in drop]
 open(p, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
 EOF
-"$PY" - "$G" <<'EOF'
+"$PY" - "$G" "$STAGES" "$W/jwt.pem" <<'EOF'
 import os, sys, yaml
-g = sys.argv[1]
+g, stages, jwt = sys.argv[1], sys.argv[2].split(), sys.argv[3]
 def rewrite(rel, change):
     p = os.path.join(g, rel)
     docs = [d for d in yaml.safe_load_all(open(p)) if d]
@@ -116,11 +151,20 @@ def store(d):  # SSM -> ESO's fake provider, one value per Postgres role and Kaf
     d["spec"]["provider"] = {"fake": {"data": [{"key": f"/themistra/rehearsal/postgres/{r}", "value": f"t20-{r}-pw"}
                                                for r in roles]
                                       + [{"key": f"/themistra/rehearsal/kafka/{u}", "value": f"t21-{u}-pw"}
-                                         for u in users]}}
+                                         for u in users]
+                                      + auth}}
+auth = []
+if "apps" in stages:  # T22 D08: what platform-passwords.py writes under auth/
+    auth = [{"key": "/themistra/rehearsal/auth/jwt-kid", "value": "k-t22"},
+            {"key": "/themistra/rehearsal/auth/jwt-private-key", "value": open(jwt).read()}]
+    auth += [{"key": f"/themistra/rehearsal/auth/client/{c}", "value": f"t22-{c}-secret"}
+             for c in ("crypto", "payment", "notification")]
 rewrite("secret-store/cluster-secret-store.yaml", store)
 def cluster(d):
     if d["kind"] == "Cluster":
         d["spec"]["storage"]["storageClass"] = "standard"
+        if "postgres" not in stages:
+            d["spec"]["instances"] = 1  # T22 D11: memory for the services; T20's stage checks three
 rewrite("postgres/cluster.yaml", cluster)
 def objectstore(d):
     if d["kind"] == "ObjectStore":
@@ -151,7 +195,17 @@ kc apply -f gitops/clusters/rehearsal/generated/platform-values.yaml >/dev/null
 ACCOUNT=123456789012
 kc -n flux-system create configmap platform-outputs --from-literal=aws_account_id=$ACCOUNT \
   --from-literal=backups_bucket="themistra-rehearsal-backups-$ACCOUNT" \
-  --from-literal=platform_key_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000000" >/dev/null
+  --from-literal=platform_key_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000000" \
+  --from-literal=attestation_key_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000001" \
+  --from-literal=mfa_kek_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000002" \
+  --from-literal=receipts_bucket="themistra-rehearsal-receipts-$ACCOUNT" \
+  --from-literal=observations_bucket="themistra-rehearsal-observations-$ACCOUNT" \
+  --from-literal=ecr_registry="$REG:5000" >/dev/null
+if has apps; then  # T22 D02: what render's apps target emits once Q6 and the digests are given
+  kc -n flux-system create configmap apps-values --from-literal=owner_app_hostname=app.t22.invalid \
+    --from-literal=owner_verification_hostname=verify.t22.invalid --from-literal=owner_email_domain=t22.invalid \
+    --from-literal=images_auth="$DIGEST_auth" --from-literal=images_payment="$DIGEST_payment" >/dev/null
+fi
 kc apply -f - >/dev/null <<EOF
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -162,7 +216,7 @@ spec:
   insecure: true
   ref: {tag: t17}
 EOF
-if has postgres; then
+if has postgres || has apps; then
 log "the S3 stand-in (LocalStack, S2's pin) and its bucket"
 kc create namespace t20-s3 >/dev/null
 kc -n t20-s3 create deployment s3 --image="$LOCALSTACK_IMAGE" --port=4566 >/dev/null
@@ -183,6 +237,13 @@ for k in infra-base infra-identity infra-secrets infra-secret-store; do
     || { kc -n flux-system get kustomizations,helmreleases -A; fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
+if has apps && ! has kafka; then  # T22 D11: data-kafka's Secrets, stand-ins (readiness does not need Kafka)
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$W/ca.key" -out "$W/ca.crt" -subj /CN=t22-stand-in -days 1 2>/dev/null
+  for s in auth payment; do
+    kc -n "$s" create secret generic "kafka-$s" --from-literal=sasl.jaas.config="org.apache.kafka.common.security.scram.ScramLoginModule required username=\"$s\" password=\"t22\";" >/dev/null
+    kc -n "$s" create secret generic kafka-ca --from-file=ca.crt="$W/ca.crt" >/dev/null
+  done
+fi
 
 log "infra-storage: server dry-run (it needs AWS)"
 kc -n flux-system get cm platform-values platform-outputs -o json | "$PY" -c '
@@ -562,6 +623,144 @@ echo "measure: cluster operator $(peak strimzi-system "$CO" strimzi-cluster-oper
 oom=$(kc -n kafka get pods -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.lastState.terminated.reason}{"\n"}{end}{end}' | grep -c OOMKilled || true)
 [ "$oom" -eq 0 ] || fail "$oom Kafka container(s) were OOM-killed under load"
 echo "ok: no Kafka container was OOM-killed"
+fi
+
+if has apps; then
+log "T22 R29: each migration Job, then its service"
+for k in apps-auth-migrate apps-auth apps-payment-migrate apps-payment; do
+  kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
+    || { kc -n flux-system get kustomizations -A; kc -n "${k#apps-}" get jobs,pods,events 2>/dev/null | tail -30; \
+         kc -n postgres get cluster,pods; fail "$k is not Ready"; }
+  echo "ok: $k Ready"
+done
+for s in auth payment; do
+  done_at=$(kc -n "$s" get jobs -l "app.kubernetes.io/name=$s-migrate" -o jsonpath='{.items[0].status.completionTime}')
+  first_rs=$(kc -n "$s" get rs -l "app.kubernetes.io/name=$s" -o jsonpath='{range .items[*]}{.metadata.creationTimestamp}{"\n"}{end}' | sort | head -1)
+  [ -n "$done_at" ] && [ -n "$first_rs" ] || fail "$s: no completed Job ($done_at) or no ReplicaSet ($first_rs)"
+  [ "$(printf '%s\n%s\n' "$done_at" "$first_rs" | sort | head -1)" = "$done_at" ] \
+    || fail "$s's first ReplicaSet ($first_rs) predates its migration's completion ($done_at)"
+  echo "ok: $s migrated at $done_at, its pods came after ($first_rs)"
+  cm=$(kc -n "$s" get jobs -l "app.kubernetes.io/name=$s-migrate" -o jsonpath='{.items[0].spec.template.spec.volumes[0].configMap.name}')
+  kc -n "$s" get configmap "$cm" -o json | "$PY" -c '
+import json, os, sys
+svc, data = sys.argv[1], json.load(sys.stdin)["data"]
+src = f"../../services/{svc}/src/main/resources/db/migration"
+want = {n: open(os.path.join(src, n)).read() for n in os.listdir(src)}
+if svc == "auth":
+    want["afterMigrate.sql"] = open("gitops/apps/auth/after-migrate.sql").read()
+bad = sorted(n for n in set(want) | set(data) if want.get(n) != data.get(n))
+sys.exit(f"FAIL: {svc} migrations differ from the source after Flux: {bad}" if bad else 0)' "$s"
+  echo "ok: $s's migrations reached the cluster unchanged ($(grep -c '\$\$' ../../services/$s/src/main/resources/db/migration/*.sql | awk -F: '{n+=$2} END {print n}') \$\$ kept)"
+done
+
+log "T22 R30, R31: Ready, one copy per node"
+for s in auth payment; do
+  kc -n "$s" rollout status "deployment/$s" --timeout=10m >/dev/null || { kc -n "$s" describe pods | tail -40; fail "$s did not roll out"; }
+  want=$(get "apps.$s.replicas")
+  ready=$(kc -n "$s" get deployment "$s" -o jsonpath='{.status.readyReplicas}')
+  nodes=$(kc -n "$s" get pods -l "app.kubernetes.io/name=$s" -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | wc -l)
+  [ "$ready" = "$want" ] && [ "$nodes" -eq "$want" ] || fail "$s: $ready of $want Ready, on $nodes node(s)"
+  echo "ok: $s $ready/$want Ready on $nodes nodes"
+done
+
+log "T22 D05: auth_app uses auth's tables and nothing more (as the running service does)"
+kc apply -f - >/dev/null <<EOF
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: t22-probe, namespace: auth}
+spec:
+  endpointSelector: {matchLabels: {t22: probe}}
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: postgres}}]
+      toPorts: [{ports: [{port: "5432", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: auth, app.kubernetes.io/name: auth}}]
+      toPorts: [{ports: [{port: "8080", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}]}]
+EOF
+"$PY" - "$(get versions.postgres_image)@$(get versions.postgres_image_digest)" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+print(json.dumps({"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "t22-probe", "namespace": "auth",
+  "labels": {"t22": "probe"}}, "spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 26,
+  "seccompProfile": {"type": "RuntimeDefault"}}, "containers": [{"name": "c", "image": sys.argv[1],
+  "command": ["sleep", "infinity"], "env": [{"name": "PGPASSWORD", "valueFrom": {"secretKeyRef":
+  {"name": "pg-auth-app", "key": "password"}}}], "securityContext": {"allowPrivilegeEscalation": False,
+  "capabilities": {"drop": ["ALL"]}}}]}}))
+EOF
+kc -n auth wait pod/t22-probe --for=condition=Ready --timeout=5m >/dev/null
+app() { kc -n auth exec t22-probe -- psql "host=themistra-pg-rw.postgres.svc user=auth_app dbname=auth sslmode=require connect_timeout=10" -qAt -c "$1" 2>&1; }
+TABLE=$(app "select table_name from information_schema.tables where table_schema='auth' and table_name <> 'flyway_schema_history' order by 1 limit 1")
+[ -n "$TABLE" ] || fail "auth_app sees no table in auth"
+out=$(app "select count(*) from auth.$TABLE") || fail "auth_app cannot read auth.$TABLE: $out"
+echo "ok: auth_app reads auth.$TABLE ($out rows)"
+out=$(app "create table auth.t22 (x int)" || true); grep -q "permission denied for schema auth" <<<"$out" \
+  || fail "auth_app was not refused DDL: $out"
+echo "ok: auth_app refused DDL in auth"
+out=$(app "delete from auth.flyway_schema_history" || true); grep -q "permission denied" <<<"$out" \
+  || fail "auth_app could touch Flyway's history: $out"
+echo "ok: auth_app refused Flyway's history"
+
+log "T22 D10: auth serves its keys to the gateway namespace; default is refused"
+kc create namespace gateway --dry-run=client -o yaml | kc apply -f - >/dev/null  # task 18's; here only a source
+for ns in gateway default; do
+  "$PY" - "$(get versions.postgres_image)@$(get versions.postgres_image_digest)" "$ns" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+print(json.dumps({"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "t22-get", "namespace": sys.argv[2]},
+  "spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 26, "seccompProfile": {"type": "RuntimeDefault"}},
+  "containers": [{"name": "c", "image": sys.argv[1], "command": ["sleep", "infinity"],
+  "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}]}}))
+EOF
+  kc -n "$ns" wait pod/t22-get --for=condition=Ready --timeout=5m >/dev/null
+done
+get_jwks() { kc -n "$1" exec t22-get -- timeout 15 bash -c 'exec 3<>/dev/tcp/auth.auth.svc/8080 &&
+  printf "GET /oauth2/jwks HTTP/1.0\r\nHost: auth.auth.svc\r\n\r\n" >&3 && cat <&3' 2>&1; }
+out=$(get_jwks gateway || true)
+grep -q '"kid":"k-t22"' <<<"$out" || fail "gateway did not get auth's JWKS with ESO's kid: ${out:0:300}"
+echo "ok: gateway got auth's JWKS, kid k-t22 (the key ESO delivered)"
+out=$(get_jwks default || true)
+grep -q '"keys"' <<<"$out" && fail "a pod in default got auth's JWKS"
+echo "ok: default refused (${out:0:60})"
+
+log "T22 R29: a failing migration holds its service back; the running version keeps serving"
+BEFORE=$(kc -n payment get deployment payment -o jsonpath='{.metadata.generation}')
+"$PY" - "$W/stage/infra/platform/gitops/apps/payment" <<'EOF'
+import glob, os, sys, yaml
+d = sys.argv[1]
+p = os.path.join(d, "migrate", "generated", "migrate.yaml")
+cm, job = list(yaml.safe_load_all(open(p)))
+cm["data"]["V9999__t22_broken.sql"] = "SELEC 1;\n"
+for x in (cm, job):
+    x["metadata"]["name"] = x["metadata"]["name"].rsplit("-", 1)[0] + "-t22broken"
+job["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"] = cm["metadata"]["name"]
+open(p, "w").write(yaml.safe_dump_all([cm, job], sort_keys=False))
+w = os.path.join(d, "workload.yaml")
+docs = list(yaml.safe_load_all(open(w)))
+for x in docs:
+    if x and x["kind"] == "Deployment":
+        x["spec"]["template"]["metadata"].setdefault("annotations", {})["t22/revision"] = "2"
+open(w, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
+EOF
+flux push artifact "oci://$REG:5000/gitops:t17" --path=/w/stage --insecure-registry \
+  --source=local --revision="t17@sha1:$(git rev-parse HEAD)-t22broken" >/dev/null
+kc -n flux-system annotate --overwrite ocirepository/flux-system reconcile.fluxcd.io/requestedAt="$(date +%s)" >/dev/null
+failed=; for _ in $(seq 1 90); do
+  st=$(kc -n payment get job payment-migrate-t22broken -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}' 2>/dev/null || true)
+  [ "$st" = True ] && { failed=1; break; }; sleep 10; done
+[ -n "$failed" ] || { kc -n payment get jobs,pods; fail "the broken migration Job never failed"; }
+echo "ok: the broken migration failed"
+notready=; for _ in $(seq 1 60); do
+  r=$(kc -n flux-system get kustomization apps-payment-migrate -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+  [ "$r" = False ] && { notready=1; break; }; sleep 10; done
+[ -n "$notready" ] || fail "apps-payment-migrate stayed Ready after a failed migration"
+echo "ok: apps-payment-migrate not Ready: $(kc -n flux-system get kustomization apps-payment-migrate -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}' | cut -c1-120)"
+kc -n flux-system annotate --overwrite kustomization/apps-payment reconcile.fluxcd.io/requestedAt="$(date +%s)" >/dev/null
+sleep 60
+rev=$(kc -n payment get deployment payment -o jsonpath='{.spec.template.metadata.annotations.t22/revision}')
+gen=$(kc -n payment get deployment payment -o jsonpath='{.metadata.generation}')
+[ -z "$rev" ] && [ "$gen" = "$BEFORE" ] || fail "payment's new version applied past a failed migration (revision '$rev', generation $BEFORE -> $gen)"
+ready=$(kc -n payment get deployment payment -o jsonpath='{.status.readyReplicas}')
+[ "$ready" = "$(get apps.payment.replicas)" ] || fail "payment lost its running copies: $ready Ready"
+echo "ok: payment held at generation $gen, $ready copies still Ready"
 fi
 
 log "PASS"

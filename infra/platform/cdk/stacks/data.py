@@ -124,6 +124,11 @@ class DataStack(PlatformStack):
                       description="Postgres WAL and base backups (T20 D05)")
         cdk.CfnOutput(self, "EtcdSnapshotsBucketName", value=self.buckets[ETCD].bucket_name,
                       description="the etcd snapshot CronJob's bucket (tools/inventory.py, T15)")
+        # T22 D09: payment writes receipts, crypto writes observation snapshots.
+        cdk.CfnOutput(self, "ReceiptsBucketName", value=self.buckets["receipts"].bucket_name,
+                      description="payment's receipts (RECEIPT_BUCKET, T22)")
+        cdk.CfnOutput(self, "ObservationsBucketName", value=self.buckets["observations"].bucket_name,
+                      description="crypto's observation snapshots (THEMISTRA_CRYPTO_SNAPSHOT_BUCKET, T22)")
 
     def lock(self, bucket: s3.Bucket, ctx: dict, purpose: str) -> None:
         """R12 and R16 on a receipts or observations bucket."""

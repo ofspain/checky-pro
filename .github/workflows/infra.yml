@@ -110,8 +110,10 @@ jobs:
         run: |
           k8s=$(python3 tools/render.py --get prod versions.kubernetes)
           echo "K8S_MINOR_ZERO=${k8s%.*}.0" >> "$GITHUB_ENV"
-          # kustomization.yaml is kustomize's own file, not a manifest (T17).
-          { find gitops -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
+          # T22: the checks read what Flux applies, with platform-values substituted (a replicas count is a string
+          # in git); kustomization.yaml is kustomize's own file, not a manifest (T17).
+          python3 tools/flux-substitute.py prod .substituted
+          { find .substituted -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
           echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore,ExternalSecret,Cluster,Database,ObjectStore,ScheduledBackup,Kafka,KafkaNodePool,KafkaTopic,KafkaUser" >> "$GITHUB_ENV"
           cat /tmp/manifests
       - name: kubeconform, strict
@@ -160,7 +162,7 @@ jobs:
         run: |
           kc() { docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
           kc create namespace flux-system
-          for f in gitops/clusters/*/generated/*.yaml; do kc apply --dry-run=server -f - < "$f"; done
+          for f in gitops/clusters/*/generated/*-values.yaml; do kc apply --dry-run=server -f - < "$f"; done
           # The Flux tree (T17) is reconciled for real in the base-layer job, which needs Cilium and Flux.
       - name: (must fail) the API server rejects the invalid fixture
         run: |
@@ -178,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [postgres, kafka]
+        stage: [postgres, kafka, apps]   # T22: apps on its own (T20 expects auth_app refused before any grant)
     env:
       KIND_STAGES: ${{ matrix.stage }}
     steps:

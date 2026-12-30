@@ -1,0 +1,185 @@
+# T22: the payment service (D06, D07; R29-R33). Its migrations run first, in layer apps-payment-migrate (migrate/).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payment
+  namespace: payment
+  labels:
+    app.kubernetes.io/name: payment
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::${aws_account_id}:role/${roles_payment}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+  namespace: payment
+  labels:
+    app.kubernetes.io/name: payment
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    ignore-check.kube-linter.io/latest-tag: 'by digest: images_<w> is rendered into apps-values only as sha256:<64 hex> (config/schema.json)'
+    ignore-check.kube-linter.io/no-anti-affinity: 'topologySpreadConstraints on kubernetes.io/hostname, DoNotSchedule: stricter than anti-affinity (T22 D06)'
+spec:
+  replicas: ${apps_payment_replicas}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: payment
+        app.kubernetes.io/part-of: themistra
+    spec:
+      serviceAccountName: payment
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: ${apps_termination_grace_seconds}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector: &id001
+          matchLabels:
+            app.kubernetes.io/name: payment
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: *id001
+      containers:
+      - name: payment
+        image: ${ecr_registry}/themistra/payment@${images_payment}
+        ports:
+        - name: http
+          containerPort: 8083
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: prod
+        - name: JAVA_TOOL_OPTIONS
+          value: -Xmx${apps_payment_heap_mib}m
+        - name: DB_URL
+          value: jdbc:postgresql://themistra-pg-rw.postgres.svc:5432/payment?sslmode=require
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: pg-payment-app
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: pg-payment-app
+              key: password
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: themistra-kafka-bootstrap.kafka.svc:9093
+        - name: KAFKA_SASL_JAAS_CONFIG
+          valueFrom:
+            secretKeyRef:
+              name: kafka-payment
+              key: sasl.jaas.config
+        - name: KAFKA_CA_PEM
+          valueFrom:
+            secretKeyRef:
+              name: kafka-ca
+              key: ca.crt
+        - name: AUTH_ISSUER_URI
+          value: https://${owner_app_hostname}
+        - name: AUTH_JWK_SET_URI
+          value: http://auth.auth.svc:8080/oauth2/jwks
+        - name: CRYPTO_AUTH_TOKEN_URI
+          value: http://auth.auth.svc:8080/oauth2/token
+        - name: CRYPTO_SERVICE_BASE_URL
+          value: http://crypto.crypto.svc:8080
+        - name: PAYMENT_SERVICE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: payment-client
+              key: secret
+        - name: RECEIPT_BUCKET
+          value: ${receipts_bucket}
+        - name: RECEIPT_BUCKET_REGION
+          value: ${aws_region}
+        - name: KMS_PUBLIC_KEYS_URL
+          value: https://${owner_verification_hostname}/.well-known/themistra-verification-keys
+        resources:
+          requests:
+            cpu: ${apps_payment_cpu_request}
+            memory: ${apps_payment_memory_mib}Mi
+          limits:
+            memory: ${apps_payment_memory_mib}Mi
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: ${apps_pre_stop_seconds}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+  namespace: payment
+  labels:
+    app.kubernetes.io/name: payment
+    app.kubernetes.io/part-of: themistra
+spec:
+  selector:
+    app.kubernetes.io/name: payment
+  ports:
+  - name: http
+    port: 8083
+    targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: payment
+  namespace: payment
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment

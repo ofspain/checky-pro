@@ -23,6 +23,11 @@ BUCKET = "themistra-rehearsal-ssm-transfer-123456789012"
 ETCD_BUCKET = "themistra-rehearsal-etcd-snapshots-123456789012"  # T15 D03
 BACKUPS_BUCKET = "themistra-rehearsal-backups-123456789012"  # T20 D05
 KEY_ARN = "arn:aws:kms:eu-west-1:123456789012:key/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"  # T17 D07
+ATTESTATION_ARN = "arn:aws:kms:eu-west-1:123456789012:key/1a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"  # T22 D09
+MFA_KEK_ARN = "arn:aws:kms:eu-west-1:123456789012:key/2a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+RECEIPTS_BUCKET = "themistra-rehearsal-receipts-123456789012"
+OBSERVATIONS_BUCKET = "themistra-rehearsal-observations-123456789012"
+REGISTRY = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
 
 
 def outputs():
@@ -33,9 +38,12 @@ def outputs():
     return {"themistra-rehearsal-cluster": {**cluster, "ServiceAccountIssuer": "https://example"},
             "themistra-rehearsal-data": {"SsmTransferBucketName": BUCKET, "EtcdSnapshotsBucketName": ETCD_BUCKET,
                                          "BackupsBucketName": BACKUPS_BUCKET,
-                                         "EcrRegistry": "x"},
+                                         "ReceiptsBucketName": RECEIPTS_BUCKET,
+                                         "ObservationsBucketName": OBSERVATIONS_BUCKET,
+                                         "EcrRegistry": REGISTRY},
             "themistra-rehearsal-network": {},
-            "themistra-rehearsal-security": {"PlatformKeyArn": KEY_ARN}}  # T17 D07
+            "themistra-rehearsal-security": {"PlatformKeyArn": KEY_ARN, "AttestationKeyArn": ATTESTATION_ARN,
+                                             "MfaKekArn": MFA_KEK_ARN}}  # T17 D07, T22 D09
 
 
 class InventoryTest(unittest.TestCase):

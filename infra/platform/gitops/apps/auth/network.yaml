@@ -1,0 +1,91 @@
+# T22 D10 (R18): design §4c's flows for this service, and its migration Job's (Postgres only).
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: auth
+  namespace: auth
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: auth
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: gateway
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: payment
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: crypto
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: notification
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: postgres
+        cnpg.io/cluster: themistra-pg
+    toPorts:
+    - ports:
+      - port: '5432'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kafka
+        strimzi.io/name: themistra-kafka
+    toPorts:
+    - ports:
+      - port: '9093'
+        protocol: TCP
+  - toFQDNs:
+    - matchName: kms.${aws_region}.amazonaws.com
+    - matchName: sts.${aws_region}.amazonaws.com
+    - matchName: api.pwnedpasswords.com
+    toPorts:
+    - ports:
+      - port: '443'
+        protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: auth-migrate
+  namespace: auth
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: auth-migrate
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: postgres
+        cnpg.io/cluster: themistra-pg
+    toPorts:
+    - ports:
+      - port: '5432'
+        protocol: TCP

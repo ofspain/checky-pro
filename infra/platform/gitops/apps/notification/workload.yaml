@@ -1,0 +1,173 @@
+# T22: the notification service (D06, D07; R29-R33). Its migrations run first, in layer apps-notification-migrate (migrate/).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification
+  namespace: notification
+  labels:
+    app.kubernetes.io/name: notification
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::${aws_account_id}:role/${roles_notification}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+  namespace: notification
+  labels:
+    app.kubernetes.io/name: notification
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    ignore-check.kube-linter.io/latest-tag: 'by digest: images_<w> is rendered into apps-values only as sha256:<64 hex> (config/schema.json)'
+    ignore-check.kube-linter.io/no-anti-affinity: 'topologySpreadConstraints on kubernetes.io/hostname, DoNotSchedule: stricter than anti-affinity (T22 D06)'
+spec:
+  replicas: ${apps_notification_replicas}
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notification
+        app.kubernetes.io/part-of: themistra
+    spec:
+      serviceAccountName: notification
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: ${apps_termination_grace_seconds}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector: &id001
+          matchLabels:
+            app.kubernetes.io/name: notification
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: *id001
+      containers:
+      - name: notification
+        image: ${ecr_registry}/themistra/notification@${images_notification}
+        ports:
+        - name: http
+          containerPort: 8082
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: prod
+        - name: JAVA_TOOL_OPTIONS
+          value: -Xmx${apps_notification_heap_mib}m
+        - name: DB_URL
+          value: jdbc:postgresql://themistra-pg-rw.postgres.svc:5432/notification?sslmode=require
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: pg-notification-app
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: pg-notification-app
+              key: password
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: themistra-kafka-bootstrap.kafka.svc:9093
+        - name: KAFKA_SASL_JAAS_CONFIG
+          valueFrom:
+            secretKeyRef:
+              name: kafka-notification
+              key: sasl.jaas.config
+        - name: KAFKA_CA_PEM
+          valueFrom:
+            secretKeyRef:
+              name: kafka-ca
+              key: ca.crt
+        - name: AUTH_ISSUER_URI
+          value: https://${owner_app_hostname}
+        - name: AUTH_JWK_SET_URI
+          value: http://auth.auth.svc:8080/oauth2/jwks
+        - name: AUTH_EMAIL_LINK_BASE_URL
+          value: https://${owner_app_hostname}
+        - name: EMAIL_TRANSPORT
+          value: ses
+        - name: THEMISTRA_NOTIFICATION_EMAIL_FROM
+          value: no-reply@${owner_email_domain}
+        resources:
+          requests:
+            cpu: ${apps_notification_cpu_request}
+            memory: ${apps_notification_memory_mib}Mi
+          limits:
+            memory: ${apps_notification_memory_mib}Mi
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: ${apps_pre_stop_seconds}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification
+  namespace: notification
+  labels:
+    app.kubernetes.io/name: notification
+    app.kubernetes.io/part-of: themistra
+spec:
+  selector:
+    app.kubernetes.io/name: notification
+  ports:
+  - name: http
+    port: 8082
+    targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notification
+  namespace: notification
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notification

@@ -1,0 +1,201 @@
+# T22: the auth service (D06, D07; R29-R33). Its migrations run first, in layer apps-auth-migrate (migrate/).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auth
+  namespace: auth
+  labels:
+    app.kubernetes.io/name: auth
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::${aws_account_id}:role/${roles_auth}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  namespace: auth
+  labels:
+    app.kubernetes.io/name: auth
+    app.kubernetes.io/part-of: themistra
+  annotations:
+    ignore-check.kube-linter.io/latest-tag: 'by digest: images_<w> is rendered into apps-values only as sha256:<64 hex> (config/schema.json)'
+    ignore-check.kube-linter.io/no-anti-affinity: 'topologySpreadConstraints on kubernetes.io/hostname, DoNotSchedule: stricter than anti-affinity (T22 D06)'
+spec:
+  replicas: ${apps_auth_replicas}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: auth
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: auth
+        app.kubernetes.io/part-of: themistra
+    spec:
+      serviceAccountName: auth
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: ${apps_termination_grace_seconds}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector: &id001
+          matchLabels:
+            app.kubernetes.io/name: auth
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector: *id001
+      containers:
+      - name: auth
+        image: ${ecr_registry}/themistra/auth@${images_auth}
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: prod
+        - name: JAVA_TOOL_OPTIONS
+          value: -Xmx${apps_auth_heap_mib}m
+        - name: DB_URL
+          value: jdbc:postgresql://themistra-pg-rw.postgres.svc:5432/auth?sslmode=require
+        - name: DB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: pg-auth-app
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: pg-auth-app
+              key: password
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: themistra-kafka-bootstrap.kafka.svc:9093
+        - name: KAFKA_SASL_JAAS_CONFIG
+          valueFrom:
+            secretKeyRef:
+              name: kafka-auth
+              key: sasl.jaas.config
+        - name: KAFKA_CA_PEM
+          valueFrom:
+            secretKeyRef:
+              name: kafka-ca
+              key: ca.crt
+        - name: SPRING_FLYWAY_ENABLED
+          value: 'false'
+        - name: AUTH_ISSUER_URI
+          value: https://${owner_app_hostname}
+        - name: SPA_REDIRECT_URI
+          value: https://${owner_app_hostname}/app/callback
+        - name: SPA_POST_LOGOUT_REDIRECT_URI
+          value: https://${owner_app_hostname}/app/signed-out
+        - name: JWT_CURRENT_KID
+          valueFrom:
+            secretKeyRef:
+              name: auth-jwt
+              key: kid
+        - name: JWT_CURRENT_PRIVATE_KEY_PEM
+          valueFrom:
+            secretKeyRef:
+              name: auth-jwt
+              key: private-key
+        - name: MFA_SEED_KEK_ARN
+          value: ${mfa_kek_arn}
+        - name: CRYPTO_SERVICE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-clients
+              key: crypto
+        - name: PAYMENT_SERVICE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-clients
+              key: payment
+        - name: NOTIFICATION_SERVICE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: auth-clients
+              key: notification
+        resources:
+          requests:
+            cpu: ${apps_auth_cpu_request}
+            memory: ${apps_auth_memory_mib}Mi
+          limits:
+            memory: ${apps_auth_memory_mib}Mi
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: ${apps_pre_stop_seconds}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  namespace: auth
+  labels:
+    app.kubernetes.io/name: auth
+    app.kubernetes.io/part-of: themistra
+spec:
+  selector:
+    app.kubernetes.io/name: auth
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: auth
+  namespace: auth
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: auth
