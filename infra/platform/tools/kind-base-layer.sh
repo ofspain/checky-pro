@@ -507,6 +507,9 @@ out=$(kx payment timeout 60 $K/kafka-topics.sh --bootstrap-server $BOOT --comman
 grep -qx chain.tx.seen <<<"$out" || fail "the SCRAM control cannot list chain.tx.seen: $out"
 out=$(kx payment timeout 45 $K/kafka-topics.sh --bootstrap-server $BOOT --command-config /tmp/nosasl.properties --list 2>&1 || true)
 grep -qx chain.tx.seen <<<"$out" && fail "TLS without SCRAM listed the topics: $out"
+# T21-TR01: and it got past TLS (no handshake or trust failure), then was dropped for not authenticating.
+grep -qi 'SSLHandshake\|SSL handshake failed\|PKIX' <<<"$out" && fail "the no-SCRAM client failed at TLS, so nothing was refused: $out"
+grep -qi 'disconnected\|TimeoutException\|timed out' <<<"$out" || fail "the no-SCRAM client failed for another reason: $out"
 echo "ok: TLS without SCRAM gets no metadata (the same call with SCRAM lists chain.tx.seen)"
 kc run t21-outsider --image="$AGNHOST_IMAGE" --restart=Never -- pause >/dev/null
 kc wait pod/t21-outsider --for=condition=Ready --timeout=5m >/dev/null
@@ -547,9 +550,9 @@ kx payment $K/kafka-producer-perf-test.sh --bootstrap-server $BOOT --command-con
   --topic payments.invoice.created --record-size 1024 --num-records $((SECS * RATE)) --throughput $RATE 2>&1 | tail -1
 wait "$CP" || true
 kx notification tail -2 /tmp/cperf.out
-peak() {  # peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2)
-  kc -n "$1" exec "$2" -c "$3" -- sh -c 'cat /sys/fs/cgroup/memory.peak 2>/dev/null || cat /sys/fs/cgroup/memory.current' \
-    | awk '{printf "%d", $1 / 1048576}'
+peak() {  # peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
+  kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
+    echo "$(cat $f) ${f##*/}"' | awk '{printf "%d (%s)", $1 / 1048576, $2}'  # T21-TR02: say if it is only current
 }
 for n in $NODES; do echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"; done
 EO=$(kc -n kafka get pods -l strimzi.io/name=themistra-entity-operator -o jsonpath='{.items[0].metadata.name}')
