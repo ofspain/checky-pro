@@ -177,7 +177,26 @@ Plus each service's egress to `kafka:9093`. `acks=all` and idempotence are alrea
 **For task 23:** `KafkaUnderReplicatedPartitions` and `KafkaOfflinePartitions` (design §6), and scraping the brokers'
 metrics (no exporter is deployed yet).
 
-**Memory:** measured in `drills/2026-12-30-t21-kafka-memory.md`.
+**Memory:** measured in `drills/2026-12-30-t21-kafka-memory.md`, on a saturated laptop.
+- CPU is request-only: L17 fixes memory, not CPU.
+- T27 re-measures on AWS at the target 2000/s, including heap against non-heap (Kimi T21-IR07, IR14). Until then
+  the heap is half the limit.
+
+**Rotating a Kafka password** (Kimi T21-IR05):
+1. put a new value in SSM;
+2. ESO copies it within the hour;
+3. the User Operator sets the new SCRAM credential in Kafka (no broker restart);
+4. restart the service, which reads `sasl.jaas.config` at start.
+
+The old credential stops working at step 3, so do steps 3–4 together. [L]
+
+**The cluster CA** (Kimi T21-IR04):
+- Strimzi renews it 30 days before it expires, and the brokers keep both certificates until they roll;
+- `kafka-ca` follows within the hour, but a service reads `ca.crt` at start;
+- so roll the four Deployments in that window. Task 23 should alert on the CA's expiry. [L]
+
+**For task 22** (Kimi T21-IR10): 9093 is admitted per namespace. Once the services carry a stable pod label, the
+allow should name it too (as for Postgres).
 
 **Tested** (`KIND_STAGES=kafka tools/kind-base-layer.sh`):
 - three nodes on three zones;

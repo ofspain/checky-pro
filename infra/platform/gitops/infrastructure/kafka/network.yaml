@@ -35,6 +35,7 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: strimzi-system
+            name: strimzi-cluster-operator   # Kimi T21-IR09: the operator's pods, not the whole namespace
       toPorts:
         - ports:
             - {port: "9090", protocol: TCP}
