@@ -40,9 +40,11 @@
       - etcd_snapshot_t_cj.spec.schedule == data_etcd_snapshots_schedule
       - etcd_snapshot_t_cj.spec.timeZone == 'Etc/UTC'
       - etcd_snapshot_t_cj.spec.concurrencyPolicy == 'Forbid'
-      - etcd_snapshot_t_cj.spec.startingDeadlineSeconds == 600
+      # Kimi T15-TR01: from config, as the schedule.
+      - etcd_snapshot_t_cj.spec.startingDeadlineSeconds == data_etcd_snapshots_starting_deadline_s | int
       - etcd_snapshot_t_cj.spec.successfulJobsHistoryLimit == 3 and etcd_snapshot_t_cj.spec.failedJobsHistoryLimit == 3
-      - etcd_snapshot_t_job.backoffLimit == 2 and etcd_snapshot_t_job.activeDeadlineSeconds == 900
+      - etcd_snapshot_t_job.backoffLimit == 2
+      - etcd_snapshot_t_job.activeDeadlineSeconds == data_etcd_snapshots_active_deadline_s | int
     quiet: true
 
 - name: "Check: L8's labels on the CronJob, the Job and the pod"

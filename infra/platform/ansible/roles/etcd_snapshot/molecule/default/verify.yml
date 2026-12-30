@@ -244,6 +244,24 @@
             fail_msg: "{{ restore_etcd_listed.s3_keys }}, chose {{ restore_etcd_key }}"
             quiet: true
 
+        # Kimi T15-TR04: a named snapshot that is not in the bucket is refused by fetch.yml's own check.
+        - name: Ask for a snapshot that is not there
+          block:
+            - name: Fetch a missing key
+              ansible.builtin.include_tasks: ../../../../playbooks/restore-etcd/fetch.yml
+              vars:
+                snapshot_key: etcd-snapshot-19700101T000000Z.db
+
+            - name: The fetch should have refused
+              ansible.builtin.fail:
+                msg: fetch.yml accepted a key that is not in the bucket
+          rescue:
+            - name: "Check: it was the missing-key check that refused"
+              ansible.builtin.assert:
+                that: ansible_failed_task.name == 'Refuse a snapshot that is not in the bucket'
+                fail_msg: "failed at '{{ ansible_failed_task.name }}'"
+                quiet: true
+
         - name: Read each member from its manifest, as restore-etcd.yml does
           ansible.builtin.include_tasks: tasks/member_of.yml
           loop: [0, 1, 2]
