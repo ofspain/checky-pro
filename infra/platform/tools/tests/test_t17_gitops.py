@@ -57,3 +57,15 @@ class NamespaceTest(unittest.TestCase):
         for env in render.envs():
             with self.subTest(env):
                 self.assertLessEqual({w["namespace"] for w in render.load(env)["identities"].values()}, created)
+
+
+class InstanceMetadataTest(unittest.TestCase):
+    """R17 (Kimi T17-TR01): the cluster-wide deny is present, selects every pod, denies only that address, and
+    leaves default-deny off. tools/kind-base-layer.sh shows it working."""
+
+    def test_the_deny_policy(self):
+        policies = [d for _, d in documents() if d["kind"] == "CiliumClusterwideNetworkPolicy"]
+        self.assertEqual(len(policies), 1)
+        self.assertEqual(policies[0]["spec"], {
+            "endpointSelector": {}, "enableDefaultDeny": {"egress": False, "ingress": False},
+            "egressDeny": [{"toCIDR": ["169.254.169.254/32"]}]})

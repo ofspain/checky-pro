@@ -113,6 +113,20 @@ kubectl kustomize gitops/infrastructure/storage \
   | docker run --rm -i --env-file "$W/values.env" "$FLUX_CLI_IMAGE" envsubst --strict > "$W/storage.yaml"
 kc apply --dry-run=server -f "$W/storage.yaml" >/dev/null
 echo "ok: storage admitted"
+# Kimi T17-TR09: storage gets no live test here, so check what the substituted class says (AC2).
+"$PY" - "$W/storage.yaml" "$ACCOUNT" "$(get aws.region)" <<'EOF'
+import sys, yaml
+path, account, region = sys.argv[1:]
+sc = [d for d in yaml.safe_load_all(open(path)) if d and d["kind"] == "StorageClass"]
+assert len(sc) == 1, sc
+sc = sc[0]
+want = {"provisioner": "ebs.csi.aws.com", "reclaimPolicy": "Retain", "volumeBindingMode": "WaitForFirstConsumer",
+        "allowVolumeExpansion": True}
+assert {k: sc.get(k) for k in want} == want, sc
+assert sc["parameters"] == {"type": "gp3", "encrypted": "true",
+    "kmsKeyId": f"arn:aws:kms:{region}:{account}:key/00000000-0000-4000-8000-000000000000"}, sc["parameters"]
+EOF
+echo "ok: the gp3 class is Retain, WaitForFirstConsumer and encrypted with the platform key"
 
 log "R19: a privileged pod in auth is refused"
 out=$(kc -n auth run t17-privileged --image="$AGNHOST_IMAGE" --dry-run=server --privileged -- pause 2>&1) \
