@@ -37,6 +37,9 @@ spec:
       resources:
         requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_vmalert}Mi"}
         limits: {memory: "${observability_memory_mib_vmalert}Mi"}
+      # T23 IR01: Pod Security restricted (R19); the chart's defaults are not
+      podSecurityContext: {enabled: true, runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 2000, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {enabled: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

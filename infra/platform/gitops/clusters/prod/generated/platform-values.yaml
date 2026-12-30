@@ -96,7 +96,9 @@ data:
   observability_cpu_request: 25m
   observability_logs_gb: '6'
   observability_memory_mib_alertmanager: '64'
+  observability_memory_mib_config_reloader: '32'
   observability_memory_mib_grafana: '192'
+  observability_memory_mib_grafana_sidecar: '128'
   observability_memory_mib_kube_state_metrics: '128'
   observability_memory_mib_node_exporter: '64'
   observability_memory_mib_vector: '192'

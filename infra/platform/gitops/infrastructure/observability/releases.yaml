@@ -31,6 +31,9 @@ spec:
       resources:
         requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_metrics}Mi"}
         limits: {memory: "${observability_memory_mib_victoria_metrics}Mi"}
+      # T23 IR01: Pod Security restricted (R19); the chart's defaults are not
+      podSecurityContext: {enabled: true, runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 2000, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {enabled: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
       extraArgs:
         memory.allowedPercent: "60"   # VictoriaMetrics sizes its caches from the cgroup limit
 ---
@@ -64,6 +67,9 @@ spec:
       resources:
         requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_logs}Mi"}
         limits: {memory: "${observability_memory_mib_victoria_logs}Mi"}
+      # T23 IR01: Pod Security restricted (R19); the chart's defaults are not
+      podSecurityContext: {enabled: true, runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 2000, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {enabled: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -95,6 +101,9 @@ spec:
       resources:
         requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_victoria_logs_audit}Mi"}
         limits: {memory: "${observability_memory_mib_victoria_logs_audit}Mi"}
+      # T23 IR01: Pod Security restricted (R19); the chart's defaults are not
+      podSecurityContext: {enabled: true, runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 2000, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {enabled: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -147,6 +156,9 @@ spec:
     resources:
       requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_vmagent}Mi"}
       limits: {memory: "${observability_memory_mib_vmagent}Mi"}
+    # T23 IR01: Pod Security restricted (R19); the chart's defaults are not
+    podSecurityContext: {enabled: true, runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 2000, seccompProfile: {type: RuntimeDefault}}
+    securityContext: {enabled: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
     # The scrape jobs are in scrape.yaml (ConfigMap vmagent-scrape, this layer): one job per source an alert or
     # dashboard needs (T23 D05).
     configMap: vmagent-scrape
@@ -175,6 +187,9 @@ spec:
       image:
         repository: ${versions_observability_images_config_reloader_registry}/${versions_observability_images_config_reloader_repository}
         tag: ${versions_observability_images_config_reloader_tag}@${versions_observability_images_config_reloader_digest}
+      resources:   # T23 IR02: every container has a memory limit
+        requests: {cpu: 5m, memory: "${observability_memory_mib_config_reloader}Mi"}
+        limits: {memory: "${observability_memory_mib_config_reloader}Mi"}
     persistence: {enabled: false}   # silences and notification state only; alerts re-fire from vmalert
     resources:
       requests: {cpu: "${observability_cpu_request}", memory: "${observability_memory_mib_alertmanager}Mi"}
@@ -255,6 +270,9 @@ spec:
         registry: ${versions_observability_images_grafana_sidecar_registry}
         repository: ${versions_observability_images_grafana_sidecar_repository}
         tag: ${versions_observability_images_grafana_sidecar_tag}@${versions_observability_images_grafana_sidecar_digest}
+      resources:   # T23 IR02: every container has a memory limit
+        requests: {cpu: 5m, memory: "${observability_memory_mib_grafana_sidecar}Mi"}
+        limits: {memory: "${observability_memory_mib_grafana_sidecar}Mi"}
       dashboards:
         enabled: true
         label: grafana_dashboard

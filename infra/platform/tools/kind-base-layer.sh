@@ -207,6 +207,13 @@ if "observability" in stages:
                                 "labels": {"severity": "page"}, "annotations": {"summary": "kind stage"}}]})
         d["data"]["alert-rules.yaml"] = yaml.safe_dump(rules, sort_keys=False)
     rewrite("observability-rules/rules.yaml", watchdog)
+    def kubelet_tls(d):  # kind's kubelets serve self-signed certificates; production's are signed (task 14)
+        cfg = yaml.safe_load(d["data"]["scrape.yml"])
+        for j in cfg["scrape_configs"]:
+            if j["job_name"] in ("kubelet", "cadvisor"):
+                j["tls_config"] = {"insecure_skip_verify": True}
+        d["data"]["scrape.yml"] = yaml.safe_dump(cfg, sort_keys=False)
+    rewrite("observability/scrape.yaml", kubelet_tls)
     def receiver(d):  # the stand-in receiver is in the cluster (http, 8080), not an internet host
         if d["kind"] == "CiliumNetworkPolicy":
             d["spec"]["egress"] = [e for e in d["spec"]["egress"] if "toFQDNs" not in e] + [

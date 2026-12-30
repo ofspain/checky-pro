@@ -147,6 +147,8 @@ observability:
     kube_state_metrics: 128
     vector: 192                         # per node (design §4e's agent line)
     node_exporter: 64                   # per node
+    config_reloader: 32                 # Alertmanager's sidecar
+    grafana_sidecar: 128                # Grafana's dashboard sidecar (k8s-sidecar, Python)
   cpu_request: 25m
   alerts:                               # T23 D07: design §4c "Paged alerts" thresholds (R35)
     node_not_ready_minutes: 2

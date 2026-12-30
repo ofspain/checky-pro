@@ -590,7 +590,9 @@
             "grafana",
             "kube_state_metrics",
             "vector",
-            "node_exporter"
+            "node_exporter",
+            "config_reloader",
+            "grafana_sidecar"
           ],
           "properties": {
             "victoria_metrics": {
@@ -642,6 +644,16 @@
               "type": "integer",
               "minimum": 16,
               "maximum": 8192
+            },
+            "config_reloader": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 4096
+            },
+            "grafana_sidecar": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 4096
             }
           }
         },
