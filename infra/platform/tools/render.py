@@ -42,7 +42,8 @@ TARGETS: dict[str, list[str]] = {
             "data.bucket_writers", "data.oidc_discovery_objects", "observability.volume_gb", "security", "ecr",
             "github", "identities"],
     "ansible": ["environment.name", "aws.region", "nodes", "kubernetes", "versions.kubernetes", "data.etcd_snapshots",
-                "hosts", "versions.containerd", "versions.runc", "versions.pause_image"],
+                "hosts", "versions.containerd", "versions.runc", "versions.pause_image", "versions.api_proxy_image",
+                "api_proxy"],
     "flux": ["environment.name", "edge", "data", "observability.retention_days", "versions"],
 }
 # Values whose literal must not reappear in hand-written sources (Kimi T2-D02, T2-R05): versions and digests, and
@@ -187,10 +188,12 @@ def render(env: str) -> dict[str, str]:
     files[f"cdk/generated/context.{env}.json"] = json.dumps({"_generated": header, "platform": cdk}, indent=2) + "\n"
 
     ans = subset(cfg, TARGETS["ansible"])
+    ans["nodes"]["private_addresses"] = node_addresses(cfg, env)  # T13 D09: the API proxy's upstreams
     refuse_nulls("ansible", ans, env)
     flat = {flat_key(p): v for p, v in leaves(ans)}
     files[f"ansible/generated/{env}/group_vars/all.yml"] = (
-        f"# {header}\n---\n" + yaml.safe_dump(flat, sort_keys=True, default_flow_style=False))
+        # Lists inline ([a, b]): yamllint (ansible-lint) refuses the default unindented block list (T13).
+        f"# {header}\n---\n" + yaml.safe_dump(flat, sort_keys=True, default_flow_style=None, width=1000))
 
     flux = subset(cfg, TARGETS["flux"])
     flux["edge"]["gateway_limits"] = derive(cfg)

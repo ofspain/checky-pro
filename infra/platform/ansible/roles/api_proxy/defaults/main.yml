@@ -1,0 +1,4 @@
+---
+# Where kubelet reads static pods (kubeadm's default, task 14) and where the proxy's config lives on the host.
+api_proxy_manifest_dir: /etc/kubernetes/manifests
+api_proxy_config_dir: /etc/kubernetes/api-proxy

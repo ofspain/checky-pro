@@ -1,0 +1,41 @@
+---
+# L11, T13: written before kubeadm init (task 14), so kubelet starts the proxy with the API server.
+- name: Refuse upstreams that are not the nodes' IPv4 addresses
+  ansible.builtin.assert:
+    that:
+      - nodes_private_addresses | length == nodes_count | int
+      - nodes_private_addresses | select('match', api_proxy_ipv4) | list | length == nodes_count | int
+      - nodes_private_addresses | select('match', '^127\.') | list | length == 0
+    fail_msg: "nodes_private_addresses must be {{ nodes_count }} non-loopback IPv4 addresses, not {{ nodes_private_addresses }}"
+    quiet: true
+
+- name: Create the configuration and manifest directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ api_proxy_config_dir }}"
+    - "{{ api_proxy_manifest_dir }}"
+
+- name: Write the proxy's configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ api_proxy_config_dir }}/nginx.conf"
+    owner: root
+    group: root
+    mode: "0644"
+
+# D03: the manifest names the configuration's checksum, so changing it changes the manifest and kubelet recreates
+# the pod (kubelet watches manifests, not the files they mount).
+- name: Write the static-pod manifest
+  ansible.builtin.template:
+    src: api-proxy.yaml.j2
+    dest: "{{ api_proxy_manifest_dir }}/api-proxy.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    api_proxy_config_sha256: "{{ lookup('ansible.builtin.template', 'nginx.conf.j2') | hash('sha256') }}"

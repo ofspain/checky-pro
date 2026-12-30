@@ -1,0 +1,24 @@
+---
+# One deliberate breach: the named check must be the one that fails, then the state is restored.
+- name: "Breach: {{ api_proxy_breach.name }}"
+  block:
+    - name: "Break: {{ api_proxy_breach.name }}"
+      ansible.builtin.shell: "{{ api_proxy_breach.break }}"  # noqa: command-instead-of-shell  # the breaches use && and >>
+      changed_when: true
+
+    - name: Run the checks
+      ansible.builtin.include_tasks: checks.yml
+
+    - name: The checks should have failed
+      ansible.builtin.fail:
+        msg: "breach '{{ api_proxy_breach.name }}' was not found by any check"
+  rescue:
+    - name: "It was the expected check that failed: {{ api_proxy_breach.expect }}"
+      ansible.builtin.assert:
+        that: >-
+          ansible_failed_task.name == 'Check: ' ~ api_proxy_breach.expect
+        fail_msg: "breach '{{ api_proxy_breach.name }}' failed at '{{ ansible_failed_task.name }}'"
+  always:
+    - name: "Restore: {{ api_proxy_breach.name }}"
+      ansible.builtin.shell: "{{ api_proxy_breach.restore }}"  # noqa: command-instead-of-shell  # the breaches use && and >>
+      changed_when: true

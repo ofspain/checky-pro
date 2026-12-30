@@ -89,3 +89,45 @@ Expected values come from the rendered config or are typed in the check, never r
 - Whether a pod sandbox needs the CNI `loopback` plugin beside Cilium's (D02).
 - Cilium's `rp_filter` needs on Ubuntu 24.04's systemd (D04).
 - The first CI run of both scenarios on the amd64 runner.
+
+## T13: `api_proxy` (L11)
+
+`bootstrap.yml` runs it after containerd, so its manifest exists before task 14's `kubeadm init`.
+
+**What it writes:**
+- `/etc/kubernetes/api-proxy/nginx.conf` (0644):
+  - one `server <node address>:6443 max_fails=1 fail_timeout=10s` per node (`nodes_private_addresses`, rendered
+    from `render.node_addresses()`);
+  - `listen 127.0.0.1:7443`, `proxy_connect_timeout 2s`, `proxy_timeout 1h`;
+  - `error_log stderr warn`, and no access log.
+- `/etc/kubernetes/manifests/api-proxy.yaml` (0600), a static pod in `kube-system`:
+  - the image by digest (`versions.api_proxy_image`), `command: nginx -g 'daemon off;'`;
+  - `hostNetwork`, `system-node-critical`;
+  - uid/gid 101, `runAsNonRoot`, a read-only root, every capability dropped, no privilege escalation,
+    `RuntimeDefault` seccomp;
+  - the config as a read-only `hostPath` file, and `/tmp` as a 16 Mi memory `emptyDir`;
+  - a `tcpSocket` liveness probe on `127.0.0.1:7443`, and no readiness probe;
+  - resources from `api_proxy.*`.
+  - The annotation `themistra.io/config-sha256` is the config's checksum. kubelet watches manifests, not the files
+    they mount, so a config change reaches the pod through it.
+
+**Measured (T13 phase 4):**
+- kube-apiserver ends a watch within 30–60 minutes, so `proxy_timeout 1h` cuts none.
+- `system-node-critical` always exists.
+- The image runs its stream module as uid 101 with nothing writable but `/tmp`, in 4.6 MiB.
+
+**The failover test** (`molecule/default/files/failover.sh`, run in verify on the Molecule host's Docker):
+- It puts three stand-in API servers at rehearsal's node addresses on a `10.21.0.0/16` network, runs the role's
+  config unchanged as the pod would, and checks that connections reach all three.
+- Then it stops one and opens ten new connections. All ten must be answered by a live server, none may take 4 s
+  or more, and the ten must take under 10 s in all (R50).
+- Measured: the first connection waits out the 2 s connect timeout and is retried on a live server (about 2.3 s);
+  the rest take under 0.4 s each; all ten take 3–5 s.
+- The stand-ins speak HTTP and the client is `wget`. A client that half-closes at once (`nc < /dev/null`) gets
+  nothing back, because nginx closes before relaying the answer. An API client does not do that.
+
+**[L], task 14/25:**
+- kubelet starts the pod. The mirror pod shows in `kube-system`, and its liveness probe passes.
+- The first node's cold start, with two absent upstreams.
+- R50 against real API servers: stop one, time new connections from each node.
+- `emptyDir` and `hostPath` `type: File` in a static pod, at the pinned kubelet.

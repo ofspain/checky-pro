@@ -1,0 +1,59 @@
+# {{ ansible_managed }}
+# L11, T13 D02-D04. A static pod: kubelet runs it from this file, with no API objects (no ConfigMap, no Secret).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api-proxy
+  namespace: kube-system
+  labels:
+    component: api-proxy
+    tier: control-plane
+  annotations:
+    themistra.io/config-sha256: "{{ api_proxy_config_sha256 }}"
+spec:
+  hostNetwork: true
+  priorityClassName: system-node-critical
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 101
+    runAsGroup: 101
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: nginx
+      image: "{{ versions_api_proxy_image_image }}@{{ versions_api_proxy_image_digest }}"
+      imagePullPolicy: IfNotPresent
+      command: ["nginx", "-g", "daemon off;"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: "{{ api_proxy_cpu_request }}"
+          memory: "{{ api_proxy_memory_request }}"
+        limits:
+          memory: "{{ api_proxy_memory_limit }}"
+      livenessProbe:
+        tcpSocket:
+          host: 127.0.0.1
+          port: 7443
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        failureThreshold: 3
+      volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/nginx.conf
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: config
+      hostPath:
+        path: {{ api_proxy_config_dir }}/nginx.conf
+        type: File
+    - name: tmp
+      emptyDir:
+        medium: Memory
+        sizeLimit: 16Mi

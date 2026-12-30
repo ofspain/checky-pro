@@ -1,0 +1,107 @@
+---
+# Expected values are typed here (rehearsal's addresses: VPC 10.21.0.0/16, a /20 per zone, offset 10) or come from
+# the rendered config's versions and resources, never from the role.
+- name: Read the configuration
+  ansible.builtin.slurp:
+    src: /etc/kubernetes/api-proxy/nginx.conf
+  register: api_proxy_t_conf
+
+- name: Read the configuration's checksum
+  ansible.builtin.stat:
+    path: /etc/kubernetes/api-proxy/nginx.conf
+    checksum_algorithm: sha256
+  register: api_proxy_t_conf_stat
+
+- name: Read the manifest
+  ansible.builtin.slurp:
+    src: /etc/kubernetes/manifests/api-proxy.yaml
+  register: api_proxy_t_manifest
+
+- name: Read the manifest's mode
+  ansible.builtin.stat:
+    path: /etc/kubernetes/manifests/api-proxy.yaml
+  register: api_proxy_t_manifest_stat
+
+- name: Parse them
+  ansible.builtin.set_fact:
+    api_proxy_t_lines: >-
+      {{ (api_proxy_t_conf.content | b64decode).splitlines() | map('trim') | reject('match', '^(#|$)') | list }}
+    api_proxy_t_pod: "{{ api_proxy_t_manifest.content | b64decode | from_yaml }}"
+
+- name: Name the container
+  ansible.builtin.set_fact:
+    api_proxy_t_c: "{{ api_proxy_t_pod.spec.containers[0] }}"
+
+- name: "Check: the configuration is exactly L11's"
+  ansible.builtin.assert:
+    that: >-
+      api_proxy_t_lines == [
+        'worker_processes 1;', 'pid /tmp/nginx.pid;', 'error_log stderr warn;',
+        'events { worker_connections 1024; }', 'stream {', 'upstream apiservers {',
+        'server 10.21.0.10:6443 max_fails=1 fail_timeout=10s;',
+        'server 10.21.16.10:6443 max_fails=1 fail_timeout=10s;',
+        'server 10.21.32.10:6443 max_fails=1 fail_timeout=10s;',
+        '}', 'server {', 'listen 127.0.0.1:7443;', 'proxy_pass apiservers;', 'proxy_connect_timeout 2s;',
+        'proxy_timeout 1h;', '}', '}']
+    quiet: true
+
+- name: "Check: one static pod, the pinned image, on the host network, node-critical"
+  ansible.builtin.assert:
+    that:
+      - api_proxy_t_pod.kind == 'Pod' and api_proxy_t_pod.metadata.namespace == 'kube-system'
+      - api_proxy_t_pod.spec.containers | length == 1
+      - api_proxy_t_c.image == versions_api_proxy_image_image ~ '@' ~ versions_api_proxy_image_digest
+      - api_proxy_t_c.command == ['nginx', '-g', 'daemon off;']
+      - api_proxy_t_pod.spec.hostNetwork is true
+      - api_proxy_t_pod.spec.priorityClassName == 'system-node-critical'
+    quiet: true
+
+- name: "Check: it runs as uid 101 with nothing it does not need"
+  ansible.builtin.assert:
+    that:
+      - >-
+          api_proxy_t_pod.spec.securityContext == {'runAsNonRoot': true, 'runAsUser': 101, 'runAsGroup': 101,
+          'seccompProfile': {'type': 'RuntimeDefault'}}
+      - >-
+          api_proxy_t_c.securityContext == {'allowPrivilegeEscalation': false, 'readOnlyRootFilesystem': true,
+          'capabilities': {'drop': ['ALL']}}
+    quiet: true
+
+- name: "Check: its liveness probe is the loopback listener"
+  ansible.builtin.assert:
+    that:
+      - >-
+          api_proxy_t_c.livenessProbe.tcpSocket == {'host': '127.0.0.1', 'port': 7443}
+      - api_proxy_t_c.readinessProbe is not defined
+    quiet: true
+
+- name: "Check: its resources come from config"
+  ansible.builtin.assert:
+    that: >-
+      api_proxy_t_c.resources == {'requests': {'cpu': api_proxy_cpu_request, 'memory': api_proxy_memory_request},
+                                  'limits': {'memory': api_proxy_memory_limit}}
+    quiet: true
+
+- name: "Check: it mounts the configuration read-only and a memory /tmp"
+  ansible.builtin.assert:
+    that:
+      - >-
+        api_proxy_t_c.volumeMounts == [{'name': 'config', 'mountPath': '/etc/nginx/nginx.conf', 'readOnly': true},
+                                       {'name': 'tmp', 'mountPath': '/tmp'}]
+      - >-
+        api_proxy_t_pod.spec.volumes == [
+          {'name': 'config', 'hostPath': {'path': '/etc/kubernetes/api-proxy/nginx.conf', 'type': 'File'}},
+          {'name': 'tmp', 'emptyDir': {'medium': 'Memory', 'sizeLimit': '16Mi'}}]
+    quiet: true
+
+- name: "Check: the manifest names the configuration's checksum"
+  ansible.builtin.assert:
+    that: api_proxy_t_pod.metadata.annotations['themistra.io/config-sha256'] == api_proxy_t_conf_stat.stat.checksum
+    quiet: true
+
+- name: "Check: the manifest is root's alone"
+  ansible.builtin.assert:
+    that:
+      - api_proxy_t_manifest_stat.stat.mode == '0600'
+      - api_proxy_t_manifest_stat.stat.pw_name == 'root'
+    quiet: true

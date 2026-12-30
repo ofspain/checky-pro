@@ -46,6 +46,11 @@ identities:                             # T9, L8, R16: each workload role and th
   external-secrets: {namespace: external-secrets, service_account: external-secrets}   # L13: reads SSM
   postgres-backup:  {namespace: postgres, service_account: themistra-pg}   # L12: CNPG names its account after the Cluster, task 20's "themistra-pg"
 
+api_proxy:                              # T13 D04: L11's static pod; nginx measured at 4.6 MiB; design §5's 450 MiB line
+  cpu_request: 25m
+  memory_request: 32Mi
+  memory_limit: 64Mi
+
 hosts:                                  # T12 (Ansible baseline role)
   time_server: 169.254.169.123          # R34, D03: the Amazon Time Sync Service's IPv4 endpoint (AWS: never both v4 and v6)
   time_metrics_interval_s: 60           # D03: how often chrony's offset is written for the node exporter (task 23 alerts)
@@ -118,6 +123,9 @@ budget:
   account_wide_budget: true                    # T10: prod's budget has no cost filter, so it counts the whole account
 
 versions:
+  api_proxy_image:                      # T13 D02: L11's API proxy; official nginx alpine, --with-stream, runs as uid 101
+    image: nginx:1.30.9-alpine
+    digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
   containerd:                           # T12 D02: upstream release tarball; 2.4 supports Kubernetes 1.37 (RELEASES.md at v2.4.4)
     version: 2.4.4
     sha256:                             # each equals the release's .sha256sum (downloaded and hashed 2026-12-28)

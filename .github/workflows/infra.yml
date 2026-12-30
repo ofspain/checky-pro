@@ -170,12 +170,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
-      - name: nginx -t (fixtures until T13 renders the API proxy config)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      # T13 D08: the API proxy's own image, from config. The role's real config gets `nginx -t` in its Molecule
+      # verify (the ansible job); this job keeps the negative check, so that nginx -t is shown able to fail.
+      - name: The API proxy image, from config
         run: |
-          docker run --rm --entrypoint nginx -v "$PWD/tools/tests/fixtures/nginx/good-stream.conf:/t/nginx.conf:ro" "$NGINX_IMAGE" -t -c /t/nginx.conf
+          echo "API_PROXY_IMAGE=$(python3 tools/render.py --get rehearsal versions.api_proxy_image.image)@$(python3 tools/render.py --get rehearsal versions.api_proxy_image.digest)" >> "$GITHUB_ENV"
       - name: (must fail) nginx fixture
         run: |
-          tools/expect_fail.sh 'directive invalid value' docker run --rm --entrypoint nginx -v "$PWD/tools/tests/fixtures/nginx/bad-stream.conf:/t/nginx.conf:ro" "$NGINX_IMAGE" -t -c /t/nginx.conf
+          tools/expect_fail.sh 'directive invalid value' docker run --rm --entrypoint nginx -v "$PWD/tools/tests/fixtures/nginx/bad-stream.conf:/t/nginx.conf:ro" "$API_PROXY_IMAGE" -t -c /t/nginx.conf
 
   secrets:
     runs-on: ubuntu-24.04

@@ -1,0 +1,113 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Every check passes
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+    - name: Each check finds its breach
+      ansible.builtin.include_tasks: tasks/breach.yml
+      loop:
+        - name: listening on every interface
+          break: cp /etc/kubernetes/api-proxy/nginx.conf /root/c.ok && sed -i 's/listen 127.0.0.1:7443/listen 7443/' /etc/kubernetes/api-proxy/nginx.conf
+          restore: mv /root/c.ok /etc/kubernetes/api-proxy/nginx.conf
+          expect: the configuration is exactly L11's
+        - name: the default connect timeout
+          break: cp /etc/kubernetes/api-proxy/nginx.conf /root/c.ok && sed -i '/proxy_connect_timeout/d' /etc/kubernetes/api-proxy/nginx.conf
+          restore: mv /root/c.ok /etc/kubernetes/api-proxy/nginx.conf
+          expect: the configuration is exactly L11's
+        - name: a backend without fail_timeout
+          break: cp /etc/kubernetes/api-proxy/nginx.conf /root/c.ok && sed -i '0,/ fail_timeout=10s/s/ fail_timeout=10s//' /etc/kubernetes/api-proxy/nginx.conf
+          restore: mv /root/c.ok /etc/kubernetes/api-proxy/nginx.conf
+          expect: the configuration is exactly L11's
+        - name: an unpinned image
+          break: cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok && sed -i 's/@sha256:[0-9a-f]*//' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: one static pod, the pinned image, on the host network, node-critical
+        - name: root
+          break: >-
+              cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok && sed -i 's/runAsUser: 101/runAsUser: 0/' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: it runs as uid 101 with nothing it does not need
+        - name: the probe on the node address
+          break: >-
+              cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok && sed -i '/host: 127.0.0.1/d' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: its liveness probe is the loopback listener
+        - name: no memory limit
+          break: cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok && sed -i '/limits:/,+1d' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: its resources come from config
+        - name: a writable configuration
+          break: >-
+              cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok && sed -i '/readOnly: true/d' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: it mounts the configuration read-only and a memory /tmp
+        - name: the configuration changed behind the manifest
+          break: cp /etc/kubernetes/api-proxy/nginx.conf /root/c.ok && echo '# edited' >> /etc/kubernetes/api-proxy/nginx.conf
+          restore: mv /root/c.ok /etc/kubernetes/api-proxy/nginx.conf
+          expect: the manifest names the configuration's checksum
+        - name: a readable manifest
+          break: chmod 0644 /etc/kubernetes/manifests/api-proxy.yaml
+          restore: chmod 0600 /etc/kubernetes/manifests/api-proxy.yaml
+          expect: the manifest is root's alone
+      loop_control:
+        loop_var: api_proxy_breach
+        label: "{{ api_proxy_breach.name }}"
+
+    - name: Every check passes again after the breaches
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+- name: Verify failover (R50, offline)
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fetch the role's configuration
+      ansible.builtin.fetch:
+        src: /etc/kubernetes/api-proxy/nginx.conf
+        dest: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/nginx.conf"
+        flat: true
+
+    - name: Run it against three stand-in API servers and stop one
+      ansible.builtin.command:
+        argv:
+          - sh
+          - "{{ lookup('env', 'MOLECULE_SCENARIO_DIRECTORY') }}/files/failover.sh"
+          - "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/nginx.conf"
+          - "{{ versions_api_proxy_image_image }}@{{ versions_api_proxy_image_digest }}"
+      delegate_to: localhost
+      register: api_proxy_t_failover
+      changed_when: false
+
+    - name: Read the result
+      ansible.builtin.set_fact:
+        api_proxy_t_r: "{{ api_proxy_t_failover.stdout | from_json }}"
+
+    - name: Show the result
+      ansible.builtin.debug:
+        var: api_proxy_t_r
+
+    - name: "Check: nginx -t passes with the pinned image, as the pod runs it"
+      ansible.builtin.assert:
+        that: >-
+          api_proxy_t_r.syntax == 'nginx: configuration file /etc/nginx/nginx.conf test is successful'
+        quiet: true
+
+    - name: "Check: before the stop, every API server is used"
+      ansible.builtin.assert:
+        that: api_proxy_t_r.before | unique | sort == ['10.21.0.10', '10.21.16.10', '10.21.32.10']
+        quiet: true
+
+    - name: "Check: after one stops, ten new connections all reach a live one within 10 s (R50)"
+      ansible.builtin.assert:
+        that:
+          - api_proxy_t_r.stopped == '10.21.16.10'
+          - api_proxy_t_r.after | length == 10
+          - api_proxy_t_r.after | select('in', ['10.21.0.10', '10.21.32.10']) | list | length == 10
+          - api_proxy_t_r.elapsed_ms | int < 10000
+          # The dead server costs one connection the 2 s connect timeout, then a retry on a live one; docker exec
+          # adds under 0.5 s (measured). With nginx's default 60 s it would be the client's 5 s timeout, and empty.
+          - api_proxy_t_r.each_ms | max < 4000
+        quiet: true

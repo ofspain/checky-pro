@@ -9,3 +9,4 @@
   roles:
     - role: baseline
     - role: containerd
+    - role: api_proxy  # T13 D05: its manifest exists before task 14's kubeadm init

@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: api_proxy
+  namespace: themistra
+  author: themistra
+  description: L11's API proxy, a static-pod NGINX stream proxy on 127.0.0.1:7443 (spec/infra task 13)
+  license: proprietary
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

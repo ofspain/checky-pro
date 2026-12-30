@@ -22,7 +22,8 @@
     "security",
     "tags",
     "versions",
-    "hosts"
+    "hosts",
+    "api_proxy"
   ],
   "properties": {
     "environment": {
@@ -494,6 +495,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "api_proxy_image",
         "barman_cloud_plugin",
         "cert_manager",
         "cnpg",
@@ -655,6 +657,24 @@
             "image": {
               "type": "string",
               "pattern": "^registry\\.k8s\\.io/pause:[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "api_proxy_image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "image"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^nginx:[0-9]+\\.[0-9]+\\.[0-9]+-alpine$"
             },
             "digest": {
               "type": "string",
@@ -947,6 +967,30 @@
         }
       },
       "description": "T12: the Ansible baseline role's tunables"
+    },
+    "api_proxy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu_request",
+        "memory_limit",
+        "memory_request"
+      ],
+      "properties": {
+        "cpu_request": {
+          "type": "string",
+          "pattern": "^[0-9]+m$"
+        },
+        "memory_request": {
+          "type": "string",
+          "pattern": "^[0-9]+Mi$"
+        },
+        "memory_limit": {
+          "type": "string",
+          "pattern": "^[0-9]+Mi$"
+        }
+      },
+      "description": "T13 D04: the API proxy static pod's resources"
     }
   },
   "allOf": [
