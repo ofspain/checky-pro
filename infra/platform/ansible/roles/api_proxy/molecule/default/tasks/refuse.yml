@@ -1,0 +1,19 @@
+---
+# The role's address guard: these upstreams must be refused by it, and by nothing else.
+- name: "Refuse: {{ api_proxy_bad }}"
+  block:
+    - name: Run the role with these upstreams
+      ansible.builtin.include_role:
+        name: api_proxy
+      vars:
+        nodes_private_addresses: "{{ api_proxy_bad }}"
+
+    - name: The role should have refused
+      ansible.builtin.fail:
+        msg: "the role accepted {{ api_proxy_bad }}"
+  rescue:
+    - name: "Check: it was the address guard that refused"
+      ansible.builtin.assert:
+        that: ansible_failed_task.name is search("Refuse upstreams that are not the nodes' IPv4 addresses")
+        fail_msg: "{{ api_proxy_bad }} failed at '{{ ansible_failed_task.name }}'"
+        quiet: true

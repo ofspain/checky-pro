@@ -57,6 +57,16 @@
         loop_var: api_proxy_breach
         label: "{{ api_proxy_breach.name }}"
 
+    - name: The role refuses upstreams that are not the nodes' addresses
+      ansible.builtin.include_tasks: tasks/refuse.yml
+      loop:
+        - ["10.21.0.10", "10.21.16.10"]
+        - ["127.0.0.1", "10.21.16.10", "10.21.32.10"]
+        - ["10.21.0.10", "10.21.16.10", "api.example"]
+        - ["10.21.0.10", "10.21.16.10", "10.21.32.256"]
+      loop_control:
+        loop_var: api_proxy_bad
+
     - name: Every check passes again after the breaches
       ansible.builtin.include_tasks: tasks/checks.yml
 
