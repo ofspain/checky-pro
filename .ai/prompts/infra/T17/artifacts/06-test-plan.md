@@ -14,3 +14,9 @@ rows.
 | AC7 R18, R19 | kind: a privileged pod is refused by Pod Security; auth→crypto is refused, then allowed by a policy (the positive control); `test_t17_gitops`: every namespace is restricted with a deny |
 | AC8 config | `test_t17_gitops`: every `${var}` exists; `check_literals`; `render --check`; `test_t17_render` (typed) |
 | D07 | `test_t17_outputs` (tools: the ConfigMap and 5 refusals; cdk: the output, and role names equal to `naming.role_name`) |
+
+## Added in phase 9
+
+- **R17 (IR02, IR07):** in kind, against an off-node 169.254.169.254: pods in `default` and `auth` are refused; a
+  pod reaches the control address 169.254.169.253; the host network reaches 169.254.169.254.
+- **IR06:** every running operator container's image has a digest.
