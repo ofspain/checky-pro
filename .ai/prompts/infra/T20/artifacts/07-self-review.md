@@ -5,8 +5,7 @@
   - PASS: every T17 check on four nodes, both data layers Ready, three instances on three zones, two quorum
     standbys;
   - then FAIL at the probe: `auth_app` has no `CONNECT` (task 22's grant).
-- **The final run** (probe as `auth_owner`) was still running at this commit. Its result, including the WAL and
-  base-backup checks, comes in the next commit.
+- **The final run** (probe as `auth_owner`) was still running at this commit. Final result: run 7 PASS (09).
 - tools 164 passed; cdk 138.
 - render `--check`, `check_literals`, `check_workflow_pins`: clean.
 - kubeconform, kube-linter, conftest: clean.

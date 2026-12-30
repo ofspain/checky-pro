@@ -110,6 +110,11 @@ def objectstore(d):
         c["endpointURL"] = "http://s3.t20-s3.svc:4566"
         c["s3Credentials"] = {"accessKeyId": {"name": "t20-s3", "key": "id"},
                               "secretAccessKey": {"name": "t20-s3", "key": "secret"}}
+        # LocalStack 3.8 refuses boto3's default CRC32 on multipart UploadPart ("Checksum Type mismatch"),
+        # which a base backup uses and WAL does not (run 6). Real S3 accepts it: stand-in only.
+        d["spec"]["instanceSidecarConfiguration"] = {"env": [
+            {"name": "AWS_REQUEST_CHECKSUM_CALCULATION", "value": "when_required"},
+            {"name": "AWS_RESPONSE_CHECKSUM_VALIDATION", "value": "when_required"}]}
 rewrite("postgres/backups.yaml", objectstore)
 def network(d):
     d["spec"]["egress"].append({"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "t20-s3"}}],
@@ -346,9 +351,9 @@ pq() { kc -n auth exec t20-probe -- psql "host=themistra-pg-rw.postgres.svc user
 ok=; for _ in $(seq 1 30); do [ "$(pq 'dbname=auth sslmode=require')" = 1 ] && { ok=1; break; }; sleep 3; done
 [ -n "$ok" ] || fail "auth_owner cannot reach auth over TLS: $(pq 'dbname=auth sslmode=require')"
 echo "ok: auth_owner reached auth over TLS"
-out=$(pq 'dbname=auth sslmode=disable'); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "plain auth_owner was not refused by pg_hba: $out"
+out=$(pq 'dbname=auth sslmode=disable' || true); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "plain auth_owner was not refused by pg_hba: $out"
 echo "ok: refused without TLS"
-out=$(pq 'dbname=payment sslmode=require'); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "auth_owner at payment was not refused by pg_hba: $out"
+out=$(pq 'dbname=payment sslmode=require' || true); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "auth_owner at payment was not refused by pg_hba: $out"
 echo "ok: refused at payment"
 # Kimi T20-IR01: auth_app gets CONNECT only from task 22's migration; until then it is refused.
 kc -n auth exec t20-probe -- env PGPASSWORD="$(kc -n auth get secret pg-auth-app -o jsonpath='{.data.password}' | base64 -d)" \
@@ -356,6 +361,18 @@ kc -n auth exec t20-probe -- env PGPASSWORD="$(kc -n auth get secret pg-auth-app
   > "$W/app.out" 2>&1 && fail "auth_app connected before any grant"
 grep -q 'permission denied for database "auth"' "$W/app.out" || fail "auth_app refused, but not for CONNECT: $(cat "$W/app.out")"
 echo "ok: auth_app refused until task 22 grants CONNECT"
+# Kimi T20-TR07: Postgres admits only the four service namespaces; the probe in auth is the control.
+"$PY" - "$(get versions.postgres_image)@$(get versions.postgres_image_digest)" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+print(json.dumps({"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "t20-outsider", "namespace": "default"},
+  "spec": {"containers": [{"name": "c", "image": sys.argv[1], "command": ["sleep", "infinity"]}]}}))
+EOF
+kc wait pod/t20-outsider --for=condition=Ready --timeout=5m >/dev/null
+kc exec t20-outsider -- pg_isready -h themistra-pg-rw.postgres.svc -p 5432 -t 10 >/dev/null 2>&1 \
+  && fail "a pod in default reached Postgres"
+kc -n auth exec t20-probe -- pg_isready -h themistra-pg-rw.postgres.svc -p 5432 -t 10 >/dev/null 2>&1 \
+  || fail "the probe in auth cannot reach Postgres either: the refusal above proves nothing"
+echo "ok: a pod in default cannot reach Postgres; one in auth can"
 
 log "R8: WAL reaches the stand-in; R9: an on-demand base backup completes"
 psql_primary "create table if not exists t20 (x int); insert into t20 values (1); select pg_switch_wal()" >/dev/null
@@ -376,7 +393,12 @@ EOF
 phase=; for _ in $(seq 1 100); do
   phase=$(kc -n postgres get backup t20-now -o jsonpath='{.status.phase}')
   [ "$phase" = completed ] || [ "$phase" = failed ] && break; sleep 3; done
-[ "$phase" = completed ] || fail "the base backup ended '$phase': $(kc -n postgres get backup t20-now -o jsonpath='{.status.error}')"
+if [ "$phase" != completed ]; then
+  kc -n postgres get backup t20-now -o yaml | sed -n '/^status:/,$p'
+  pod=$(kc -n postgres get backup t20-now -o jsonpath='{.status.instanceID.podName}')
+  [ -n "$pod" ] && kc -n postgres logs "$pod" --all-containers --prefix --tail=40
+  fail "the base backup ended '$phase': $(kc -n postgres get backup t20-now -o jsonpath='{.status.error}')"
+fi
 echo "ok: a base backup completed"
 
 log "PASS"

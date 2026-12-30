@@ -19,5 +19,4 @@ Lean (D11): the kind run, plus the suites and lint.
 - **IR01:** kind: `auth_app` is refused with `permission denied for database "auth"` until task 22's grant.
 - **IR04:** the kind digest check covers `cnpg-system` and `postgres`.
 
-**Status at this commit:** run 4 of the kind test (this tree) is running; its result follows. Run 2 passed up to
-the probe; run 3 is void (09).
+**Status:** run 7 PASS (26 checks). Runs 3–6 are explained in 09.

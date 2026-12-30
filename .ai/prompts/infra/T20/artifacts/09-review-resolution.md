@@ -25,4 +25,25 @@ Kimi's phase-8 file is `08-independent-review.md`.
   - Everything through `data-postgres Ready` passed.
   - Then bash died on a "syntax error" at a correct line. I had edited the script on disk mid-run (the IR01 and
     IR04 fixes), and bash reads a script as it runs. The script parses (`bash -n`), and run 2 passed that line.
-- **Run 4** (with IR01 and IR04): running at this commit; its result follows in the next commit.
+- **Run 4** (with IR01 and IR04): stopped silently after the TLS check.
+  - psql exits non-zero on the refusals the test wants, and under `set -e` a failing `out=$(…)` assignment ends
+    the script.
+  - Fixed with `|| true` on the two refusal captures. TR07's check was added at the same time.
+- **Run 5:** every check through WAL archiving passed (TR07 too). The base backup ended `failed`.
+- **Run 6** (added the Backup status and every container's log on failure) showed the Barman sidecar's error:
+  `UploadPart … Checksum Type mismatch … expected null, actual crc32`.
+  - boto3 adds CRC32 by default, and the test's LocalStack 3.8 refuses it on multipart uploads. WAL segments are
+    single uploads; a base backup is multipart.
+  - Real S3 accepts the checksum, so the deliverable is unchanged. The test's ObjectStore patch sets
+    `AWS_REQUEST_CHECKSUM_CALCULATION` and `AWS_RESPONSE_CHECKSUM_VALIDATION` to `when_required`
+    (`instanceSidecarConfiguration.env`, checked in the 0.9.0 chart's CRD). Stand-in only.
+- **Run 7: PASS.** All 26 checks:
+  - every T17 check on four nodes;
+  - both data layers;
+  - three instances on three zones, two quorum standbys;
+  - `auth_owner` over TLS; refused without TLS, at `payment`, and as `auth_app`;
+  - `default` refused, `auth` admitted;
+  - 11 WAL objects;
+  - a base backup completed.
+
+**[L] added:** a base backup to real S3 through IRSA, with boto3's default checksums.
