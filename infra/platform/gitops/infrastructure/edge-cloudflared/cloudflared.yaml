@@ -43,11 +43,12 @@ spec:
             httpGet: {path: /ready, port: metrics}
             periodSeconds: 10
             failureThreshold: 3
+          # T19 SR02 (measured): liveness is the process, not Cloudflare. cloudflared reconnects by itself; a restart
+          # during an outage meets its startup precheck, exits, and CrashLoopBackOff then delays recovery up to 5 min.
           livenessProbe:
-            httpGet: {path: /ready, port: metrics}
-            initialDelaySeconds: 60
+            tcpSocket: {port: metrics}
             periodSeconds: 20
-            failureThreshold: 6
+            failureThreshold: 3
           resources:
             requests: {cpu: "${edge_cpu_request}", memory: "${edge_memory_mib_cloudflared}Mi"}
             limits: {memory: "${edge_memory_mib_cloudflared}Mi"}
