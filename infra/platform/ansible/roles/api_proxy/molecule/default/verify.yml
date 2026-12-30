@@ -61,6 +61,26 @@
           break: cp /etc/kubernetes/api-proxy/nginx.conf /root/c.ok && echo '# edited' >> /etc/kubernetes/api-proxy/nginx.conf
           restore: mv /root/c.ok /etc/kubernetes/api-proxy/nginx.conf
           expect: the manifest names the configuration's checksum
+        - name: no checksum annotation
+          break: >-
+            cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok
+            && sed -i '/themistra.io\/config-sha256/d' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: the manifest names the configuration's checksum
+        - name: a pull on every start
+          break: >-
+            cp /etc/kubernetes/manifests/api-proxy.yaml /root/m.ok
+            && sed -i 's/imagePullPolicy: IfNotPresent/imagePullPolicy: Always/' /etc/kubernetes/manifests/api-proxy.yaml
+          restore: mv /root/m.ok /etc/kubernetes/manifests/api-proxy.yaml
+          expect: one static pod, the pinned image, on the host network, node-critical
+        - name: a configuration anyone may write
+          break: chmod 0666 /etc/kubernetes/api-proxy/nginx.conf
+          restore: chmod 0644 /etc/kubernetes/api-proxy/nginx.conf
+          expect: the configuration and its directories are root's, and readable
+        - name: a manifest directory anyone may write
+          break: chmod 0777 /etc/kubernetes/manifests
+          restore: chmod 0755 /etc/kubernetes/manifests
+          expect: the configuration and its directories are root's, and readable
         - name: a readable manifest
           break: chmod 0644 /etc/kubernetes/manifests/api-proxy.yaml
           restore: chmod 0600 /etc/kubernetes/manifests/api-proxy.yaml
@@ -78,6 +98,18 @@
         - ["10.21.0.10", "10.21.16.10", "10.21.32.256"]
       loop_control:
         loop_var: api_proxy_bad
+
+    # Kimi T13-TR08: the guard is not too strict either; each octet's range at its edge (1, 199, 249, 255).
+    - name: The role accepts addresses at the edges of the octet ranges
+      ansible.builtin.include_role:
+        name: api_proxy
+      vars:
+        # noqa below: the rendered inventory variable, overridden on purpose.
+        nodes_private_addresses: ["10.0.0.1", "10.255.250.199", "192.168.100.249"]  # noqa: var-naming[no-role-prefix]
+
+    - name: The role, with rehearsal's addresses again
+      ansible.builtin.include_role:
+        name: api_proxy
 
     - name: Every check passes again after the breaches
       ansible.builtin.include_tasks: tasks/checks.yml

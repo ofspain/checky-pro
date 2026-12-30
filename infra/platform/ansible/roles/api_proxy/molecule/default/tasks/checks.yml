@@ -22,6 +22,15 @@
     path: /etc/kubernetes/manifests/api-proxy.yaml
   register: api_proxy_t_manifest_stat
 
+- name: Read the configuration's and the directories' modes
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/kubernetes/api-proxy/nginx.conf
+    - /etc/kubernetes/api-proxy
+    - /etc/kubernetes/manifests
+  register: api_proxy_t_modes
+
 - name: Parse them
   ansible.builtin.set_fact:
     api_proxy_t_lines: >-
@@ -50,6 +59,9 @@
     that:
       - api_proxy_t_pod.kind == 'Pod' and api_proxy_t_pod.metadata.namespace == 'kube-system'
       - api_proxy_t_pod.spec.containers | length == 1
+      - api_proxy_t_c.name == 'nginx'
+      # Kimi T13-TR07: the image is pinned by digest, so kubelet never needs to pull it twice.
+      - api_proxy_t_c.imagePullPolicy == 'IfNotPresent'
       - api_proxy_t_c.image == versions_api_proxy_image_image ~ '@' ~ versions_api_proxy_image_digest
       - api_proxy_t_c.command == ['nginx', '-g', 'daemon off;']
       - api_proxy_t_pod.spec.hostNetwork is true
@@ -108,4 +120,16 @@
     that:
       - api_proxy_t_manifest_stat.stat.mode == '0600'
       - api_proxy_t_manifest_stat.stat.pw_name == 'root'
+    quiet: true
+
+# Kimi T13-TR02/TR03: the converge makes both directories (the platform has no /etc/kubernetes); root owns them and
+# the configuration, which every user may read and only root may write.
+- name: "Check: the configuration and its directories are root's, and readable"
+  ansible.builtin.assert:
+    that:
+      - api_proxy_t_modes.results | map(attribute='stat.exists') | list == [true, true, true]
+      - api_proxy_t_modes.results | map(attribute='stat.isdir') | list == [false, true, true]
+      - api_proxy_t_modes.results | map(attribute='stat.mode') | list == ['0644', '0755', '0755']
+      - api_proxy_t_modes.results | map(attribute='stat.pw_name') | unique | list == ['root']
+      - api_proxy_t_modes.results | map(attribute='stat.gr_name') | unique | list == ['root']
     quiet: true
