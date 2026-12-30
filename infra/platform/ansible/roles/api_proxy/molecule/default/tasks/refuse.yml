@@ -6,7 +6,7 @@
       ansible.builtin.include_role:
         name: api_proxy
       vars:
-        nodes_private_addresses: "{{ api_proxy_bad }}"
+        nodes_private_addresses: "{{ api_proxy_bad }}"  # noqa: var-naming[no-role-prefix]  # the rendered inventory variable, overridden on purpose
 
     - name: The role should have refused
       ansible.builtin.fail:
