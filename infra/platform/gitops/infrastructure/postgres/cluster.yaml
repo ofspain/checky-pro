@@ -1,0 +1,63 @@
+# T20 AC2 (L7, D02): three instances, one per zone, quorum-synchronous, TLS only. Passwords are ESO's (D04).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: themistra-pg
+  namespace: postgres
+spec:
+  instances: ${data_postgres_instances}
+  imageName: ${versions_postgres_image}@${versions_postgres_image_digest}
+  enableSuperuserAccess: false
+  serviceAccountTemplate:
+    metadata:
+      annotations:
+        # T09: postgres-backup trusts postgres:themistra-pg; the webhook gives the instances and the Barman sidecar
+        # its credentials (D05).
+        eks.amazonaws.com/role-arn: arn:aws:iam::${aws_account_id}:role/${roles_postgres_backup}
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: topology.kubernetes.io/zone
+  storage:
+    storageClass: gp3
+    size: ${data_postgres_volume_gb}Gi
+  resources:
+    requests:
+      cpu: ${data_postgres_cpu_request}
+      memory: ${data_postgres_memory_mib}Mi
+    limits:
+      memory: ${data_postgres_memory_mib}Mi        # L17: memory request equals its limit
+  livenessProbeTimeout: ${data_postgres_liveness_probe_timeout_s}
+  probes:
+    liveness:
+      isolationCheck:
+        enabled: true                               # L7: a primary cut off from the others stops itself
+  postgresql:
+    parameters:
+      archive_timeout: ${data_postgres_archive_timeout_s}s   # R8 (CNPG's default is 5 min)
+    synchronous:                                    # L7; S2: never on one instance, drop it before scaling to 1
+      method: any
+      number: 1
+      dataDurability: preferred
+    pg_hba:
+        - hostnossl all all all reject                         # S2: no connection without TLS
+        - hostssl auth auth_owner,auth_app all scram-sha-256
+        - hostssl crypto crypto_owner,crypto_app all scram-sha-256
+        - hostssl payment payment_owner,payment_app all scram-sha-256
+        - hostssl notification notification_owner,notification_app all scram-sha-256
+        - hostssl all auth_owner,auth_app,crypto_owner,crypto_app,payment_owner,payment_app,notification_owner,notification_app all reject  # never another service's database
+  managed:
+    roles:
+      - {name: auth_owner, login: true, ensure: present, passwordSecret: {name: pg-auth-owner}}
+      - {name: auth_app, login: true, ensure: present, passwordSecret: {name: pg-auth-app}}
+      - {name: crypto_owner, login: true, ensure: present, passwordSecret: {name: pg-crypto-owner}}
+      - {name: crypto_app, login: true, ensure: present, passwordSecret: {name: pg-crypto-app}}
+      - {name: payment_owner, login: true, ensure: present, passwordSecret: {name: pg-payment-owner}}
+      - {name: payment_app, login: true, ensure: present, passwordSecret: {name: pg-payment-app}}
+      - {name: notification_owner, login: true, ensure: present, passwordSecret: {name: pg-notification-owner}}
+      - {name: notification_app, login: true, ensure: present, passwordSecret: {name: pg-notification-app}}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: backups

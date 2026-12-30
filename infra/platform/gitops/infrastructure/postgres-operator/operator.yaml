@@ -1,0 +1,35 @@
+# T20 AC1 (L7): the CloudNativePG operator, sized explicitly (S2: 1 CPU / 512 Mi) and above the workloads (D06).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cloudnative-pg
+  namespace: cnpg-system
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: cloudnative-pg
+      version: "${versions_data_charts_cloudnative_pg}"
+      sourceRef:
+        kind: HelmRepository
+        name: cnpg
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  values:
+    image:
+      repository: ${versions_data_images_cnpg_operator_repository}
+      tag: ${versions_data_images_cnpg_operator_tag}@${versions_data_images_cnpg_operator_digest}
+    priorityClassName: data-operators
+    resources:
+      requests:
+        cpu: "${data_postgres_operator_cpu}"
+        memory: ${data_postgres_operator_memory_mib}Mi
+      limits:
+        cpu: "${data_postgres_operator_cpu}"
+        memory: ${data_postgres_operator_memory_mib}Mi

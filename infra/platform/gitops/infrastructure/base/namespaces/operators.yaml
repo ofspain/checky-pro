@@ -29,7 +29,9 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    - fromEntities: [kube-apiserver]
+    # The API server's calls arrive as kube-apiserver from its own node, but as remote-node from any other: on a
+    # multi-node cluster Cilium cannot attribute them further (measured, T20). Only the webhook port is open.
+    - fromEntities: [kube-apiserver, remote-node, host]
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}
@@ -75,7 +77,9 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    - fromEntities: [kube-apiserver]
+    # The API server's calls arrive as kube-apiserver from its own node, but as remote-node from any other: on a
+    # multi-node cluster Cilium cannot attribute them further (measured, T20). Only the webhook port is open.
+    - fromEntities: [kube-apiserver, remote-node, host]
       toPorts:
         - ports:
             - {port: "8443", protocol: TCP}
@@ -121,7 +125,9 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    - fromEntities: [kube-apiserver]
+    # The API server's calls arrive as kube-apiserver from its own node, but as remote-node from any other: on a
+    # multi-node cluster Cilium cannot attribute them further (measured, T20). Only the webhook port is open.
+    - fromEntities: [kube-apiserver, remote-node, host]
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}

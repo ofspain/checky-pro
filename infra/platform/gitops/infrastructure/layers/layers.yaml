@@ -118,3 +118,52 @@ spec:
         name: platform-values
       - kind: ConfigMap
         name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: data-postgres-operator
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 15m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/postgres-operator
+  prune: true
+  wait: true
+  dependsOn:
+    - name: infra-secret-store
+    - name: infra-storage
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: data-postgres
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 15m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/infrastructure/postgres
+  prune: true
+  wait: true
+  dependsOn:
+    - name: data-postgres-operator
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-values
+      - kind: ConfigMap
+        name: platform-outputs

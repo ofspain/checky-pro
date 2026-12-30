@@ -5,7 +5,14 @@
 #   - a pod in auth cannot reach a pod in crypto, and can once a policy allows it (R18; Cilium enforces);
 #   - the webhook gives a pod whose service account names a role its web-identity credentials (L8), and ESO's
 #     pods have theirs (its layer runs after the webhook's).
-# infra-storage needs AWS (EBS, IMDS): it gets a server dry-run only. Needs docker, kind, helm and kubectl.
+# infra-storage needs AWS (EBS, IMDS): it gets a server dry-run only.
+# T20 D09, the data layers, on three workers labelled with config's zones:
+#   - themistra-pg's three instances are Ready, one per zone, with a synchronous standby;
+#   - auth_owner reaches auth over TLS with the password ESO delivered, and is refused without TLS and at
+#     payment (auth_app's CONNECT and privileges are task 22's grants);
+#   - WAL reaches an S3 stand-in, and an on-demand base backup completes.
+# Stand-ins, in the staged copy only: ESO's fake provider for SSM, LocalStack for S3 (static keys, its endpoint),
+# kind's `standard` class for gp3. Needs docker, kind, helm and kubectl.
 #
 #   tools/kind-base-layer.sh            # from infra/platform; leaves nothing behind
 set -euo pipefail
@@ -37,11 +44,13 @@ flux() { docker run --rm --network kind -v "$W:/w" -e KUBECONFIG=/w/kubeconfig "
   || fail "FLUX_CLI_IMAGE (tools/ci-versions.env) is not versions.flux $(get versions.flux)"
 
 log "cluster (kind $(get versions.kind_node.image)), no default CNI"
-cat > "$W/kind.yaml" <<'EOF'
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-networking:
-  disableDefaultCNI: true
+ZONES=$(get aws.availability_zones)
+"$PY" - "$ZONES" > "$W/kind.yaml" <<'EOF'
+import json, sys
+nodes = [{"role": "control-plane"}] + [{"role": "worker", "labels": {"topology.kubernetes.io/zone": z}}
+                                       for z in json.loads(sys.argv[1])]
+print(json.dumps({"kind": "Cluster", "apiVersion": "kind.x-k8s.io/v1alpha4",
+                  "networking": {"disableDefaultCNI": True}, "nodes": nodes}))
 EOF
 kind create cluster --name "$NAME" --config "$W/kind.yaml" \
   --image "$(get versions.kind_node.image)@$(get versions.kind_node.digest)" --wait 0s
@@ -74,7 +83,38 @@ p = sys.argv[1]
 docs = [d for d in yaml.safe_load_all(open(p)) if d and d["metadata"]["name"] != "infra-storage"]
 for d in docs:
     d["spec"]["sourceRef"]["kind"] = "OCIRepository"
+    d["spec"]["dependsOn"] = [x for x in d["spec"].get("dependsOn", []) if x["name"] != "infra-storage"]
 open(p, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
+EOF
+"$PY" - "$G" <<'EOF'
+import os, sys, yaml
+g = sys.argv[1]
+def rewrite(rel, change):
+    p = os.path.join(g, rel)
+    docs = [d for d in yaml.safe_load_all(open(p)) if d]
+    for d in docs:
+        change(d)
+    open(p, "w").write(yaml.safe_dump_all(docs, sort_keys=False))
+roles = [r["name"] for r in yaml.safe_load(open(os.path.join(g, "postgres/cluster.yaml")))["spec"]["managed"]["roles"]]
+def store(d):  # SSM -> ESO's fake provider, one value per role
+    d["spec"]["provider"] = {"fake": {"data": [{"key": f"/themistra/rehearsal/postgres/{r}", "value": f"t20-{r}-pw"}
+                                               for r in roles]}}
+rewrite("secret-store/cluster-secret-store.yaml", store)
+def cluster(d):
+    if d["kind"] == "Cluster":
+        d["spec"]["storage"]["storageClass"] = "standard"
+rewrite("postgres/cluster.yaml", cluster)
+def objectstore(d):
+    if d["kind"] == "ObjectStore":
+        c = d["spec"]["configuration"]
+        c["endpointURL"] = "http://s3.t20-s3.svc:4566"
+        c["s3Credentials"] = {"accessKeyId": {"name": "t20-s3", "key": "id"},
+                              "secretAccessKey": {"name": "t20-s3", "key": "secret"}}
+rewrite("postgres/backups.yaml", objectstore)
+def network(d):
+    d["spec"]["egress"].append({"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "t20-s3"}}],
+                                "toPorts": [{"ports": [{"port": "4566", "protocol": "TCP"}]}]})
+rewrite("postgres/network.yaml", network)
 EOF
 flux push artifact "oci://$REG:5000/gitops:t17" --path=/w/stage --insecure-registry \
   --source=local --revision="t17@sha1:$(git rev-parse HEAD)" >/dev/null
@@ -83,6 +123,7 @@ log "the source, platform-values and dummy platform-outputs"
 kc apply -f gitops/clusters/rehearsal/generated/platform-values.yaml >/dev/null
 ACCOUNT=123456789012
 kc -n flux-system create configmap platform-outputs --from-literal=aws_account_id=$ACCOUNT \
+  --from-literal=backups_bucket="themistra-rehearsal-backups-$ACCOUNT" \
   --from-literal=platform_key_arn="arn:aws:kms:$(get aws.region):$ACCOUNT:key/00000000-0000-4000-8000-000000000000" >/dev/null
 kc apply -f - >/dev/null <<EOF
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -94,6 +135,17 @@ spec:
   insecure: true
   ref: {tag: t17}
 EOF
+log "the S3 stand-in (LocalStack, S2's pin) and its bucket"
+kc create namespace t20-s3 >/dev/null
+kc -n t20-s3 create deployment s3 --image="$LOCALSTACK_IMAGE" --port=4566 >/dev/null
+kc -n t20-s3 set resources deployment s3 --requests=memory=768Mi --limits=memory=768Mi >/dev/null  # S2: it needs 768 Mi
+kc -n t20-s3 expose deployment s3 --port=4566 >/dev/null
+kc -n t20-s3 rollout status deployment/s3 --timeout=5m >/dev/null
+for _ in $(seq 1 30); do kc -n t20-s3 exec deploy/s3 -- awslocal s3 mb "s3://themistra-rehearsal-backups-$ACCOUNT" >/dev/null 2>&1 && break; sleep 2; done
+grep -q "themistra-rehearsal-backups-$ACCOUNT" <<<"$(kc -n t20-s3 exec deploy/s3 -- awslocal s3 ls)" || fail "no stand-in bucket"
+kc create namespace postgres --dry-run=client -o yaml | kc apply -f - >/dev/null  # Flux adopts it in infra-base
+kc -n postgres create secret generic t20-s3 --from-literal=id=test --from-literal=secret=test >/dev/null  # LocalStack takes any pair
+
 kc apply -f "$G/layers/layers.yaml" >/dev/null
 
 log "every layer Ready (base, identity, secrets, secret-store)"
@@ -201,12 +253,13 @@ log "R17: no pod reaches the instance metadata address; the host network does"
 # kind has no IMDS. As on EC2, the address is off the node: a container on kind's network answers on
 # 169.254.169.254 and, as a control that nothing denies, on 169.254.169.253; the node routes both to it. (An
 # address on the node itself would be Cilium's host entity, which a CIDR rule never selects.)
-NODE="$NAME-control-plane"
 docker run -d --name "$IMDS" --network kind "$AGNHOST_IMAGE" netexec --http-port=8099 >/dev/null
 NODE_IMAGE="$(get versions.kind_node.image)@$(get versions.kind_node.digest)"
 for a in 169.254.169.254 169.254.169.253; do
   docker run --rm --network "container:$IMDS" --cap-add NET_ADMIN --entrypoint ip "$NODE_IMAGE" addr add "$a/32" dev lo
-  docker exec "$NODE" ip route add "$a/32" via "$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$IMDS")"
+  for n in $(kind get nodes --name "$NAME"); do
+    docker exec "$n" ip route add "$a/32" via "$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "$IMDS")"
+  done
 done
 kc apply -f - >/dev/null <<EOF
 apiVersion: v1
@@ -241,5 +294,83 @@ for p in json.load(sys.stdin)["items"]:
                 print(m["namespace"], m["name"], c["image"])')
 [ -z "$bad" ] || fail "images without a digest: $bad"
 echo "ok: every operator image has a digest"
+
+log "T20: the data layers Ready"
+for k in data-postgres-operator data-postgres; do
+  kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
+    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n postgres get cluster,pods,externalsecrets; fail "$k is not Ready"; }
+  echo "ok: $k Ready"
+done
+kc -n postgres wait cluster/themistra-pg --for=condition=Ready --timeout=15m >/dev/null || fail "themistra-pg is not Ready"
+
+log "L7: three instances on three zones, one synchronous standby"
+zones=$(kc -n postgres get pods -l cnpg.io/cluster=themistra-pg,cnpg.io/podRole=instance \
+  -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' \
+  | while read -r n; do kc get node "$n" -o jsonpath='{.metadata.labels.topology\.kubernetes\.io/zone}{"\n"}'; done | sort -u | wc -l)
+[ "$zones" -eq 3 ] || fail "the instances are on $zones zones"
+echo "ok: three instances, three zones"
+PRIMARY=$(kc -n postgres get cluster themistra-pg -o jsonpath='{.status.currentPrimary}')
+psql_primary() { kc -n postgres exec "$PRIMARY" -c postgres -- psql -qAt -c "$1"; }
+sync=0; for _ in $(seq 1 30); do
+  sync=$(psql_primary "select count(*) from pg_stat_replication where sync_state in ('quorum','sync')")
+  [ "$sync" -ge 1 ] && break; sleep 2; done
+[ "$sync" -ge 1 ] || fail "no synchronous standby"
+echo "ok: $sync synchronous standby(s) on $PRIMARY"
+
+log "AC3: auth_owner over TLS with ESO's password; refused without TLS and at payment"
+# A service's egress to Postgres is task 22's; this one allows only the probe.
+kc apply -f - >/dev/null <<EOF
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: t20-probe, namespace: auth}
+spec:
+  endpointSelector: {matchLabels: {t20: probe}}
+  egress:
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: postgres}}]
+      toPorts: [{ports: [{port: "5432", protocol: TCP}]}]
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts: [{ports: [{port: "53", protocol: ANY}]}]
+EOF
+kc -n auth wait externalsecret/pg-auth-owner --for=condition=Ready --timeout=5m >/dev/null || fail "ESO did not deliver pg-auth-owner"
+"$PY" - "$(get versions.postgres_image)@$(get versions.postgres_image_digest)" <<'EOF' | kc apply -f - >/dev/null
+import json, sys
+print(json.dumps({"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "t20-probe", "namespace": "auth",
+  "labels": {"t20": "probe"}}, "spec": {"securityContext": {"runAsNonRoot": True, "runAsUser": 26,
+  "seccompProfile": {"type": "RuntimeDefault"}}, "containers": [{"name": "c", "image": sys.argv[1],
+  "command": ["sleep", "infinity"], "env": [{"name": "PGPASSWORD", "valueFrom": {"secretKeyRef":
+  {"name": "pg-auth-owner", "key": "password"}}}], "securityContext": {"allowPrivilegeEscalation": False,
+  "capabilities": {"drop": ["ALL"]}}}]}}))
+EOF
+kc -n auth wait pod/t20-probe --for=condition=Ready --timeout=5m >/dev/null
+pq() { kc -n auth exec t20-probe -- psql "host=themistra-pg-rw.postgres.svc user=auth_owner connect_timeout=10 $1" -qAt -c 'select 1' 2>&1; }
+ok=; for _ in $(seq 1 30); do [ "$(pq 'dbname=auth sslmode=require')" = 1 ] && { ok=1; break; }; sleep 3; done
+[ -n "$ok" ] || fail "auth_owner cannot reach auth over TLS: $(pq 'dbname=auth sslmode=require')"
+echo "ok: auth_owner reached auth over TLS"
+out=$(pq 'dbname=auth sslmode=disable'); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "plain auth_owner was not refused by pg_hba: $out"
+echo "ok: refused without TLS"
+out=$(pq 'dbname=payment sslmode=require'); grep -q 'no pg_hba.conf entry\|rejects connection' <<<"$out" || fail "auth_owner at payment was not refused by pg_hba: $out"
+echo "ok: refused at payment"
+
+log "R8: WAL reaches the stand-in; R9: an on-demand base backup completes"
+psql_primary "create table if not exists t20 (x int); insert into t20 values (1); select pg_switch_wal()" >/dev/null
+n=0; for _ in $(seq 1 60); do
+  n=$(kc -n t20-s3 exec deploy/s3 -- awslocal s3 ls "s3://themistra-rehearsal-backups-$ACCOUNT/postgres/" --recursive 2>/dev/null | grep -c "/wals/" || true)
+  [ "$n" -gt 0 ] && break; sleep 3; done
+[ "$n" -gt 0 ] || fail "no WAL in the stand-in bucket"
+echo "ok: $n WAL object(s) archived"
+kc apply -f - >/dev/null <<EOF
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata: {name: t20-now, namespace: postgres}
+spec:
+  method: plugin
+  pluginConfiguration: {name: barman-cloud.cloudnative-pg.io}
+  cluster: {name: themistra-pg}
+EOF
+phase=; for _ in $(seq 1 100); do
+  phase=$(kc -n postgres get backup t20-now -o jsonpath='{.status.phase}')
+  [ "$phase" = completed ] || [ "$phase" = failed ] && break; sleep 3; done
+[ "$phase" = completed ] || fail "the base backup ended '$phase': $(kc -n postgres get backup t20-now -o jsonpath='{.status.error}')"
+echo "ok: a base backup completed"
 
 log "PASS"

@@ -21,6 +21,7 @@ ZONES = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
 IDS = ["i-0123456789abcdef0", "i-0123456789abcdef1", "i-0123456789abcdef2"]
 BUCKET = "themistra-rehearsal-ssm-transfer-123456789012"
 ETCD_BUCKET = "themistra-rehearsal-etcd-snapshots-123456789012"  # T15 D03
+BACKUPS_BUCKET = "themistra-rehearsal-backups-123456789012"  # T20 D05
 KEY_ARN = "arn:aws:kms:eu-west-1:123456789012:key/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"  # T17 D07
 
 
@@ -31,6 +32,7 @@ def outputs():
                         f"Node{i}PrivateIp": ADDRESSES[i]})
     return {"themistra-rehearsal-cluster": {**cluster, "ServiceAccountIssuer": "https://example"},
             "themistra-rehearsal-data": {"SsmTransferBucketName": BUCKET, "EtcdSnapshotsBucketName": ETCD_BUCKET,
+                                         "BackupsBucketName": BACKUPS_BUCKET,
                                          "EcrRegistry": "x"},
             "themistra-rehearsal-network": {},
             "themistra-rehearsal-security": {"PlatformKeyArn": KEY_ARN}}  # T17 D07

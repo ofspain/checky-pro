@@ -1,0 +1,36 @@
+# T20 AC1 (L12): the Barman Cloud plugin, which archives WAL and takes base backups. Its certificates are
+# cert-manager's (T17).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: plugin-barman-cloud
+  namespace: cnpg-system
+spec:
+  interval: 1h
+  timeout: 10m
+  dependsOn:
+    - name: cloudnative-pg
+  chart:
+    spec:
+      chart: plugin-barman-cloud
+      version: "${versions_data_charts_plugin_barman_cloud}"
+      sourceRef:
+        kind: HelmRepository
+        name: cnpg
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  upgrade:
+    crds: CreateReplace
+    remediation: {retries: 3}
+  values:
+    image:
+      registry: ${versions_data_images_barman_cloud_plugin_registry}
+      repository: ${versions_data_images_barman_cloud_plugin_repository}
+      tag: ${versions_data_images_barman_cloud_plugin_tag}@${versions_data_images_barman_cloud_plugin_digest}
+    sidecarImage:
+      registry: ${versions_data_images_barman_cloud_sidecar_registry}
+      repository: ${versions_data_images_barman_cloud_sidecar_repository}
+      tag: ${versions_data_images_barman_cloud_sidecar_tag}@${versions_data_images_barman_cloud_sidecar_digest}
+    priorityClassName: data-operators

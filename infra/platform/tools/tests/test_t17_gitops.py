@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import render  # noqa: E402
 
 GITOPS = os.path.join(render.PLATFORM, "gitops", "infrastructure")
-OUTPUTS = {"platform_key_arn", "aws_account_id"}  # inventory.platform_outputs (D07); typed: test_t17_outputs.py
+OUTPUTS = {"platform_key_arn", "aws_account_id", "backups_bucket"}  # inventory.platform_outputs (D07); typed: test_t17_outputs.py
 
 
 def documents():
@@ -44,7 +44,8 @@ class NamespaceTest(unittest.TestCase):
         denies = {d["metadata"]["namespace"]: d["spec"] for _, d in documents()
                   if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "default-deny"}
         self.assertEqual(sorted(namespaces), sorted(["cert-manager", "pod-identity", "external-secrets", "auth",
-                                                     "crypto", "payment", "notification", "postgres"]))
+                                                     "crypto", "payment", "notification", "postgres",
+                                                     "cnpg-system"]))  # T20
         for name, ns in namespaces.items():
             with self.subTest(name):
                 labels = ns["metadata"]["labels"]

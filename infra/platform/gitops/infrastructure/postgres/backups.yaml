@@ -1,0 +1,29 @@
+# T20 AC4 (L12, R8, R9, D05): WAL and base backups to the backups bucket, with the instances' web-identity
+# credentials; base backups and WAL older than the window are removed by the plugin.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: backups
+  namespace: postgres
+spec:
+  retentionPolicy: ${data_postgres_base_backup_retention_days}d
+  configuration:
+    destinationPath: s3://${backups_bucket}/postgres/
+    s3Credentials:
+      inheritFromIAMRole: true
+    wal:
+      compression: gzip
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: daily
+  namespace: postgres
+spec:
+  schedule: "${data_postgres_base_backup_schedule}"
+  backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  cluster:
+    name: themistra-pg

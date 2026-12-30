@@ -1,0 +1,10 @@
+# T20 D06: the data operators schedule (and preempt) ahead of the workloads. S2 run 4: a starved operator never
+# promoted a standby, and failover is the operator's job (owner, 2026-12-26).
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: data-operators
+value: 1000000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: The CloudNativePG operator and its backup plugin (T20); above every workload.

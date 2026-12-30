@@ -84,10 +84,14 @@ def platform_outputs(env: str, outputs: dict, cfg: dict) -> dict:
     m = re.fullmatch(KEY_ARN.format(region=re.escape(cfg["aws"]["region"])), arn) if isinstance(arn, str) else None
     if not m:
         raise InventoryError(f"PlatformKeyArn {arn!r} is not a KMS key in {cfg['aws']['region']}")
+    data = outputs.get(STACK.format(env=env, name="data"))
+    if not isinstance(data, dict):
+        raise InventoryError(f"the outputs file has no {STACK.format(env=env, name='data')} stack")
+    backups = own_bucket(data, cfg, env, "BackupsBucketName", "backups")  # T20 D05
     return {"apiVersion": "v1", "kind": "ConfigMap",
             "metadata": {"name": "platform-outputs", "namespace": "flux-system",
                          "labels": {"app.kubernetes.io/managed-by": "inventory.py"}},
-            "data": {"platform_key_arn": arn, "aws_account_id": m.group(1)}}
+            "data": {"platform_key_arn": arn, "aws_account_id": m.group(1), "backups_bucket": backups}}
 
 
 def own_bucket(data: dict, cfg: dict, env: str, output: str, purpose: str) -> str:

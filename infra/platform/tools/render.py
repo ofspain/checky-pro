@@ -215,6 +215,7 @@ def render(env: str) -> dict[str, str]:
     flux = subset(cfg, TARGETS["flux"])
     flux["edge"]["gateway_limits"] = derive(cfg)
     flux["roles"] = role_names(cfg)  # T17 D07
+    flux["ssm_parameter_path"] = f"/{cfg['tags']['project']}/{cfg['environment']['name']}/"  # T20 D04 (naming.parameter_path)
     refuse_nulls("flux", flux, env)
     data = {}
     for p, v in leaves(flux):

@@ -27,3 +27,16 @@ class RoleNamesTest(unittest.TestCase):
             with self.subTest(env):
                 self.assertEqual(render.role_names(render.load(env)),
                                  {w.replace("-", "_"): naming.role_name(c, w) for w in c["identities"]})
+
+
+class BackupsBucketOutputTest(unittest.TestCase):  # T20 D05
+    def test_the_backups_bucket_name_is_an_output(self):
+        t = harness.template("rehearsal", "data")
+        self.assertEqual(t["Outputs"]["BackupsBucketName"]["Value"]["Ref"][:len("Backups")], "Backups")
+        self.assertNotIn("Export", t["Outputs"]["BackupsBucketName"])
+
+    def test_render_s_ssm_path_is_the_stacks_own(self):  # T20 D04
+        for env in ("prod", "rehearsal"):
+            with self.subTest(env):
+                v = render.render(env)[f"gitops/clusters/{env}/generated/platform-values.yaml"]
+                self.assertIn(f"ssm_parameter_path: {naming.parameter_path(ctx(env))}\n", v)

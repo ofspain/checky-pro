@@ -78,6 +78,9 @@ data:
     base_backup_retention_days: 30      # R9, L12
     operator_cpu: "1"                   # S2: the operator's fixed CPU and memory (T20)
     operator_memory_mib: 512            # S2
+    cpu_request: 100m                   # T20 D02: S2's request
+    liveness_probe_timeout_s: 30        # L7: the isolation check's liveness timeout, explicit (CNPG's default)
+    base_backup_schedule: "0 0 2 * * *" # R9, T20 D05: daily at 02:00 UTC (CNPG's cron has a seconds field)
   kafka:
     nodes: 3                            # L7
     volume_gb: 20                       # design §4d
@@ -156,6 +159,13 @@ versions:
     external_secrets: {repository: ghcr.io/external-secrets/external-secrets, tag: v3.0.0, digest: sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069}
     metrics_server: {repository: registry.k8s.io/metrics-server/metrics-server, tag: v0.9.0, digest: sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0}
     pod_identity_webhook: {repository: public.ecr.aws/eks/amazon-eks-pod-identity-webhook, tag: v0.6.20, digest: sha256:51fc22339d7aeb3b7d5cb9d4576089df17bbc3bec290146bd5d1339cbaee2374}
+  data_charts:                          # T20 D01: CloudNativePG's Helm charts (one repository), latest on 2026-12-30
+    cloudnative_pg: 0.30.0              # app 1.31.0 (versions.cnpg, S2)
+    plugin_barman_cloud: 0.9.0          # app v0.16.0 (versions.barman_cloud_plugin, S2)
+  data_images:                          # T20 D01: multi-arch index digests (arm64 checked), 2026-12-30
+    cnpg_operator: {repository: ghcr.io/cloudnative-pg/cloudnative-pg, tag: 1.31.0, digest: sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e}
+    barman_cloud_plugin: {registry: ghcr.io, repository: cloudnative-pg/plugin-barman-cloud, tag: v0.16.0, digest: sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882}
+    barman_cloud_sidecar: {registry: ghcr.io, repository: cloudnative-pg/plugin-barman-cloud-sidecar, tag: v0.16.0, digest: sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0}
   containerd:                           # T12 D02: upstream release tarball; 2.4 supports Kubernetes 1.37 (RELEASES.md at v2.4.4)
     version: 2.4.4
     sha256:                             # each equals the release's .sha256sum (downloaded and hashed 2026-12-28)

@@ -120,6 +120,8 @@ class DataStack(PlatformStack):
         cdk.CfnOutput(self, "SsmTransferBucketName", value=self.buckets["ssm-transfer"].bucket_name,
                       description="Ansible's SSM transfer bucket (tools/inventory.py, T12)")
         # T15 D03: the etcd snapshot CronJob's destination, through the inventory.
+        cdk.CfnOutput(self, "BackupsBucketName", value=self.buckets["backups"].bucket_name,
+                      description="Postgres WAL and base backups (T20 D05)")
         cdk.CfnOutput(self, "EtcdSnapshotsBucketName", value=self.buckets[ETCD].bucket_name,
                       description="the etcd snapshot CronJob's bucket (tools/inventory.py, T15)")
 

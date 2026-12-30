@@ -260,7 +260,10 @@
           "required": [
             "archive_timeout_s",
             "base_backup_retention_days",
+            "base_backup_schedule",
+            "cpu_request",
             "instances",
+            "liveness_probe_timeout_s",
             "memory_mib",
             "operator_cpu",
             "operator_memory_mib",
@@ -302,6 +305,19 @@
               "type": "integer",
               "minimum": 128,
               "maximum": 8192
+            },
+            "cpu_request": {
+              "type": "string",
+              "pattern": "^[0-9]+m$"
+            },
+            "liveness_probe_timeout_s": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 300
+            },
+            "base_backup_schedule": {
+              "type": "string",
+              "pattern": "^[0-9*/,-]+( [0-9*/,-]+){5}$"
             }
           }
         },
@@ -536,6 +552,8 @@
         "cert_manager",
         "cnpg",
         "containerd",
+        "data_charts",
+        "data_images",
         "etcd_image",
         "flux",
         "kafka",
@@ -1136,6 +1154,118 @@
             }
           },
           "description": "T17 D04: every image the base layer runs, by digest"
+        },
+        "data_charts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cloudnative_pg",
+            "plugin_barman_cloud"
+          ],
+          "properties": {
+            "cloudnative_pg": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "plugin_barman_cloud": {
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
+            }
+          },
+          "description": "T20 D01"
+        },
+        "data_images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cnpg_operator",
+            "barman_cloud_plugin",
+            "barman_cloud_sidecar"
+          ],
+          "properties": {
+            "cnpg_operator": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "barman_cloud_plugin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            },
+            "barman_cloud_sidecar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "repository",
+                "tag"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+(/[a-z0-9._-]+)+$"
+                },
+                "tag": {
+                  "type": "string",
+                  "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "registry": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+$"
+                }
+              }
+            }
+          },
+          "description": "T20 D01: by digest; registry where the chart takes it apart"
         }
       }
     },

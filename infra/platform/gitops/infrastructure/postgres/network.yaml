@@ -1,0 +1,60 @@
+# T20 AC5 (R18, design §4c, D07): what reaches Postgres, and what it reaches.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: themistra-pg
+  namespace: postgres
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: themistra-pg
+  ingress:
+    # The four services and their migration jobs; the instances themselves (replication).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: auth
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crypto
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: payment
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: notification
+        - matchLabels:
+            cnpg.io/cluster: themistra-pg
+      toPorts:
+        - ports:
+            - {port: "5432", protocol: TCP}
+    # The operator's status checks.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - {port: "8000", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: themistra-pg
+      toPorts:
+        - ports:
+            - {port: "5432", protocol: TCP}
+            - {port: "8000", protocol: TCP}
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+    # L12: the backups bucket (through the S3 gateway endpoint) and STS for the web-identity credentials.
+    - toFQDNs:
+        - matchName: s3.${aws_region}.amazonaws.com
+        - matchPattern: "*.s3.${aws_region}.amazonaws.com"
+        - matchName: sts.${aws_region}.amazonaws.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}

@@ -112,7 +112,7 @@ jobs:
           echo "K8S_MINOR_ZERO=${k8s%.*}.0" >> "$GITHUB_ENV"
           # kustomization.yaml is kustomize's own file, not a manifest (T17).
           { find gitops -name '*.yaml' ! -name kustomization.yaml | sort; echo policy/tests/fixtures/good-deployment.yaml; } > /tmp/manifests
-          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore" >> "$GITHUB_ENV"
+          echo "CUSTOM_KINDS=Kustomization,HelmRelease,HelmRepository,OCIRepository,CiliumNetworkPolicy,CiliumClusterwideNetworkPolicy,Certificate,Issuer,ClusterSecretStore,ExternalSecret,Cluster,Database,ObjectStore,ScheduledBackup" >> "$GITHUB_ENV"
           cat /tmp/manifests
       - name: kubeconform, strict
         run: |
@@ -173,7 +173,7 @@ jobs:
     # T17 D09: Flux reconciles the base layer in kind with Cilium; then Pod Security, the default deny and the
     # pod-identity webhook are checked for what they promise (tools/kind-base-layer.sh).
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"

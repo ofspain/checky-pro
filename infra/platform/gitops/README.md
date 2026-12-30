@@ -58,3 +58,57 @@ Cilium, then checks four things:
 - ESO reading SSM with real STS credentials;
 - metrics-server against signed kubelet certificates;
 - the operators' allows under real traffic.
+
+## Postgres (T20)
+
+Two layers: `data-postgres-operator` (CloudNativePG and the Barman Cloud plugin in `cnpg-system`, under
+PriorityClass `data-operators`), then `data-postgres` (`themistra-pg` in `postgres`).
+
+**The cluster:**
+- three instances, one per zone;
+- quorum-synchronous (`any 1`, `dataDurability: preferred`);
+- TLS only;
+- the isolation check on.
+
+Never set one instance while `synchronous` is set (S2): remove it first.
+
+**Databases and roles:**
+- `auth`, `crypto`, `payment` and `notification`;
+- each is owned by `<svc>_owner` (its migrations); `<svc>_app` is the runtime role.
+
+**Task 22 must:**
+- grant `<svc>_app` `CONNECT` on its database, and its table privileges, from the owner's migration (measured: with
+  none, `permission denied for database`);
+- add each service's egress to `postgres:5432`;
+- read `pg-<svc>-app` in its namespace.
+
+**Passwords:**
+- `tools/postgres-passwords.py <env>` writes each role's SecureString under `/<project>/<env>/postgres/<role>`, once
+  (task 11/14, `AWS_PROFILE`);
+- ESO copies them into `postgres` for CNPG, and into each service's namespace.
+
+**Backups:**
+- WAL and base backups go to `s3://<backups bucket>/postgres/`, with T09's `postgres-backup` role on the
+  instances' service account;
+- a daily `ScheduledBackup`;
+- retention from config.
+
+**Alerts for task 23** (design §6, R8):
+
+```
+CNPGOperatorUnavailable        no available cloudnative-pg replica in cnpg-system for > 2m
+WALArchiveAge                  last archived WAL older than 10m
+WALArchiveFailing              archive failures increasing
+PostgresNoSynchronousStandby   no standby in sync_state quorum/sync
+```
+
+**Tested** (`tools/kind-base-layer.sh`, three zoned workers):
+- three instances on three zones, with a synchronous standby;
+- `auth_owner` connects over TLS with ESO's password, and is refused without TLS and at `payment`;
+- WAL reaches an S3 stand-in, and a base backup completes.
+
+**[L]:**
+- S3 through IRSA;
+- the PITR drill (task 26);
+- zone failover under load;
+- the alerts.
