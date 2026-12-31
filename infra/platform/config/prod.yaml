@@ -263,7 +263,7 @@ versions:
   ngf_dataplane_digest: sha256:e9b59a26f1aabc542ab363f4142911f0a631f20d53fbf385f78fcee636cdb389    # S1
   ngf_chart_digest: sha256:d3d065faf571ca34f410de7857969ecbdfa0c129f0704dd99b2fd5b24747fcd3        # T19: oci://ghcr.io/nginx/charts/nginx-gateway-fabric 2.9.2
   gateway_api: v1.7.0                   # T19: what NGF 2.9.2's config/crd/gateway-api/standard pins
-  gateway_api_sha256: 4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1   # standard-install.yaml, vendored
+  gateway_api_sha256: sha256:4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1   # standard-install.yaml, vendored
   cloudflared: 2026.12.2                # T19: newest release 2026-12-17, multi-arch (arm64)
   cloudflared_digest: sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
   cnpg: 1.31.0                          # S2

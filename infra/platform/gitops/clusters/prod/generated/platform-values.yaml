@@ -222,7 +222,7 @@ data:
   versions_flyway_image: flyway/flyway:11.7.2-alpine
   versions_flyway_image_digest: sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656
   versions_gateway_api: v1.7.0
-  versions_gateway_api_sha256: 4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1
+  versions_gateway_api_sha256: sha256:4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1
   versions_kafka: 4.3.2
   versions_kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3

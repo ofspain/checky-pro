@@ -96,7 +96,14 @@ jobs:
           echo "$scenarios"
           for m in $scenarios; do
             dir=$(dirname "$(dirname "$(dirname "$m")")"); name=$(basename "$(dirname "$m")")
-            (cd "$dir" && molecule test -s "$name")
+            # A failure is also an ::error:: annotation (readable without signing in; job logs are not).
+            if ! (cd "$dir" && molecule test -s "$name") > /tmp/molecule.log 2>&1; then
+              cat /tmp/molecule.log
+              why=$(grep -E 'fatal:|ERROR|CRITICAL|Executed: Failed' /tmp/molecule.log | tail -8 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+              echo "::error title=molecule $dir $name::$why"
+              exit 1
+            fi
+            cat /tmp/molecule.log
           done
       - name: (must fail) non-idempotent fixture fails at the idempotence step
         working-directory: infra/platform/tools/tests/fixtures/ansible

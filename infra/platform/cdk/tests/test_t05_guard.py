@@ -117,7 +117,7 @@ class GuardDriverTest(unittest.TestCase):
 class ChangeMessagesTest(unittest.TestCase):
     def setUp(self):
         self.repo = tempfile.mkdtemp()
-        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t"]
         subprocess.run(git + ["init", "-q"], check=True)
         self.shas = []
         for msg in ("first", "second\n\nAllow-Replace: NodeSg", "third"):
@@ -141,7 +141,7 @@ class ChangeMessagesTest(unittest.TestCase):
     def test_a_merge_brings_the_merged_commits_messages(self):
         # Kimi T5-T07: a merge commit's range includes the branch's commits. (A squash merge keeps only the squash
         # message, which GitHub writes; the README says the Allow-Replace line must be in it.)
-        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t"]
         subprocess.run(git + ["checkout", "-q", "-b", "side", self.shas[0]], check=True)
         subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "side\n\nAllow-Replace: Vpc"], check=True)
         subprocess.run(git + ["checkout", "-q", "-"], check=True)

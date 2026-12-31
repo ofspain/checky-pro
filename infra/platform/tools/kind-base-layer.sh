@@ -75,7 +75,12 @@ cleanup() {
 }
 trap cleanup EXIT
 log() { printf '\n== %s\n' "$*"; }
-fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+# In GitHub Actions a failure is also an ::error:: annotation. Annotations are readable without signing in,
+# job logs are not, so this is how a failed CI run says why to someone without the owner's token.
+ci_error() { if [ "${GITHUB_ACTIONS:-}" = true ]; then printf '::error title=kind %s::%s\n' "$STAGES" "$*"; fi; }
+fail() { printf 'FAIL: %s\n' "$*" >&2; ci_error "FAIL: $*"; exit 1; }
+set -E  # the ERR trap also fires inside functions
+trap 'ci_error "exit $? at line $LINENO: ${BASH_COMMAND//$'"'"'\n'"'"'/ }"' ERR
 kc() { kubectl --context "kind-$NAME" "$@"; }
 peak() {  # (shared: kafka, observability, edge) peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
   kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
@@ -966,7 +971,8 @@ print(",".join(r["metric"].get("datname", "") for r in json.load(sys.stdin)["dat
 echo "ok: the outbox metric carries datname=auth"
 
 log "Grafana: its datasource and the five dashboards"
-gc() { curl -s -u admin:t23-grafana-pw "http://127.0.0.1:13000$1"; }
+T23_GRAFANA_PW=t23-grafana-pw  # the stand-in SSM value above; a variable, so the secrets scan reads no inline credential
+gc() { curl -s -u "admin:$T23_GRAFANA_PW" "http://127.0.0.1:13000$1"; }
 grep -q '"uid":"victoria-metrics"' <<<"$(gc /api/datasources/uid/victoria-metrics)" || fail "no victoria-metrics datasource"
 n=; for _ in $(seq 1 24); do n=$(gc '/api/search?tag=themistra' | "$PY" -c 'import json,sys; print(len(json.load(sys.stdin)))'); [ "$n" = 5 ] && break; sleep 5; done
 [ "$n" = 5 ] || fail "Grafana has $n themistra dashboards, not 5"

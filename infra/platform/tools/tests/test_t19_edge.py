@@ -213,7 +213,7 @@ class VendoredTest(unittest.TestCase):
         with open(os.path.join(PLATFORM, "gitops", "infrastructure", "edge-gateway", "vendored", "gateway-api.yaml"), "rb") as f:
             lines = f.read().split(b"\n")
         body = b"\n".join(lines[3:])  # after the three-line provenance header
-        self.assertEqual(hashlib.sha256(body).hexdigest(), config("prod")["versions"]["gateway_api_sha256"])
+        self.assertEqual("sha256:" + hashlib.sha256(body).hexdigest(), config("prod")["versions"]["gateway_api_sha256"])
 
 
 if __name__ == "__main__":
