@@ -85,7 +85,9 @@ kc() { kubectl --context "kind-$NAME" "$@"; }
 unhealthy() {  # last, so CI's annotation (the log's last lines) carries why (CI run 9: pod-identity-webhook stalled)
   echo "-- pods not Running/Completed, and the latest warnings:"
   kc get pods -A --no-headers 2>&1 | awk '$4 != "Running" && $4 != "Completed" {print $1, $2, $3, $4}' | head -6
-  kc get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -6 | cut -c1-220
+  # Not Flux's own HealthCheckFailed repeats (CI run 10 showed only those): the distinct causes, e.g. a pull error.
+  kc get events -A --field-selector type=Warning -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' 2>&1 \
+    | grep -v -E '^(HealthCheckFailed|BackOff):' | sort -u | tail -6 | cut -c1-260
 }
 peak() {  # (shared: kafka, observability, edge) peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
   kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
@@ -368,6 +370,21 @@ if has apps && ! has kafka; then  # T22 D11: data-kafka's Secrets, stand-ins (re
     kc -n "$s" create secret generic "kafka-$s" --from-literal=sasl.jaas.config="org.apache.kafka.common.security.scram.ScramLoginModule required username=\"$s\" password=\"t22\";" >/dev/null
     kc -n "$s" create secret generic kafka-ca --from-file=ca.crt="$W/ca.crt" >/dev/null
   done
+  # The bootstrap name must resolve, or the Kafka client refuses to start ("No resolvable bootstrap urls"; CI run 10:
+  # payment crash-looped). A Service with no endpoints resolves and never answers, so the client only retries.
+  kc apply -f - >/dev/null <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels: {pod-security.kubernetes.io/enforce: restricted}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: themistra-kafka-bootstrap, namespace: kafka}
+spec:
+  ports: [{name: tls, port: 9093, targetPort: 9093}]
+EOF
 fi
 
 log "infra-storage: server dry-run (it needs AWS)"
