@@ -77,6 +77,10 @@ trap cleanup EXIT
 log() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 kc() { kubectl --context "kind-$NAME" "$@"; }
+peak() {  # (shared: kafka, observability, edge) peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
+  kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
+    echo "$(cat $f) ${f##*/}"' | awk '{printf "%d (%s)", $1 / 1048576, $2}'  # T21-TR02: say if it is only current
+}
 flux() { docker run --rm --network kind -v "$W:/w" -e KUBECONFIG=/w/kubeconfig "$FLUX_CLI_IMAGE" "$@"; }
 
 [ "${FLUX_CLI_IMAGE%%@*}" = "ghcr.io/fluxcd/flux-cli:$(get versions.flux)" ] \
@@ -725,10 +729,6 @@ kx payment $K/kafka-producer-perf-test.sh --bootstrap-server $BOOT --command-con
   --topic payments.invoice.created --record-size 1024 --num-records $((SECS * RATE)) --throughput $RATE 2>&1 | tail -1
 wait "$CP" || true
 kx notification tail -2 /tmp/cperf.out
-peak() {  # peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
-  kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
-    echo "$(cat $f) ${f##*/}"' | awk '{printf "%d (%s)", $1 / 1048576, $2}'  # T21-TR02: say if it is only current
-}
 for n in $NODES; do echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"; done
 EO=$(kc -n kafka get pods -l strimzi.io/name=themistra-entity-operator -o jsonpath='{.items[0].metadata.name}')
 for c in topic-operator user-operator; do echo "measure: entity operator $c $(peak kafka "$EO" "$c") MiB peak"; done
