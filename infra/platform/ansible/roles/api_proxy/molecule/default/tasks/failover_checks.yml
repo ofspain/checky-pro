@@ -12,7 +12,7 @@
 - name: "Check: nginx -t passes with the pinned image, as the pod runs it"
   ansible.builtin.assert:
     that: >-
-      api_proxy_t_r.syntax == 'nginx: configuration file /etc/nginx/nginx.conf test is successful'
+      api_proxy_t_r.syntax == 'nginx: configuration file /c/nginx.conf test is successful'
     quiet: true
 
 - name: "Check: before the stop, every API server is used"

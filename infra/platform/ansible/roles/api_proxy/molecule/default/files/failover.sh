@@ -17,10 +17,12 @@ stopped=$(echo "$addresses" | sed -n "$((k + 1))p")
 
 docker volume create "$vol" >/dev/null
 docker run --rm -i -v "$vol:/c" --entrypoint sh "$image" -c 'cat > /c/nginx.conf' < "$conf"
-mount="type=volume,src=$vol,dst=/etc/nginx/nginx.conf,volume-subpath=nginx.conf,readonly"
+# The whole volume at /c, read with -c: a single-file volume-subpath mount fails on CI's Docker ("readdirent
+# .../safe-mount...: not a directory", run 8). The configuration has no includes and names only /tmp and stderr.
+mount="type=volume,src=$vol,dst=/c,readonly"
 # The manifest's security settings (D02): uid 101, read-only root, a writable /tmp, no capabilities.
 syntax=$(docker run --rm --user 101:101 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-  --mount "$mount" --entrypoint nginx "$image" -t 2>&1 | tail -1)
+  --mount "$mount" --entrypoint nginx "$image" -t -c /c/nginx.conf 2>&1 | tail -1)
 
 docker network create --subnet "${first%.*.*}.0.0/16" "$net" >/dev/null
 i=0
@@ -30,7 +32,7 @@ for a in $addresses; do
   i=$((i + 1))
 done
 docker run -d --name "$id-proxy" --network "$net" --user 101:101 --read-only --tmpfs /tmp --cap-drop ALL \
-  --security-opt no-new-privileges --mount "$mount" --entrypoint nginx "$image" -g 'daemon off;' >/dev/null
+  --security-opt no-new-privileges --mount "$mount" --entrypoint nginx "$image" -c /c/nginx.conf -g 'daemon off;' >/dev/null
 
 # A client that sends a request and waits for the answer, as an API client does. (nc with an early EOF is not one:
 # nginx then closes the connection before the backend's answer is relayed, measured.) The stand-ins speak HTTP.

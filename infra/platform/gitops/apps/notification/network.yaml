@@ -1,4 +1,4 @@
-# T22 D10 (R18): design §4c's flows for this service, and its migration Job's (Postgres only).
+# T22 D10 (R18): design §4c's flows for this service. Its migration Job's policy is in migrate/network.yaml.
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -67,34 +67,4 @@ spec:
     toPorts:
     - ports:
       - port: '443'
-        protocol: TCP
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: notification-migrate
-  namespace: notification
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: notification-migrate
-  egress:
-  - toEndpoints:
-    - matchLabels:
-        k8s:io.kubernetes.pod.namespace: kube-system
-        k8s-app: kube-dns
-    toPorts:
-    - ports:
-      - port: '53'
-        protocol: ANY
-      rules:
-        dns:
-        - matchPattern: '*'
-  - toEndpoints:
-    - matchLabels:
-        k8s:io.kubernetes.pod.namespace: postgres
-        cnpg.io/cluster: themistra-pg
-    toPorts:
-    - ports:
-      - port: '5432'
         protocol: TCP
