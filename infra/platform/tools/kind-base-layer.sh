@@ -988,8 +988,9 @@ import json, sys
 for c in json.load(sys.stdin)["items"]:
     for k, v in c["data"].items():
         print(f"{k}={v}")' > "$W/edge.env"   # what the edge layers substitute, apps-values included
-ECHO=mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829   # S1's
-PYIMG=python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e        # S1's
+# S1's images, same digests, from registries other than Docker Hub: its blob CDN timed out here (run 2, measured).
+ECHO=ghcr.io/mendhak/http-https-echo:39@sha256:59e97f8417530cd88c2a4bb7b488153276e88df8a317a86641c575138ad81829
+PYIMG=mirror.gcr.io/library/python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
 standin() {  # standin <namespace> <name> <port> <image> [command...]: a restricted pod and its Service
   local ns=$1 name=$2 port=$3 image=$4; shift 4
   "$PY" - "$ns" "$name" "$port" "$image" "$@" <<'EOF' | kc apply -f - >/dev/null
@@ -1050,7 +1051,9 @@ docs = [d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] in ("CiliumN
 print(yaml.safe_dump_all(docs))' | kc apply -f - >/dev/null
 done
 for ns_dep in auth/auth crypto/crypto payment/payment notification/notification web/frontend web/landing; do
-  kc -n "${ns_dep%/*}" rollout status "deployment/${ns_dep#*/}" --timeout=5m >/dev/null || fail "stand-in $ns_dep is not Ready"
+  kc -n "${ns_dep%/*}" rollout status "deployment/${ns_dep#*/}" --timeout=5m >/dev/null || {
+    kc -n "${ns_dep%/*}" get pods -o wide; kc -n "${ns_dep%/*}" get events --sort-by=.lastTimestamp | tail -15
+    fail "stand-in $ns_dep is not Ready"; }
 done
 echo "ok: six stand-ins Ready, behind their own CNPs"
 
