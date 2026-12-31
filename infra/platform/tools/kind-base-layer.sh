@@ -86,7 +86,9 @@ peak() {  # (shared: kafka, observability, edge) peak <namespace> <pod> <contain
   kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
     echo "$(cat $f) ${f##*/}"' | awk '{printf "%d (%s)", $1 / 1048576, $2}'  # T21-TR02: say if it is only current
 }
-flux() { docker run --rm --network kind -v "$W:/w" -e KUBECONFIG=/w/kubeconfig "$FLUX_CLI_IMAGE" "$@"; }
+# As the host user: $W is mktemp's 0700 directory, which the image's own user cannot read on Linux (CI run 4;
+# Docker Desktop on macOS does not check). HOME=/tmp, since that user has no home in the image.
+flux() { docker run --rm --network kind --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:/w" -e KUBECONFIG=/w/kubeconfig "$FLUX_CLI_IMAGE" "$@"; }
 
 [ "${FLUX_CLI_IMAGE%%@*}" = "ghcr.io/fluxcd/flux-cli:$(get versions.flux)" ] \
   || fail "FLUX_CLI_IMAGE (tools/ci-versions.env) is not versions.flux $(get versions.flux)"
