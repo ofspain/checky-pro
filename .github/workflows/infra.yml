@@ -5,6 +5,9 @@
 name: infra
 
 on:
+  # Manual runs from the Actions tab (owner 2026-12-31): the kind stages do not fit the 8 GiB dev machine. GitHub
+  # shows the button only once this file is on the default branch.
+  workflow_dispatch:
   pull_request:
     paths: ["infra/platform/**", ".github/workflows/infra.yml", ".github/workflows/images.yml", "services/*/Dockerfile", "frontend/Dockerfile", "frontend/nginx/**"]
   push:
