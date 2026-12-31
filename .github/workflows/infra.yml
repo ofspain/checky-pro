@@ -101,7 +101,8 @@ jobs:
               cat /tmp/molecule.log
               # An annotation keeps about 4 KB: the last task's failure and the lines before the summary.
               why=$({ grep -v -E 'Ansible return code was|Molecule executed|^\s*$' /tmp/molecule.log | grep -E -B12 'Executed: Failed' | head -14 | cut -c1-220
-                      echo "-- the failed tasks' stderr:"; grep -o '"stderr": "[^"]*' /tmp/molecule.log | sort -u | head -3 | cut -c1-600; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+                      echo "-- the end of the failed tasks' stderr:"
+                      python3 -c 'import json,sys; f=[l for l in open(sys.argv[1]) if l.startswith("failed: [") and "=> {" in l]; print(json.loads(f[0].split("=> ", 1)[1]).get("stderr", "")[-700:] if f else "")' /tmp/molecule.log; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
               echo "::error title=molecule $dir $name::$why"
               exit 1
             fi

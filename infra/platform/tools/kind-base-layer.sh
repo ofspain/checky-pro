@@ -667,7 +667,8 @@ EOF
   # D08's settings as a client file; and the same without SASL, for the refusal.
   kc -n "$1" exec t21-client -- sh -c 'printf "%s\n" security.protocol=SASL_SSL sasl.mechanism=SCRAM-SHA-512 \
     "sasl.jaas.config=$JAAS" ssl.truststore.type=PEM ssl.truststore.location=/ca/ca.crt > /tmp/c.properties
-    printf "%s\n" security.protocol=SSL ssl.truststore.type=PEM ssl.truststore.location=/ca/ca.crt > /tmp/nosasl.properties'
+    printf "%s\n" security.protocol=SSL ssl.truststore.type=PEM ssl.truststore.location=/ca/ca.crt \
+      default.api.timeout.ms=20000 request.timeout.ms=10000 > /tmp/nosasl.properties'
 }
 kx() { local svc=$1; shift; kc -n "$svc" exec t21-client -- "$@"; }
 K=/opt/kafka/bin
@@ -691,6 +692,8 @@ echo "ok: payment may not read as another group"
 # before it, by design, so kafka-broker-api-versions proves nothing here: T21 run 1.)
 out=$(kx payment timeout 60 $K/kafka-topics.sh --bootstrap-server $BOOT --command-config /tmp/c.properties --list 2>&1 || true)
 grep -qx chain.tx.seen <<<"$out" || fail "the SCRAM control cannot list chain.tx.seen: $out"
+# The client's own timeouts (20 s) end it inside the 45 s wrapper, so it prints its TimeoutException: CI run 5 killed
+# it at 45 s with the 60 s default, leaving only "exit code 124".
 out=$(kx payment timeout 45 $K/kafka-topics.sh --bootstrap-server $BOOT --command-config /tmp/nosasl.properties --list 2>&1 || true)
 grep -qx chain.tx.seen <<<"$out" && fail "TLS without SCRAM listed the topics: $out"
 # T21-TR01: and it got past TLS (no handshake or trust failure), then was dropped for not authenticating.
@@ -753,7 +756,11 @@ log "T22 R29: each migration Job, then its service"
 for k in apps-auth-migrate apps-auth apps-payment-migrate apps-payment; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
     || { kc -n flux-system get kustomizations -A; kc -n "${k#apps-}" get jobs,pods,events 2>/dev/null | tail -30; \
-         kc -n postgres get cluster,pods; fail "$k is not Ready"; }
+         kc -n postgres get cluster,pods
+         # Last, so CI's annotation (the log's last lines) carries the migration's own error.
+         s=${k#apps-}; s=${s%-migrate}
+         kc -n "$s" logs -l "app.kubernetes.io/name=$s-migrate" --all-containers --tail=12 --prefix 2>&1 | cut -c1-200
+         fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
 for s in auth payment; do
