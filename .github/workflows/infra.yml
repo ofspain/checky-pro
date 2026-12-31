@@ -100,7 +100,7 @@ jobs:
             if ! (cd "$dir" && molecule test -s "$name") > /tmp/molecule.log 2>&1; then
               cat /tmp/molecule.log
               # An annotation keeps about 4 KB: the last task's failure and the lines before the summary.
-              why=$({ python3 -c 'import json,sys; f=[l for l in open(sys.argv[1]) if l.startswith("failed: [") and "=> {" in l]; r=json.loads(f[0].split("=> ", 1)[1]) if f else {}; e="\n".join(l for l in r.get("stderr", "").splitlines() if not any(w in l for w in ("Pull", "Download", "Waiting", "Verifying", "Already exists"))); print("rc", r.get("rc"), "| stdout:", r.get("stdout", "")[-300:], "| stderr:", e[-500:])' /tmp/molecule.log
+              why=$({ python3 -c 'import json,sys; f=[l for l in open(sys.argv[1]) if l.startswith(("failed: [", "fatal: [")) and "=> {" in l]; r=json.loads(f[0].split("=> ", 1)[1]) if f else {}; e="\n".join(l for l in r.get("stderr", "").splitlines() if not any(w in l for w in ("Pull", "Download", "Waiting", "Verifying", "Already exists"))); print("rc", r.get("rc"), "| msg:", str(r.get("msg", ""))[:300], "| stdout:", r.get("stdout", "")[-300:], "| stderr:", e[-500:])' /tmp/molecule.log
                       echo "-- context:"; grep -v -E 'Ansible return code was|Molecule executed|^\s*$' /tmp/molecule.log | grep -E -B6 'Executed: Failed' | head -7 | cut -c1-160; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
               echo "::error title=molecule $dir $name::$why"
               exit 1

@@ -82,6 +82,11 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; ci_error "FAIL: $*"; exit 1; }
 set -E  # the ERR trap also fires inside functions
 trap 'ci_error "exit $? at line $LINENO: ${BASH_COMMAND//$'"'"'\n'"'"'/ }"' ERR
 kc() { kubectl --context "kind-$NAME" "$@"; }
+unhealthy() {  # last, so CI's annotation (the log's last lines) carries why (CI run 9: pod-identity-webhook stalled)
+  echo "-- pods not Running/Completed, and the latest warnings:"
+  kc get pods -A --no-headers 2>&1 | awk '$4 != "Running" && $4 != "Completed" {print $1, $2, $3, $4}' | head -6
+  kc get events -A --field-selector type=Warning --sort-by=.lastTimestamp 2>&1 | tail -6 | cut -c1-220
+}
 peak() {  # (shared: kafka, observability, edge) peak <namespace> <pod> <container>: the container's peak memory in MiB (cgroup v2), and the file read
   kc -n "$1" exec "$2" -c "$3" -- sh -c 'f=/sys/fs/cgroup/memory.peak; [ -r $f ] || f=/sys/fs/cgroup/memory.current
     echo "$(cat $f) ${f##*/}"' | awk '{printf "%d (%s)", $1 / 1048576, $2}'  # T21-TR02: say if it is only current
@@ -354,7 +359,7 @@ kc apply -f "$G/layers/layers.yaml" >/dev/null
 log "every layer Ready (base, identity, secrets, secret-store)"
 for k in infra-base infra-identity infra-secrets infra-secret-store; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=20m >/dev/null \
-    || { kc -n flux-system get kustomizations,helmreleases -A; fail "$k is not Ready"; }
+    || { kc -n flux-system get kustomizations,helmreleases -A; unhealthy; fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
 if has apps && ! has kafka; then  # T22 D11: data-kafka's Secrets, stand-ins (readiness does not need Kafka)
@@ -778,8 +783,14 @@ for k in apps-auth-migrate apps-auth apps-payment-migrate apps-payment; do
          kc -n postgres get cluster,pods
          # Last, so CI's annotation (the log's last lines) carries the migration's own error.
          s=${k#apps-}; s=${s%-migrate}
-         kc -n "$s" logs -l "app.kubernetes.io/name=$s-migrate" --all-containers --tail=3 --prefix 2>&1 | cut -c1-200
-         dns_probe "$s"
+         if [ "$k" = "apps-$s-migrate" ]; then
+           kc -n "$s" logs -l "app.kubernetes.io/name=$s-migrate" --all-containers --tail=3 --prefix 2>&1 | cut -c1-200
+           dns_probe "$s"
+         else  # the service itself (CI run 9: payment's migration passed, its Deployment did not become Ready)
+           kc -n "$s" get pods -l "app.kubernetes.io/name=$s" -o wide --no-headers 2>&1 | cut -c1-160
+           kc -n "$s" get pods -l "app.kubernetes.io/name=$s" -o jsonpath='{range .items[*]}{.metadata.name}: {range .status.containerStatuses[*]}{.state}{" last="}{.lastState.terminated.reason}{" "}{end}{"\n"}{end}' 2>&1 | cut -c1-240
+           kc -n "$s" logs -l "app.kubernetes.io/name=$s" --tail=6 --prefix 2>&1 | cut -c1-220
+         fi
          fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done

@@ -34,6 +34,10 @@ ctl() { docker run --rm --network "container:$N-e0" -v "$dir/pki/0:$P:ro" --entr
   --key=$P/healthcheck-client.key "$@"; }
 case $1 in
   up)
+    # kubeadm's keys are root's, 0600; the CronJob's containers run as uid 0 with no capabilities, so on Linux they
+    # read only files root owns (CI: no CAP_DAC_OVERRIDE; Docker Desktop does not check). Files only: the
+    # directories stay the runner's, so the play can remove them.
+    docker run --rm -v "$dir/pki:/p" --entrypoint sh "$cli" -c 'find /p -type f -exec chown 0:0 {} +'
     docker network create --subnet 10.98.0.0/24 $N >/dev/null
     # Inside the toolbox the controller is itself a container: put it on the network to reach the S3 stand-in.
     if [ -f /.dockerenv ]; then docker network connect $N "$(hostname)"; fi
