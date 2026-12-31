@@ -754,6 +754,23 @@ echo "ok: no Kafka container was OOM-killed"
 fi
 
 if has apps; then
+# CI runs 6-7: the flyway Jobs could not resolve the database (UnknownHostException), short or full name. On a
+# migration failure, resolve it from a pod with the Job's own image and labels (so its CNP applies), and from one
+# without them, and show CoreDNS.
+dns_probe() {
+  local s=$1 img host=themistra-pg-rw.postgres.svc.cluster.local
+  img=$(kc -n "$s" get jobs -l "app.kubernetes.io/name=$s-migrate" -o jsonpath='{.items[0].spec.template.spec.containers[0].image}')
+  echo "-- dns from $s with the migrate labels ($img):"
+  kc -n "$s" run t22-dns --image="$img" --restart=Never --labels="app.kubernetes.io/name=$s-migrate" \
+    --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":2000,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"t22-dns","image":"'"$img"'","command":["sh","-c","grep -v ^# /etc/resolv.conf | tr \"\\n\" \" \"; echo; nslookup '"$host"' 2>&1 | tail -3"],"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}' >/dev/null 2>&1
+  kc -n "$s" wait pod/t22-dns --for=jsonpath='{.status.phase}'=Succeeded --timeout=90s >/dev/null 2>&1 || true
+  kc -n "$s" logs t22-dns 2>&1 | tail -4 | cut -c1-200
+  echo "-- the same from default (no policy):"
+  kc -n default run t22-dns --image="$img" --restart=Never --command -- sh -c "nslookup $host 2>&1 | tail -2" >/dev/null 2>&1
+  kc -n default wait pod/t22-dns --for=jsonpath='{.status.phase}'=Succeeded --timeout=90s >/dev/null 2>&1 || true
+  kc -n default logs t22-dns 2>&1 | tail -2 | cut -c1-200
+  echo "-- coredns: $(kc -n kube-system get pods -l k8s-app=kube-dns --no-headers 2>&1 | awk '{print $1, $2, $3}' | tr '\n' ';')"
+}
 log "T22 R29: each migration Job, then its service"
 for k in apps-auth-migrate apps-auth apps-payment-migrate apps-payment; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=25m >/dev/null \
@@ -761,7 +778,8 @@ for k in apps-auth-migrate apps-auth apps-payment-migrate apps-payment; do
          kc -n postgres get cluster,pods
          # Last, so CI's annotation (the log's last lines) carries the migration's own error.
          s=${k#apps-}; s=${s%-migrate}
-         kc -n "$s" logs -l "app.kubernetes.io/name=$s-migrate" --all-containers --tail=12 --prefix 2>&1 | cut -c1-200
+         kc -n "$s" logs -l "app.kubernetes.io/name=$s-migrate" --all-containers --tail=3 --prefix 2>&1 | cut -c1-200
+         dns_probe "$s"
          fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
