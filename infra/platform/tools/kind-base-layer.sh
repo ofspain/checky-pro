@@ -719,11 +719,13 @@ acked = {json.loads(l)["value"] for l in sys.stdin if "producer_send_success" in
 open(sys.argv[1], "w").write("\n".join(sorted(acked)))' "$W/acked"
 n=$(grep -c . "$W/acked" || true)
 [ "$n" -ge 1 ] || fail "nothing was acknowledged: $(kx payment tail -5 /tmp/vp.err)"
-kx notification timeout 180 $K/kafka-console-consumer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
-  --group notification-service --topic payments.invoice.created --from-beginning --max-messages "$n" \
-  --timeout-ms 60000 2>/dev/null | sort -u > "$W/read"
+# Read until the topic is quiet (30 s), not to n: a record can be written while its acknowledgement is lost to
+# the deletion, so the topic may hold more than n, and stopping at n skips some (CI run 6: "1 of 2994 lost").
+kx notification timeout 240 $K/kafka-console-consumer.sh --bootstrap-server $BOOT --command-config /tmp/c.properties \
+  --group notification-service --topic payments.invoice.created --from-beginning \
+  --timeout-ms 30000 2>/dev/null | sort -u > "$W/read" || true
 missing=$(comm -23 <(sort -u "$W/acked") "$W/read" | wc -l | tr -d ' ')
-[ "$missing" -eq 0 ] || fail "$missing of $n acknowledged records were lost"
+[ "$missing" -eq 0 ] || fail "$missing of $n acknowledged records were lost ($(grep -c . "$W/read") distinct records read)"
 echo "ok: $n acknowledged records with $VICTIM deleted mid-stream; none lost (notification read them back)"
 kc -n kafka wait pod -l strimzi.io/pool-name=dual --for=condition=Ready --timeout=10m >/dev/null || fail "$VICTIM did not return"
 echo "ok: $VICTIM is back"

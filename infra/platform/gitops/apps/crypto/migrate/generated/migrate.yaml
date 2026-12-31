@@ -345,7 +345,7 @@ spec:
       - name: flyway
         image: ${versions_flyway_image}@${versions_flyway_image_digest}
         args:
-        - -url=jdbc:postgresql://themistra-pg-rw.postgres.svc:5432/crypto?sslmode=require
+        - -url=jdbc:postgresql://themistra-pg-rw.postgres.svc.cluster.local:5432/crypto?sslmode=require
         - -schemas=chain
         - -locations=filesystem:/flyway/sql
         - -connectRetries=10

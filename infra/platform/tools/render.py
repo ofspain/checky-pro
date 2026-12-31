@@ -335,7 +335,9 @@ def migrations(cfg: dict) -> dict[str, str]:
                             "containers": [{
                                 "name": "flyway",
                                 "image": "${versions_flyway_image}@${versions_flyway_image_digest}",
-                                "args": [f"-url=jdbc:postgresql://themistra-pg-rw.postgres.svc:5432/{svc}?sslmode=require",
+                                # The full name: flyway's -alpine image (musl) did not resolve the short
+                                # .svc form on CI's runners (run 6, UnknownHostException); glibc images do.
+                                "args": [f"-url=jdbc:postgresql://themistra-pg-rw.postgres.svc.cluster.local:5432/{svc}?sslmode=require",
                                          f"-schemas={app['schema']}", "-locations=filesystem:/flyway/sql",
                                          "-connectRetries=10", "migrate"],
                                 "env": [{"name": "FLYWAY_USER", "valueFrom": {"secretKeyRef": {**secret, "key": "username"}}},
