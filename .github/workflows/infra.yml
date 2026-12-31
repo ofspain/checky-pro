@@ -99,7 +99,7 @@ jobs:
             # A failure is also an ::error:: annotation (readable without signing in; job logs are not).
             if ! (cd "$dir" && molecule test -s "$name") > /tmp/molecule.log 2>&1; then
               cat /tmp/molecule.log
-              why=$(grep -E 'fatal:|ERROR|CRITICAL|Executed: Failed' /tmp/molecule.log | tail -8 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+              why=$({ grep -E 'fatal:|ERROR|CRITICAL|Executed: Failed' /tmp/molecule.log | tail -8; echo "-- last 40 lines:"; tail -40 /tmp/molecule.log; } | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
               echo "::error title=molecule $dir $name::$why"
               exit 1
             fi
@@ -207,7 +207,14 @@ jobs:
           echo "${KIND_LINUX_AMD64_SHA256}  /tmp/kind" | sha256sum -c -
           sudo install -m 0755 /tmp/kind /usr/local/bin/kind
       - name: The base layer in kind
-        run: tools/kind-base-layer.sh
+        run: |
+          set -o pipefail
+          tools/kind-base-layer.sh 2>&1 | tee /tmp/kind.log
+      # Job logs need sign-in, annotations do not: the end of the log, wherever the script stopped.
+      - name: Why the kind run failed
+        if: failure()
+        run: |
+          echo "::error title=kind ${KIND_STAGES}, last 40 lines::$(tail -40 /tmp/kind.log | cut -c1-250 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 
   nginx:
     runs-on: ubuntu-24.04
