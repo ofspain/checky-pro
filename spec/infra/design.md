@@ -195,7 +195,8 @@ at the internal host).
 
 ```
 cloudflared            -> gateway:80
-gateway                -> auth:8080, payment:8083, notification:8082, frontend:8080, landing:8080
+gateway                -> auth:8080, crypto:8080 (verification keys), payment:8083, notification:8082,
+                          frontend:8080, landing:8080, its NGF controller:8443 (agent)
 payment                -> crypto:8080, auth:8080 (token, JWKS), postgres, kafka, S3
 crypto                 -> auth:8080 (JWKS), postgres, kafka, KMS, S3, RPC providers:443
 auth                   -> postgres, kafka, KMS
@@ -216,7 +217,7 @@ notification  email.<region>.amazonaws.com, sts.<region>
 ESO           ssm.<region>, sts.<region>
 EBS CSI ctrl  ec2.<region>, sts.<region>
 etcd snapshot s3 (endpoint)
-cloudflared   region1.v2.argotunnel.com, region2.v2.argotunnel.com, api.cloudflare.com
+cloudflared   region1.v2.argotunnel.com, region2.v2.argotunnel.com (7844 TCP and UDP), api.cloudflare.com
 ```
 
 Interface VPC endpoints would remove these internet paths but cost about USD 7 per endpoint per AZ, which the
