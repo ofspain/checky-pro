@@ -71,7 +71,7 @@ edge:
     login: {hosts: [app], path: /login, requests_per_minute: 30, burst: 0, body_kib: 64}            # S1's figure
     token: {hosts: [app], path: /oauth2/token, requests_per_minute: 60, burst: 0, body_kib: 64}     # API-key exchanges
   notifications_read_timeout_seconds: 3600   # design 4c: no read timeout under 1 h on /notifications/*
-  memory_mib: {controller: 128, dataplane: 96, cloudflared: 64}   # T19: first figures; S1 measured 34-37 MB each
+  memory_mib: {controller: 80, dataplane: 96, cloudflared: 64}   # T19 run 4 peaks: controller 43, data plane 47-48; 2x96 + 2x64 + 80 = design 4e 400
   cpu_request: 25m
   cloudflare:
     verifications_rule:                 # R25: POST /api/v1/verifications

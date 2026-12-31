@@ -308,7 +308,7 @@ operators line until T27 measures them.
 | Postgres (CNPG) | 3 × 768 | 2304 |
 | Kafka (Strimzi, dual-role); T21 measured peak 864 under load (heap 640) | 3 × 1280 | 3840 |
 | Operators: Flux, CNPG, Strimzi (+ entity operator), ESO, cert-manager, pod-identity webhook, Cilium operator | — | 1700 |
-| Gateway (2), cloudflared (2) | — | 400 |
+| Gateway data plane 2 × 96, its controller 80, cloudflared 2 × 64; T19 measured peaks 48 and 43 | — | 400 |
 | VictoriaMetrics, VictoriaLogs, Grafana, Alertmanager | — | 1100 |
 | **Total requested** | | **≈ 14700 of 17400** |
 

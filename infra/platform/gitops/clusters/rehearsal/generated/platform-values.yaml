@@ -93,7 +93,7 @@ data:
   edge_gateway_limits_verifications_per_copy_requests_per_minute: '5'
   edge_gateway_limits_verifications_requests_per_minute: '10'
   edge_memory_mib_cloudflared: '64'
-  edge_memory_mib_controller: '128'
+  edge_memory_mib_controller: '80'
   edge_memory_mib_dataplane: '96'
   edge_notifications_read_timeout_seconds: '3600'
   environment_name: rehearsal
