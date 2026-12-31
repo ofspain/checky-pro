@@ -11,7 +11,9 @@ on:
   pull_request:
     paths: ["infra/platform/**", ".github/workflows/infra.yml", ".github/workflows/images.yml", "services/*/Dockerfile", "frontend/Dockerfile", "frontend/nginx/**"]
   push:
-    branches: [main]
+    # spec/service-specs-and-ai-framework (owner 2026-12-31): run the kind stages on GitHub's runners before the
+    # branch is merged. Remove it from this list at the merge.
+    branches: [main, spec/service-specs-and-ai-framework]
     paths: ["infra/platform/**", ".github/workflows/infra.yml", ".github/workflows/images.yml", "services/*/Dockerfile", "frontend/Dockerfile", "frontend/nginx/**"]
 
 permissions:
