@@ -864,8 +864,8 @@ import json, os, sys
 svc, data = sys.argv[1], json.load(sys.stdin)["data"]
 src = f"../../services/{svc}/src/main/resources/db/migration"
 want = {n: open(os.path.join(src, n)).read() for n in os.listdir(src)}
-if svc == "auth":
-    want["afterMigrate.sql"] = open("gitops/apps/auth/after-migrate.sql").read()
+if svc in ("auth", "payment", "crypto"):  # T22 D05, T23 D06: named, as in test_t22
+    want["afterMigrate.sql"] = open(f"gitops/apps/{svc}/after-migrate.sql").read()
 bad = sorted(n for n in set(want) | set(data) if want.get(n) != data.get(n))
 sys.exit(f"FAIL: {svc} migrations differ from the source after Flux: {bad}" if bad else 0)' "$s"
   echo "ok: $s's migrations reached the cluster unchanged ($(grep -c '\$\$' ../../services/$s/src/main/resources/db/migration/*.sql | awk -F: '{n+=$2} END {print n}') \$\$ kept)"
