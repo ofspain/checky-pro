@@ -50,7 +50,10 @@ spec:
       api: {enabled: false}
       sources:
         pods: {type: kubernetes_logs}
-        journal: {type: journald, current_boot_only: false}
+        # This boot only (the default): Vector refuses current_boot_only false with journalctl from systemd 250-257,
+        # and the pinned debian image has 257 (CI run 15: exit 78, reproduced in kind). Pod logs and the audit file are
+        # unaffected; journal lines a reboot cut off before shipping are not sent.
+        journal: {type: journald}
         # Task 14's audit policy writes here (handoff: kube-apiserver --audit-log-path).
         audit:
           type: file
