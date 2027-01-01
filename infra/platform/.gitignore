@@ -1,0 +1,3 @@
+
+# CI: the kind job's ECR image cache (tools/kind-base-layer.sh ecr_mirror)
+.image-cache/

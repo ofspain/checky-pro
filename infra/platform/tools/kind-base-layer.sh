@@ -119,6 +119,10 @@ for n in $(kind get nodes --name "$NAME"); do
   docker exec "$n" mkdir -p "/etc/containerd/certs.d/$REG:5000"
   printf '[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$REG" \
     | docker exec -i "$n" sh -c "cat > /etc/containerd/certs.d/$REG:5000/hosts.toml"
+  # ECR Public through the test registry first (see ecr_mirror below), then ECR itself.
+  docker exec "$n" mkdir -p /etc/containerd/certs.d/public.ecr.aws
+  printf 'server = "https://public.ecr.aws"\n[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$REG" \
+    | docker exec -i "$n" sh -c "cat > /etc/containerd/certs.d/public.ecr.aws/hosts.toml"
   # T23: the audit log task 14's policy writes; it exists before Vector starts, as on a real node.
   if has observability; then docker exec "$n" sh -c 'mkdir -p /var/log/kubernetes/audit && touch /var/log/kubernetes/audit/audit.log'; fi
 done
@@ -148,6 +152,25 @@ if has apps; then
 else
   docker run -d --name "$REG" --network kind "$REGISTRY_IMAGE" >/dev/null
 fi
+
+# CI runs 10-11: ECR Public refused the pod-identity webhook ("toomanyrequests: Data limit exceeded"), a limit
+# per source IP that GitHub's shared runners reach. The nodes try the test registry first (hosts.toml above), so
+# the webhook is copied there, by digest, from IMAGE_CACHE (restored by CI's cache step) or else from ECR once.
+# A copy that fails leaves ECR as the nodes' only source, as before.
+ecr_mirror() {
+  local repo=$1 tag=$2 digest=$3 dir=${IMAGE_CACHE:-$W/image-cache}/${1##*/}-${3#sha256:}
+  mkdir -p "${IMAGE_CACHE:-$W/image-cache}"
+  if [ ! -f "$dir/index.json" ]; then
+    docker run --rm --user "$(id -u):$(id -g)" -v "$(dirname "$dir"):/c" "$CRANE_IMAGE" \
+      pull --format=oci "$repo@$digest" "/c/${dir##*/}" >/dev/null 2>&1 || { rm -rf "$dir"; echo "note: $repo not copied"; return 0; }
+  fi
+  docker run --rm --network kind -v "$dir:/l:ro" "$CRANE_IMAGE" push --insecure /l "$REG:5000/${repo#public.ecr.aws/}:$tag" >/dev/null
+  got=$(docker run --rm --network kind "$CRANE_IMAGE" digest --insecure "$REG:5000/${repo#public.ecr.aws/}:$tag")
+  [ "$got" = "$digest" ] || fail "the mirrored $repo is $got, not $digest"
+  echo "ok: $repo:$tag mirrored by digest"
+}
+ecr_mirror "$(get versions.base_images.pod_identity_webhook.repository)" \
+  "$(get versions.base_images.pod_identity_webhook.tag)" "$(get versions.base_images.pod_identity_webhook.digest)"
 mkdir -p "$W/stage/infra/platform"
 cp -R gitops "$W/stage/infra/platform/gitops"
 G="$W/stage/infra/platform/gitops/infrastructure"

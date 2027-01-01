@@ -10,6 +10,9 @@ END
 $$;
 GRANT USAGE ON SCHEMA auth TO auth_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth TO auth_app;
+-- ...except Flyway's own history, which ALL TABLES includes: the service must not rewrite what has been
+-- migrated (T22 D05; CI run 11's kind check found auth_app could delete it).
+REVOKE ALL ON auth.flyway_schema_history FROM auth_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth TO auth_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO auth_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT USAGE, SELECT ON SEQUENCES TO auth_app;

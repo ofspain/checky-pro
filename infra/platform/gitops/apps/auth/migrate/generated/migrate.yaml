@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: auth-migrations-f44a3096
+  name: auth-migrations-98096581
   namespace: auth
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
@@ -304,7 +304,10 @@ data:
     \ this, Kimi T20-IR01).\nDO $$\nBEGIN\n    EXECUTE format('GRANT CONNECT ON DATABASE\
     \ %I TO auth_app', current_database());\nEND\n$$;\nGRANT USAGE ON SCHEMA auth\
     \ TO auth_app;\nGRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA auth\
-    \ TO auth_app;\nGRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth TO auth_app;\n\
+    \ TO auth_app;\n-- ...except Flyway's own history, which ALL TABLES includes:\
+    \ the service must not rewrite what has been\n-- migrated (T22 D05; CI run 11's\
+    \ kind check found auth_app could delete it).\nREVOKE ALL ON auth.flyway_schema_history\
+    \ FROM auth_app;\nGRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth TO auth_app;\n\
     ALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT SELECT, INSERT, UPDATE, DELETE ON\
     \ TABLES TO auth_app;\nALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT USAGE, SELECT\
     \ ON SEQUENCES TO auth_app;\n"
@@ -312,7 +315,7 @@ data:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: auth-migrate-f44a3096
+  name: auth-migrate-98096581
   namespace: auth
   labels:
     app.kubernetes.io/name: auth-migrate
@@ -378,7 +381,7 @@ spec:
       volumes:
       - name: sql
         configMap:
-          name: auth-migrations-f44a3096
+          name: auth-migrations-98096581
       - name: tmp
         emptyDir:
           sizeLimit: 64Mi

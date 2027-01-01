@@ -107,10 +107,11 @@ jobs:
             fi
             cat /tmp/molecule.log
           done
+      # Molecule 25+ prints "[scenario > idempotence] Executed: Failed" (a colour code between); older, "idempotence:".
       - name: (must fail) non-idempotent fixture fails at the idempotence step
         working-directory: infra/platform/tools/tests/fixtures/ansible
         run: |
-          ../../../expect_fail.sh 'idempotence: Executed: Failed' molecule test -s not-idempotent
+          ../../../expect_fail.sh 'idempotence(\]|:) .*Executed: Failed' molecule test -s not-idempotent
 
   kubernetes:
     runs-on: ubuntu-24.04
@@ -208,10 +209,22 @@ jobs:
           curl -fsSLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
           echo "${KIND_LINUX_AMD64_SHA256}  /tmp/kind" | sha256sum -c -
           sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+      # ECR Public limits anonymous data per source IP, which shared runners reach (runs 10-11): the script mirrors
+      # the webhook into the test registry from this cache, and the cache is filled by the first run that pulled it.
+      - name: The ECR image cache's key (the webhook's digest)
+        id: ecr-key
+        run: echo "key=ecr-webhook-$(python3 tools/render.py --get rehearsal versions.base_images.pod_identity_webhook.digest)" >> "$GITHUB_OUTPUT"
+      - id: ecr-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: infra/platform/.image-cache, key: "${{ steps.ecr-key.outputs.key }}" }
       - name: The base layer in kind
+        env: { IMAGE_CACHE: "${{ github.workspace }}/infra/platform/.image-cache" }
         run: |
           set -o pipefail
           tools/kind-base-layer.sh 2>&1 | tee /tmp/kind.log
+      - if: always() && steps.ecr-restore.outputs.cache-hit != 'true' && hashFiles('infra/platform/.image-cache/**/index.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: infra/platform/.image-cache, key: "${{ steps.ecr-key.outputs.key }}" }
       # Job logs need sign-in, annotations do not: the end of the log, wherever the script stopped.
       - name: Why the kind run failed
         if: failure()
