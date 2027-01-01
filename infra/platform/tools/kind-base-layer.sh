@@ -1068,7 +1068,7 @@ print(r[0]["value"][1] if r else "")')
   echo "ok: $m = $v"
 done
 
-# OutboxBacklogAge groups and names by datname, which CNPG adds to a target_databases query.
+# OutboxBacklogAge groups and names by datname, which the queries select as a LABEL (postgres/monitoring.yaml).
 d=$(promq 'max by (datname) (cnpg_themistra_outbox_auth_oldest_unpublished_seconds)' | "$PY" -c 'import json,sys
 print(",".join(r["metric"].get("datname", "") for r in json.load(sys.stdin)["data"]["result"]))' 2>/dev/null || true)
 [ "$d" = auth ] || fail "the outbox metric carries datname '$d', not auth"

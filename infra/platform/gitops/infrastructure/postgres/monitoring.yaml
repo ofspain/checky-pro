@@ -1,6 +1,8 @@
 # T23 D06: design §4c's OutboxBacklogAge and HeldPaymentsOpen have no service meter (measured: the only custom
 # meters are crypto's disagreements and watcher lag, and payment's reorg count), so CNPG's exporter (9187) runs
 # these on each instance. CNPG names each metric cnpg_<query>_<column>. Notification has no outbox.
+# datname is selected and declared a LABEL: CNPG adds none itself (CI run 19: the label was empty), and
+# OutboxBacklogAge groups and names by it. pg_catalog-qualified, as CNPG 1.31's docs advise.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,19 +11,22 @@ metadata:
 data:
   queries: |
     themistra_outbox_auth:
-      query: "SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM auth.outbox WHERE published_at IS NULL"
+      query: "SELECT pg_catalog.current_database() AS datname, coalesce(extract(epoch FROM pg_catalog.now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM auth.outbox WHERE published_at IS NULL"
       target_databases: [auth]
       metrics:
+        - datname: {usage: LABEL, description: "The database"}
         - oldest_unpublished_seconds: {usage: GAUGE, description: "Age of auth's oldest unpublished outbox event"}
     themistra_outbox_crypto:
-      query: "SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM chain.outbox WHERE published_at IS NULL"
+      query: "SELECT pg_catalog.current_database() AS datname, coalesce(extract(epoch FROM pg_catalog.now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM chain.outbox WHERE published_at IS NULL"
       target_databases: [crypto]
       metrics:
+        - datname: {usage: LABEL, description: "The database"}
         - oldest_unpublished_seconds: {usage: GAUGE, description: "Age of crypto's oldest unpublished outbox event"}
     themistra_outbox_payment:
-      query: "SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM payments.outbox WHERE published_at IS NULL"
+      query: "SELECT pg_catalog.current_database() AS datname, coalesce(extract(epoch FROM pg_catalog.now() - min(created_at)), 0) AS oldest_unpublished_seconds FROM payments.outbox WHERE published_at IS NULL"
       target_databases: [payment]
       metrics:
+        - datname: {usage: LABEL, description: "The database"}
         - oldest_unpublished_seconds: {usage: GAUGE, description: "Age of payment's oldest unpublished outbox event"}
     # HoldDecisionRepository.OPEN_HOLDS (payment): HELD, with the record that moved it there, and no CLOSED decision.
     themistra_payments:
