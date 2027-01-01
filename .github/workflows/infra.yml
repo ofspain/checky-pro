@@ -231,6 +231,22 @@ jobs:
         run: |
           # An annotation keeps about 4 KB: drop the image-pull progress, keep the last 15 lines.
           echo "::error title=kind ${KIND_STAGES}, last lines::$(grep -v -E ': (Pulling fs layer|Waiting|Verifying Checksum|Download complete|Pull complete)$' /tmp/kind.log | tail -15 | cut -c1-220 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+      # The evidence a task's closing phases cite (T21-T23 phases 12-13): every "ok:" and "measure:" line, public.
+      # A step keeps 10 notices of about 4 KB each: lines are cut to 200 characters and packed into 3600-byte notices.
+      - name: What the kind run measured
+        if: success()
+        run: |
+          grep -E '^(ok|measure):' /tmp/kind.log | cut -c1-200 | python3 -c '
+          import os, sys
+          stage, lines, chunks, cur = os.environ["KIND_STAGES"], sys.stdin.read().splitlines(), [], ""
+          for l in lines:
+              l = l.replace("%", "%25")
+              if len(cur) + len(l) + 3 > 3600:
+                  chunks.append(cur); cur = ""
+              cur += l + "%0A"
+          chunks.append(cur)
+          for i, c in enumerate(chunks[:10], 1):
+              print(f"::notice title=kind {stage} results {i}/{min(len(chunks), 10)} ({len(lines)} lines)::{c}")'
 
   nginx:
     runs-on: ubuntu-24.04
