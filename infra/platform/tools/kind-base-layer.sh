@@ -1042,14 +1042,16 @@ EOF
 
 log "the metrics the rules and dashboards read are scraped"
 # Present in this stage. Absent by design here: etcd (task 14), Kafka (stage kafka), crypto (suspended), chrony's
-# textfile (T12 on real nodes), cert expiry (no Certificate), cloudflared and NGINX (T19), backups (none taken).
+# textfile (T12 on real nodes), cert expiry (no Certificate), cloudflared and NGINX (T19), backups (none taken),
+# kubelet_volume_stats_* (kind's local-path volumes are hostPath, which reports none: measured, 0 series for a bound,
+# written PVC; CI run 16; EBS CSI reports them on the real cluster, where the VolumeUsage rule reads them).
 for m in 'up{job="services",namespace="auth"}' 'up{job="services",namespace="payment"}' 'up{job="postgres"}' \
          'up{job="kube-state-metrics"}' 'up{job="node"}' 'up{job="vector"}' 'up{job="kubelet"}' 'up{job="cadvisor"}' \
          'up{job="apiserver"}' 'up{job="cert-manager"}' \
          kube_node_status_condition kube_node_info kube_deployment_status_replicas_unavailable \
          kube_deployment_status_replicas_available kube_pod_container_status_restarts_total \
          node_memory_MemAvailable_bytes node_memory_MemTotal_bytes node_filesystem_avail_bytes node_cpu_seconds_total \
-         kubelet_volume_stats_used_bytes kubelet_volume_stats_capacity_bytes container_memory_working_set_bytes \
+         container_memory_working_set_bytes \
          cnpg_pg_replication_in_recovery cnpg_pg_replication_lag cnpg_pg_replication_streaming_replicas \
          cnpg_pg_stat_archiver_seconds_since_last_archival cnpg_pg_stat_archiver_failed_count \
          cnpg_themistra_outbox_auth_oldest_unpublished_seconds cnpg_themistra_outbox_payment_oldest_unpublished_seconds \
