@@ -164,7 +164,8 @@ ecr_mirror() {
     docker run --rm --user "$(id -u):$(id -g)" -v "$(dirname "$dir"):/c" "$CRANE_IMAGE" \
       pull --format=oci "$repo@$digest" "/c/${dir##*/}" >/dev/null 2>&1 || { rm -rf "$dir"; echo "note: $repo not copied"; return 0; }
   fi
-  docker run --rm --network kind -v "$dir:/l:ro" "$CRANE_IMAGE" push --insecure /l "$REG:5000/${repo#public.ecr.aws/}:$tag" >/dev/null
+  # The same user as the pull: its files are private to it on Linux (CI run 12; Docker Desktop ignores modes).
+  docker run --rm --user "$(id -u):$(id -g)" --network kind -v "$dir:/l:ro" "$CRANE_IMAGE" push --insecure /l "$REG:5000/${repo#public.ecr.aws/}:$tag" >/dev/null
   got=$(docker run --rm --network kind "$CRANE_IMAGE" digest --insecure "$REG:5000/${repo#public.ecr.aws/}:$tag")
   [ "$got" = "$digest" ] || fail "the mirrored $repo is $got, not $digest"
   echo "ok: $repo:$tag mirrored by digest"
