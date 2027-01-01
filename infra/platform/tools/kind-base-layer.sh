@@ -986,7 +986,11 @@ log "T23: the observability layers Ready"
 for k in observability observability-agents observability-rules observability-routing; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=20m >/dev/null \
     || { kc -n flux-system get kustomizations,helmreleases -A; kc -n observability get pods,pvc; kc -n observability-agents get pods
-       crashing observability; crashing observability-agents; fail "$k is not Ready"; }
+       crashing observability; crashing observability-agents
+       # Last, inside the annotation's 15 lines (CI run 14: Helm's "invalid label" reason had scrolled off).
+       kc get helmreleases -A -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{" "}{.status.conditions[?(@.type=="Ready")].message}{"\n"}{end}' \
+         | grep -v ' True ' | cut -c1-400
+       fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
 pf() {  # pf <namespace> <service> <port> <local port>: an operator's port-forward (R27: no route)

@@ -22,7 +22,10 @@ spec:
     role: Agent
     image:
       repository: ${versions_observability_images_vector_registry}/${versions_observability_images_vector_repository}
-      tag: ${versions_observability_images_vector_tag}@${versions_observability_images_vector_digest}
+      tag: ${versions_observability_images_vector_tag}
+      # Its own field: the chart copies tag into the app.kubernetes.io/version label, which refuses "@sha256:" (CI
+      # run 14: the DaemonSet and Services were invalid, so no Vector pod existed). It renders repo:tag@digest.
+      sha: ${versions_observability_images_vector_digest}
     podAnnotations:
       ignore-check.kube-linter.io/run-as-non-root: "reads root-owned /var/log/pods and the journal (T23 C13)"
     securityContext:
