@@ -82,6 +82,22 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; ci_error "FAIL: $*"; exit 1; }
 set -E  # the ERR trap also fires inside functions
 trap 'ci_error "exit $? at line $LINENO: ${BASH_COMMAND//$'"'"'\n'"'"'/ }"' ERR
 kc() { kubectl --context "kind-$NAME" "$@"; }
+# A container that keeps restarting, even in a Running pod (CI run 13: Grafana 1/2 CrashLoopBackOff, no cause
+# shown): its last exit (OOMKilled, or an exit code) and the end of the log it left before that.
+crashing() {
+  local ns=$1 pod c
+  kc -n "$ns" get pods -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    for c in p["status"].get("containerStatuses", []):
+        if c.get("restartCount", 0) > 0:
+            t = c.get("lastState", {}).get("terminated", {})
+            print(p["metadata"]["name"], c["name"], t.get("reason", "?"), t.get("exitCode", "?"))' \
+    | while read -r pod c reason code; do
+        echo "-- $ns/$pod $c restarted: last exit $reason ($code)"
+        kc -n "$ns" logs "$pod" -c "$c" --previous --tail=8 2>&1 | cut -c1-240
+      done
+}
 unhealthy() {  # last, so CI's annotation (the log's last lines) carries why (CI run 9: pod-identity-webhook stalled)
   echo "-- pods not Running/Completed, and the latest warnings:"
   kc get pods -A --no-headers 2>&1 | awk '$4 != "Running" && $4 != "Completed" {print $1, $2, $3, $4}' | head -6
@@ -969,7 +985,8 @@ if has observability; then
 log "T23: the observability layers Ready"
 for k in observability observability-agents observability-rules observability-routing; do
   kc -n flux-system wait "kustomization/$k" --for=condition=Ready --timeout=20m >/dev/null \
-    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n observability get pods,pvc; kc -n observability-agents get pods; fail "$k is not Ready"; }
+    || { kc -n flux-system get kustomizations,helmreleases -A; kc -n observability get pods,pvc; kc -n observability-agents get pods
+       crashing observability; crashing observability-agents; fail "$k is not Ready"; }
   echo "ok: $k Ready"
 done
 pf() {  # pf <namespace> <service> <port> <local port>: an operator's port-forward (R27: no route)

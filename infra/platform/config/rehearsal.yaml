@@ -152,7 +152,7 @@ observability:
     vmagent: 256
     vmalert: 64
     alertmanager: 64
-    grafana: 192
+    grafana: 384                        # measured: OOMKilled at 192 (CI run 13); stock Grafana settles at 330
     kube_state_metrics: 128
     vector: 192                         # per node (design §4e's agent line)
     node_exporter: 64                   # per node
