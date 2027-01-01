@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: auth-migrations-98096581
+  name: auth-migrations-94894b7f
   namespace: auth
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
@@ -310,12 +310,20 @@ data:
     \ FROM auth_app;\nGRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA auth TO auth_app;\n\
     ALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT SELECT, INSERT, UPDATE, DELETE ON\
     \ TABLES TO auth_app;\nALTER DEFAULT PRIVILEGES IN SCHEMA auth GRANT USAGE, SELECT\
-    \ ON SEQUENCES TO auth_app;\n"
+    \ ON SEQUENCES TO auth_app;\n\n-- T23 D06 (infra, not a service change: L19):\
+    \ CNPG runs postgres/monitoring.yaml's custom queries as\n-- cnpg_metrics_exporter,\
+    \ in a read-only transaction, and a query it cannot run yields no series (CI run\
+    \ 17: no\n-- cnpg_themistra_outbox_auth_*). That role is pg_monitor and nothing\
+    \ more (CNPG 1.31's monitoring docs, \"Custom\n-- query privileges\"): it needs\
+    \ CONNECT, the schema's USAGE, and SELECT on exactly the tables the queries read.\n\
+    DO $$\nBEGIN\n    EXECUTE format('GRANT CONNECT ON DATABASE %I TO cnpg_metrics_exporter',\
+    \ current_database());\nEND\n$$;\nGRANT USAGE ON SCHEMA auth TO cnpg_metrics_exporter;\n\
+    GRANT SELECT ON auth.outbox TO cnpg_metrics_exporter;\n"
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: auth-migrate-98096581
+  name: auth-migrate-94894b7f
   namespace: auth
   labels:
     app.kubernetes.io/name: auth-migrate
@@ -381,7 +389,7 @@ spec:
       volumes:
       - name: sql
         configMap:
-          name: auth-migrations-98096581
+          name: auth-migrations-94894b7f
       - name: tmp
         emptyDir:
           sizeLimit: 64Mi

@@ -109,8 +109,9 @@ class MigrationTest(unittest.TestCase):
             for name in os.listdir(src):
                 with open(os.path.join(src, name), encoding="utf-8") as f:
                     want[name] = f.read()
-            if svc == "auth":  # T22 D05
-                with open(os.path.join(APPS, "auth", "after-migrate.sql"), encoding="utf-8") as f:
+            # T22 D05 (auth_app's grants), T23 D06 (the CNPG exporter's): named here, not read from which files exist.
+            if svc in ("auth", "payment", "crypto"):
+                with open(os.path.join(APPS, svc, "after-migrate.sql"), encoding="utf-8") as f:
                     want["afterMigrate.sql"] = f.read()
             with self.subTest(svc):
                 self.assertEqual(cm["data"], want)

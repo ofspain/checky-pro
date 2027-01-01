@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: payment-migrations-9e68f999
+  name: payment-migrations-941c366f
   namespace: payment
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
@@ -311,11 +311,21 @@ data:
     GRANT INSERT, SELECT ON payments.receipts TO payment_app;
 
     '
+  afterMigrate.sql: "-- T23 D06 (infra, not a service change: L19): CNPG runs postgres/monitoring.yaml's\
+    \ custom queries as\n-- cnpg_metrics_exporter, in a read-only transaction, and\
+    \ a query it cannot run yields no series (CI run 17: no\n-- cnpg_themistra_outbox_auth_*).\
+    \ That role is pg_monitor and nothing more (CNPG 1.31's monitoring docs, \"Custom\n\
+    -- query privileges\"): it needs CONNECT, the schema's USAGE, and SELECT on exactly\
+    \ the tables the queries read.\n-- payment's outbox age and HeldPaymentsOpen's\
+    \ three tables.\nDO $$\nBEGIN\n    EXECUTE format('GRANT CONNECT ON DATABASE %I\
+    \ TO cnpg_metrics_exporter', current_database());\nEND\n$$;\nGRANT USAGE ON SCHEMA\
+    \ payments TO cnpg_metrics_exporter;\nGRANT SELECT ON payments.outbox, payments.payments,\
+    \ payments.verification_records, payments.hold_decisions TO cnpg_metrics_exporter;\n"
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: payment-migrate-9e68f999
+  name: payment-migrate-941c366f
   namespace: payment
   labels:
     app.kubernetes.io/name: payment-migrate
@@ -381,7 +391,7 @@ spec:
       volumes:
       - name: sql
         configMap:
-          name: payment-migrations-9e68f999
+          name: payment-migrations-941c366f
       - name: tmp
         emptyDir:
           sizeLimit: 64Mi
