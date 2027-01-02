@@ -296,7 +296,7 @@ operators line until T27 measures them.
 | etcd | 300 |
 | kube-apiserver | 600 |
 | controller-manager + scheduler | 150 |
-| API proxy (L11), Cilium agent, EBS CSI node, Vector, node-exporter | 450 |
+| API proxy (L11), Cilium agent, EBS CSI node, Vector (limit 192; kind peak 81), node-exporter (64; 12) | 450 |
 | **Not available to workloads** | **≈ 2200** |
 | Allocatable to pods | ≈ 5800 |
 
@@ -309,12 +309,12 @@ operators line until T27 measures them.
 | Kafka (Strimzi, dual-role); T21 measured peak 864 under load (heap 640) | 3 × 1280 | 3840 |
 | Operators: Flux, CNPG, Strimzi (+ entity operator), ESO, cert-manager, pod-identity webhook, Cilium operator | — | 1700 |
 | Gateway data plane 2 × 96, its controller 80, cloudflared 2 × 64; T19 measured peaks 48 and 43 | — | 400 |
-| VictoriaMetrics, VictoriaLogs, Grafana, Alertmanager | — | 1100 |
-| **Total requested** | | **≈ 14700 of 17400** |
+| Monitoring: VictoriaMetrics 384, VictoriaLogs 256 + audit 128, vmagent 256, vmalert 64, Alertmanager 64 + 32, Grafana 384 + its sidecar 128, kube-state-metrics 128; T23 kind peaks (CI run 21, little data) 204, 86, 5, 109, 10, 17 + 10, 251 + 99, 27 | — | 1824 |
+| **Total requested** | | **≈ 15400 of 17400** |
 
 On two nodes (11 600 allocatable): one copy of each Java service (2944), two Postgres (1536) and two Kafka (2560)
-members, operators, gateway, cloudflared and monitoring (3200) come to about 10 300, so the minimum fits with
-about 1.3 GiB to spare. This margin is thin. If T27 measures less, the order of cuts is: Java heaps tuned
+members, operators, gateway, cloudflared and monitoring (3924) come to about 11 000, so the minimum fits with
+about 0.6 GiB to spare (it was 1.3 GiB before T23 measured Grafana: OOM-killed at 192 MiB, now 384). This margin is thin. If T27 measures less, the order of cuts is: Java heaps tuned
 explicitly (`-Xmx`, `-XX:MaxMetaspaceSize`, fewer threads); monitoring retention or Grafana moved off-cluster;
 then the instance size (r7g.large, 16 GiB, about USD 35/month more per node, which breaks the ceiling at three
 nodes) is put back to the owner.
