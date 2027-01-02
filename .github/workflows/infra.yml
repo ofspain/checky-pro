@@ -181,6 +181,19 @@ jobs:
           kc create namespace flux-system
           for f in gitops/clusters/*/generated/*-values.yaml; do kc apply --dry-run=server -f - < "$f"; done
           # The Flux tree (T17) is reconciled for real in the base-layer job, which needs Cilium and Flux.
+      # FU-T23-2: every HelmRelease's chart, at its pin and with its values, rendered and dry-run on this server.
+      - name: Install Helm (the version and checksum the nodes use)
+        run: |
+          v=$(python3 tools/render.py --get prod versions.helm.version)
+          curl -fsSLo /tmp/helm.tgz "https://get.helm.sh/helm-${v}-linux-amd64.tar.gz"
+          echo "$(python3 tools/render.py --get prod versions.helm.sha256.amd64)  /tmp/helm.tgz" | sha256sum -c -
+          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
+          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+      - name: Every chart renders, and the server accepts what it renders
+        env: { KUBECTL: "docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf" }
+        run: |
+          python3 tools/flux-substitute.py prod .substituted
+          python3 tools/helm-template-check.py .substituted prod
       - name: (must fail) the API server rejects the invalid fixture
         run: |
           tools/expect_fail.sh 'replicas|cannot unmarshal|Invalid value' sh -c 'docker exec -i infra-ci-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf apply --dry-run=server -f - < tools/tests/fixtures/k8s/invalid-schema.yaml'
