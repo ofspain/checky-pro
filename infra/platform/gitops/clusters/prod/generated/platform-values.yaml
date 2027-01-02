@@ -213,6 +213,9 @@ data:
   versions_containerd_sha256_amd64: 303459653ef8ca12ed05e636a7c0e320e5b801d71db10f66cb65e01add55c39b
   versions_containerd_sha256_arm64: e103a31bb430f621cab5491fae107446de4692ca4e4324e12f316a6169c63ed1
   versions_containerd_version: 2.4.4
+  versions_crictl_sha256_amd64: 67c983ee8a6bbce73d39a186e633c5fe4f8a70e62171ac3bd92a9c1b2c601670
+  versions_crictl_sha256_arm64: c9dfdf9ebc353a0027c88622206a5e90ee6f0e78cfabf1a9ef4dc575298fd555
+  versions_crictl_version: v1.37.0
   versions_data_charts_cloudnative_pg: 0.30.0
   versions_data_charts_plugin_barman_cloud: 0.9.0
   versions_data_charts_strimzi_kafka_operator: 1.4.0
@@ -238,12 +241,21 @@ data:
   versions_flyway_image_digest: sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656
   versions_gateway_api: v1.7.0
   versions_gateway_api_sha256: sha256:4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1
+  versions_helm_sha256_amd64: ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd
+  versions_helm_sha256_arm64: 1206981b10ab2ec836a94c9b9041712baf465d58bf89841d57366d4e04c80e7d
+  versions_helm_version: v3.22.2
   versions_kafka: 4.3.2
   versions_kafka_image: quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
   versions_kafka_image_digest: sha256:a6510260e8b84b20c240a6bf5c3f0c16649b1234623aa7b7b7d14a1e0b3f97c3
   versions_kind_node_digest: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
   versions_kind_node_image: kindest/node:v1.37.0
   versions_kubernetes: 1.37.4
+  versions_kubernetes_binaries_kubeadm_amd64: f1f1220ac7efed54cae24a273207986317677c086f45c0ef95e4359b20bd7acd
+  versions_kubernetes_binaries_kubeadm_arm64: ca49dc50d601a6bce96417140d8fdd48d6bdadaf8a685c714bd2d8e0221fcc32
+  versions_kubernetes_binaries_kubectl_amd64: dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
+  versions_kubernetes_binaries_kubectl_arm64: 266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871
+  versions_kubernetes_binaries_kubelet_amd64: a5ff029af81e589483737d40bf1e1a755bdee0cc84eebddcb270999cfbe209cf
+  versions_kubernetes_binaries_kubelet_arm64: de1384450c1fb83199883eedfbd747d7722c88d3ba6ea78251cdb606bc1b4fbc
   versions_ngf: 2.9.2
   versions_ngf_chart_digest: sha256:d3d065faf571ca34f410de7857969ecbdfa0c129f0704dd99b2fd5b24747fcd3
   versions_ngf_controller_digest: sha256:f877c4b0d6316a001cf8e204300e56aa1d8b5ff718f118c589e0cd7a551cfd8d

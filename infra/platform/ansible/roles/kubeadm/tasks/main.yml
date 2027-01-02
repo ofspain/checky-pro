@@ -1,0 +1,156 @@
+---
+# T14 D01-D05: the binaries and the files kubeadm init and join read. Init and join themselves are
+# playbooks/cluster.yml's, so this role converges the same on a node before and after it joins.
+- name: Refuse an architecture there is no checksum for
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] in kubeadm_arch_map
+    fail_msg: "no Kubernetes release is pinned for {{ ansible_facts['architecture'] }}"
+    quiet: true
+
+- name: Refuse a run without the issuer or the encryption key
+  ansible.builtin.assert:
+    that:
+      - kubeadm_service_account_issuer is match('^https://')
+      - kubeadm_encryption_key | length == 44
+    fail_msg: the issuer (inventory) and the Secret encryption key (SSM) are both needed
+    quiet: true
+
+- name: Name the release architecture
+  ansible.builtin.set_fact:
+    kubeadm_arch: "{{ kubeadm_arch_map[ansible_facts['architecture']] }}"
+
+- name: Install kubeadm's host tools
+  ansible.builtin.apt:
+    name: "{{ kubeadm_packages }}"
+    state: present
+    cache_valid_time: 3600
+
+- name: Install kubeadm, kubelet and kubectl, verified
+  ansible.builtin.get_url:
+    url: "{{ kubeadm_release_url }}/{{ kubeadm_arch }}/{{ item }}"
+    dest: "/usr/bin/{{ item }}"
+    checksum: "sha256:{{ lookup('vars', 'versions_kubernetes_binaries_' ~ item ~ '_' ~ kubeadm_arch) }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ kubeadm_binaries }}"
+
+- name: Create the download cache
+  ansible.builtin.file:
+    path: "{{ kubeadm_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download crictl, verified
+  ansible.builtin.get_url:
+    url: "{{ kubeadm_crictl_url }}/crictl-{{ versions_crictl_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    dest: "{{ kubeadm_cache_dir }}/crictl-{{ versions_crictl_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    checksum: "sha256:{{ lookup('vars', 'versions_crictl_sha256_' ~ kubeadm_arch) }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install crictl
+  ansible.builtin.unarchive:
+    src: "{{ kubeadm_cache_dir }}/crictl-{{ versions_crictl_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    dest: /usr/bin
+    remote_src: true
+    include: [crictl]
+    creates: /usr/bin/crictl.{{ versions_crictl_version }}
+  register: kubeadm_crictl
+
+- name: Record which crictl is installed
+  ansible.builtin.copy:
+    content: "{{ versions_crictl_version }}\n"
+    dest: /usr/bin/crictl.{{ versions_crictl_version }}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Point crictl at containerd
+  ansible.builtin.copy:
+    content: "runtime-endpoint: unix:///run/containerd/containerd.sock\n"
+    dest: /etc/crictl.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create kubelet's drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/kubelet.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the kubelet unit and kubeadm's drop-in (kubernetes/release v0.24.1's templates)
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: kubelet.service.j2, dest: /etc/systemd/system/kubelet.service}
+    - {src: 10-kubeadm.conf.j2, dest: /etc/systemd/system/kubelet.service.d/10-kubeadm.conf}
+  loop_control:
+    label: "{{ item.dest }}"
+  notify: Reload systemd
+
+- name: Enable kubelet (it waits, crash-looping, for kubeadm's config; that is kubeadm's documented flow)
+  ansible.builtin.systemd_service:
+    name: kubelet
+    enabled: true
+    daemon_reload: true
+
+- name: Create the control plane's directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: /etc/kubernetes, mode: "0755"}
+    - {path: "{{ kubeadm_encryption_dir }}", mode: "0700"}
+    - {path: "{{ kubeadm_audit_dir }}", mode: "0755"}
+    - {path: "{{ kubeadm_admission_dir }}", mode: "0755"}
+    - {path: "{{ kubeadm_audit_log_dir }}", mode: "0755"}
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Write the Secret encryption config (L13, R13)
+  ansible.builtin.template:
+    src: encryption-config.yaml.j2
+    dest: "{{ kubeadm_encryption_dir }}/config.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Write the audit policy (R23) and the admission config (Pod Security defaults)
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {src: audit-policy.yaml.j2, dest: "{{ kubeadm_audit_dir }}/policy.yaml"}
+    - {src: admission-config.yaml.j2, dest: "{{ kubeadm_admission_dir }}/config.yaml"}
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Write kubeadm's config for this node
+  ansible.builtin.template:
+    src: kubeadm.yaml.j2
+    dest: /etc/kubernetes/kubeadm.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Check the config with kubeadm itself
+  ansible.builtin.command: kubeadm config validate --config /etc/kubernetes/kubeadm.yaml
+  changed_when: false

@@ -1,0 +1,56 @@
+# T14 D02: kubeadm v1beta4 for {{ inventory_hostname }}. Init reads the first two documents, join uses the
+# cluster's stored ClusterConfiguration and this node's JoinConfiguration (written by the playbook at join time).
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: {{ node_private_ip }}
+  bindPort: 6443
+nodeRegistration:
+  name: {{ inventory_hostname }}
+  criSocket: unix:///run/containerd/containerd.sock
+  taints: []  # L2: every node runs workloads
+  kubeletExtraArgs:
+    - {name: node-ip, value: {{ node_private_ip }}}
+    - {name: provider-id, value: "aws:///{{ node_availability_zone }}/{{ ansible_aws_ssm_instance_id }}"}  # T17: the EBS node plugin reads it
+skipPhases: [addon/kube-proxy]  # L10: Cilium replaces kube-proxy
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v{{ versions_kubernetes }}
+controlPlaneEndpoint: 127.0.0.1:7443  # L11: each node's API proxy (T13)
+networking:
+  podSubnet: {{ network_pod_cidr }}  # T19 D06
+apiServer:
+  certSANs: [127.0.0.1, {{ nodes_private_addresses | join(', ') }}]  # L11
+  extraArgs:
+    - {name: service-account-issuer, value: "{{ kubeadm_service_account_issuer }}"}  # L8
+    - {name: service-account-jwks-uri, value: "{{ kubeadm_service_account_issuer }}/openid/v1/jwks"}
+    - {name: encryption-provider-config, value: {{ kubeadm_encryption_dir }}/config.yaml}  # L13
+    - {name: audit-policy-file, value: {{ kubeadm_audit_dir }}/policy.yaml}  # R23
+    - {name: audit-log-path, value: {{ kubeadm_audit_log_dir }}/audit.log}
+    - {name: audit-log-maxsize, value: "{{ kubernetes_audit_log_max_size_mb }}"}
+    - {name: audit-log-maxbackup, value: "{{ kubernetes_audit_log_max_backups }}"}
+    - {name: audit-log-maxage, value: "{{ kubernetes_audit_log_max_age_days }}"}
+    - {name: admission-control-config-file, value: {{ kubeadm_admission_dir }}/config.yaml}
+    - {name: default-not-ready-toleration-seconds, value: "{{ kubernetes_not_ready_toleration_s }}"}  # L2
+    - {name: default-unreachable-toleration-seconds, value: "{{ kubernetes_not_ready_toleration_s }}"}
+  extraVolumes:
+    - {name: encryption, hostPath: {{ kubeadm_encryption_dir }}, mountPath: {{ kubeadm_encryption_dir }}, readOnly: true, pathType: Directory}
+    - {name: audit-policy, hostPath: {{ kubeadm_audit_dir }}, mountPath: {{ kubeadm_audit_dir }}, readOnly: true, pathType: Directory}
+    - {name: admission, hostPath: {{ kubeadm_admission_dir }}, mountPath: {{ kubeadm_admission_dir }}, readOnly: true, pathType: Directory}
+    - {name: audit-log, hostPath: {{ kubeadm_audit_log_dir }}, mountPath: {{ kubeadm_audit_log_dir }}, readOnly: false, pathType: DirectoryOrCreate}
+controllerManager:
+  extraArgs:
+    - {name: node-monitor-grace-period, value: "{{ kubernetes_node_monitor_grace_period_s }}s"}  # L2
+etcd:
+  local:
+    imageTag: "{{ versions_etcd_image_image.split(':')[-1] }}"  # T15: kubeadm takes a tag only; the digest is T15's job's
+    extraArgs:
+      # T23: scraped on the node address. One value for every member (ClusterConfiguration is cluster-wide), so all
+      # interfaces; the security group admits nothing from outside the VPC (L5).
+      - {name: listen-metrics-urls, value: "http://0.0.0.0:{{ kubernetes_etcd_metrics_port }}"}
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+serverTLSBootstrap: true  # T17, T23: signed serving certificates (metrics-server, vmagent)

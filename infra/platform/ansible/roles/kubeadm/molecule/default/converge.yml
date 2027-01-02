@@ -1,0 +1,13 @@
+---
+# T14 D10: what the inventory and SSM give on a real node, as test values here.
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    node_private_ip: 10.21.0.10
+    node_availability_zone: eu-west-1a
+    ansible_aws_ssm_instance_id: i-0123456789abcdef0
+    kubeadm_service_account_issuer: https://t14-issuer.invalid
+    kubeadm_encryption_key: "{{ 'T14 molecule key, not a secret!!' | b64encode }}"  # 32 bytes, as secretbox takes
+  roles:
+    - role: kubeadm

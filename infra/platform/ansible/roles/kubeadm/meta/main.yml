@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: kubeadm
+  namespace: themistra
+  author: themistra
+  description: kubeadm, kubelet and kubectl pinned and verified, and the control plane's files (spec/infra task 14)
+  license: proprietary
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

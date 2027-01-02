@@ -1,0 +1,12 @@
+# L13, R13 (T14 D03): Secrets are sealed with secretbox under a key held only here and in SSM. identity stays last,
+# so Secrets written before the config, or during a key roll, can still be read.
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+  - resources: [secrets]
+    providers:
+      - secretbox:
+          keys:
+            - name: key1
+              secret: {{ kubeadm_encryption_key }}
+      - identity: {}

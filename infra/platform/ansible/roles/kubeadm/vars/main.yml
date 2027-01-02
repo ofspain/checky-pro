@@ -1,0 +1,15 @@
+---
+# Ansible's machine names to the release assets' (the nodes are aarch64, CI is x86_64; as T12).
+kubeadm_arch_map:
+  aarch64: arm64
+  x86_64: amd64
+kubeadm_release_url: "https://dl.k8s.io/release/v{{ versions_kubernetes }}/bin/linux"
+kubeadm_crictl_url: "https://github.com/kubernetes-sigs/cri-tools/releases/download/{{ versions_crictl_version }}"
+kubeadm_binaries: [kubeadm, kubelet, kubectl]
+# kubeadm's install page: conntrack for kubelet; socat and ethtool its preflight warns without.
+kubeadm_packages: [conntrack, socat, ethtool]
+# Where the API server reads its three files (T14 D03-D05), and where it writes the audit log (T23's Vector reads it).
+kubeadm_encryption_dir: /etc/kubernetes/encryption
+kubeadm_audit_dir: /etc/kubernetes/audit
+kubeadm_admission_dir: /etc/kubernetes/admission
+kubeadm_audit_log_dir: /var/log/kubernetes/audit

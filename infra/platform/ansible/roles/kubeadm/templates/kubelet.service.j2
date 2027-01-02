@@ -1,0 +1,15 @@
+# kubernetes/release v0.24.1, cmd/krel/templates/latest/kubelet/kubelet.service (sha256 ccc966ce…141f), verbatim.
+[Unit]
+Description=kubelet: The Kubernetes Node Agent
+Documentation=https://kubernetes.io/docs/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/kubelet
+Restart=always
+StartLimitInterval=0
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

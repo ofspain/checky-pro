@@ -1,0 +1,83 @@
+---
+# T14 D10 (lean): the binaries at the pinned release, kubelet enabled, and the control plane's files as config gives
+# them. Expected values come from the rendered group_vars or are typed here, never read from the role.
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    kubeadm_t_issuer: https://t14-issuer.invalid
+  tasks:
+    - name: Read the versions
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - kubeadm version -o short
+        - kubelet --version
+        - kubectl version --client -o json
+        - crictl --version
+      register: kubeadm_t_versions
+      changed_when: false
+
+    - name: Each binary is the pinned release
+      ansible.builtin.assert:
+        that:
+          - kubeadm_t_versions.results[0].stdout == 'v' ~ versions_kubernetes
+          - kubeadm_t_versions.results[1].stdout == 'Kubernetes v' ~ versions_kubernetes
+          - (kubeadm_t_versions.results[2].stdout | from_json).clientVersion.gitVersion == 'v' ~ versions_kubernetes
+          - kubeadm_t_versions.results[3].stdout == 'crictl version ' ~ versions_crictl_version
+        quiet: true
+
+    - name: Read kubelet's unit
+      ansible.builtin.systemd_service:
+        name: kubelet
+      register: kubeadm_t_kubelet
+
+    - name: Kubelet is enabled, with kubeadm's drop-in
+      ansible.builtin.assert:
+        that:
+          - kubeadm_t_kubelet.status.UnitFileState == 'enabled'
+          - "'10-kubeadm.conf' in kubeadm_t_kubelet.status.DropInPaths"
+        quiet: true
+
+    - name: Read the files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/kubernetes/encryption/config.yaml
+        - /etc/kubernetes/kubeadm.yaml
+      register: kubeadm_t_files
+
+    - name: The key and kubeadm's config are root's alone
+      ansible.builtin.assert:
+        that: kubeadm_t_files.results | map(attribute='stat.mode') | list == ['0600', '0600']
+        quiet: true
+
+    - name: Read kubeadm's config
+      ansible.builtin.slurp:
+        path: /etc/kubernetes/kubeadm.yaml
+      register: kubeadm_t_kubeadm
+
+    - name: The kubeadm config says what L8, L10, L11 and config say
+      vars:
+        docs: "{{ kubeadm_t_kubeadm.content | b64decode | ansible.builtin.from_yaml_all | list }}"
+        cluster: "{{ docs | selectattr('kind', 'eq', 'ClusterConfiguration') | first }}"
+        init: "{{ docs | selectattr('kind', 'eq', 'InitConfiguration') | first }}"
+        kubeadm_t_args: "{{ cluster.apiServer.extraArgs | items2dict(key_name='name', value_name='value') }}"
+      ansible.builtin.assert:
+        that:
+          - cluster.controlPlaneEndpoint == '127.0.0.1:7443'
+          - cluster.networking.podSubnet == network_pod_cidr
+          - "'127.0.0.1' in cluster.apiServer.certSANs"
+          - nodes_private_addresses is subset(cluster.apiServer.certSANs)
+          - kubeadm_t_args['service-account-issuer'] == kubeadm_t_issuer
+          - kubeadm_t_args['encryption-provider-config'] == '/etc/kubernetes/encryption/config.yaml'
+          - kubeadm_t_args['audit-log-path'] == '/var/log/kubernetes/audit/audit.log'
+          - init.nodeRegistration.taints == []
+          - init.skipPhases == ['addon/kube-proxy']
+          - (init.nodeRegistration.kubeletExtraArgs | items2dict(key_name='name', value_name='value'))['provider-id']
+            == 'aws:///eu-west-1a/i-0123456789abcdef0'
+        quiet: true
+
+    - name: Kubeadm accepts the config
+      ansible.builtin.command: kubeadm config validate --config /etc/kubernetes/kubeadm.yaml
+      changed_when: false

@@ -1,0 +1,33 @@
+# R23 (T14 D04, OQ-T14-1 frozen a): every Secret request and every write, at Metadata (who, what, when; never a
+# body, so no Secret value is ever logged). Left out: the renewals and status reports the control plane makes
+# every few seconds, which no investigation reads (leases, Events, the kubelets' own node and pod status).
+# The first matching rule wins.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]
+rules:
+  - level: None
+    resources:
+      - group: coordination.k8s.io
+        resources: [leases]
+  - level: None
+    resources:
+      - group: ""
+        resources: [events]
+      - group: events.k8s.io
+        resources: [events]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: [update, patch]
+    resources:
+      - group: ""
+        resources: [nodes/status, pods/status]
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: [secrets]
+  - level: None
+    verbs: [get, list, watch]
+  - level: None
+    nonResourceURLs: ["*"]
+  - level: Metadata

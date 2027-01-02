@@ -1,0 +1,6 @@
+---
+# Set by the playbook from SSM (T14 D03; never in git): 32 random bytes, base64 (44 characters).
+kubeadm_encryption_key: ""
+# From the inventory (tools/inventory.py, the cluster stack's ServiceAccountIssuer output; L8).
+kubeadm_service_account_issuer: ""
+kubeadm_cache_dir: /var/cache/themistra
