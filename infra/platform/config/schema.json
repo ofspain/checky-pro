@@ -236,7 +236,8 @@
             "waf_blocked_path_prefixes",
             "verifications_rule",
             "redirect_zones",
-            "delete"
+            "delete",
+            "redirect_hosts"
           ],
           "properties": {
             "zone": {
@@ -369,6 +370,14 @@
                     "type": "string"
                   }
                 }
+              }
+            },
+            "redirect_hosts": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
               }
             }
           }

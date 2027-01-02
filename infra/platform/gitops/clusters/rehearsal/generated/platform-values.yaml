@@ -74,6 +74,7 @@ data:
     "v=DKIM1; p="}]'
   edge_cloudflare_hsts_max_age_seconds: '31536000'
   edge_cloudflare_plan: free
+  edge_cloudflare_redirect_hosts: '["www.checkychain.com"]'
   edge_cloudflare_redirect_zones: '[{"name": "checkychain.org", "redirect": true},
     {"name": "checkychain.ng", "redirect": true}, {"name": "checkychain.com.ng", "redirect":
     false}]'

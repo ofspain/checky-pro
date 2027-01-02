@@ -246,6 +246,13 @@ class CloudflareTest(unittest.TestCase):
         (rate,) = phases["http_ratelimit"]
         self.assertIn('"/api/v1/verifications"', rate["expression"])
         self.assertEqual((rate["ratelimit"]["period"], rate["ratelimit"]["mitigation_timeout"]), (10, 10))
+        # Q6, FU-T18-1 (owner, 2027-01-02): www 301s to the apex, with the path and the query
+        (www,) = phases["http_request_dynamic_redirect"]
+        self.assertIn('http.host eq "www.checkychain.com"', www["expression"])
+        wfv = www["action_parameters"]["from_value"]
+        self.assertEqual((wfv["status_code"], wfv["preserve_query_string"]), (301, True))
+        self.assertIn('"https://checkychain.com"', wfv["target_url"]["expression"])
+        self.assertTrue(recs[("www.checkychain.com", "A")]["proxied"])
         (waf,) = phases["http_request_firewall_custom"]
         self.assertIn('"/actuator"', waf["expression"])
         self.assertIn('"/internal"', waf["expression"])

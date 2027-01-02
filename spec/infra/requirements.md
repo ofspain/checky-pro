@@ -81,8 +81,10 @@ rehearsal environment, recorded in `infra/platform/drills/`. Design references a
 - R24. Cloudflare SHALL serve the public hosts with Always Use HTTPS, minimum TLS 1.2 and HSTS, through the
   tunnel to the in-cluster gateway's plain-HTTP ClusterIP service. Tunnel traffic is not subject to the zone's SSL
   mode; the mode SHALL stay Full (strict) so any non-tunnel origin is refused an unverified certificate. [S][L]
-- R25. The Cloudflare rate-limiting rule SHALL limit `POST /api/v1/verifications` to 10 requests a minute per IP,
-  blocking for 1 minute (the rule `infra/deploy/REBUILD.md` step 7 left undone). [S][L]
+- R25. The Cloudflare rate-limiting rule SHALL limit requests to the path `/api/v1/verifications` to 2 per 10 seconds
+  per IP, blocking for 10 seconds (the rule `infra/deploy/REBUILD.md` step 7 left undone); the exact 10 requests a
+  minute per client is the gateway's (R26). (Amended 2027-01-02 by the owner, OQ-T18-5: the Free plan allows only a
+  10-second period and block, and the path as the only request field; only POST uses that exact path.) [S][L]
 - R26. The in-cluster gateway SHALL apply per-route request-rate limits, request-body size limits and timeouts
   from config (design §4c), keyed on the client address. Only cloudflared pods SHALL be able to reach the gateway
   (NetworkPolicy). The gateway SHALL take the client address from `X-Forwarded-For`, trusting only the cloudflared

@@ -31,3 +31,13 @@
    - **The apex is pointed at a tunnel** that has no connector until the cluster runs (S6).
 
 **PASS**: the tool is built and tested against a fake of the documented API, and its offline check runs in CI. The live run, R25's Free-plan gap (OQ-T18-5) and `www` (FU-T18-1) are the owner's or [L], and recorded.
+
+## Owner decisions, 2027-01-02 (spec v0.3.11)
+
+- **OQ-T18-5, decided (a):** the owner accepts the Free-plan rule, and R25 is amended to it: 2 requests per 10 s
+  per IP on the path, a 10 s block, with the gateway keeping the exact 10 a minute (R26). R25 is now met as
+  written.
+- **FU-T18-1, decided:** `www.checkychain.com` 301s to `checkychain.com`, path and query kept. It is
+  `edge.cloudflare.redirect_hosts`, with a proxied placeholder A record and one `http_request_dynamic_redirect`
+  rule in the main zone (1 of the Free plan's 10). `CloudflareTest` checks the rule and the record. Design §4b Q6
+  records it.

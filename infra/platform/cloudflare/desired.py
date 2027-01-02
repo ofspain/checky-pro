@@ -65,6 +65,14 @@ def ses_records(email_domain: str, region: str, dkim_tokens: list[str]) -> list[
                {"type": "TXT", "name": mail_from, "content": "v=spf1 include:amazonses.com ~all"}])
 
 
+def redirect_rule(expression: str, app_host: str, what: str) -> dict:
+    """Q6: a 301 to the app host, the path and the query kept."""
+    return {"description": f"Q6: {what} to {app_host}", "expression": expression, "action": "redirect",
+            "action_parameters": {"from_value": {
+                "target_url": {"expression": f"concat({q('https://' + app_host)}, http.request.uri.path)"},
+                "status_code": 301, "preserve_query_string": True}}}
+
+
 def build(cfg: dict, dkim_tokens: list[str] | None = None) -> dict:
     cf = cfg["edge"]["cloudflare"]
     owner = cfg["owner"]
@@ -113,6 +121,14 @@ def build(cfg: dict, dkim_tokens: list[str] | None = None) -> dict:
         main["records"] += ses_records(owner["email_domain"], cfg["aws"]["region"], dkim_tokens)
     main["email_routing"] = {"address": owner["alert_email"]}  # Q7; the destination comes from SSM
     main["delete"] = [d for d in cf["delete"] if d["name"] == zone or d["name"].endswith("." + zone)]
+    www = [h for h in cf["redirect_hosts"]]  # Q6, FU-T18-1: e.g. www.<zone> -> the app host, path and query kept
+    for h in www:
+        if not h.endswith("." + zone) or h in hosts:
+            raise ValueError(f"redirect host {h} must be in {zone} and not one of the served hosts")
+    main["records"] += [{"type": "A", "name": h, "content": PLACEHOLDER_A, "proxied": True} for h in www]
+    if www:
+        main["rulesets"][PHASE_REDIRECT] = [redirect_rule(
+            " or ".join(f"http.host eq {q(h)}" for h in www), owner["app_hostname"], ", ".join(www))]
 
     for rz in cf["redirect_zones"]:
         if not rz["redirect"]:
@@ -123,15 +139,7 @@ def build(cfg: dict, dkim_tokens: list[str] | None = None) -> dict:
                         {"type": "A", "name": f"www.{name}", "content": PLACEHOLDER_A, "proxied": True}]
             + mail_lockdown(name),
             "settings": {"always_use_https": "on", "min_tls_version": "1.2"},
-            "rulesets": {PHASE_REDIRECT: [{
-                "description": f"Q6: {name} to {owner['app_hostname']}",
-                "expression": "true",
-                "action": "redirect",
-                "action_parameters": {"from_value": {
-                    "target_url": {"expression": f"concat({q('https://' + owner['app_hostname'])}, "
-                                                 "http.request.uri.path)"},
-                    "status_code": 301, "preserve_query_string": True}},
-            }]},
+            "rulesets": {PHASE_REDIRECT: [redirect_rule("true", owner["app_hostname"], name)]},
             "email_routing": None,
             "delete": [],
         }

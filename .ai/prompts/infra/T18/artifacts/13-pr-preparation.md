@@ -33,11 +33,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - render `--check`, `check_literals`; actionlint; gitleaks.
 
 **Owner items:**
-- **OQ-T18-5:** R25 on the Free plan. Amend R25 to the Free rule, or pay for the 1-minute rule.
+- **OQ-T18-5:** decided (owner, 2027-01-02): the Free rule, with R25 amended (spec v0.3.11).
 - **OQ-T18-1:** create the API token and store it in SSM, once the AWS account is ready.
 - **The zones:** `checkychain.com` is Pending on the nameserver change; `.org` and `.ng` still to be added.
 - **The forwarding inbox** for `ops@`, in SSM.
-- **FU-T18-1:** `www.checkychain.com`.
+- **FU-T18-1:** decided and built: `www.checkychain.com` 301s to the apex.
 
 **Specification references:** task 18; R15, R21, R24, R25, R35; L4, L5, L9; Q6, Q7; D01–D12; C1–C12; S1–S10;
 IR01–IR07; TR01–TR06.
