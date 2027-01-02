@@ -228,18 +228,89 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "verifications_rule"
+            "zone",
+            "zone_owner",
+            "plan",
+            "tunnel_origin",
+            "hsts_max_age_seconds",
+            "waf_blocked_path_prefixes",
+            "verifications_rule",
+            "redirect_zones",
+            "delete"
           ],
           "properties": {
+            "zone": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+            },
+            "zone_owner": {
+              "type": "boolean"
+            },
+            "plan": {
+              "enum": [
+                "free",
+                "pro",
+                "business"
+              ]
+            },
+            "tunnel_origin": {
+              "type": "string",
+              "pattern": "^http://[a-z0-9.-]+:[0-9]+$"
+            },
+            "hsts_max_age_seconds": {
+              "type": "integer",
+              "minimum": 15552000,
+              "maximum": 63072000
+            },
+            "waf_blocked_path_prefixes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^/[A-Za-z0-9/_-]+$"
+              }
+            },
             "verifications_rule": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "block_seconds",
-                "requests_per_minute"
+                "path",
+                "period_seconds",
+                "requests_per_period",
+                "block_seconds"
               ],
               "properties": {
-                "requests_per_minute": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^/[A-Za-z0-9/_-]+$"
+                },
+                "period_seconds": {
+                  "enum": [
+                    10,
+                    15,
+                    20,
+                    30,
+                    40,
+                    45,
+                    60,
+                    90,
+                    120,
+                    180,
+                    240,
+                    300,
+                    480,
+                    600,
+                    900,
+                    1200,
+                    1800,
+                    2400,
+                    3600,
+                    65535,
+                    86400
+                  ]
+                },
+                "requests_per_period": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 10000
@@ -248,6 +319,55 @@
                   "type": "integer",
                   "minimum": 10,
                   "maximum": 86400
+                }
+              }
+            },
+            "redirect_zones": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "redirect"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+                  },
+                  "redirect": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "delete": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "type",
+                  "content"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "A",
+                      "AAAA",
+                      "CNAME",
+                      "TXT",
+                      "MX"
+                    ]
+                  },
+                  "content": {
+                    "type": "string"
+                  }
                 }
               }
             }

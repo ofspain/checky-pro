@@ -73,10 +73,25 @@ edge:
   notifications_read_timeout_seconds: 3600   # design 4c: no read timeout under 1 h on /notifications/*
   memory_mib: {controller: 80, dataplane: 96, cloudflared: 64}   # T19 run 4 peaks: controller 43, data plane 47-48; 2x96 + 2x64 + 80 = design 4e 400
   cpu_request: 25m
-  cloudflare:
-    verifications_rule:                 # R25: POST /api/v1/verifications
-      requests_per_minute: 10
-      block_seconds: 60
+  cloudflare:                           # T18: cloudflare/cf.py plan|apply (L4)
+    zone: checkychain.com               # Q6: both environments' hosts live in this one zone
+    zone_owner: false                    # T18 D02: only prod declares the zone-wide settings, rules, email and redirect zones
+    plan: free                          # design 4d: the Free plan; cf.py --offline checks its limits
+    tunnel_origin: http://edge-nginx.gateway.svc:80   # T19: the gateway's plain-HTTP ClusterIP (R24, L9)
+    hsts_max_age_seconds: 31536000      # R24: one year; includeSubDomains, no preload
+    waf_blocked_path_prefixes: [/actuator, /internal]   # T18 D07 (OQ-T18-2 frozen a): R27's never-routed paths, also refused at the edge
+    verifications_rule:                 # R25, T18 D06 (OQ-T18-5 frozen a): the Free plan allows only a 10 s period and timeout
+      path: /api/v1/verifications       # Free allows the path only, no method; only POST uses this exact path
+      period_seconds: 10
+      requests_per_period: 2            # ~R25's 10 a minute; the gateway keeps exactly 10 a minute (gateway_limits)
+      block_seconds: 10
+    redirect_zones:                     # Q6: 301 to the app host, path and query kept; no mail
+      - {name: checkychain.org, redirect: true}
+      - {name: checkychain.ng, redirect: true}
+      - {name: checkychain.com.ng, redirect: false}   # T18 C1: the demo's zone until cut-over (task 29, package 10)
+    delete:                             # T18 C3: Squarespace's imports that would break mail once SES and Email Routing start
+      - {name: checkychain.com, type: TXT, content: "v=spf1 -all"}          # Email Routing adds its own SPF; two are invalid
+      - {name: _domainkey.checkychain.com, type: TXT, content: "v=DKIM1; p="}
 
 data:
   postgres:

@@ -69,8 +69,22 @@ data:
   data_postgres_operator_memory_mib: '512'
   data_postgres_volume_gb: '20'
   data_trail_glacier_ir_after_days: '90'
-  edge_cloudflare_verifications_rule_block_seconds: '60'
-  edge_cloudflare_verifications_rule_requests_per_minute: '10'
+  edge_cloudflare_delete: '[{"name": "checkychain.com", "type": "TXT", "content":
+    "v=spf1 -all"}, {"name": "_domainkey.checkychain.com", "type": "TXT", "content":
+    "v=DKIM1; p="}]'
+  edge_cloudflare_hsts_max_age_seconds: '31536000'
+  edge_cloudflare_plan: free
+  edge_cloudflare_redirect_zones: '[{"name": "checkychain.org", "redirect": true},
+    {"name": "checkychain.ng", "redirect": true}, {"name": "checkychain.com.ng", "redirect":
+    false}]'
+  edge_cloudflare_tunnel_origin: http://edge-nginx.gateway.svc:80
+  edge_cloudflare_verifications_rule_block_seconds: '10'
+  edge_cloudflare_verifications_rule_path: /api/v1/verifications
+  edge_cloudflare_verifications_rule_period_seconds: '10'
+  edge_cloudflare_verifications_rule_requests_per_period: '2'
+  edge_cloudflare_waf_blocked_path_prefixes: '["/actuator", "/internal"]'
+  edge_cloudflare_zone: checkychain.com
+  edge_cloudflare_zone_owner: 'false'
   edge_cloudflared_copies: '2'
   edge_cpu_request: 25m
   edge_gateway_copies: '2'

@@ -43,6 +43,8 @@ jobs:
           tools/expect_fail.sh 'not pinned to a 40-character commit SHA' python3 tools/check_workflow_pins.py tools/tests/fixtures/workflows/unpinned.yml
       - name: Tool tests (renderer, checkers, replacement guard, T01 cost model)
         run: python3 -m pytest -q -p no:cacheprovider tools/tests
+      - name: Cloudflare plan dry-run, every environment (package.md 8; its refusals are in test_t18_cloudflare)
+        run: for env in prod rehearsal; do python3 -I cloudflare/cf.py plan "$env" --offline; done
 
   cdk:
     runs-on: ubuntu-24.04
