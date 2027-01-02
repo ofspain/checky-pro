@@ -290,8 +290,9 @@ class T01SkeletonRegressionTest {
         List<String> fromLines = lines.stream().filter(line -> line.startsWith("FROM ")).toList();
         assertThat(fromLines).as("multi-stage build").hasSizeGreaterThanOrEqualTo(2);
         String finalFrom = fromLines.get(fromLines.size() - 1);
-        assertThat(finalFrom).as("the runtime stage is distroless JRE 21, non-root (agents.md Deployment)")
-                .isEqualTo("FROM gcr.io/distroless/java21-debian12:nonroot");
+        // infra T04 pins every base image by digest, so the tag is followed by @sha256:<digest>.
+        assertThat(finalFrom).as("the runtime stage is distroless JRE 21, non-root (agents.md Deployment), pinned by digest (infra T04)")
+                .matches("FROM gcr\\.io/distroless/java21-debian12:nonroot@sha256:[0-9a-f]{64}");
         List<String> runtimeStage = lines.subList(lines.lastIndexOf(finalFrom), lines.size());
         assertThat(runtimeStage.stream().filter(line -> line.startsWith("USER ")).toList())
                 .as("the runtime stage runs as nonroot, and nothing switches the user back")
