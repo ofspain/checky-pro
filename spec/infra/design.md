@@ -199,7 +199,7 @@ gateway                -> auth:8080, crypto:8080 (verification keys), payment:80
                           frontend:8080, landing:8080, its NGF controller:8443 (agent)
 payment                -> crypto:8080, auth:8080 (token, JWKS), postgres, kafka, S3
 crypto                 -> auth:8080 (JWKS), postgres, kafka, KMS, S3, RPC providers:443
-auth                   -> postgres, kafka, KMS
+auth                   -> postgres, kafka, KMS, the breach check (api.pwnedpasswords.com:443, auth-service R10)
 notification           -> auth:8080 (JWKS), postgres, kafka, SES
 migration jobs         -> postgres
 all services           -> kube-dns
@@ -210,7 +210,7 @@ AWS API endpoints are reached on 443 through the internet path (S3 through the g
 `toFQDNs` rules name each one, so "internet:443" is never open-ended:
 
 ```
-auth          kms.<region>.amazonaws.com, sts.<region>.amazonaws.com
+auth          kms.<region>.amazonaws.com, sts.<region>.amazonaws.com, api.pwnedpasswords.com (T22 S1)
 crypto        kms.<region>, sts.<region>, s3 (endpoint), the RPC provider hosts from config
 payment       sts.<region>, s3 (endpoint)
 notification  email.<region>.amazonaws.com, sts.<region>
