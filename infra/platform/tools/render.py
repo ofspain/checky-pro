@@ -51,7 +51,8 @@ TARGETS: dict[str, list[str]] = {
                 "api_proxy", "versions.etcd_image", "versions.aws_cli_image",
                 # T14: kubeadm, Cilium and Flux
                 "network.pod_cidr", "versions.kubernetes_binaries", "versions.crictl", "versions.helm",
-                "versions.flux", "versions.base_charts.cilium", "github"],
+                "versions.flux", "versions.flux_install_sha256", "versions.base_charts.cilium", "github",
+                "tags.project", "data.oidc_discovery_objects"],
     "flux": ["environment.name", "aws.region", "network.pod_cidr", "edge", "data", "observability", "versions", "apps"],
     # T22 D02: what only the workloads need, owner values and image digests included. It renders on its own, so a
     # value still missing here holds back the apps layers only, never the layers below.

@@ -1,4 +1,4 @@
-# This environment's Flux entry (T17 D01). Task 14's `flux bootstrap` adds its flux-system/ here.
+# This environment's Flux entry (T17 D01). Task 14's cluster.yml points Flux at it (playbooks/templates/cluster/flux-sync.yaml.j2).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

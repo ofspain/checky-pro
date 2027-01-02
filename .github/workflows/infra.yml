@@ -250,6 +250,30 @@ jobs:
           for i, c in enumerate(chunks[:10], 1):
               print(f"::notice title=kind {stage} results {i}/{min(len(chunks), 10)} ({len(lines)} lines)::{c}")'
 
+  control-plane:
+    # T14 D10: the API server with the kubeadm role's own files (Secret encryption in etcd, R23's audit policy, the
+    # Pod Security default), in a one-node kind cluster (tools/kind-control-plane.sh). It also runs on the laptop.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: grep -v '^#' tools/ci-versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r tools/requirements-ci.txt
+      - name: Install kind (checksum verified)
+        run: |
+          curl -fsSLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_LINUX_AMD64_SHA256}  /tmp/kind" | sha256sum -c -
+          sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+      - name: The control plane's files in kind
+        run: |
+          set -o pipefail
+          tools/kind-control-plane.sh 2>&1 | tee /tmp/kind.log
+      - name: What the kind run measured
+        if: success()
+        run: echo "::notice title=kind control-plane results::$(grep -E '^(ok|measure):' /tmp/kind.log | cut -c1-200 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+
   nginx:
     runs-on: ubuntu-24.04
     steps:

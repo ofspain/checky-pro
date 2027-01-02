@@ -60,6 +60,13 @@ def build(env: str, outputs: dict, cfg: dict) -> dict:
                               "node_private_ip": address}
     bucket = own_bucket(data, cfg, env, "SsmTransferBucketName", "ssm-transfer")
     etcd_bucket = own_bucket(data, cfg, env, "EtcdSnapshotsBucketName", "etcd-snapshots")  # T15 D03
+    # T14 D02/D09: kube-apiserver's issuer (L8) is this environment's oidc-discovery bucket, by its regional name;
+    # cluster.yml uploads the discovery documents into that bucket.
+    issuer = cluster.get("ServiceAccountIssuer")
+    m = re.fullmatch(rf"https://([a-z0-9-]+)\.s3\.{re.escape(cfg['aws']['region'])}\.amazonaws\.com", issuer) \
+        if isinstance(issuer, str) else None
+    oidc_bucket = own_bucket({"ServiceAccountIssuer": m.group(1)} if m else {}, cfg, env, "ServiceAccountIssuer",
+                             "oidc-discovery")
     return {"all": {
         "vars": {
             # amazon.aws owns the plugin; community.aws.aws_ssm only redirects to it (community.aws 12.0.0).
@@ -69,6 +76,8 @@ def build(env: str, outputs: dict, cfg: dict) -> dict:
             # Kimi T12-IR02: named rather than discovered over SSM; Ubuntu 24.04 has python3 only.
             "ansible_python_interpreter": "/usr/bin/python3",
             "etcd_snapshot_bucket": etcd_bucket,
+            "kubeadm_service_account_issuer": issuer,
+            "oidc_discovery_bucket": oidc_bucket,
         },
         "hosts": hosts,
     }}

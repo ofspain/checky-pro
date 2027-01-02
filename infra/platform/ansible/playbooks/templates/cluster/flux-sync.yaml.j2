@@ -1,0 +1,26 @@
+# T14 D08: Flux follows this environment's entry in git over HTTPS; the repository is public, so no credential.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/{{ github_repository }}
+  ref:
+    branch: {{ github_branch }}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infra/platform/gitops/clusters/{{ environment_name }}
+  prune: true

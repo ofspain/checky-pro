@@ -15,6 +15,7 @@
         - kubelet --version
         - kubectl version --client -o json
         - crictl --version
+        - helm version --short
       register: kubeadm_t_versions
       changed_when: false
 
@@ -25,6 +26,7 @@
           - kubeadm_t_versions.results[1].stdout == 'Kubernetes v' ~ versions_kubernetes
           - (kubeadm_t_versions.results[2].stdout | from_json).clientVersion.gitVersion == 'v' ~ versions_kubernetes
           - kubeadm_t_versions.results[3].stdout == 'crictl version ' ~ versions_crictl_version
+          - kubeadm_t_versions.results[4].stdout is match(versions_helm_version ~ '\\+g[0-9a-f]+$')
         quiet: true
 
     - name: Read kubelet's unit

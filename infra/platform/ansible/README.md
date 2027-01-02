@@ -210,3 +210,58 @@ Then run it again.
 - task 23's alert on the newest object's age, and on failed jobs;
 - the first CI run of the rehearsal, where the controller is the runner, not a container;
 - the `snap` emptyDir's `sizeLimit`, which the rehearsal's Docker volume does not enforce (IR06; kubelet does).
+
+## T14: `kubeadm` and `cluster.yml` (kubeadm, Cilium, Flux)
+
+```
+AWS_PROFILE=<profile> ansible-playbook -i generated/<env> playbooks/bootstrap.yml
+AWS_PROFILE=<profile> ansible-playbook -i generated/<env> playbooks/cluster.yml
+```
+
+**The role** (`roles/kubeadm`, on every node):
+- **Binaries:** kubeadm, kubelet and kubectl from `dl.k8s.io`, crictl and Helm from their releases. Each is
+  checked against a sha256 in config, per architecture.
+- **Units:** kubelet's unit and kubeadm's drop-in are upstream's (kubernetes/release v0.24.1).
+- **The API server's three files:**
+  - **Secret encryption:** `secretbox`, then `identity` (0600).
+  - **The audit policy (R23):** Metadata for every Secret request and every write; nothing for leases, Events,
+    the kubelets' status updates or other reads.
+  - **Pod Security:** enforce `baseline` by default, warn and audit `restricted`; `kube-system` is exempt.
+- **`/etc/kubernetes/kubeadm.yaml`:** the proxy endpoint `127.0.0.1:7443`, every node in the certificate, the
+  issuer from the inventory, no taint, no kube-proxy, `provider-id`, etcd metrics on `:2381`, and kubelet serving
+  certificates. The role checks it with `kubeadm config validate`.
+
+**The playbook** (`playbooks/cluster.yml`):
+1. **The key:** read from SSM at `/<project>/<env>/kubernetes/secrets-encryption-key`. The first run generates it
+   and stores it as a SecureString under the platform key, never overwritten. It is never printed.
+2. **Init:** `kubeadm init --upload-certs` on node-0, guarded by `admin.conf`. T13's proxy manifest is already in
+   `manifests/`, so one preflight check is skipped by name.
+3. **Cilium:** `helm install`, the first time only, with the values read from
+   `gitops/infrastructure/cni/cilium.yaml`. Flux's `infra-cni` layer owns the release from then on.
+4. **Join:** the other nodes one at a time, guarded by `kubelet.conf`. Each gets a fresh 30-minute token and
+   certificate key; the join file is removed afterwards.
+5. **node-0 then does the rest:**
+   - approves the kubelets' serving CSRs, for this inventory's nodes only;
+   - applies T15's CronJob;
+   - uploads the issuer's two documents to the oidc-discovery bucket when they differ;
+   - installs Flux from its pinned `install.yaml` (the four controllers the layers use);
+   - applies `platform-outputs` and the sync objects. Flux follows `github.repository` / `github.branch` over
+     HTTPS, with no credential.
+
+**Tested:**
+- Molecule `kubeadm`: the pinned versions, kubelet enabled, the file modes, kubeadm's config as config gives it,
+  `kubeadm config validate`, and a second converge with no change.
+- `tools/kind-control-plane.sh` (CI job `control-plane`): the role's three files mounted into kind's API server.
+  - A new Secret is stored in etcd as `k8s:enc:secretbox:v1:key1`, with its value absent from etcd's bytes.
+  - The audit log has a Secret create and get and a ConfigMap create, each at Metadata with no body; no lease or
+    Event appears.
+  - A privileged pod is refused in a namespace with no labels.
+  - Idle, the audit log grew 0 bytes in 60 s while the API server took 1.2 lease writes a second (laptop, one
+    node).
+
+**[L], task 14 on rehearsal:**
+- init and join on real nodes, through the proxy;
+- Cilium's WireGuard between nodes, and its adoption by the HelmRelease;
+- AWS STS accepting a projected token against the uploaded documents;
+- Flux reconciling from GitHub;
+- the audit log's volume on three nodes.

@@ -1,0 +1,51 @@
+# L10, T14 D07: Cilium. Ansible installs this release first (playbooks/cluster.yml reads these very values, so a
+# node is Ready before Flux can run); this HelmRelease then owns it. kind installs its own Cilium and drops this layer.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: cilium
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://helm.cilium.io
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cilium
+  namespace: kube-system
+spec:
+  interval: 1h
+  timeout: 10m
+  releaseName: cilium  # the name Ansible installed it under, so the controller upgrades that release
+  chart:
+    spec:
+      chart: cilium
+      version: "${versions_base_charts_cilium}"
+      sourceRef:
+        kind: HelmRepository
+        name: cilium
+        namespace: flux-system
+  install:
+    remediation: {retries: 3}
+  upgrade:
+    remediation: {retries: 3}
+  # The chart pins each image by digest (its useDigest default).
+  values:
+    kubeProxyReplacement: true  # L10: kubeadm skips kube-proxy
+    k8sServiceHost: 127.0.0.1  # L11: each node's API proxy, since there is no Service routing before Cilium
+    k8sServicePort: 7443
+    ipam:  # T14 D07: Cilium's operator hands each node a block of the pod CIDR (T19 D06: NGF trusts it)
+      mode: cluster-pool
+      operator:
+        clusterPoolIPv4PodCIDRList: ["${network_pod_cidr}"]
+    encryption:  # L10, R13: node-to-node traffic encrypted
+      enabled: true
+      type: wireguard
+    operator:
+      replicas: 2
+    hubble:
+      relay:
+        enabled: false
+      ui:
+        enabled: false

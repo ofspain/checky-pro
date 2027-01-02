@@ -202,7 +202,7 @@ EOF
 "$PY" - "$G/layers/layers.yaml" "$STAGES" "$W" <<'EOF'
 import sys, yaml
 p, stages = sys.argv[1], sys.argv[2].split()
-drop = {"infra-storage"}
+drop = {"infra-storage", "infra-cni"}  # T14: kind installs its own Cilium above
 if "postgres" not in stages and "apps" not in stages:
     drop |= {"data-postgres"}  # its operator stays: it holds the PriorityClass Kafka's operator uses (T21 D03)
 if "kafka" not in stages:

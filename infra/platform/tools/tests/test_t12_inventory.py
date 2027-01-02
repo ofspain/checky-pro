@@ -28,6 +28,8 @@ MFA_KEK_ARN = "arn:aws:kms:eu-west-1:123456789012:key/2a1b2c3d-4e5f-4a6b-8c7d-9e
 RECEIPTS_BUCKET = "themistra-rehearsal-receipts-123456789012"
 OBSERVATIONS_BUCKET = "themistra-rehearsal-observations-123456789012"
 REGISTRY = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
+OIDC_BUCKET = "themistra-rehearsal-oidc-discovery-123456789012"  # T14: the issuer is its regional name
+ISSUER = f"https://{OIDC_BUCKET}.s3.eu-west-1.amazonaws.com"
 
 
 def outputs():
@@ -35,7 +37,7 @@ def outputs():
     for i in range(3):
         cluster.update({f"Node{i}InstanceId": IDS[i], f"Node{i}AvailabilityZone": ZONES[i],
                         f"Node{i}PrivateIp": ADDRESSES[i]})
-    return {"themistra-rehearsal-cluster": {**cluster, "ServiceAccountIssuer": "https://example"},
+    return {"themistra-rehearsal-cluster": {**cluster, "ServiceAccountIssuer": ISSUER},
             "themistra-rehearsal-data": {"SsmTransferBucketName": BUCKET, "EtcdSnapshotsBucketName": ETCD_BUCKET,
                                          "BackupsBucketName": BACKUPS_BUCKET,
                                          "ReceiptsBucketName": RECEIPTS_BUCKET,
@@ -59,7 +61,8 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(self.build(outputs()), {"all": {
             "vars": {"ansible_connection": "amazon.aws.aws_ssm", "ansible_aws_ssm_region": "eu-west-1",
                      "ansible_aws_ssm_bucket_name": BUCKET, "ansible_python_interpreter": "/usr/bin/python3",
-                     "etcd_snapshot_bucket": ETCD_BUCKET},
+                     "etcd_snapshot_bucket": ETCD_BUCKET, "kubeadm_service_account_issuer": ISSUER,
+                     "oidc_discovery_bucket": OIDC_BUCKET},
             "hosts": {f"node-{i}": {"ansible_aws_ssm_instance_id": IDS[i], "node_availability_zone": ZONES[i],
                                     "node_private_ip": ADDRESSES[i]} for i in range(3)}}})
 
@@ -96,6 +99,15 @@ class InventoryTest(unittest.TestCase):
             "a short account id in the etcd bucket": (change(lambda o: o["themistra-rehearsal-data"].update(
                 EtcdSnapshotsBucketName="themistra-rehearsal-etcd-snapshots-1234")),
                 "is not this environment's etcd-snapshots bucket"),
+            # T14: the issuer, refused unless it is this environment's oidc-discovery bucket in its region.
+            "no issuer": (change(lambda o: o[c].pop("ServiceAccountIssuer")), "ServiceAccountIssuer None"),
+            "prod's issuer": (change(lambda o: o[c].update(ServiceAccountIssuer=ISSUER.replace("rehearsal", "prod"))),
+                              "is not this environment's oidc-discovery bucket"),
+            "another region": (change(lambda o: o[c].update(ServiceAccountIssuer=ISSUER.replace("eu-west-1", "us-east-1"))),
+                               "ServiceAccountIssuer None"),
+            "the etcd bucket as issuer": (change(lambda o: o[c].update(
+                ServiceAccountIssuer=f"https://{ETCD_BUCKET}.s3.eu-west-1.amazonaws.com")),
+                "is not this environment's oidc-discovery bucket"),
         }
         for name, (out, message) in cases.items():
             with self.subTest(name), self.assertRaisesRegex(inventory.InventoryError, re.escape(message)):

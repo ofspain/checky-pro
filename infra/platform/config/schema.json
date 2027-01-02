@@ -1055,7 +1055,8 @@
         "cloudflared_digest",
         "kubernetes_binaries",
         "crictl",
-        "helm"
+        "helm",
+        "flux_install_sha256"
       ],
       "properties": {
         "kubernetes": {
@@ -2313,6 +2314,10 @@
               }
             }
           }
+        },
+        "flux_install_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },

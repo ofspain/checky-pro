@@ -58,13 +58,39 @@
     dest: /usr/bin
     remote_src: true
     include: [crictl]
-    creates: /usr/bin/crictl.{{ versions_crictl_version }}
+    creates: "{{ kubeadm_cache_dir }}/crictl-{{ versions_crictl_version }}.installed"
   register: kubeadm_crictl
 
 - name: Record which crictl is installed
   ansible.builtin.copy:
     content: "{{ versions_crictl_version }}\n"
-    dest: /usr/bin/crictl.{{ versions_crictl_version }}
+    dest: "{{ kubeadm_cache_dir }}/crictl-{{ versions_crictl_version }}.installed"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: "Download Helm, verified (T14 D07: it installs Cilium before Flux runs)"
+  ansible.builtin.get_url:
+    url: "https://get.helm.sh/helm-{{ versions_helm_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    dest: "{{ kubeadm_cache_dir }}/helm-{{ versions_helm_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    checksum: "sha256:{{ lookup('vars', 'versions_helm_sha256_' ~ kubeadm_arch) }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install Helm
+  ansible.builtin.unarchive:
+    src: "{{ kubeadm_cache_dir }}/helm-{{ versions_helm_version }}-linux-{{ kubeadm_arch }}.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
+    include: ["linux-{{ kubeadm_arch }}/helm"]
+    extra_opts: [--strip-components=1]
+    creates: "{{ kubeadm_cache_dir }}/helm-{{ versions_helm_version }}.installed"
+
+- name: Record which Helm is installed
+  ansible.builtin.copy:
+    content: "{{ versions_helm_version }}\n"
+    dest: "{{ kubeadm_cache_dir }}/helm-{{ versions_helm_version }}.installed"
     owner: root
     group: root
     mode: "0644"

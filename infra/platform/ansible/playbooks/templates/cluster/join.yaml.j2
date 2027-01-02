@@ -1,0 +1,20 @@
+# T14 D06: {{ inventory_hostname }} joins as a control-plane member. Removed once it has joined (it holds a token).
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: JoinConfiguration
+discovery:
+  bootstrapToken:
+    apiServerEndpoint: 127.0.0.1:7443  # L11: this node's API proxy, which reaches node-0
+    token: {{ cluster_join_token }}
+    caCertHashes: [{{ cluster_join_ca_hash }}]
+controlPlane:
+  localAPIEndpoint:
+    advertiseAddress: {{ node_private_ip }}
+    bindPort: 6443
+  certificateKey: {{ cluster_join_cert_key }}
+nodeRegistration:
+  name: {{ inventory_hostname }}
+  criSocket: unix:///run/containerd/containerd.sock
+  taints: []  # L2
+  kubeletExtraArgs:
+    - {name: node-ip, value: {{ node_private_ip }}}
+    - {name: provider-id, value: "aws:///{{ node_availability_zone }}/{{ ansible_aws_ssm_instance_id }}"}

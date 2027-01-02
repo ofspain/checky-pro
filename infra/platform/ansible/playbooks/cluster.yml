@@ -1,0 +1,287 @@
+---
+# T14: Kubernetes on the prepared nodes (run bootstrap.yml first). From infra/platform/ansible, after task 11:
+#   python3 ../tools/inventory.py <env> <cdk outputs file>
+#   AWS_PROFILE=<profile> ansible-playbook -i generated/<env> playbooks/cluster.yml
+# Rerunnable: init and join are guarded by the files they leave (D06), Cilium and Flux are installed only when
+# absent (Flux owns them after that, L4), and the rest is declarative.
+#   1. the Secret encryption key from SSM, generated the first time (D03);
+#   2. the kubeadm role on every node (D01-D05);
+#   3. kubeadm init on node-0, then Cilium from the infra-cni layer's own values (D06, D07);
+#   4. kubeadm join on the others, one at a time (D06);
+#   5. the kubelets' serving certificates, the etcd snapshot CronJob, the OIDC documents, then Flux (D08, D09).
+- name: The encryption key and Cilium's values
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    cluster_ssm_name: "/{{ tags_project }}/{{ environment_name }}/kubernetes/secrets-encryption-key"
+    cluster_cni_file: "{{ playbook_dir }}/../../gitops/infrastructure/cni/cilium.yaml"
+  tasks:
+    - name: Read the key
+      ansible.builtin.set_fact:
+        cluster_key: "{{ lookup('amazon.aws.ssm_parameter', cluster_ssm_name, region=aws_region, on_missing='skip') }}"
+      no_log: true
+
+    - name: Generate the key, the first time only
+      when: not cluster_key
+      block:
+        - name: Draw 32 random bytes
+          ansible.builtin.command: openssl rand -base64 32
+          register: cluster_new_key
+          changed_when: false
+          no_log: true
+
+        - name: Store it in SSM, encrypted with the platform key (never overwritten)
+          community.aws.ssm_parameter:
+            name: "{{ cluster_ssm_name }}"
+            value: "{{ cluster_new_key.stdout }}"
+            string_type: SecureString
+            key_id: "alias/{{ tags_project }}-{{ environment_name }}-platform"
+            overwrite_value: never
+            region: "{{ aws_region }}"
+          no_log: true
+
+        - name: Read it back (the stored value wins if another run stored one first)
+          ansible.builtin.set_fact:
+            cluster_key: "{{ lookup('amazon.aws.ssm_parameter', cluster_ssm_name, region=aws_region) }}"
+          no_log: true
+
+    - name: Take Cilium's values from the HelmRelease Flux will own, with platform-values substituted
+      vars:
+        release: "{{ lookup('ansible.builtin.file', cluster_cni_file) | ansible.builtin.from_yaml_all
+                     | selectattr('kind', 'eq', 'HelmRelease') | first }}"
+      ansible.builtin.set_fact:
+        cluster_cilium_values: "{{ release.spec['values'] | to_json | replace('${network_pod_cidr}', network_pod_cidr) }}"
+
+    - name: Refuse a value left unsubstituted
+      ansible.builtin.assert:
+        that: "'${' not in cluster_cilium_values"
+        fail_msg: "cilium.yaml uses a variable this playbook does not substitute"
+        quiet: true
+
+- name: The kubeadm role on every node
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - role: kubeadm
+      kubeadm_encryption_key: "{{ hostvars['localhost'].cluster_key }}"
+
+- name: The first control-plane node
+  hosts: node-0
+  become: true
+  gather_facts: false
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Check for an existing cluster
+      ansible.builtin.stat:
+        path: /etc/kubernetes/admin.conf
+      register: cluster_admin
+
+    - name: Initialise the cluster (T13's API proxy manifest is already in manifests/)
+      ansible.builtin.command: >-
+        kubeadm init --config /etc/kubernetes/kubeadm.yaml --upload-certs
+        --ignore-preflight-errors=DirAvailable--etc-kubernetes-manifests
+      when: not cluster_admin.stat.exists
+      changed_when: true
+      no_log: true  # its output holds the certificate key
+
+    - name: Check for Cilium
+      ansible.builtin.command: helm status cilium -n kube-system
+      register: cluster_cilium
+      changed_when: false
+      failed_when: false
+
+    - name: Install Cilium, the first time only (Flux's infra-cni layer upgrades it from then on)
+      when: cluster_cilium.rc != 0
+      block:
+        - name: Write the values
+          ansible.builtin.copy:
+            content: "{{ hostvars['localhost'].cluster_cilium_values }}"
+            dest: /etc/kubernetes/cilium-values.json
+            owner: root
+            group: root
+            mode: "0600"
+
+        - name: Helm install
+          ansible.builtin.command: >-
+            helm install cilium cilium --repo https://helm.cilium.io --version {{ versions_base_charts_cilium }}
+            -n kube-system -f /etc/kubernetes/cilium-values.json --wait --timeout 10m
+          changed_when: true
+
+    - name: Wait for this node to be Ready
+      ansible.builtin.command: kubectl wait node {{ inventory_hostname }} --for=condition=Ready --timeout=5m
+      changed_when: false
+
+- name: Join the other nodes, one at a time
+  hosts: all:!node-0
+  become: true
+  gather_facts: false
+  serial: 1
+  tasks:
+    - name: Check whether this node has joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: cluster_joined
+
+    - name: Join as a control-plane member
+      when: not cluster_joined.stat.exists
+      block:
+        - name: A fresh token and certificate key, from node-0
+          delegate_to: node-0
+          environment:
+            KUBECONFIG: /etc/kubernetes/admin.conf
+          ansible.builtin.shell: |
+            set -euo pipefail
+            kubeadm token create --ttl 30m --print-join-command
+            kubeadm init phase upload-certs --upload-certs --config /etc/kubernetes/kubeadm.yaml | tail -1
+          args:
+            executable: /bin/bash
+          register: cluster_join
+          changed_when: true
+          no_log: true
+
+        - name: Write the join configuration
+          vars:
+            cluster_join_token: "{{ cluster_join.stdout_lines[0] | regex_search('--token (\\S+)', '\\1') | first }}"
+            cluster_join_ca_hash: "{{ cluster_join.stdout_lines[0] | regex_search('--discovery-token-ca-cert-hash (\\S+)', '\\1') | first }}"
+            cluster_join_cert_key: "{{ cluster_join.stdout_lines[-1] }}"
+          ansible.builtin.template:
+            src: cluster/join.yaml.j2
+            dest: /etc/kubernetes/join.yaml
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+
+        - name: Join
+          ansible.builtin.command: >-
+            kubeadm join --config /etc/kubernetes/join.yaml
+            --ignore-preflight-errors=DirAvailable--etc-kubernetes-manifests
+          changed_when: true
+          no_log: true
+
+      always:
+        - name: Remove the join configuration (it holds the token)
+          ansible.builtin.file:
+            path: /etc/kubernetes/join.yaml
+            state: absent
+
+    - name: Wait for this node to be Ready
+      delegate_to: node-0
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      ansible.builtin.command: kubectl wait node {{ inventory_hostname }} --for=condition=Ready --timeout=5m
+      changed_when: false
+
+- name: The cluster's own pieces, from node-0
+  hosts: node-0
+  become: true
+  gather_facts: false
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  vars:
+    cluster_flux_dir: /etc/kubernetes/flux
+    # D08: the four controllers the layers use. The release's install.yaml also carries the image-automation
+    # controllers and source-watcher, which nothing here uses; an absent label matches notin as well.
+    cluster_flux_selector: app.kubernetes.io/component notin (image-automation-controller,image-reflector-controller,source-watcher)
+  tasks:
+    - name: Read the certificate signing requests
+      ansible.builtin.command: kubectl get csr -o json
+      register: cluster_csrs
+      changed_when: false
+
+    - name: Approve the kubelets' serving certificates, for this inventory's nodes only (D09, FU-T14-1)
+      vars:
+        pending: >-
+          {{ (cluster_csrs.stdout | from_json)['items']
+             | selectattr('spec.signerName', 'eq', 'kubernetes.io/kubelet-serving')
+             | selectattr('spec.username', 'in', groups['all'] | map('regex_replace', '^', 'system:node:') | list)
+             | rejectattr('status.conditions', 'defined')
+             | map(attribute='metadata.name') | list }}
+      ansible.builtin.command: kubectl certificate approve {{ pending | join(' ') }}
+      when: pending | length > 0
+      changed_when: true
+
+    - name: Apply the etcd snapshot CronJob (T15)
+      ansible.builtin.command: kubectl apply -f /etc/kubernetes/etcd-snapshot/cronjob.yaml
+      register: cluster_cron
+      changed_when: "'unchanged' not in cluster_cron.stdout"
+
+    - name: Read the service-account issuer's documents
+      ansible.builtin.command: kubectl get --raw /{{ item }}
+      loop: "{{ data_oidc_discovery_objects }}"
+      register: cluster_oidc
+      changed_when: false
+
+    - name: Upload them where AWS STS reads them (L8), when they differ
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      amazon.aws.s3_object:
+        bucket: "{{ oidc_discovery_bucket }}"
+        object: "{{ item.item }}"
+        content: "{{ item.stdout }}"
+        mode: put
+        overwrite: different
+        metadata:
+          Content-Type: application/json
+        region: "{{ aws_region }}"
+      loop: "{{ cluster_oidc.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Check for Flux
+      ansible.builtin.command: kubectl -n flux-system get deployment source-controller
+      register: cluster_flux
+      changed_when: false
+      failed_when: false
+
+    - name: Create Flux's directory
+      ansible.builtin.file:
+        path: "{{ cluster_flux_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Download Flux's release manifest, verified
+      ansible.builtin.get_url:
+        url: "https://github.com/fluxcd/flux2/releases/download/{{ versions_flux }}/install.yaml"
+        dest: "{{ cluster_flux_dir }}/install-{{ versions_flux }}.yaml"
+        checksum: "sha256:{{ versions_flux_install_sha256 }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install Flux, the first time only (it is upgraded from then on by rerunning this with a new pin)
+      ansible.builtin.command: >-
+        kubectl apply --server-side -f {{ cluster_flux_dir }}/install-{{ versions_flux }}.yaml -l '{{ cluster_flux_selector }}'
+      when: cluster_flux.rc != 0
+      changed_when: true
+
+    - name: Wait for Flux's controllers
+      ansible.builtin.command: kubectl -n flux-system wait deployment --all --for=condition=Available --timeout=5m
+      changed_when: false
+
+    - name: "Write the deploy outputs and the sync objects (D08; no write credential: the repository is public)"
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ cluster_flux_dir }}/{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - {src: "{{ playbook_dir }}/../generated/{{ environment_name }}/platform-outputs.yaml", dest: platform-outputs.yaml}
+        - {src: cluster/flux-sync.yaml.j2, dest: flux-sync.yaml}
+      loop_control:
+        label: "{{ item.dest }}"
+
+    - name: Apply them
+      ansible.builtin.command: kubectl apply -f {{ cluster_flux_dir }}/platform-outputs.yaml -f {{ cluster_flux_dir }}/flux-sync.yaml
+      register: cluster_sync
+      changed_when: cluster_sync.stdout_lines | reject('search', ' unchanged$') | list | length > 0
