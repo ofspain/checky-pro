@@ -297,11 +297,11 @@ images:                                 # T22 D03: digests of images.yml's pushe
   notification: null
   frontend: null                        # frontend and landing run this one image
 
-owner:                                  # values still to be given (design §4b); null until then, never guessed (OQ-T02-1)
-  app_hostname: null                    # Q6
-  verification_hostname: null           # Q6
-  email_domain: null                    # Q6
-  alert_email: null                     # Q7: a dedicated ops address, never a personal one
+owner:                                  # the owner's values (design §4b); null until given, never guessed (OQ-T02-1)
+  app_hostname: checkychain.com  # Q6 (owner, 2027-01-02): landing at /, the app at /app
+  verification_hostname: verify.checkychain.com  # Q6: permanent, embedded in every receipt
+  email_domain: notify.checkychain.com  # Q6: SES identity; the sender is no-reply@ this
+  alert_email: ops@checkychain.com  # Q7 (owner, 2027-01-02): Cloudflare Email Routing
   alert_webhook_ssm_parameter: null     # Q7: the webhook URL is a secret, so only its SSM parameter name lives here
   alert_webhook_host: null              # Q7 (T23): the webhook's host, for Alertmanager's one internet egress
   rpc_providers: null                   # Q9: three provider names per chain

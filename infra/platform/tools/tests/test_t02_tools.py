@@ -199,6 +199,8 @@ class RenderTest(ConfigSandbox):
             self.assertIn("do not edit", text.splitlines()[0] + text[:300], rel)
 
     def test_an_owner_value_is_refused_by_a_target_that_emits_it(self):
+        # The value's absence is set here: the real config gives it since Q6 (2027-01-02).
+        self.edit("prod", lambda c: c["owner"].__setitem__("email_domain", None))
         orig = list(render.TARGETS["cdk"])
         render.TARGETS["cdk"] = orig + ["owner.email_domain"]
         try:

@@ -16,3 +16,13 @@ keywords = ["@"]
 description = "Container image digests are public content addresses, not secrets"
 regexTarget = "match"
 regexes = ['''sha256:[0-9a-f]{64}''']
+
+[[allowlists]]
+# Q7 (owner, 2027-01-02): the ops address, a role mailbox on the product domain, in the two configs' alert_email
+# only. AND: the address alone, anywhere else, is still found, and so is any other address in these files.
+description = "The decided ops address, where config gives it"
+targetRules = ["email-address"]
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^ops@checkychain\.com$''']
+paths = ['''(^|/)config/(prod|rehearsal)\.yaml$''']
