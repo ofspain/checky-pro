@@ -77,7 +77,9 @@ Each task runs through the 14-phase pipeline; for infra, the mutation step is re
     metrics-server; cert-manager; External Secrets Operator with the SSM store; the pod-identity webhook;
     namespaces with PSA `restricted` and default-deny NetworkPolicies (R18, R19).
 18. **Cloudflare tool.** `cloudflare/cf.py plan|apply`: tunnel, DNS records, SSL/TLS settings (R24), the
-    rate-limiting rule (R25), WAF custom rules. Plan output reviewed in the PR.
+    rate-limiting rule (R25), WAF custom rules; the redirect zones and the email records of design §4b Q6
+    (`checkychain.org`, `.ng`, `.com.ng` to `checkychain.com`; DKIM, MAIL FROM, DMARC, and the non-sending
+    zones' null MX, SPF and DMARC). Plan output reviewed in the PR.
 19. **Edge.** Needs the tunnel credential parameter written to SSM by T18. NGINX Gateway Fabric, the Gateway and the routes from design §4c with limits and timeouts (R26,
     R27); cloudflared ×2 (R28); the verification-keys route to crypto (design §4c), and the same route in
     `infra/local/edge/Caddyfile` with `KMS_PUBLIC_KEYS_URL` set to the public URL.
