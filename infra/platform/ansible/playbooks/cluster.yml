@@ -105,10 +105,12 @@
             group: root
             mode: "0600"
 
+        # No --wait: the second operator replica cannot schedule until a second node joins (the chart's
+        # anti-affinity). What matters here is the node going Ready, which needs the agent; the next task waits.
         - name: Helm install
           ansible.builtin.command: >-
             helm install cilium cilium --repo https://helm.cilium.io --version {{ versions_base_charts_cilium }}
-            -n kube-system -f /etc/kubernetes/cilium-values.json --wait --timeout 10m
+            -n kube-system -f /etc/kubernetes/cilium-values.json
           changed_when: true
 
     - name: Wait for this node to be Ready
