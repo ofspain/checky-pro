@@ -284,7 +284,7 @@ can never be deleted early; the 12-month forecast (R51) reaches about USD 244 fr
 
 ## 4e. Capacity budget (memory, per node 8 GiB)
 
-**Estimated, to be measured in T21 and T27.** T21 measured Kafka on a laptop (`infra/platform/drills/2026-12-30-t21-kafka-memory.md`): brokers peak 864 MiB under saturating load, so 1280 holds; Strimzi's operators peak 265 (cluster) and 156 + 219 (entity), sized 384 each. The Java figures are the measured local idle numbers plus room for
+**Estimated, to be measured in T21 and T27.** T21 measured Kafka on a laptop (`infra/platform/drills/2026-12-30-t21-kafka-memory.md`): brokers peak 864 MiB under saturating load, and 842 MiB of anon memory at the full 2000/s on CI (the page cache takes the rest, so `memory.peak` reads the limit), so 1280 holds; Strimzi's operators peak 265 (cluster) and 156 + 219 (entity), sized 384 each. The Java figures are the measured local idle numbers plus room for
 load; the Postgres and Kafka figures are placeholders (local idle was 117 and 996 MiB). Java pods run with an
 explicit heap (`-Xmx`, `-XX:MaxMetaspaceSize`, `-Xss`) leaving at least 224 MiB of each pod for non-heap memory
 (at 768 MiB: `-Xmx512m`), and `PodOOMKilled` is paged. Barman Cloud backup jobs and cert-manager are counted in the
@@ -306,7 +306,7 @@ operators line until T27 measures them.
 | notification | 1 × 640 | 640 |
 | frontend + landing | 2 × 32 each | 128 |
 | Postgres (CNPG) | 3 × 768 | 2304 |
-| Kafka (Strimzi, dual-role); T21 measured peak 864 under load (heap 640) | 3 × 1280 | 3840 |
+| Kafka (Strimzi, dual-role); T21 measured anon peak 842 at 2000/s (CI run 23; 864 on the laptop), heap 640 | 3 × 1280 | 3840 |
 | Operators: Flux, CNPG, Strimzi (+ entity operator), ESO, cert-manager, pod-identity webhook, Cilium operator | — | 1700 |
 | Gateway data plane 2 × 96, its controller 80, cloudflared 2 × 64; T19 measured peaks 48 and 43 | — | 400 |
 | Monitoring: VictoriaMetrics 384, VictoriaLogs 256 + audit 128, vmagent 256, vmalert 64, Alertmanager 64 + 32, Grafana 384 + its sidecar 128, kube-state-metrics 128; T23 kind peaks (CI run 21, little data) 204, 86, 5, 109, 10, 17 + 10, 251 + 99, 27 | — | 1824 |

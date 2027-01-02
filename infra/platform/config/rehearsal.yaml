@@ -108,7 +108,7 @@ data:
   kafka:
     nodes: 3                            # L7
     volume_gb: 20                       # design §4d
-    memory_mib: 1280                    # design §4e; T21 D10: peak 864 MiB under load (drills/2026-12-30-t21-kafka-memory.md)
+    memory_mib: 1280                    # design §4e; T21 D10: anon peak 842 MiB at 2000/s (CI run 23), 864 on the laptop (drills/2026-12-30-t21-kafka-memory.md)
     heap_mib: 640                       # T21 D04/D10: -Xms = -Xmx, half of memory_mib (the measured heap)
     cpu_request: 100m                   # T21 D04: S2's request
     operator_memory_mib: 384            # T21 D10: Strimzi's cluster operator, peak 265 MiB
