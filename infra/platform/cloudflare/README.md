@@ -24,6 +24,9 @@ AWS_PROFILE=<profile> python3 -I infra/platform/cloudflare/cf.py apply prod
 
 Records it does not declare are listed as unmanaged and left alone. Config's `delete:` list removes named records.
 
+If `apply` stops partway, for example on a 403, run it again. Each run builds its plan from the live account,
+so it continues from where the last one stopped (T18 IR02).
+
 ## What the owner sets up once
 
 1. **The zones.** Each zone is added in Cloudflare, and its registrar is pointed at Cloudflare's nameservers. This

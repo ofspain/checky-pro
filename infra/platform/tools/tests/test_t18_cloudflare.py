@@ -235,6 +235,7 @@ class CloudflareTest(unittest.TestCase):
         self.assertNotIn("v=spf1 -all", txt)
         self.assertNotIn("v=DKIM1; p=", txt)
         self.assertIn(f"v=DMARC1; p=none; rua=mailto:{ops}", txt)
+        self.assertEqual([t for t in txt if t.startswith("v=DMARC1")], [f"v=DMARC1; p=none; rua=mailto:{ops}"])
         self.assertIn("t18-foreign-verification=abc", txt)
         self.assertIn("v=spf1 include:_spf.mx.cloudflare.net ~all", txt)  # Email Routing's, the only SPF
         # Q7: ops@ forwards to the SSM inbox, which no output line shows
@@ -263,6 +264,11 @@ class CloudflareTest(unittest.TestCase):
         self.assertEqual(fake.rulesets[comng], [])
         self.assertEqual(len(fake.records[comng]), 1)
         self.assertFalse(any(inbox in l for l in lines))
+
+        # IR01: a deleted token is written again, though the tunnel is the same
+        del ssm["prod"].values["cloudflare/tunnel-token"]
+        self.assertEqual(go("prod", "apply"), 0, lines)
+        self.assertEqual(ssm["prod"].values["cloudflare/tunnel-token"], f"tunnel-token-for-{tunnel['id']}")
 
         # drift is found and corrected
         fake.settings[com]["ssl"] = "full"

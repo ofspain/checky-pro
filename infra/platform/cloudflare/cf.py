@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -44,15 +45,12 @@ class CfError(Exception):
 class Api:
     def __init__(self, token: str, base: str = API):
         self.base, self._token = base.rstrip("/"), token
-        self.writes = 0
 
     def call(self, method: str, path: str, body=None, query: dict | None = None):
         url = self.base + path + ("?" + urllib.parse.urlencode(query) if query else "")
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method, headers={
             "Authorization": f"Bearer {self._token}", "Content-Type": "application/json"})
-        if method != "GET":
-            self.writes += 1
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 out = json.load(r)
@@ -244,8 +242,8 @@ def plan_tunnel(api: Api, t: dict, plan: Plan, ctx: dict) -> None:
     cur = api.get(f"/accounts/{acc}/cfd_tunnel/{ctx['tunnel_id']}/configurations").get("config") or {}
     if [{k: r[k] for k in ("hostname", "service") if k in r} for r in cur.get("ingress") or []] != want:
         plan.add(f"tunnel: set {t['name']}'s ingress", configure)
-    if ctx["ssm_get"]("cloudflare/tunnel-id") != ctx["tunnel_id"]:
-        plan.add("tunnel: write its token to SSM (absent, or for another tunnel)", store_token)
+    if ctx["ssm_get"]("cloudflare/tunnel-id") != ctx["tunnel_id"] or not ctx["ssm_has"]("cloudflare/tunnel-token"):
+        plan.add("tunnel: write its token to SSM (absent, or for another tunnel)", store_token)  # T18 IR01
 
 
 def build_plan(api: Api, state: dict, ctx: dict) -> Plan:
@@ -297,7 +295,8 @@ def run(cfg: dict, mode: str, api: Api | None, get, put, dkim: list[str] | None 
         if not v:
             raise CfError("SSM cloudflare/ops-forward-to is not set: the inbox Email Routing forwards to (owner)")
         return v
-    ctx = {"ssm_get": lambda n: get(n, decrypt=False), "ssm_put": put, "forward_to": forward_to}
+    ctx = {"ssm_get": lambda n: get(n, decrypt=False), "ssm_has": lambda n: get(n, decrypt=False) is not None,
+           "ssm_put": put, "forward_to": forward_to}
     plan = build_plan(api, state, ctx)
     for n in plan.notes:
         out(f"cf: note: {n}")
@@ -313,7 +312,7 @@ def run(cfg: dict, mode: str, api: Api | None, get, put, dkim: list[str] | None 
     for _, fn in plan.steps:
         fn()
     out(f"cf: {state['env']}: applied {len(plan.steps)} change(s)")
-    return 0
+    return 2 if ctx.get("missing") else 0  # a zone not in the account is still to do
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -325,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     cfg = render.load(args.env)
     dkim = [t for t in args.ses_dkim.split(",") if t] or None
+    if dkim and (len(dkim) != 3 or not all(re.fullmatch(r"[a-z0-9]{32}", t) for t in dkim)):
+        ap.error("--ses-dkim takes SES's three Easy DKIM tokens, each 32 lowercase letters and digits (T18 IR07)")
     if args.offline:
         if args.mode == "apply":
             ap.error("--offline is for plan only")
