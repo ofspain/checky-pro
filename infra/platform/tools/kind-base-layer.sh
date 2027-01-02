@@ -799,11 +799,21 @@ kx notification sh -c "$K/kafka-consumer-perf-test.sh --bootstrap-server $BOOT -
   --group notification-service --topic payments.invoice.created --num-records $((SECS * RATE)) --timeout 60000 \
   > /tmp/cperf.out 2>&1" &
 CP=$!
-kx payment $K/kafka-producer-perf-test.sh --bootstrap-server $BOOT --command-config /tmp/load.properties \
-  --topic payments.invoice.created --record-size 1024 --num-records $((SECS * RATE)) --throughput $RATE 2>&1 | tail -1
+# memory.peak counts the page cache, which a broker writing this load fills up to the limit (CI run 21: 1280 of
+# 1280 on all three, none OOM-killed). What the broker cannot give back is anon (heap and off-heap): sample it.
+( while :; do for n in $NODES; do
+    kc -n kafka exec "$n" -c kafka -- cat /sys/fs/cgroup/memory.stat 2>/dev/null | awk -v n="$n" '$1 == "anon" || $1 == "file" {print n, $1, $2}' || true
+  done; sleep 5; done >> "$W/kstat" ) &
+SP=$!
+echo "measure: producer $(kx payment $K/kafka-producer-perf-test.sh --bootstrap-server $BOOT --command-config /tmp/load.properties \
+  --topic payments.invoice.created --record-size 1024 --num-records $((SECS * RATE)) --throughput $RATE 2>&1 | tail -1 | cut -c1-160)"
 wait "$CP" || true
-kx notification tail -2 /tmp/cperf.out
-for n in $NODES; do echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"; done
+kill "$SP" 2>/dev/null || true; wait "$SP" 2>/dev/null || true
+echo "measure: consumer $(kx notification tail -1 /tmp/cperf.out | cut -c1-160)"
+for n in $NODES; do
+  echo "measure: kafka $n $(peak kafka "$n" kafka) MiB peak (limit $(get data.kafka.memory_mib))"
+  echo "measure: kafka $n $(awk -v n="$n" '$1 == n {m[$2] = ($3 > m[$2] ? $3 : m[$2]); c++} END {printf "anon %d MiB, page cache %d MiB, the highest of %d samples each", m["anon"] / 1048576, m["file"] / 1048576, c / 2}' "$W/kstat"); limit hit $(kc -n kafka exec "$n" -c kafka -- cat /sys/fs/cgroup/memory.events | awk '$1 == "max" {print $2}') times"
+done
 EO=$(kc -n kafka get pods -l strimzi.io/name=themistra-entity-operator -o jsonpath='{.items[0].metadata.name}')
 for c in topic-operator user-operator; do echo "measure: entity operator $c $(peak kafka "$EO" "$c") MiB peak"; done
 KE=$(kc -n kafka get pods -l strimzi.io/name=themistra-kafka-exporter -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
