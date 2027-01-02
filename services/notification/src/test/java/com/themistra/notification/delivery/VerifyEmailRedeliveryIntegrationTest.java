@@ -1,8 +1,10 @@
 package com.themistra.notification.delivery;
 
+import com.themistra.notification.testsupport.ListenerAssignment;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,6 +52,14 @@ import static org.awaitility.Awaitility.await;
 @Testcontainers
 @SpringBootTest(properties = "spring.kafka.consumer.group-id=verify-email-redelivery-it")
 class VerifyEmailRedeliveryIntegrationTest {
+
+    @Autowired
+    private KafkaListenerEndpointRegistry listenerRegistry;
+
+    @BeforeEach
+    void awaitListenerAssignment() {
+        ListenerAssignment.awaitAll(listenerRegistry);
+    }
 
     private static final String NOTIFICATION_APP_PASSWORD = "it-notification-app-password";
 

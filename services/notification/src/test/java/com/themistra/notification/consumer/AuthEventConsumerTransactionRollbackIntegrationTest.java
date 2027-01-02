@@ -1,5 +1,8 @@
 package com.themistra.notification.consumer;
 
+import com.themistra.notification.testsupport.ListenerAssignment;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,14 @@ import static org.awaitility.Awaitility.await;
 @SpringBootTest(properties = "spring.kafka.consumer.group-id=auth-event-consumer-rollback-it")
 @Import(AuthEventConsumerTransactionRollbackIntegrationTest.ThrowingDispatcherConfig.class)
 class AuthEventConsumerTransactionRollbackIntegrationTest {
+
+    @Autowired
+    private KafkaListenerEndpointRegistry listenerRegistry;
+
+    @BeforeEach
+    void awaitListenerAssignment() {
+        ListenerAssignment.awaitAll(listenerRegistry);
+    }
 
     private static final String NOTIFICATION_APP_PASSWORD = "it-notification-app-password";
 
